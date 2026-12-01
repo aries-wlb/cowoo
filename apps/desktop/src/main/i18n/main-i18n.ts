@@ -1,14 +1,8 @@
 import { createCowooI18n, type SupportedUiLocale, type UiLanguage } from '@cowoo/shared'
 import { app } from 'electron'
-import enCatalog from '../../shared/i18n/locales/en.json'
+import { desktopCatalogOptions } from '../../shared/i18n/desktop-catalogs.js'
 
-const controller = createCowooI18n({
-  englishResources: enCatalog,
-  loadCatalog: (locale) =>
-    locale === 'zh-CN'
-      ? import('../../shared/i18n/locales/zh-CN.json').then((catalog) => catalog.default)
-      : undefined
-})
+const controller = createCowooI18n(desktopCatalogOptions)
 
 export function translateMain(
   key: string,

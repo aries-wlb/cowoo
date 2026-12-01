@@ -1,4 +1,9 @@
-import type { ThemePreference, UiLanguage } from '@cowoo/shared'
+import {
+  SUPPORTED_UI_LOCALES,
+  type SupportedUiLocale,
+  type ThemePreference,
+  type UiLanguage
+} from '@cowoo/shared'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -28,6 +33,12 @@ const THEME_OPTIONS: ReadonlyArray<{
   { value: 'light', icon: Sun, i18nKey: 'settings.themeLight', fallback: 'Light' },
   { value: 'dark', icon: Moon, i18nKey: 'settings.themeDark', fallback: 'Dark' }
 ]
+
+const LANGUAGE_LABELS = {
+  en: { key: 'settings.languageEnglish', fallback: 'English' },
+  'zh-CN': { key: 'settings.languageChinese', fallback: 'Simplified Chinese' },
+  'zh-TW': { key: 'settings.languageTraditionalChinese', fallback: 'Traditional Chinese' }
+} satisfies Record<SupportedUiLocale, { key: string; fallback: string }>
 
 export function GeneralSettingsSection({
   theme,
@@ -98,10 +109,14 @@ export function GeneralSettingsSection({
                 <SelectItem value="system">
                   {t('settings.languageSystem', 'System Default')}
                 </SelectItem>
-                <SelectItem value="en">{t('settings.languageEnglish', 'English')}</SelectItem>
-                <SelectItem value="zh-CN">
-                  {t('settings.languageChinese', 'Simplified Chinese')}
-                </SelectItem>
+                {SUPPORTED_UI_LOCALES.map((locale) => {
+                  const { key, fallback } = LANGUAGE_LABELS[locale]
+                  return (
+                    <SelectItem key={locale} value={locale}>
+                      {t(key, fallback)}
+                    </SelectItem>
+                  )
+                })}
               </SelectContent>
             </Select>
           }

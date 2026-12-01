@@ -15,7 +15,7 @@ This document is for Coding Agents working on the Cowoo repository. Read these r
 
 1. **Strict English-Only Repository Policy**
    * **All code, comments, UI source strings, documentation, test names, and git commit messages MUST be written in English.**
-   * Localized UI strings live in dedicated `i18n/locales/*.json` catalogs. Every user-facing UI string added or changed in Electron Main or Renderer must update both `en.json` and `zh-CN.json` in the same change, using matching keys and interpolation placeholders.
+   * Localized UI strings live in dedicated `i18n/locales/*.json` catalogs. Every user-facing UI string added or changed in Electron Main or Renderer must update `en.json`, `zh-CN.json`, and `zh-TW.json` in the same change, using matching keys and interpolation placeholders.
 2. **Strict Daemon & Electron Decoupling**
    * `packages/daemon` must remain a **pure Node.js (`>= 24`) process**. **Never `import 'electron'`** inside `packages/daemon` or `packages/shared`.
    * All business state, engine child processes, SQLite access, Cowoo MCP Server, workspace/worktree operations, and handoff orchestration belong in `packages/daemon`. `apps/desktop` (Electron Main + Renderer) is strictly a thin shell and UI layer.

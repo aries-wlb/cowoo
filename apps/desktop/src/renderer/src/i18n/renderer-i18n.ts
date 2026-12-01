@@ -1,13 +1,9 @@
 import { createCowooI18n, type SupportedUiLocale, type UiLanguage } from '@cowoo/shared'
 import { initReactI18next } from 'react-i18next'
-import enCatalog from '../../../shared/i18n/locales/en.json'
+import { desktopCatalogOptions } from '../../../shared/i18n/desktop-catalogs.js'
 
 const controller = createCowooI18n({
-  englishResources: enCatalog,
-  loadCatalog: (locale) =>
-    locale === 'zh-CN'
-      ? import('../../../shared/i18n/locales/zh-CN.json').then((catalog) => catalog.default)
-      : undefined,
+  ...desktopCatalogOptions,
   modules: [initReactI18next],
   initOptions: {
     react: {
