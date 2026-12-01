@@ -24,12 +24,14 @@ import {
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
+import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { z } from 'zod'
 import {
   generateDaemonToken,
   removeDaemonRuntimeFileIfOwned,
   writeDaemonRuntimeFile
 } from './daemon-runtime-file.js'
+import { registerProjectAndSettingsRoutes } from './daemon-settings-routes.js'
 
 export interface DaemonServerOptions {
   readonly cowooHome?: string
@@ -78,6 +80,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const database = new CowooDatabase(paths.dbFile)
   const repository = new ProjectRepository(database.db, paths)
   const memoryStore = new AgentMemoryStore(paths)
+  const engineSettingsStore = new EngineSettingsStore(paths)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 
@@ -95,6 +98,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     paths,
     repository,
     memoryStore,
+    engineSettingsStore,
     getDaemonUrl: () => `http://${host}:${boundPort}`,
     daemonToken: token,
     broadcast
@@ -137,9 +141,11 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   app.get('/api/engines', async (c) => {
-    const engines = await probeInstalledEngines()
+    const engines = await probeInstalledEngines(engineSettingsStore.getAll())
     return c.json({ engines })
   })
+
+  registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
 
   app.get('/api/models', async (c) => {
     const catalogs = await loadAllEngineModelCatalogs()

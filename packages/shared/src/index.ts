@@ -1,5 +1,6 @@
 export * from './domain/project-schema.js'
 export * from './domain/agent-schema.js'
+export * from './domain/engine-settings-schema.js'
 export * from './domain/thread-schema.js'
 export * from './domain/message-schema.js'
 export * from './domain/handoff-schema.js'

@@ -17,13 +17,16 @@ import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter, SessionHandle } from '../engines/engine-adapter-contract.js'
 import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
+import { applyAgentEventToMessage } from './message-event-reducer.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
   readonly paths: CowooPaths
   readonly repository: ProjectRepository
   readonly memoryStore: AgentMemoryStore
+  readonly engineSettingsStore?: EngineSettingsStore
   readonly getDaemonUrl: () => string
   readonly daemonToken: string
   readonly broadcast: (event: DaemonWsEvent) => void
@@ -281,6 +284,9 @@ export class ThreadTurnRunner {
     const adapter = this.adapters[agent.transport]
     const systemContext = this.buildSystemContext(project, agent, teammates)
     const resumeHandle = this.loadSessionHandle(thread.id, agent)
+    const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
+    const effectiveModel = agent.model ?? engineCli?.defaultModel ?? null
+    const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
 
     try {
       for await (const event of adapter.runTurn({
@@ -288,9 +294,9 @@ export class ThreadTurnRunner {
         prompt,
         systemContext,
         resumeHandle,
-        model: agent.model,
-        // Auto-approve workspace tool calls until Stage C interactive permission cards land.
-        autoApprovePermissions: true,
+        model: effectiveModel,
+        env: extraEnv,
+        autoApprovePermissions: engineCli?.autoApprove ?? true,
         mcpServer: {
           url: this.deps.getDaemonUrl(),
           bearerToken: this.deps.daemonToken,
@@ -308,53 +314,9 @@ export class ThreadTurnRunner {
           agentId: agent.id,
           event
         })
-
-        switch (event.type) {
-          case 'session_init':
-            this.saveSessionHandle(thread.id, agent, event.nativeSessionId)
-            break
-          case 'thinking_delta':
-            message.steps.push({ kind: 'thinking', text: event.text, timestamp: Date.now() })
-            break
-          case 'message_delta':
-            message.content += event.text
-            break
-          case 'tool_start':
-            message.steps.push({
-              kind: 'tool',
-              toolCallId: event.toolCallId,
-              name: event.name,
-              input: event.input,
-              status: 'running',
-              startedAt: Date.now()
-            })
-            break
-          case 'tool_end': {
-            const existing = message.steps.find(
-              (s) => s.kind === 'tool' && s.toolCallId === event.toolCallId
-            )
-            if (existing && existing.kind === 'tool') {
-              existing.status = event.status
-              existing.output = event.output
-              existing.finishedAt = Date.now()
-            }
-            break
-          }
-          case 'turn_complete':
-            message.status = 'done'
-            message.usage = event.usage ?? null
-            message.completedAt = Date.now()
-            break
-          case 'error':
-            if (!event.recoverable) {
-              message.status = 'error'
-              message.content = message.content || event.message
-              message.completedAt = Date.now()
-            }
-            break
-          case 'permission_request':
-            break
-        }
+        applyAgentEventToMessage(message, event, (nativeSessionId) =>
+          this.saveSessionHandle(thread.id, agent, nativeSessionId)
+        )
       }
 
       if (message.status === 'streaming') {

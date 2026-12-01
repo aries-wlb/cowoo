@@ -10,6 +10,7 @@ import type {
   ProjectRepo,
   Thread,
   TransportKind,
+  UpdateProjectInput,
   WorkspaceMode
 } from '@cowoo/shared'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
@@ -88,6 +89,38 @@ export class ProjectRepository {
       repos,
       defaultWorkspaceMode: input.defaultWorkspaceMode,
       createdAt: now,
+      updatedAt: now
+    }
+  }
+
+  getProjectById(projectId: string): Project | null {
+    return this.listProjects().find((project) => project.id === projectId) ?? null
+  }
+
+  updateProject(projectId: string, input: UpdateProjectInput): Project | null {
+    const existing = this.getProjectById(projectId)
+    if (!existing) {
+      return null
+    }
+    const nextName = input.name ?? existing.name
+    const nextMode = input.defaultWorkspaceMode ?? existing.defaultWorkspaceMode
+    const nextRepos = input.repoPaths ? inspectRepoPaths(input.repoPaths) : existing.repos
+    if (input.repoPaths) {
+      provisionProjectWorkspace(this.paths, projectId, nextRepos)
+    }
+    const now = Date.now()
+    this.db
+      .prepare(
+        `UPDATE projects
+         SET name = ?, repos_json = ?, default_workspace_mode = ?, updated_at = ?
+         WHERE id = ?`
+      )
+      .run(nextName, JSON.stringify(nextRepos), nextMode, now, projectId)
+    return {
+      ...existing,
+      name: nextName,
+      repos: nextRepos,
+      defaultWorkspaceMode: nextMode,
       updatedAt: now
     }
   }

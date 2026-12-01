@@ -26,3 +26,15 @@ export const CreateProjectInputSchema = z.object({
   defaultWorkspaceMode: WorkspaceModeSchema.default('local')
 })
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>
+
+export const UpdateProjectInputSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  repoPaths: z.array(z.string().trim().min(1)).min(1).optional(),
+  defaultWorkspaceMode: WorkspaceModeSchema.optional()
+})
+export type UpdateProjectInput = z.infer<typeof UpdateProjectInputSchema>
+
+export const InspectPathsInputSchema = z.object({
+  paths: z.array(z.string().trim().min(1)).min(1)
+})
+export type InspectPathsInput = z.infer<typeof InspectPathsInputSchema>
