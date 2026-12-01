@@ -72,7 +72,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       return
     }
     el.style.height = 'auto'
-    el.style.height = `${Math.min(240, Math.max(72, el.scrollHeight))}px`
+    el.style.height = `${Math.min(240, Math.max(48, el.scrollHeight))}px`
   }, [draft])
 
   const handleSelectMention = useCallback(
@@ -181,7 +181,7 @@ export const ThreadComposer = memo(function ThreadComposer({
         <div className="rounded-[22px] border border-border/65 bg-card px-4 pt-3.5 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <textarea
             ref={textareaRef}
-            rows={3}
+            rows={2}
             value={draft}
             disabled={isSending || !activeTarget}
             onChange={(event) => {
@@ -196,7 +196,7 @@ export const ThreadComposer = memo(function ThreadComposer({
               'workspace.composerPlaceholder',
               'Type @ anywhere to mention an agent, or send a message...'
             )}
-            className="min-h-[72px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
+            className="min-h-[48px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
 
           <ComposerActionBar
