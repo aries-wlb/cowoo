@@ -1,0 +1,76 @@
+import type { DaemonWsEvent } from '@cowoo/shared'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Hono } from 'hono'
+import { z } from 'zod'
+import type { ProjectRepository } from '../db/project-repository.js'
+import {
+  executeCowooMcpTool,
+  listCowooMcpToolsForCaller,
+  type CowooMcpCallerContext
+} from '../mcp/cowoo-mcp-tool-executor.js'
+import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import { readJsonBody } from './daemon-route-helpers.js'
+
+const McpCallerSchema = z.object({
+  projectId: z.string().min(1),
+  threadId: z.string().min(1),
+  agentId: z.string().min(1),
+  sourceMessageId: z.string().min(1)
+})
+
+const McpCallBodySchema = z.object({
+  caller: McpCallerSchema,
+  name: z.string().min(1),
+  arguments: z.unknown().optional()
+})
+
+export function registerMcpRoutes(
+  app: Hono,
+  deps: {
+    readonly db: DatabaseSync
+    readonly repository: ProjectRepository
+    readonly memoryStore: AgentMemoryStore
+    readonly broadcast: (event: DaemonWsEvent) => void
+  }
+): void {
+  const { db, repository, memoryStore, broadcast } = deps
+
+  app.post('/api/mcp/tools', async (c) => {
+    const body = await readJsonBody<{ caller?: unknown }>(c)
+    if (!body.ok) return body.response
+    const parsed = McpCallerSchema.safeParse(body.data.caller)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const tools = listCowooMcpToolsForCaller(db, parsed.data as CowooMcpCallerContext)
+    return c.json({ tools })
+  })
+
+  app.post('/api/mcp/call', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = McpCallBodySchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const result = executeCowooMcpTool(
+      {
+        db,
+        memoryStore,
+        onHandoffQueued: (handoff) => {
+          broadcast({ kind: 'handoff_updated', handoff })
+        },
+        onIdentityUpdated: (agentId) => {
+          const updatedAgent = repository.getAgentById(agentId)
+          if (updatedAgent) {
+            broadcast({ kind: 'agent_updated', agent: updatedAgent })
+          }
+        }
+      },
+      parsed.data.caller,
+      parsed.data.name,
+      parsed.data.arguments ?? {}
+    )
+    return c.json(result)
+  })
+}

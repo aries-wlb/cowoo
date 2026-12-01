@@ -1,0 +1,165 @@
+import {
+  CreateAgentInputSchema,
+  CreateProjectInputSchema,
+  CreateThreadInputSchema,
+  SendMessageInputSchema,
+  UpdateAgentInputSchema
+} from '@cowoo/shared'
+import type { Hono } from 'hono'
+import { z } from 'zod'
+import type { ProjectRepository } from '../db/project-repository.js'
+import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
+import { readJsonBody } from './daemon-route-helpers.js'
+
+const UpdateAgentMemoryBodySchema = z.object({
+  scopeSummary: z.string().max(160).optional(),
+  identityMd: z.string().optional(),
+  memoryIndexMd: z.string().optional()
+})
+
+export function registerWorkspaceRoutes(
+  app: Hono,
+  deps: {
+    readonly repository: ProjectRepository
+    readonly memoryStore: AgentMemoryStore
+    readonly turnRunner: ThreadTurnRunner
+  }
+): void {
+  const { repository, memoryStore, turnRunner } = deps
+
+  app.get('/api/projects', (c) => {
+    return c.json({ projects: repository.listProjects() })
+  })
+
+  app.post('/api/projects', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = CreateProjectInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    try {
+      const project = repository.createProject(parsed.data)
+      return c.json({ project }, 201)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.get('/api/projects/:projectId/agents', (c) => {
+    return c.json({ agents: repository.listProjectAgents(c.req.param('projectId')) })
+  })
+
+  app.post('/api/projects/:projectId/agents', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = CreateAgentInputSchema.safeParse({
+      ...body.data,
+      scope: 'project',
+      projectId: c.req.param('projectId')
+    })
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const agent = repository.createAgent(parsed.data)
+    return c.json({ agent }, 201)
+  })
+
+  app.patch('/api/agents/:agentId', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = UpdateAgentInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const updated = repository.updateAgentConfig(c.req.param('agentId'), parsed.data)
+    if (!updated) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    return c.json({ agent: updated })
+  })
+
+  app.get('/api/agents/:agentId/memory', (c) => {
+    const agent = repository.getAgentById(c.req.param('agentId'))
+    if (!agent) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    return c.json({
+      agent,
+      identityMd: memoryStore.readIdentity(agent),
+      memoryIndexMd: memoryStore.readMemoryIndex(agent),
+      topics: memoryStore.listTopics(agent)
+    })
+  })
+
+  app.put('/api/agents/:agentId/memory', async (c) => {
+    const agent = repository.getAgentById(c.req.param('agentId'))
+    if (!agent) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = UpdateAgentMemoryBodySchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    if (parsed.data.identityMd !== undefined) {
+      memoryStore.writeIdentity(agent, parsed.data.identityMd)
+    }
+    if (parsed.data.memoryIndexMd !== undefined) {
+      memoryStore.writeMemoryIndex(agent, parsed.data.memoryIndexMd)
+    }
+    if (parsed.data.scopeSummary !== undefined) {
+      repository.updateAgentScopeSummary(agent.id, parsed.data.scopeSummary)
+    }
+    const updated = repository.getAgentById(agent.id) ?? agent
+    return c.json({
+      agent: updated,
+      identityMd: memoryStore.readIdentity(updated),
+      memoryIndexMd: memoryStore.readMemoryIndex(updated),
+      topics: memoryStore.listTopics(updated)
+    })
+  })
+
+  app.get('/api/projects/:projectId/threads', (c) => {
+    return c.json({ threads: repository.listProjectThreads(c.req.param('projectId')) })
+  })
+
+  app.post('/api/projects/:projectId/threads', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = CreateThreadInputSchema.safeParse({
+      ...body.data,
+      projectId: c.req.param('projectId')
+    })
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const thread = repository.createThread(parsed.data)
+    return c.json({ thread }, 201)
+  })
+
+  app.get('/api/threads/:threadId/messages', (c) => {
+    return c.json({ messages: turnRunner.listThreadMessages(c.req.param('threadId')) })
+  })
+
+  app.post('/api/threads/:threadId/messages', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = SendMessageInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    try {
+      const result = turnRunner.sendUserMessage({
+        threadId: c.req.param('threadId'),
+        targetAgentId: parsed.data.targetAgentId,
+        content: parsed.data.content
+      })
+      return c.json(result, 201)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+}

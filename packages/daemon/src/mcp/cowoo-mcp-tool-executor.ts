@@ -3,10 +3,9 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   buildAgentPairKey,
   type Agent,
-  type EngineKind,
-  type HandoffEvent,
-  type TransportKind
+  type HandoffEvent
 } from '@cowoo/shared'
+import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import {
   COWOO_MCP_TOOL_NAMES,
@@ -44,38 +43,9 @@ export interface CowooMcpExecutorDeps {
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
 }
 
-interface AgentRow {
-  id: string
-  scope: Agent['scope']
-  project_id: string | null
-  name: string
-  scope_summary: string
-  engine: EngineKind
-  transport: TransportKind
-  model: string | null
-  config_json: string
-  created_at: number
-  updated_at: number
-}
-
 function loadAgentById(db: DatabaseSync, agentId: string): Agent | null {
   const row = db.prepare('SELECT * FROM agents WHERE id = ?').get(agentId) as AgentRow | undefined
-  if (!row) {
-    return null
-  }
-  return {
-    id: row.id,
-    scope: row.scope,
-    projectId: row.project_id,
-    name: row.name,
-    scopeSummary: row.scope_summary,
-    engine: row.engine,
-    transport: row.transport,
-    model: row.model,
-    config: JSON.parse(row.config_json) as Record<string, unknown>,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
-  }
+  return row ? rowToAgent(row) : null
 }
 
 function findProjectAgentByName(db: DatabaseSync, projectId: string, rawName: string): Agent | null {
@@ -89,22 +59,7 @@ function findProjectAgentByName(db: DatabaseSync, projectId: string, rawName: st
     .all(projectId, projectId) as unknown as AgentRow[]
 
   const match = rows.find((row) => row.name.toLowerCase() === normalized)
-  if (!match) {
-    return null
-  }
-  return {
-    id: match.id,
-    scope: match.scope,
-    projectId: match.project_id,
-    name: match.name,
-    scopeSummary: match.scope_summary,
-    engine: match.engine,
-    transport: match.transport,
-    model: match.model,
-    config: JSON.parse(match.config_json) as Record<string, unknown>,
-    createdAt: match.created_at,
-    updatedAt: match.updated_at
-  }
+  return match ? rowToAgent(match) : null
 }
 
 function textResult(text: string, isError = false): CowooMcpToolResult {

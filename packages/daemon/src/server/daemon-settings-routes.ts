@@ -7,8 +7,10 @@ import {
 import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
+import { loadAllEngineModelCatalogs } from '../engines/engine-model-catalog.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { inspectRepoPaths } from '../workspace/workspace-provisioner.js'
+import { readJsonBody } from './daemon-route-helpers.js'
 
 export function registerProjectAndSettingsRoutes(
   app: Hono,
@@ -16,7 +18,9 @@ export function registerProjectAndSettingsRoutes(
   engineSettingsStore: EngineSettingsStore
 ): void {
   app.post('/api/projects/inspect-paths', async (c) => {
-    const parsed = InspectPathsInputSchema.safeParse(await c.req.json())
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = InspectPathsInputSchema.safeParse(body.data)
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
@@ -28,7 +32,9 @@ export function registerProjectAndSettingsRoutes(
   })
 
   app.patch('/api/projects/:projectId', async (c) => {
-    const parsed = UpdateProjectInputSchema.safeParse(await c.req.json())
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = UpdateProjectInputSchema.safeParse(body.data)
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
@@ -43,6 +49,16 @@ export function registerProjectAndSettingsRoutes(
     }
   })
 
+  app.get('/api/engines', async (c) => {
+    const engines = await probeInstalledEngines(engineSettingsStore.getAll())
+    return c.json({ engines })
+  })
+
+  app.get('/api/models', async (c) => {
+    const catalogs = await loadAllEngineModelCatalogs()
+    return c.json({ catalogs })
+  })
+
   app.get('/api/settings/engines', async (c) => {
     const settings = engineSettingsStore.getAll()
     const engines = await probeInstalledEngines(settings)
@@ -54,7 +70,9 @@ export function registerProjectAndSettingsRoutes(
     if (!engineParsed.success) {
       return c.json({ error: 'Unsupported engine kind' }, 400)
     }
-    const bodyParsed = UpdateEngineCliSettingsInputSchema.safeParse(await c.req.json())
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const bodyParsed = UpdateEngineCliSettingsInputSchema.safeParse(body.data)
     if (!bodyParsed.success) {
       return c.json({ error: bodyParsed.error.flatten() }, 400)
     }
