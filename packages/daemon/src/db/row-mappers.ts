@@ -1,0 +1,131 @@
+import type {
+  Agent,
+  EngineKind,
+  Message,
+  MessageStep,
+  Project,
+  ProjectRepo,
+  Thread,
+  TokenUsage,
+  TransportKind,
+  WorkspaceMode
+} from '@cowoo/shared'
+import type { DatabaseSync } from 'node:sqlite'
+
+export interface ProjectRow {
+  id: string
+  name: string
+  repos_json: string
+  default_workspace_mode: WorkspaceMode
+  created_at: number
+  updated_at: number
+}
+
+export interface AgentRow {
+  id: string
+  scope: Agent['scope']
+  project_id: string | null
+  name: string
+  scope_summary: string
+  engine: EngineKind
+  transport: TransportKind
+  model: string | null
+  config_json: string
+  created_at: number
+  updated_at: number
+}
+
+export interface ThreadRow {
+  id: string
+  project_id: string
+  title: string
+  workspace_mode: WorkspaceMode
+  worktrees_json: string
+  auto_relay: number
+  status: Thread['status']
+  created_at: number
+  updated_at: number
+}
+
+export interface MessageRow {
+  id: string
+  thread_id: string
+  sender_type: Message['senderType']
+  sender_agent_id: string | null
+  target_agent_id: string | null
+  content: string
+  steps_json: string
+  status: Message['status']
+  usage_json: string | null
+  created_at: number
+  completed_at: number | null
+}
+
+export function rowToProject(row: ProjectRow): Project {
+  return {
+    id: row.id,
+    name: row.name,
+    repos: JSON.parse(row.repos_json) as ProjectRepo[],
+    defaultWorkspaceMode: row.default_workspace_mode,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+export function rowToAgent(row: AgentRow): Agent {
+  return {
+    id: row.id,
+    scope: row.scope,
+    projectId: row.project_id,
+    name: row.name,
+    scopeSummary: row.scope_summary,
+    engine: row.engine,
+    transport: row.transport,
+    model: row.model,
+    config: JSON.parse(row.config_json) as Record<string, unknown>,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+export function rowToThread(row: ThreadRow): Thread {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    title: row.title,
+    workspaceMode: row.workspace_mode,
+    worktrees: JSON.parse(row.worktrees_json) as Thread['worktrees'],
+    autoRelay: row.auto_relay === 1,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+export function rowToMessage(row: MessageRow): Message {
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    senderType: row.sender_type,
+    senderAgentId: row.sender_agent_id,
+    targetAgentId: row.target_agent_id,
+    content: row.content,
+    steps: JSON.parse(row.steps_json) as MessageStep[],
+    status: row.status,
+    usage: row.usage_json ? (JSON.parse(row.usage_json) as TokenUsage) : null,
+    createdAt: row.created_at,
+    completedAt: row.completed_at
+  }
+}
+
+export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = fn()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}

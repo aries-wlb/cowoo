@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import type { Message } from '../domain/message-schema.js'
+import { applyUnifiedAgentEventToMessage } from './message-event-reducer.js'
+
+function baseAgentMessage(): Message {
+  return {
+    id: 'msg-1',
+    threadId: 'thread-1',
+    senderType: 'agent',
+    senderAgentId: 'agent-1',
+    targetAgentId: null,
+    content: '',
+    steps: [],
+    status: 'streaming',
+    usage: null,
+    createdAt: 1000,
+    completedAt: null
+  }
+}
+
+describe('applyUnifiedAgentEventToMessage', () => {
+  it('coalesces adjacent thinking_delta chunks into a single thinking step', () => {
+    let msg = baseAgentMessage()
+    msg = applyUnifiedAgentEventToMessage(msg, { type: 'thinking_delta', text: 'Inspecting ' }, 1010)
+    msg = applyUnifiedAgentEventToMessage(msg, { type: 'thinking_delta', text: 'files...' }, 1020)
+
+    expect(msg.steps).toEqual([
+      { kind: 'thinking', text: 'Inspecting files...', timestamp: 1010 }
+    ])
+  })
+
+  it('tracks tool lifecycle, message text, and completion usage', () => {
+    let msg = baseAgentMessage()
+    msg = applyUnifiedAgentEventToMessage(
+      msg,
+      { type: 'tool_start', toolCallId: 't1', name: 'Read', input: { path: 'a.ts' } },
+      1050
+    )
+    msg = applyUnifiedAgentEventToMessage(
+      msg,
+      { type: 'tool_end', toolCallId: 't1', status: 'ok', output: 'done' },
+      1100
+    )
+    msg = applyUnifiedAgentEventToMessage(msg, { type: 'message_delta', text: 'All set.' }, 1120)
+    msg = applyUnifiedAgentEventToMessage(
+      msg,
+      { type: 'turn_complete', usage: { inputTokens: 10, outputTokens: 5 } },
+      1150
+    )
+
+    expect(msg.status).toBe('done')
+    expect(msg.content).toBe('All set.')
+    expect(msg.completedAt).toBe(1150)
+    expect(msg.usage).toEqual({ inputTokens: 10, outputTokens: 5 })
+    expect(msg.steps[0]).toMatchObject({
+      kind: 'tool',
+      toolCallId: 't1',
+      status: 'ok',
+      output: 'done',
+      startedAt: 1050,
+      finishedAt: 1100
+    })
+  })
+})

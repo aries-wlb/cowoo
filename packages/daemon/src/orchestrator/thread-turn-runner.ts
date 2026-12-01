@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import type {
-  Agent,
-  DaemonWsEvent,
-  Message,
-  MessageStep,
-  Project,
-  Thread,
-  TokenUsage,
-  TransportKind
+import {
+  applyUnifiedAgentEventToMessage,
+  type Agent,
+  type DaemonWsEvent,
+  type Message,
+  type Project,
+  type Thread,
+  type TransportKind
 } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
+import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
@@ -19,7 +19,6 @@ import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memo
 import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
-import { applyAgentEventToMessage } from './message-event-reducer.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
@@ -30,36 +29,6 @@ export interface ThreadTurnRunnerDeps {
   readonly getDaemonUrl: () => string
   readonly daemonToken: string
   readonly broadcast: (event: DaemonWsEvent) => void
-}
-
-interface MessageRow {
-  id: string
-  thread_id: string
-  sender_type: Message['senderType']
-  sender_agent_id: string | null
-  target_agent_id: string | null
-  content: string
-  steps_json: string
-  status: Message['status']
-  usage_json: string | null
-  created_at: number
-  completed_at: number | null
-}
-
-function rowToMessage(row: MessageRow): Message {
-  return {
-    id: row.id,
-    threadId: row.thread_id,
-    senderType: row.sender_type,
-    senderAgentId: row.sender_agent_id,
-    targetAgentId: row.target_agent_id,
-    content: row.content,
-    steps: JSON.parse(row.steps_json) as MessageStep[],
-    status: row.status,
-    usage: row.usage_json ? (JSON.parse(row.usage_json) as TokenUsage) : null,
-    createdAt: row.created_at,
-    completedAt: row.completed_at
-  }
 }
 
 export class ThreadTurnRunner {
@@ -272,7 +241,7 @@ export class ThreadTurnRunner {
     readonly agentMessage: Message
   }): Promise<void> {
     const { project, thread, teammates, agent, prompt } = params
-    const message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
+    let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
     const cwd =
       thread.workspaceMode === 'worktree'
         ? threadWorkspaceDir(this.deps.paths, thread.id)
@@ -314,9 +283,10 @@ export class ThreadTurnRunner {
           agentId: agent.id,
           event
         })
-        applyAgentEventToMessage(message, event, (nativeSessionId) =>
-          this.saveSessionHandle(thread.id, agent, nativeSessionId)
-        )
+        if (event.type === 'session_init') {
+          this.saveSessionHandle(thread.id, agent, event.nativeSessionId)
+        }
+        message = applyUnifiedAgentEventToMessage(message, event)
       }
 
       if (message.status === 'streaming') {

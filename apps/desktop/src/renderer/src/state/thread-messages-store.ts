@@ -1,4 +1,9 @@
-import type { DaemonRuntimeInfo, DaemonWsEvent, Message, MessageStep, UnifiedAgentEvent } from '@cowoo/shared'
+import {
+  applyUnifiedAgentEventToMessage,
+  type DaemonRuntimeInfo,
+  type DaemonWsEvent,
+  type Message
+} from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
 
@@ -26,67 +31,6 @@ function upsertMessage(list: readonly Message[], incoming: Message): Message[] {
     return [...list, incoming]
   }
   return list.map((item, idx) => (idx === index ? incoming : item))
-}
-
-function applyAgentEventToMessage(message: Message, event: UnifiedAgentEvent): Message {
-  switch (event.type) {
-    case 'message_delta':
-      return { ...message, content: message.content + event.text }
-    case 'thinking_delta': {
-      const steps: MessageStep[] = [...message.steps]
-      const last = steps.at(-1)
-      if (last && last.kind === 'thinking') {
-        steps[steps.length - 1] = { ...last, text: last.text + event.text }
-      } else {
-        steps.push({ kind: 'thinking', text: event.text, timestamp: Date.now() })
-      }
-      return { ...message, steps }
-    }
-    case 'tool_start':
-      return {
-        ...message,
-        steps: [
-          ...message.steps,
-          {
-            kind: 'tool',
-            toolCallId: event.toolCallId,
-            name: event.name,
-            input: event.input,
-            status: 'running',
-            startedAt: Date.now()
-          }
-        ]
-      }
-    case 'tool_end':
-      return {
-        ...message,
-        steps: message.steps.map((step) =>
-          step.kind === 'tool' && step.toolCallId === event.toolCallId
-            ? { ...step, status: event.status, output: event.output, finishedAt: Date.now() }
-            : step
-        )
-      }
-    case 'turn_complete':
-      return {
-        ...message,
-        status: 'done',
-        usage: event.usage ?? message.usage,
-        completedAt: Date.now()
-      }
-    case 'error':
-      if (event.recoverable) {
-        return message
-      }
-      return {
-        ...message,
-        status: 'error',
-        content: message.content || event.message,
-        completedAt: Date.now()
-      }
-    case 'session_init':
-    case 'permission_request':
-      return message
-  }
 }
 
 export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => ({
@@ -183,7 +127,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
             mutated = true
           }
           nextByThread[event.threadId] = list.map((msg) =>
-            msg.id === event.messageId ? applyAgentEventToMessage(msg, event.event) : msg
+            msg.id === event.messageId ? applyUnifiedAgentEventToMessage(msg, event.event) : msg
           )
         }
       }
