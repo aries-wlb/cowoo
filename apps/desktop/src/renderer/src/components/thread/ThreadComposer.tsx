@@ -1,6 +1,7 @@
 import type { Agent } from '@cowoo/shared'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ComposerActionBar } from './ComposerActionBar'
@@ -24,7 +25,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   const agents = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
-  const modelCatalogs = useWorkspaceStore((s) => s.modelCatalogs)
+  const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const updateAgentModel = useWorkspaceStore((s) => s.updateAgentModel)
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)

@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/class-names'
-import { useWorkspaceStore } from '@/state/workspace-store'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { SettingsGroup } from './SettingsGroup'
 
 export function EnginesSettingsSection() {
   const { t } = useTranslation()
-  const engines = useWorkspaceStore((s) => s.engines)
+  const engines = useEngineSettingsStore((s) => s.engines)
 
   return (
     <SettingsGroup

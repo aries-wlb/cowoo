@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { EngineProbeCard } from './EngineProbeCard'
@@ -12,7 +13,7 @@ interface MessageTimelineProps {
 
 function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
   const { t } = useTranslation()
-  const engines = useWorkspaceStore((s) => s.engines)
+  const engines = useEngineSettingsStore((s) => s.engines)
 
   return (
     <div className="space-y-6 pt-4">

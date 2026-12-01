@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { triggerAgentLearn } from '@/lib/agent-learn-runner'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore, type InspectedAgentRef } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ModelSelect } from './ModelSelect'
@@ -34,7 +35,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
     target.projectId ? (s.agentsByProject[target.projectId] ?? EMPTY_AGENTS) : EMPTY_AGENTS
   )
   const agent = agents.find((item) => item.id === target.agentId) ?? null
-  const catalog = useWorkspaceStore((s) => (agent ? s.modelCatalogs[agent.engine] : undefined))
+  const catalog = useEngineSettingsStore((s) => (agent ? s.modelCatalogs[agent.engine] : undefined))
   const updateAgentModel = useWorkspaceStore((s) => s.updateAgentModel)
   const loadProjectChildren = useWorkspaceStore((s) => s.loadProjectChildren)
   const closeAgentInspector = useUiShellStore((s) => s.closeAgentInspector)

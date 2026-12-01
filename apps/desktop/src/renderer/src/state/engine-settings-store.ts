@@ -1,0 +1,87 @@
+import {
+  createDefaultEngineCliSettings,
+  type AllEngineCliSettings,
+  type DaemonRuntimeInfo,
+  type EngineKind,
+  type EngineModelCatalog,
+  type EngineProbeStatus,
+  type UpdateEngineCliSettingsInput
+} from '@cowoo/shared'
+import { create } from 'zustand'
+import { daemonFetch } from '@/lib/daemon-client'
+
+interface EngineSettingsState {
+  engines: EngineProbeStatus[]
+  engineSettings: AllEngineCliSettings
+  modelCatalogs: Partial<Record<EngineKind, EngineModelCatalog>>
+  refreshing: boolean
+
+  loadFromDaemon(daemon: DaemonRuntimeInfo): Promise<void>
+  updateEngineSettings(
+    daemon: DaemonRuntimeInfo,
+    engine: EngineKind,
+    patch: UpdateEngineCliSettingsInput
+  ): Promise<void>
+  refreshEngines(daemon: DaemonRuntimeInfo): Promise<void>
+}
+
+export const useEngineSettingsStore = create<EngineSettingsState>((set) => ({
+  engines: [],
+  engineSettings: createDefaultEngineCliSettings(),
+  modelCatalogs: {},
+  refreshing: false,
+
+  async loadFromDaemon(daemon) {
+    const [engineSettingsRes, modelsRes] = await Promise.all([
+      daemonFetch<{ settings: AllEngineCliSettings; engines: EngineProbeStatus[] }>(
+        daemon,
+        '/api/settings/engines'
+      ),
+      daemonFetch<{ catalogs: Partial<Record<EngineKind, EngineModelCatalog>> }>(
+        daemon,
+        '/api/models'
+      )
+    ])
+    set({
+      engines: engineSettingsRes.engines,
+      engineSettings: engineSettingsRes.settings,
+      modelCatalogs: modelsRes.catalogs
+    })
+  },
+
+  async updateEngineSettings(daemon, engine, patch) {
+    const res = await daemonFetch<{ settings: AllEngineCliSettings; engines: EngineProbeStatus[] }>(
+      daemon,
+      `/api/settings/engines/${engine}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(patch)
+      }
+    )
+    set({ engineSettings: res.settings, engines: res.engines })
+  },
+
+  async refreshEngines(daemon) {
+    set({ refreshing: true })
+    try {
+      const [res, modelsRes] = await Promise.all([
+        daemonFetch<{ settings: AllEngineCliSettings; engines: EngineProbeStatus[] }>(
+          daemon,
+          '/api/engines/refresh',
+          { method: 'POST' }
+        ),
+        daemonFetch<{ catalogs: Partial<Record<EngineKind, EngineModelCatalog>> }>(
+          daemon,
+          '/api/models'
+        )
+      ])
+      set({
+        engineSettings: res.settings,
+        engines: res.engines,
+        modelCatalogs: modelsRes.catalogs
+      })
+    } finally {
+      set({ refreshing: false })
+    }
+  }
+}))

@@ -19,19 +19,22 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { triggerAgentLearn } from '@/lib/agent-learn-runner'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { ModelSelect } from './ModelSelect'
 
 function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
   const { t } = useTranslation()
-  const engines = useWorkspaceStore((s) => s.engines)
-  const modelCatalogs = useWorkspaceStore((s) => s.modelCatalogs)
+  const engines = useEngineSettingsStore((s) => s.engines)
+  const engineSettings = useEngineSettingsStore((s) => s.engineSettings)
+  const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const createAgent = useWorkspaceStore((s) => s.createAgent)
   const closeCreateAgent = useUiShellStore((s) => s.closeCreateAgent)
 
+  const enabledEngines = engines.filter((probe) => engineSettings[probe.engine]?.enabled !== false)
   const [name, setName] = useState('')
-  const [engine, setEngine] = useState<EngineKind>('claude')
+  const [engine, setEngine] = useState<EngineKind>(enabledEngines[0]?.engine ?? 'claude')
   const [model, setModel] = useState<string | null>(null)
   const [learnPrompt, setLearnPrompt] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -97,7 +100,7 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {engines.map((probe) => (
+                {(enabledEngines.length > 0 ? enabledEngines : engines).map((probe) => (
                   <SelectItem key={probe.engine} value={probe.engine}>
                     {probe.engine}
                   </SelectItem>

@@ -1,5 +1,11 @@
 import type { Project } from '@cowoo/shared'
-import { ChevronDown, ChevronRight, MessageSquare, MessageSquarePlus } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  MessageSquare,
+  MessageSquarePlus,
+  Pencil
+} from 'lucide-react'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -33,48 +39,66 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const toggleProject = useWorkspaceStore((s) => s.toggleProject)
   const selectThread = useWorkspaceStore((s) => s.selectThread)
   const createThread = useWorkspaceStore((s) => s.createThread)
+  const openEditProject = useUiShellStore((s) => s.openEditProject)
   const openCreateAgent = useUiShellStore((s) => s.openCreateAgent)
   const inspectAgent = useUiShellStore((s) => s.inspectAgent)
 
   return (
-    <li className="space-y-1.5">
-      <div className="group flex items-center gap-0.5">
+    <li className="space-y-1">
+      <div className="group flex h-7 items-center gap-0.5 px-1">
         <button
           type="button"
           onClick={() => void toggleProject(project.id)}
           className={cn(
-            'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-[13.5px] transition',
+            'flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left text-[13px] transition-colors',
             isActiveProject
               ? 'font-semibold text-foreground'
-              : 'text-sidebar-foreground/85 hover:text-foreground',
-            'hover:bg-sidebar-accent/70'
+              : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
           )}
         >
           {expanded ? (
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="truncate">{project.name}</span>
         </button>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost-sidebar"
-              size="icon-sm"
-              onClick={() => void createThread(project.id)}
-              className="opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
-            >
-              <MessageSquarePlus className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
-        </Tooltip>
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost-sidebar"
+                size="icon-sm"
+                onClick={() => openEditProject(project.id)}
+                className="size-6"
+              >
+                <Pencil className="size-3" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {t('sidebar.editProject', 'Edit Project & Folders')}
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost-sidebar"
+                size="icon-sm"
+                onClick={() => void createThread(project.id)}
+                className="size-6"
+              >
+                <MessageSquarePlus className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       {expanded && (
-        <div className="ml-3.5 space-y-2.5 border-l border-border/80 py-1 pl-3">
+        <div className="ml-2.5 space-y-2 border-l border-border/80 py-1 pl-3">
           <AgentAvatarStack
             agents={projectAgents}
             onSelectAgent={(agent) =>
@@ -88,7 +112,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
               {t('sidebar.noThreads', 'No threads yet.')}
             </p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {projectThreads.map((thread) => {
                 const isCurrent = thread.id === activeThreadId
                 return (
@@ -97,7 +121,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                       type="button"
                       onClick={() => selectThread(project.id, thread.id)}
                       className={cn(
-                        'flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition',
+                        'flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition',
                         isCurrent
                           ? 'bg-brand-soft font-medium text-brand-text'
                           : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'

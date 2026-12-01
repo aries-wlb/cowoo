@@ -2,13 +2,14 @@ import type {
   Agent,
   DaemonRuntimeInfo,
   EngineKind,
-  EngineModelCatalog,
-  EngineProbeStatus,
   Project,
-  Thread
+  Thread,
+  UpdateProjectInput,
+  WorkspaceMode
 } from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useEngineSettingsStore } from './engine-settings-store'
 
 export const EMPTY_AGENTS: readonly Agent[] = []
 export const EMPTY_THREADS: readonly Thread[] = []
@@ -16,8 +17,6 @@ export const EMPTY_THREADS: readonly Thread[] = []
 interface WorkspaceState {
   daemon: DaemonRuntimeInfo | null
   connectionError: string | null
-  engines: EngineProbeStatus[]
-  modelCatalogs: Partial<Record<EngineKind, EngineModelCatalog>>
   projects: Project[]
   expandedProjectIds: Set<string>
   activeProjectId: string | null
@@ -29,7 +28,12 @@ interface WorkspaceState {
   loadProjectChildren(projectId: string): Promise<void>
   toggleProject(projectId: string): Promise<void>
   selectThread(projectId: string, threadId: string): void
-  createProject(name: string, repoPaths: string[]): Promise<void>
+  createProject(
+    name: string,
+    repoPaths: string[],
+    defaultWorkspaceMode?: WorkspaceMode
+  ): Promise<Project | null>
+  updateProject(projectId: string, input: UpdateProjectInput): Promise<Project | null>
   createThread(projectId: string, title?: string): Promise<Thread | null>
   createAgent(
     projectId: string,
@@ -41,8 +45,6 @@ interface WorkspaceState {
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   daemon: null,
   connectionError: null,
-  engines: [],
-  modelCatalogs: {},
   projects: [],
   expandedProjectIds: new Set<string>(),
   activeProjectId: null,
@@ -60,19 +62,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const daemon = await bridge.getDaemonConnection()
       set({ daemon, connectionError: null })
 
-      const [enginesRes, modelsRes, projectsRes] = await Promise.all([
-        daemonFetch<{ engines: EngineProbeStatus[] }>(daemon, '/api/engines'),
-        daemonFetch<{ catalogs: Partial<Record<EngineKind, EngineModelCatalog>> }>(
-          daemon,
-          '/api/models'
-        ),
+      const [, projectsRes] = await Promise.all([
+        useEngineSettingsStore.getState().loadFromDaemon(daemon),
         daemonFetch<{ projects: Project[] }>(daemon, '/api/projects')
       ])
 
       const firstProjectId = projectsRes.projects[0]?.id ?? null
       set({
-        engines: enginesRes.engines,
-        modelCatalogs: modelsRes.catalogs,
         projects: projectsRes.projects,
         activeProjectId: firstProjectId,
         expandedProjectIds: firstProjectId ? new Set([firstProjectId]) : new Set()
@@ -88,7 +84,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  async loadProjectChildren(projectId: string) {
+  async loadProjectChildren(projectId) {
     const daemon = get().daemon
     if (!daemon) {
       return
@@ -103,7 +99,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }))
   },
 
-  async toggleProject(projectId: string) {
+  async toggleProject(projectId) {
     const next = new Set(get().expandedProjectIds)
     const willExpand = !next.has(projectId)
     if (willExpand) {
@@ -118,18 +114,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  selectThread(projectId: string, threadId: string) {
+  selectThread(projectId, threadId) {
     set({ activeProjectId: projectId, activeThreadId: threadId })
   },
 
-  async createProject(name: string, repoPaths: string[]) {
+  async createProject(name, repoPaths, defaultWorkspaceMode = 'local') {
     const daemon = get().daemon
     if (!daemon) {
-      return
+      return null
     }
     const { project } = await daemonFetch<{ project: Project }>(daemon, '/api/projects', {
       method: 'POST',
-      body: JSON.stringify({ name, repoPaths })
+      body: JSON.stringify({ name, repoPaths, defaultWorkspaceMode })
     })
     set((state) => {
       const expanded = new Set(state.expandedProjectIds)
@@ -141,9 +137,33 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }
     })
     await get().loadProjectChildren(project.id)
+    const firstThread = await get().createThread(project.id, 'General')
+    if (firstThread) {
+      set({ activeThreadId: firstThread.id })
+    }
+    return project
   },
 
-  async createThread(projectId: string, title = 'New Thread') {
+  async updateProject(projectId, input) {
+    const daemon = get().daemon
+    if (!daemon) {
+      return null
+    }
+    const { project } = await daemonFetch<{ project: Project }>(
+      daemon,
+      `/api/projects/${projectId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    )
+    set((state) => ({
+      projects: state.projects.map((item) => (item.id === project.id ? project : item))
+    }))
+    return project
+  },
+
+  async createThread(projectId, title = 'New Thread') {
     const daemon = get().daemon
     if (!daemon) {
       return null

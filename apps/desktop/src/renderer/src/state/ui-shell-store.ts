@@ -7,10 +7,15 @@ export interface InspectedAgentRef {
   readonly agentId: string
 }
 
+export type ProjectEditorTarget =
+  | { readonly mode: 'create' }
+  | { readonly mode: 'edit'; readonly projectId: string }
+
 interface UiShellState {
   sidebarOpen: boolean
   settingsOpen: boolean
   language: UiLanguage
+  projectEditor: ProjectEditorTarget | null
   createAgentProjectId: string | null
   inspectedAgentRef: InspectedAgentRef | null
 
@@ -19,6 +24,9 @@ interface UiShellState {
   openSettings(): void
   closeSettings(): void
   setLanguage(next: UiLanguage): Promise<void>
+  openCreateProject(): void
+  openEditProject(projectId: string): void
+  closeProjectEditor(): void
   openCreateAgent(projectId: string): void
   closeCreateAgent(): void
   inspectAgent(ref: InspectedAgentRef): void
@@ -29,6 +37,7 @@ export const useUiShellStore = create<UiShellState>((set) => ({
   sidebarOpen: true,
   settingsOpen: false,
   language: 'system',
+  projectEditor: null,
   createAgentProjectId: null,
   inspectedAgentRef: null,
 
@@ -40,6 +49,9 @@ export const useUiShellStore = create<UiShellState>((set) => ({
     set({ language: next })
     await setRendererUiLanguage(next)
   },
+  openCreateProject: () => set({ projectEditor: { mode: 'create' } }),
+  openEditProject: (projectId) => set({ projectEditor: { mode: 'edit', projectId } }),
+  closeProjectEditor: () => set({ projectEditor: null }),
   openCreateAgent: (projectId) => set({ createAgentProjectId: projectId }),
   closeCreateAgent: () => set({ createAgentProjectId: null }),
   inspectAgent: (ref) => set({ inspectedAgentRef: ref }),
