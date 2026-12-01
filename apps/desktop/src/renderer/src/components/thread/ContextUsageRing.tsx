@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/class-names'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 
-const RING_SIZE = 20
+const RING_SIZE = 18
 const RING_STROKE = 2.25
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -76,7 +76,7 @@ export const ContextUsageRing = memo(function ContextUsageRing({
           })}
           onMouseDown={(event) => event.preventDefault()}
           className={cn(
-            'flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground',
+            'flex size-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground',
             isWarning && 'text-status-working',
             isCritical && 'text-destructive'
           )}

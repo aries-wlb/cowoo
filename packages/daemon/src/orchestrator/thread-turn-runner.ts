@@ -67,7 +67,16 @@ export class ThreadTurnRunner {
   }
   private readonly activeAbortControllers = new Map<string, AbortController>()
 
-  constructor(private readonly deps: ThreadTurnRunnerDeps) {}
+  constructor(private readonly deps: ThreadTurnRunnerDeps) {
+    // Reconcile orphaned streaming rows left behind if a previous daemon exited mid-turn.
+    this.deps.db
+      .prepare(
+        `UPDATE messages
+         SET status = 'aborted', completed_at = COALESCE(completed_at, ?)
+         WHERE status = 'streaming'`
+      )
+      .run(Date.now())
+  }
 
   listThreadMessages(threadId: string): Message[] {
     const rows = this.deps.db
@@ -280,6 +289,8 @@ export class ThreadTurnRunner {
         systemContext,
         resumeHandle,
         model: agent.model,
+        // Auto-approve workspace tool calls until Stage C interactive permission cards land.
+        autoApprovePermissions: true,
         mcpServer: {
           url: this.deps.getDaemonUrl(),
           bearerToken: this.deps.daemonToken,

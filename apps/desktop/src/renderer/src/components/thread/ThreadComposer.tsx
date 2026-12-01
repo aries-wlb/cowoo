@@ -71,7 +71,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       return
     }
     el.style.height = 'auto'
-    el.style.height = `${Math.min(260, Math.max(84, el.scrollHeight))}px`
+    el.style.height = `${Math.min(240, Math.max(72, el.scrollHeight))}px`
   }, [draft])
 
   const handleSelectMention = useCallback(
@@ -160,8 +160,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   }
 
   return (
-    <div className="shrink-0 px-8 pb-6 pt-2">
-      <div className="relative mx-auto w-full max-w-4xl">
+    <div className="shrink-0 px-6 pb-5 pt-2">
+      <div className="relative mx-auto w-full max-w-3xl">
         {pickerOpen && (
           <MentionPickerPopover
             agents={filteredAgents}
@@ -177,7 +177,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           </div>
         )}
 
-        <div className="rounded-3xl border border-border/65 bg-card px-5 pt-4 pb-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+        <div className="rounded-[22px] border border-border/65 bg-card px-4 pt-3.5 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <textarea
             ref={textareaRef}
             rows={3}
@@ -195,7 +195,7 @@ export const ThreadComposer = memo(function ThreadComposer({
               'workspace.composerPlaceholder',
               'Type @ anywhere to mention an agent, or send a message...'
             )}
-            className="min-h-[84px] max-h-[260px] w-full resize-none bg-transparent px-1 py-0.5 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
+            className="min-h-[72px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
 
           <ComposerActionBar

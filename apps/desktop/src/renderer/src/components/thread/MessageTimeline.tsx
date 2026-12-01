@@ -65,8 +65,8 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
   }, [messages])
 
   return (
-    <div className="flex-1 overflow-y-auto px-8 py-6">
-      <div className="mx-auto max-w-4xl space-y-5">
+    <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="mx-auto max-w-3xl space-y-5">
         {messages.length === 0 ? (
           <EmptyThreadPlaceholder heading={heading} />
         ) : (

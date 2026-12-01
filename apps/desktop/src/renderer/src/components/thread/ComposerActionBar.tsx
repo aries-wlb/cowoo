@@ -58,15 +58,15 @@ export const ComposerActionBar = memo(function ComposerActionBar({
         </Tooltip>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3.5">
+      <div className="flex shrink-0 items-center gap-3">
         {activeTarget && (
           <ModelSelect
             value={activeTarget.model}
             catalog={catalog}
             align="end"
             onChange={(model) => onChangeModel(activeTarget, model)}
-            triggerClassName="h-9 w-auto min-w-[160px] max-w-[280px] border-none bg-transparent px-3 text-[13.5px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
-            contentClassName="min-w-[320px] max-h-80"
+            triggerClassName="h-8 w-auto min-w-[150px] max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
+            contentClassName="min-w-[280px] max-h-80"
           />
         )}
 
@@ -85,7 +85,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
               disabled={!canSend}
               onMouseDown={(event) => event.preventDefault()}
               onClick={onSend}
-              className="size-9 rounded-full"
+              className="size-8 rounded-full"
             >
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </Button>
