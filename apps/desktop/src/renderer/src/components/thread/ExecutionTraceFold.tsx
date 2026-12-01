@@ -1,94 +1,111 @@
 import type { MessageStep } from '@cowoo/shared'
-import { Check, ChevronDown, ChevronRight, Loader2, Terminal, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Check, ChevronRight, Loader2, X } from 'lucide-react'
+import { memo, useMemo, useState } from 'react'
+import { cn } from '@/lib/class-names'
+import { buildTraceSummary, formatToolStepLabel } from './step-summary-formatter'
 
 interface ExecutionTraceFoldProps {
   readonly steps: readonly MessageStep[]
   readonly streaming: boolean
+  readonly durationMs: number | null
 }
 
-export function ExecutionTraceFold({ steps, streaming }: ExecutionTraceFoldProps) {
-  const { t } = useTranslation()
-  // Live turns start expanded so users see progress; completed turns auto-collapse into 1 line.
-  const [expanded, setExpanded] = useState(streaming)
+type ToolStep = Extract<MessageStep, { kind: 'tool' }>
 
-  useEffect(() => {
-    setExpanded(streaming)
-  }, [streaming])
+function ToolTraceRow({ step }: { readonly step: ToolStep }) {
+  const [showOutput, setShowOutput] = useState(false)
+  const label = formatToolStepLabel(step)
+  const hasOutput = Boolean(step.output?.trim())
+
+  return (
+    <li className="space-y-1">
+      <div className="flex items-center gap-2 text-[12.5px] leading-snug text-muted-foreground">
+        {step.status === 'running' ? (
+          <Loader2 className="size-3 shrink-0 animate-spin text-status-working" />
+        ) : step.status === 'ok' ? (
+          <Check className="size-3 shrink-0 text-muted-foreground/70" />
+        ) : (
+          <X className="size-3 shrink-0 text-destructive" />
+        )}
+        {hasOutput ? (
+          <button
+            type="button"
+            onClick={() => setShowOutput((prev) => !prev)}
+            className="truncate text-left transition hover:text-foreground"
+          >
+            {label}
+          </button>
+        ) : (
+          <span className="truncate">{label}</span>
+        )}
+      </div>
+
+      {showOutput && step.output && (
+        <pre className="ml-5 max-h-32 overflow-auto rounded-md bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+          {step.output.slice(0, 800)}
+        </pre>
+      )}
+    </li>
+  )
+}
+
+export const ExecutionTraceFold = memo(function ExecutionTraceFold({
+  steps,
+  streaming,
+  durationMs
+}: ExecutionTraceFoldProps) {
+  const [expanded, setExpanded] = useState(false)
+
+  const toolSteps = useMemo(
+    () => steps.filter((step): step is ToolStep => step.kind === 'tool'),
+    [steps]
+  )
+
+  const summary = useMemo(
+    () => buildTraceSummary(steps, streaming, durationMs),
+    [steps, streaming, durationMs]
+  )
 
   if (steps.length === 0) {
     return null
   }
 
-  const toolSteps = steps.filter((step) => step.kind === 'tool')
-  const summaryLabel =
-    toolSteps.length > 0
-      ? t('workspace.toolCallsSummary', '{{count}} tool calls', { count: toolSteps.length })
-      : t('workspace.stepsSummary', '{{count}} steps', { count: steps.length })
-
   return (
-    <div className="my-1.5 rounded-lg border border-border bg-muted/40 text-xs">
+    <div className="py-0.5">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-muted-foreground transition hover:text-foreground"
+        className="group inline-flex max-w-full items-center gap-1.5 text-left text-[13px] text-muted-foreground transition hover:text-foreground"
       >
-        {expanded ? (
-          <ChevronDown className="size-3.5 shrink-0" />
+        {streaming ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
         ) : (
-          <ChevronRight className="size-3.5 shrink-0" />
+          <ChevronRight
+            className={cn(
+              'size-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-150',
+              expanded && 'rotate-90'
+            )}
+          />
         )}
-        {streaming && <Loader2 className="size-3 shrink-0 animate-spin text-status-working" />}
-        <span className="font-medium">
-          {streaming ? t('workspace.running', 'Working...') : summaryLabel}
-        </span>
+        <span className="truncate">{summary}</span>
       </button>
 
-      {expanded && (
-        <div className="space-y-1.5 border-t border-border px-3 py-2">
-          {steps.map((step, index) => {
-            if (step.kind === 'thinking') {
-              return (
-                <div
-                  key={`think-${index}`}
-                  className="whitespace-pre-wrap text-[11.5px] leading-relaxed text-muted-foreground"
-                >
-                  {step.text}
-                </div>
-              )
-            }
-
-            return (
-              <div
-                key={step.toolCallId}
-                className="flex items-start justify-between gap-2 rounded-md border border-border/70 bg-background px-2.5 py-1.5"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-foreground">
-                    <Terminal className="size-3 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{step.name}</span>
-                  </div>
-                  {step.output && (
-                    <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
-                      {step.output.slice(0, 600)}
-                    </pre>
-                  )}
-                </div>
-                <span className="mt-0.5 shrink-0">
-                  {step.status === 'running' ? (
-                    <Loader2 className="size-3.5 animate-spin text-status-working" />
-                  ) : step.status === 'ok' ? (
-                    <Check className="size-3.5 text-status-ready" />
-                  ) : (
-                    <XCircle className="size-3.5 text-destructive" />
-                  )}
-                </span>
-              </div>
-            )
-          })}
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-150 ease-out',
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        )}
+      >
+        <div className="overflow-hidden">
+          {toolSteps.length > 0 && (
+            <ul className="mt-1.5 ml-1.5 space-y-1.5 border-l border-border pl-3">
+              {toolSteps.map((step) => (
+                <ToolTraceRow key={step.toolCallId} step={step} />
+              ))}
+            </ul>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
-}
+})

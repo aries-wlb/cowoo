@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { ArrowDown, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
@@ -16,7 +19,7 @@ function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
   const engines = useEngineSettingsStore((s) => s.engines)
 
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-6 pt-6">
       <div>
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{heading}</h1>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -33,10 +36,15 @@ function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
 
 export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
   const { t } = useTranslation()
-  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const pinnedToBottomRef = useRef(true)
+  const [showJumpButton, setShowJumpButton] = useState(false)
 
   const messages = useThreadMessagesStore((s) =>
     threadId ? (s.messagesByThread[threadId] ?? EMPTY_MESSAGES) : EMPTY_MESSAGES
+  )
+  const isLoading = useThreadMessagesStore((s) =>
+    threadId ? Boolean(s.loadingByThread[threadId]) : false
   )
   const agents = useWorkspaceStore((s) =>
     projectId ? (s.agentsByProject[projectId] ?? EMPTY_AGENTS) : EMPTY_AGENTS
@@ -46,37 +54,113 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
       const title = (s.threadsByProject[projectId] ?? EMPTY_THREADS).find(
         (item) => item.id === threadId
       )?.title
-      if (title) {
-        return title
-      }
+      if (title) return title
     }
     if (projectId) {
       const name = s.projects.find((p) => p.id === projectId)?.name
-      if (name) {
-        return name
-      }
+      if (name) return name
     }
     return t('workspace.welcomeTitle', 'Cowoo Workspace')
   })
 
   const agentsById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents])
 
+  const virtualizer = useVirtualizer({
+    count: messages.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 120,
+    overscan: 6,
+    getItemKey: (index) => messages[index]?.id ?? index
+  })
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    const el = scrollRef.current
+    if (!el) return
+    pinnedToBottomRef.current = true
+    setShowJumpButton(false)
+    el.scrollTo({ top: el.scrollHeight, behavior })
+  }, [])
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    const nearBottom = distanceFromBottom < 80
+    pinnedToBottomRef.current = nearBottom
+    setShowJumpButton(!nearBottom && messages.length > 0)
+  }, [messages.length])
+
+  // Pin to bottom on thread switch and when new content streams while reader is at the end.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages])
+    pinnedToBottomRef.current = true
+    setShowJumpButton(false)
+  }, [threadId])
+
+  useEffect(() => {
+    if (pinnedToBottomRef.current && messages.length > 0) {
+      requestAnimationFrame(() => scrollToBottom('auto'))
+    }
+  }, [messages, scrollToBottom])
+
+  const virtualItems = virtualizer.getVirtualItems()
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-6">
-      <div className="mx-auto max-w-3xl space-y-5">
-        {messages.length === 0 ? (
-          <EmptyThreadPlaceholder heading={heading} />
-        ) : (
-          messages.map((message) => (
-            <MessageItem key={message.id} message={message} agentsById={agentsById} />
-          ))
-        )}
-        <div ref={bottomRef} />
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-6 py-5"
+      >
+        <div className="mx-auto max-w-3xl">
+          {isLoading && messages.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              <span>{t('workspace.loadingMessages', 'Loading conversation...')}</span>
+            </div>
+          ) : messages.length === 0 ? (
+            <EmptyThreadPlaceholder heading={heading} />
+          ) : (
+            <div
+              style={{ height: `${virtualizer.getTotalSize()}px` }}
+              className="relative w-full"
+            >
+              {virtualItems.map((virtualRow) => {
+                const message = messages[virtualRow.index]
+                if (!message) return null
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={virtualizer.measureElement}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`
+                    }}
+                  >
+                    <MessageItem message={message} agentsById={agentsById} />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
+
+      {showJumpButton && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon-sm"
+          onClick={() => scrollToBottom('smooth')}
+          aria-label={t('workspace.jumpToBottom', 'Jump to bottom')}
+          className="absolute right-8 bottom-3 z-20 size-8 rounded-full border border-border bg-card shadow-md"
+        >
+          <ArrowDown className="size-4" />
+        </Button>
+      )}
     </div>
   )
 }

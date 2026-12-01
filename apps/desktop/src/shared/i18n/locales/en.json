@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Cowoo",
-    "tagline": "A local multi-agents collaborative development environment for AI-native developers."
+    "tagline": "A local multi-agents collaborative development environment for AI-native developers.",
+    "loadingWorkspace": "Loading workspace..."
   },
   "menu": {
     "about": "About Cowoo",
@@ -55,7 +56,9 @@
     "running": "Working...",
     "aborted": "Aborted",
     "error": "Error",
-    "send": "Send"
+    "send": "Send",
+    "loadingMessages": "Loading conversation...",
+    "jumpToBottom": "Jump to bottom"
   },
   "settings": {
     "title": "Settings",
