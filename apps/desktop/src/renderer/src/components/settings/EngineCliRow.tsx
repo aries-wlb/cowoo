@@ -5,7 +5,7 @@ import type {
   UpdateEngineCliSettingsInput
 } from '@cowoo/shared'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Badge } from '@/components/ui/badge'
@@ -30,12 +30,19 @@ export const EngineCliRow = memo(function EngineCliRow({
   onUpdate
 }: EngineCliRowProps) {
   const { t } = useTranslation()
+  const baseId = useId()
   const meta = ENGINE_CLI_METADATA[probe.engine]
   const [expanded, setExpanded] = useState(false)
   const [executableOverride, setExecutableOverride] = useState(settings.executableOverride)
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs)
   const [envDraft, setEnvDraft] = useState(() => formatEnvLines(settings.env))
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setExecutableOverride(settings.executableOverride)
+    setExtraArgs(settings.extraArgs)
+    setEnvDraft(formatEnvLines(settings.env))
+  }, [settings.executableOverride, settings.extraArgs, settings.env])
 
   const dirty =
     executableOverride.trim() !== settings.executableOverride ||
@@ -112,8 +119,12 @@ export const EngineCliRow = memo(function EngineCliRow({
       {expanded && (
         <div className="mt-2.5 -mx-4 space-y-3 border-t border-border/70 bg-muted/30 px-4 py-3">
           <div className="grid grid-cols-2 gap-4">
-            <FormField label={t('settings.cliExecutable', 'Executable Override')}>
+            <FormField
+              label={t('settings.cliExecutable', 'Executable Override')}
+              htmlFor={`${baseId}-exec`}
+            >
               <Input
+                id={`${baseId}-exec`}
                 value={executableOverride}
                 onChange={(event) => setExecutableOverride(event.target.value)}
                 placeholder={probe.executablePath ?? meta.defaultCommand}
@@ -131,8 +142,12 @@ export const EngineCliRow = memo(function EngineCliRow({
             </FormField>
           </div>
 
-          <FormField label={t('settings.cliExtraArgs', 'Extra Launch Arguments')}>
+          <FormField
+            label={t('settings.cliExtraArgs', 'Extra Launch Arguments')}
+            htmlFor={`${baseId}-args`}
+          >
             <Input
+              id={`${baseId}-args`}
               value={extraArgs}
               onChange={(event) => setExtraArgs(event.target.value)}
               placeholder="--verbose"
@@ -158,8 +173,12 @@ export const EngineCliRow = memo(function EngineCliRow({
             />
           </div>
 
-          <FormField label={t('settings.cliEnvVars', 'Environment Variables (KEY=VALUE per line)')}>
+          <FormField
+            label={t('settings.cliEnvVars', 'Environment Variables (KEY=VALUE per line)')}
+            htmlFor={`${baseId}-env`}
+          >
             <textarea
+              id={`${baseId}-env`}
               rows={2}
               value={envDraft}
               onChange={(event) => setEnvDraft(event.target.value)}

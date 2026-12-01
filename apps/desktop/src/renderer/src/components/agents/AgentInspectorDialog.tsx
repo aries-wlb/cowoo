@@ -48,23 +48,31 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
   const [topics, setTopics] = useState<string[]>([])
   const [learnFocus, setLearnFocus] = useState('')
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!agent || !daemon) {
       return
     }
     setSelectedModel(agent.model)
+    setError(null)
     let cancelled = false
-    void daemonFetch<AgentMemoryPayload>(daemon, `/api/agents/${agent.id}/memory`).then((data) => {
-      if (cancelled) {
-        return
-      }
-      setScopeSummary(data.agent.scopeSummary)
-      setIdentityMd(data.identityMd)
-      setMemoryIndexMd(data.memoryIndexMd)
-      setSelectedModel(data.agent.model)
-      setTopics(data.topics)
-    })
+    void daemonFetch<AgentMemoryPayload>(daemon, `/api/agents/${agent.id}/memory`)
+      .then((data) => {
+        if (cancelled) {
+          return
+        }
+        setScopeSummary(data.agent.scopeSummary)
+        setIdentityMd(data.identityMd)
+        setMemoryIndexMd(data.memoryIndexMd)
+        setSelectedModel(data.agent.model)
+        setTopics(data.topics)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : String(err))
+        }
+      })
     return () => {
       cancelled = true
     }
@@ -79,6 +87,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
       return
     }
     setSaving(true)
+    setError(null)
     try {
       if (selectedModel !== agent.model) {
         await updateAgentModel(agent.id, agent.projectId, selectedModel)
@@ -91,6 +100,8 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
         await loadProjectChildren(agent.projectId)
       }
       closeAgentInspector()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setSaving(false)
     }
@@ -183,6 +194,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
             </Button>
           </div>
         </div>
+        {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
 
       <DialogFooter>

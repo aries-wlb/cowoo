@@ -59,6 +59,12 @@ export const useEngineSettingsStore = create<EngineSettingsState>((set) => ({
       }
     )
     set({ engineSettings: res.settings, engines: res.engines })
+    if (patch.executableOverride !== undefined) {
+      const modelsRes = await daemonFetch<{
+        catalogs: Partial<Record<EngineKind, EngineModelCatalog>>
+      }>(daemon, '/api/models')
+      set({ modelCatalogs: modelsRes.catalogs })
+    }
   },
 
   async refreshEngines(daemon) {

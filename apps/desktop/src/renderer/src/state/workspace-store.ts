@@ -42,6 +42,7 @@ interface WorkspaceState {
     input: { name: string; engine: EngineKind; model?: string | null }
   ): Promise<Agent | null>
   updateAgentModel(agentId: string, projectId: string | null, model: string | null): Promise<void>
+  upsertAgent(agent: Agent): void
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -204,13 +205,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   async updateAgentModel(agentId, projectId, model) {
     const daemon = get().daemon
     if (!daemon) return
-    await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
+    const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
       method: 'PATCH',
       body: JSON.stringify({ model })
     })
-    const targetProjectId = projectId ?? get().activeProjectId
-    if (targetProjectId) {
-      await get().loadProjectChildren(targetProjectId)
+    get().upsertAgent(agent)
+    if (projectId && !agent.projectId) {
+      await get().loadProjectChildren(projectId)
     }
+  },
+
+  upsertAgent(agent) {
+    if (!agent.projectId) return
+    const projectId = agent.projectId
+    set((state) => {
+      const existing = state.agentsByProject[projectId]
+      if (!existing) return state
+      const found = existing.some((item) => item.id === agent.id)
+      const nextList = found
+        ? existing.map((item) => (item.id === agent.id ? agent : item))
+        : [...existing, agent]
+      return { agentsByProject: { ...state.agentsByProject, [projectId]: nextList } }
+    })
   }
 }))

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import type { DaemonWsEvent } from '@cowoo/shared'
+import { useCallback, useEffect } from 'react'
 import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
@@ -7,13 +8,26 @@ import { useWorkspaceStore } from '@/state/workspace-store'
 export function DaemonSyncBridge() {
   const daemon = useWorkspaceStore((s) => s.daemon)
   const bootstrap = useWorkspaceStore((s) => s.bootstrap)
+  const upsertAgent = useWorkspaceStore((s) => s.upsertAgent)
   const applyDaemonEventsBatch = useThreadMessagesStore((s) => s.applyDaemonEventsBatch)
 
   useEffect(() => {
     void bootstrap()
   }, [bootstrap])
 
-  useDaemonWebSocket(daemon, applyDaemonEventsBatch)
+  const handleEventsBatch = useCallback(
+    (events: readonly DaemonWsEvent[]) => {
+      applyDaemonEventsBatch(events)
+      for (const event of events) {
+        if (event.kind === 'agent_updated') {
+          upsertAgent(event.agent)
+        }
+      }
+    },
+    [applyDaemonEventsBatch, upsertAgent]
+  )
+
+  useDaemonWebSocket(daemon, handleEventsBatch)
 
   return null
 }
