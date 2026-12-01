@@ -56,7 +56,7 @@ export const EngineCliRow = memo(function EngineCliRow({
   }
 
   return (
-    <div className={cn('py-3', !probe.available && !settings.enabled && 'opacity-70')}>
+    <div className={cn('py-2', !probe.available && !settings.enabled && 'opacity-70')}>
       <div
         role="button"
         tabIndex={0}
@@ -72,7 +72,7 @@ export const EngineCliRow = memo(function EngineCliRow({
             setExpanded((open) => !open)
           }
         }}
-        className="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-1.5 transition hover:bg-accent/70"
+        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition hover:bg-accent/70"
       >
         <div className="flex min-w-0 items-center gap-3">
           {expanded ? (
@@ -110,7 +110,7 @@ export const EngineCliRow = memo(function EngineCliRow({
       </div>
 
       {expanded && (
-        <div className="mt-3 -mx-5 space-y-4 border-t border-border/70 bg-muted/30 px-5 py-4">
+        <div className="mt-2.5 -mx-4 space-y-3 border-t border-border/70 bg-muted/30 px-4 py-3">
           <div className="grid grid-cols-2 gap-4">
             <FormField label={t('settings.cliExecutable', 'Executable Override')}>
               <Input

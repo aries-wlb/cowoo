@@ -1,10 +1,12 @@
 import type { Agent, Message } from '@cowoo/shared'
 import { Loader2 } from 'lucide-react'
-import { memo, type ReactNode } from 'react'
+import { Children, memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import Markdown from 'react-markdown'
+import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
+import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
 
 interface MessageItemProps {
@@ -12,26 +14,78 @@ interface MessageItemProps {
   readonly agentsById: ReadonlyMap<string, Agent>
 }
 
-function renderInlineMentions(content: string, knownNames: ReadonlySet<string>): ReactNode {
-  const parts = content.split(/(@[A-Za-z0-9_-]+)/g)
+function openAgentInspector(agent: Agent): void {
+  const projectId = agent.projectId ?? useWorkspaceStore.getState().activeProjectId
+  useUiShellStore.getState().inspectAgent({ projectId, agentId: agent.id })
+}
+
+function AgentMentionLink({
+  agent,
+  label
+}: {
+  readonly agent: Agent
+  readonly label?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => openAgentInspector(agent)}
+      className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
+    >
+      {label ?? `@${agent.name}`}
+    </button>
+  )
+}
+
+function renderTextWithMentions(
+  text: string,
+  agentsByLowerName: ReadonlyMap<string, Agent>
+): ReactNode {
+  const parts = text.split(/(@[A-Za-z0-9_-]+)/g)
+  if (parts.length === 1) {
+    return text
+  }
   return parts.map((part, index) => {
-    if (part.startsWith('@') && knownNames.has(part.slice(1).toLowerCase())) {
-      return (
-        <span key={index} className="font-semibold text-brand-text">
-          {part}
-        </span>
-      )
+    if (part.startsWith('@')) {
+      const matched = agentsByLowerName.get(part.slice(1).toLowerCase())
+      if (matched) {
+        return <AgentMentionLink key={index} agent={matched} label={part} />
+      }
     }
     return part
   })
 }
 
+function decorateChildrenWithMentions(
+  children: ReactNode,
+  agentsByLowerName: ReadonlyMap<string, Agent>
+): ReactNode {
+  return Children.map(children, (child) =>
+    typeof child === 'string' ? renderTextWithMentions(child, agentsByLowerName) : child
+  )
+}
+
 export const MessageItem = memo(function MessageItem({ message, agentsById }: MessageItemProps) {
   const { t } = useTranslation()
 
+  const agentsByLowerName = useMemo(() => {
+    const map = new Map<string, Agent>()
+    for (const agent of agentsById.values()) {
+      map.set(agent.name.toLowerCase(), agent)
+    }
+    return map
+  }, [agentsById])
+
+  const markdownComponents = useMemo<Components>(
+    () => ({
+      p: ({ children }) => <p>{decorateChildrenWithMentions(children, agentsByLowerName)}</p>,
+      li: ({ children }) => <li>{decorateChildrenWithMentions(children, agentsByLowerName)}</li>
+    }),
+    [agentsByLowerName]
+  )
+
   if (message.senderType === 'user') {
     const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
-    const knownNames = new Set(Array.from(agentsById.values(), (a) => a.name.toLowerCase()))
     const hasInlineTarget =
       target !== undefined &&
       new RegExp(`(^|[\\s(\\uff08])@${target.name}(?=\\s|$|[.,!?;:)\\u3002\\uff0c])`, 'i').test(
@@ -42,10 +96,12 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
       <div className="flex justify-end py-2">
         <div className="max-w-[82%] rounded-2xl bg-muted/85 px-4 py-2.5 text-sm leading-relaxed text-foreground">
           {target && !hasInlineTarget && (
-            <span className="mr-1.5 font-semibold text-brand-text">@{target.name}</span>
+            <span className="mr-1.5">
+              <AgentMentionLink agent={target} />
+            </span>
           )}
           <span className="whitespace-pre-wrap">
-            {renderInlineMentions(message.content, knownNames)}
+            {renderTextWithMentions(message.content, agentsByLowerName)}
           </span>
         </div>
       </div>
@@ -59,13 +115,29 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
 
   return (
     <div className="flex items-start gap-3 py-2.5">
-      {sender && <AgentAvatar agent={sender} size="sm" className="mt-0.5 size-7 text-[11px]" />}
+      {sender && (
+        <button
+          type="button"
+          onClick={() => openAgentInspector(sender)}
+          className="mt-0.5 shrink-0 rounded-full transition hover:opacity-85"
+        >
+          <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
+        </button>
+      )}
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-center gap-2">
-          <span className="text-[13.5px] font-semibold text-foreground">
-            {sender?.name ?? 'Agent'}
-          </span>
+          {sender ? (
+            <button
+              type="button"
+              onClick={() => openAgentInspector(sender)}
+              className="text-[13.5px] font-semibold text-foreground underline-offset-2 transition hover:underline"
+            >
+              {sender.name}
+            </button>
+          ) : (
+            <span className="text-[13.5px] font-semibold text-foreground">Agent</span>
+          )}
           {message.status === 'error' && (
             <span className="text-xs font-medium text-destructive">
               {t('workspace.error', 'Error')}
@@ -91,7 +163,9 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
             {message.status === 'error' ? (
               message.content
             ) : (
-              <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
+              <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                {message.content}
+              </Markdown>
             )}
           </div>
         ) : isStreaming && message.steps.length === 0 ? (

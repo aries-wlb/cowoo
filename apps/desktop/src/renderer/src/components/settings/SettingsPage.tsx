@@ -64,8 +64,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
           </Button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-10 py-8">
-          <div className="mx-auto max-w-[760px]">
+        <div className="flex-1 overflow-y-auto px-8 py-6">
+          <div className="mx-auto max-w-[740px]">
             {activeSection === 'general' ? (
               <GeneralSettingsSection
                 theme={theme}
