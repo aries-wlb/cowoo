@@ -1,0 +1,322 @@
+# Cowoo Technical Architecture Document
+
+> **Purpose**: Defines Cowoo's Phase 1 MVP system architecture, technology stack, multi-engine transport layer, persistence model, workspace provisioning, and handoff scheduling mechanics.  
+> **Reference Baseline**: Distilled from engineering patterns in `stablyai/orca` (local read-only reference in `.tmp/orca`), stripped down to a **pure TypeScript, zero-native-C++-addon** architecture tailored for minimalist group-chat collaboration.  
+> **Companion Doc**: See [`docs/PRODUCT_DESIGN.md`](./PRODUCT_DESIGN.md) for product positioning and interaction specifications.
+
+---
+
+## 1. Architectural Principles & System Topology
+
+### 1.1 Core Principles
+1. **Strict Daemon / UI Decoupling**: All stateful logic (engine subprocesses, workspace/worktree provisioning, SQLite persistence, Cowoo MCP Server, handoff scheduling, and rate limiting) runs inside a standalone pure-Node process (`cowoo-daemon`). Neither `packages/daemon` nor `packages/shared` may ever import `electron`.
+2. **Zero Native C++ Addons**: No `node-pty`, `xterm.js`, or `better-sqlite3`. Persistence uses Node 24+'s built-in `node:sqlite` (`DatabaseSync`), eliminating `node-gyp` and `electron-rebuild` friction across platforms.
+3. **Three-Transport Multi-Engine Core**: Following Orca's proven convergence pattern, all coding agents map onto three transports (`claude-sdk`, `codex-app-server`, `acp`) behind a single `AgentEngineAdapter` interface and `UnifiedAgentEvent` stream.
+4. **Dual-Track Persistence**: Structured state (projects, agents, threads, messages, sessions, handoffs) lives in SQLite (`WAL` mode); agent identities, memories, and large handoff notes live as plain Markdown files on disk.
+
+### 1.2 System Topology
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    Electron Desktop App (apps/desktop)                  │
+│  ┌──────────────────────────────┐   ┌────────────────────────────────┐  │
+│  │ Electron Main Process        │   │ Renderer (React 19 + Zustand)  │  │
+│  │ - Spawn/attach cowoo-daemon  │   │ - Minimalist group-chat Thread │  │
+│  │ - Native folder picker / OS  │   │ - Live stream & auto-collapse  │  │
+│  └──────────────┬───────────────┘   │ - Collapsible Git Diff drawer  │  │
+│                 │                   └───────────────┬────────────────┘  │
+└─────────────────┼───────────────────────────────────┼───────────────────┘
+                  │ lifecycle / health                │ HTTP + WebSocket
+                  ▼                                   ▼ (127.0.0.1 + token)
+┌─────────────────────────────────────────────────────────────────────────┐
+│              Local Core Daemon (packages/daemon, Pure Node 24+)         │
+│                                                                         │
+│  ┌──────────────┐  ┌─────────────────────┐  ┌────────────────────────┐  │
+│  │ Hono HTTP +  │  │ Thread Orchestrator │  │ Workspace Provisioner  │  │
+│  │ WS Server    │  │ - @mention routing  │  │ - Project symlinks     │  │
+│  │              │  │ - Async Relay queue │  │ - Thread Git Worktrees │  │
+│  │              │  │ - Sliding-window    │  │ - Per-repo Git Diffs   │  │
+│  └──────────────┘  └──────────┬──────────┘  └────────────────────────┘  │
+│                               │                                         │
+│  ┌────────────────────────────┴──────────────────────────────────────┐  │
+│  │                     Engine Runtime Manager                        │  │
+│  │  ┌──────────────────┐ ┌─────────────────────┐ ┌────────────────┐  │  │
+│  │  │ ClaudeSdkAdapter │ │ CodexAppServer      │ │ AcpAdapter     │  │  │
+│  │  │ (claude-agent-   │ │ Adapter             │ │ (JSON-RPC 2.0  │  │  │
+│  │  │  sdk + local CLI)│ │ (codex app-server)  │ │  + dialects)   │  │  │
+│  │  └────────┬─────────┘ └──────────┬──────────┘ └───────┬────────┘  │  │
+│  └───────────┼──────────────────────┼────────────────────┼───────────┘  │
+│              │                      │                    │              │
+│  ┌───────────┴──────────────────────┴────────────────────┴───────────┐  │
+│  │  Built-in Cowoo MCP Server (HTTP + stdio shim)                    │  │
+│  │  - update_identity / write_memory / read_memory / delete_memory   │  │
+│  │  - handoff_to_agent / setup_thread_worktree (@Cowoo only)         │  │
+│  └───────────────────────────┬───────────────────────────────────────┘  │
+│                              ▼                                          │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  Persistence Layer                                                │  │
+│  │  - node:sqlite (~/.cowoo/cowoo.db, WAL)                           │  │
+│  │  - Filesystem (~/.cowoo/agents, projects, threads)                │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. Technology Stack & Monorepo Structure
+
+### 2.1 Stack Summary
+
+| Layer | Selection | Rationale |
+| :--- | :--- | :--- |
+| **Package Manager & Runtime** | `pnpm` Workspace + `Node.js >= 24` | Native `node:sqlite`, aligns with modern Electron bundled Node runtime |
+| **Language & Validation** | `TypeScript` + `Zod` | Single source of truth for domain schemas, HTTP/WS contracts, and events |
+| **Desktop Shell** | `Electron` + `electron-vite` + `electron-builder` | Thin desktop shell with native dialogs, notifications, and daemon supervision |
+| **Frontend UI** | `React 19` + `Vite` + `Tailwind CSS v4` + `Zustand` + `lucide-react` | Fast, restrained chat UI with minimal state boilerplate |
+| **Daemon Server** | `Hono` + `@hono/node-server` + `ws` | Lightweight local HTTP REST + WebSocket event streaming |
+| **Agent / MCP SDKs** | `@modelcontextprotocol/sdk` + `@anthropic-ai/claude-agent-sdk` | Official TS SDKs; Claude SDK bundled binaries ignored via `pnpm-workspace.yaml` |
+| **Database** | Node built-in `node:sqlite` (`DatabaseSync`) | Zero native compilation, synchronous performance, WAL durability |
+| **Quality & Testing** | `oxlint` + `oxfmt` + `Vitest` | Fast static checks, formatting, and high-signal unit tests |
+
+### 2.2 Monorepo Layout
+
+```text
+cowoo/
+├── docs/
+│   ├── PRODUCT_DESIGN.md
+│   └── TECHNICAL_ARCHITECTURE.md
+├── packages/
+│   ├── shared/                   # Zod schemas, domain types, UnifiedAgentEvent, Daemon WS contracts
+│   └── daemon/                   # Pure Node daemon (zero electron imports)
+│       └── src/
+│           ├── paths/            # Canonical ~/.cowoo/ directory resolution
+│           ├── db/               # node:sqlite database, migrations, repositories
+│           ├── workspace/        # Project symlink & Thread worktree provisioning
+│           ├── memory/           # Sandboxed identity.md / MEMORY.md store & Roster builder
+│           ├── engines/          # AgentEngineAdapter contract, CLI probe, 3 transport adapters
+│           ├── mcp/              # Cowoo MCP tool contracts, HTTP endpoint & stdio shim
+│           ├── orchestrator/     # @mention routing, Async Relay queue, sliding-window rate limiter
+│           └── server/           # Authenticated Hono HTTP + WebSocket server & runtime file
+└── apps/
+    └── desktop/                  # Electron desktop app (electron-vite)
+        └── src/
+            ├── main/             # Daemon supervisor, window lifecycle, native folder dialog
+            ├── preload/          # Minimal contextBridge API
+            └── renderer/         # React 19 UI (sidebar, group-chat thread, diff drawer)
+```
+
+---
+
+## 3. Multi-Engine Integration Layer
+
+### 3.1 Unified Adapter Contract & Event Stream
+
+All engines implement `AgentEngineAdapter` and emit `UnifiedAgentEvent`:
+
+```ts
+export interface AgentTurnInput {
+  readonly cwd: string
+  readonly prompt: string
+  readonly systemContext: string           // identity.md + MEMORY.md + Project Roster
+  readonly resumeHandle?: SessionHandle    // { transport, engine, nativeSessionId }
+  readonly mcpServer: CowooMcpEndpoint     // scoped to projectId/threadId/agentId
+  readonly env?: Record<string, string>    // includes native auto-memory isolation flags
+  readonly model?: string | null
+  readonly signal: AbortSignal
+}
+
+export type UnifiedAgentEvent =
+  | { type: 'session_init'; nativeSessionId: string }
+  | { type: 'thinking_delta'; text: string }
+  | { type: 'message_delta'; text: string }
+  | { type: 'tool_start'; toolCallId: string; name: string; input?: unknown }
+  | { type: 'tool_end'; toolCallId: string; status: 'ok' | 'error'; output?: string }
+  | { type: 'permission_request'; requestId: string; action: string; detail: unknown }
+  | { type: 'turn_complete'; usage?: TokenUsage }
+  | { type: 'error'; message: string; recoverable?: boolean }
+```
+
+### 3.2 Three Underlying Transports
+
+| Transport | Initial Engines | Launch & Protocol | Session Resume | Native Auto-Memory Isolation |
+| :--- | :--- | :--- | :--- | :--- |
+| **`claude-sdk`** | **Claude Code** (`claude`) | `@anthropic-ai/claude-agent-sdk` `query()` with `ignoredOptionalDependencies` excluding bundled binaries and `pathToClaudeCodeExecutable` pointing to local `claude` | Persist `session_id` from init/result events and pass via `resume` | Inject `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` into subprocess env |
+| **`codex-app-server`** | **Codex** (`codex`) | `codex app-server` JSON-RPC 2.0 over stdio; pass `--skip-git-repo-check` for multi-repo non-git roots | `thread/start` and `thread/resume` mapped to `nativeSessionId` | Launch with `-c features.memories=false` |
+| **`acp`** | **Antigravity** (`agy acp`) + any ACP agent (OpenCode, Gemini CLI, custom) | Generic JSON-RPC 2.0 over stdio (`initialize`, `session/new`, `session/load`, `session/prompt`, `session/request_permission`) + lightweight `dialect` spec | Persist ACP `sessionId` and resume via `session/load` | Set `AGY_CLI_DISABLE_AUTO_UPDATE=true`; isolate auto-memory per dialect |
+
+* **CLI Auto-Discovery**: `cowoo-daemon` probes local `PATH` on demand to report availability and versions for `claude`, `codex`, and `agy`.
+* **Shared Repo Instructions Preserved**: Repository `CLAUDE.md` and `AGENTS.md` files stay intact so all roles follow project conventions; only per-cwd/global native auto-memory is disabled to avoid cross-role contamination.
+
+### 3.3 Built-in Cowoo MCP Server
+
+* Exposed by `cowoo-daemon` over authenticated local Streamable HTTP (`/mcp`), paired with a tiny stdio shim for MCP clients that only support stdio transport.
+* Identity is bound via a per-session Bearer token carrying `(projectId, threadId, agentId)`, strictly sandboxing memory operations to the calling agent's own folder.
+* **MCP Tools**:
+  * Memory (all agents, sandboxed): `update_identity`, `write_memory`, `read_memory`, `list_memories`, `delete_memory`
+  * Collaboration (all agents): `handoff_to_agent`
+  * Workspace (`@Cowoo` only): `setup_thread_worktree`
+
+---
+
+## 4. Workspace Provisioning & Filesystem Layout
+
+### 4.1 `~/.cowoo/` Directory Layout
+
+`workspace/` (code symlinks) and `agents/` (agent memories) are strictly separated as sibling directories:
+
+```text
+~/.cowoo/
+├── cowoo.db                               # node:sqlite (WAL mode)
+├── daemon.json                            # Active daemon host, port, PID, Bearer token (0600)
+├── agents/                                # Global Agents (e.g. @PR)
+│   └── {agent_id}/
+│       ├── identity.md
+│       └── memory/
+│           ├── MEMORY.md                  # Concise always-injected index (~200 lines max)
+│           └── {topic}.md                 # On-demand topic notes via MCP
+├── projects/
+│   └── {project_id}/
+│       ├── workspace/                     # Unified Project cwd (Local mode & /learn)
+│       │   ├── shop-fe -> /path/to/fe     # Directory symlink
+│       │   └── shop-be -> /path/to/be     # Directory symlink
+│       └── agents/                        # Project Agents (e.g. @FE, @BE, @QA)
+│           └── {agent_id}/
+│               ├── identity.md
+│               └── memory/
+│                   ├── MEMORY.md
+│                   └── {topic}.md
+└── threads/
+    └── {thread_id}/
+        ├── workspace/                     # Worktree mode only (real git worktrees)
+        │   ├── shop-fe/                   # branch: cowoo/{slug}
+        │   └── shop-be/                   # branch: cowoo/{slug}
+        └── notes/                         # Large handoff Markdown artifacts (outside user repos)
+```
+
+### 4.2 Edge-Case Mitigations
+1. **Symlink Traversal (`rg`/`glob`)**: System context explicitly lists top-level repo subdirectories (e.g., `./shop-fe`, `./shop-be`) so agents search inside target folders even when `rg` skips symlinks at root.
+2. **Non-Git Workspace Roots**: Adapters pass skip-root-git-check flags (e.g., Codex `--skip-git-repo-check`) when running from a multi-repo container directory.
+3. **Worktree Isolation**: Untouched repositories are never symlinked writable into `threads/{thread_id}/workspace/`.
+4. **Same-Repo Write Serialization**: Concurrent handoffs targeting the same repository within a Thread serialize cleanly; handoffs targeting distinct repositories can execute concurrently.
+
+---
+
+## 5. SQLite Persistence Schema (`node:sqlite`)
+
+Uses `DatabaseSync` with `PRAGMA journal_mode = WAL` and `PRAGMA foreign_keys = ON`. Phase 1 consists of 6 core domain tables plus `project_global_agents` and `schema_migrations`:
+
+```sql
+CREATE TABLE projects (
+  id                     TEXT PRIMARY KEY,
+  name                   TEXT NOT NULL,
+  repos_json             TEXT NOT NULL,
+  default_workspace_mode TEXT NOT NULL DEFAULT 'local',
+  created_at             INTEGER NOT NULL,
+  updated_at             INTEGER NOT NULL
+);
+
+CREATE TABLE agents (
+  id             TEXT PRIMARY KEY,
+  scope          TEXT NOT NULL,             -- 'project' | 'global' | 'builtin'
+  project_id     TEXT,                      -- NULL for global agents
+  name           TEXT NOT NULL,
+  scope_summary  TEXT NOT NULL DEFAULT '',
+  engine         TEXT NOT NULL,             -- 'claude' | 'codex' | 'antigravity' | 'acp_custom'
+  transport      TEXT NOT NULL,             -- 'claude-sdk' | 'codex-app-server' | 'acp'
+  model          TEXT,
+  config_json    TEXT NOT NULL DEFAULT '{}',
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+
+CREATE TABLE project_global_agents (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  agent_id   TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+  added_at   INTEGER NOT NULL,
+  PRIMARY KEY (project_id, agent_id)
+);
+
+CREATE TABLE threads (
+  id              TEXT PRIMARY KEY,
+  project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title           TEXT NOT NULL,
+  workspace_mode  TEXT NOT NULL DEFAULT 'local',
+  worktrees_json  TEXT NOT NULL DEFAULT '[]',
+  auto_relay      INTEGER NOT NULL DEFAULT 1,
+  status          TEXT NOT NULL DEFAULT 'idle',
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+
+CREATE TABLE thread_agent_sessions (
+  thread_id         TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  agent_id          TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+  transport         TEXT NOT NULL,
+  engine            TEXT NOT NULL,
+  native_session_id TEXT NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  PRIMARY KEY (thread_id, agent_id)
+);
+
+CREATE TABLE messages (
+  id               TEXT PRIMARY KEY,
+  thread_id        TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  sender_type      TEXT NOT NULL,            -- 'user' | 'agent' | 'system'
+  sender_agent_id  TEXT,
+  target_agent_id  TEXT,
+  content          TEXT NOT NULL DEFAULT '',
+  steps_json       TEXT NOT NULL DEFAULT '[]',
+  status           TEXT NOT NULL DEFAULT 'done',
+  usage_json       TEXT,
+  created_at       INTEGER NOT NULL,
+  completed_at     INTEGER
+);
+
+CREATE TABLE handoff_events (
+  id                 TEXT PRIMARY KEY,
+  thread_id          TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  source_message_id  TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  from_agent_id      TEXT NOT NULL,
+  to_agent_id        TEXT NOT NULL,
+  pair_key           TEXT NOT NULL,          -- unordered key: min(a,b):max(a,b)
+  title              TEXT NOT NULL,
+  content            TEXT NOT NULL,
+  refs_json          TEXT NOT NULL DEFAULT '[]',
+  status             TEXT NOT NULL DEFAULT 'queued',
+  created_at         INTEGER NOT NULL
+);
+
+CREATE INDEX idx_messages_thread_time ON messages(thread_id, created_at);
+CREATE INDEX idx_handoff_guard ON handoff_events(thread_id, pair_key, created_at);
+```
+
+---
+
+## 6. Async Relay Queue & Sliding-Window Guard Algorithm
+
+### 6.1 Async Relay Lifecycle
+1. Agent A calls MCP `handoff_to_agent(to: B, title, content, refs)`.
+2. Daemon persists a `queued` row in `handoff_events` and returns immediate acknowledgment so Agent A finishes its turn cleanly.
+3. Once Agent A completes, the Thread Orchestrator dequeues the next handoff:
+   * If `auto_relay === false`, transition to `pending_confirm` and prompt the user.
+   * If `auto_relay === true`, evaluate the sliding-window consecutive guard:
+     * **Allowed**: mark `dispatched`, assemble prompt from `content` + `refs`, and wake Agent B (resuming its `(thread_id, B)` session if present).
+     * **Blocked**: mark `pending_confirm`, set Thread status to `paused_guard`, and emit a WebSocket guard event to the UI.
+
+### 6.2 Sliding-Window Consecutive Guard
+For any unordered pair `pair_key = min(A, B) + ':' + max(A, B)` within a Thread:
+1. Query `baselineMs = MAX(created_at)` of `messages` where `sender_type = 'user'` (or `0` if none).
+2. For each window rule in `[(1m, 4), (10m, 8), (1h, 16)]`:
+   * Compute `windowFloorMs = Math.max(baselineMs, nowMs - rule.windowMs)`.
+   * Count `dispatched` handoffs for `(thread_id, pair_key)` with `created_at > windowFloorMs && created_at <= nowMs`.
+   * If `count >= rule.maxConsecutive`, block automatic dispatch and require human confirmation.
+3. Approving a paused handoff records human intervention and resumes dispatch cleanly.
+
+---
+
+## 7. Security & Daemon Lifecycle
+
+1. **Loopback Auth**: `cowoo-daemon` binds strictly to `127.0.0.1` on an ephemeral port and writes a 256-bit random Bearer token to `~/.cowoo/daemon.json` (`0600`). Every HTTP, WebSocket, and MCP call is validated with constant-time token comparison.
+2. **Process Supervision**: Electron Main checks `~/.cowoo/daemon.json` for a healthy running daemon before spawning one via `ELECTRON_RUN_AS_NODE=1` using Electron's embedded Node 24+ runtime.
+3. **Transparent Permission Flow**: Destructive tool operations surface via `permission_request` events in the UI and await explicit user approval before resuming.
+4. **Zero Credential Custody**: Cowoo never stores or proxies third-party model API keys or OAuth tokens, relying solely on each installed CLI's native authentication state.

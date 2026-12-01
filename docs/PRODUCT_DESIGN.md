@@ -1,0 +1,160 @@
+# Cowoo Product Design Document
+
+> **Purpose**: Defines Cowoo's product positioning, domain model, interaction patterns, workflow guardrails, and Phase 1 MVP scope.  
+> **Companion Doc**: See [`docs/TECHNICAL_ARCHITECTURE.md`](./TECHNICAL_ARCHITECTURE.md) for system topology, protocols, and data modeling.
+
+---
+
+## 1. Product Positioning & Vision
+
+**Cowoo**: *A local multi-agents collaborative development environment for AI-native developers.*
+
+At the foundation layer, Cowoo follows a Bring-Your-Own-Agent (BYOA) model that integrates the coding agents already installed on a developer's machine (Claude Code, OpenAI Codex, Antigravity, and any custom ACP-compatible agent). At the product layer, Cowoo replaces cluttered multi-terminal cockpits and heavyweight team IM channels with a **minimalist, role-based group-chat workflow** built for focused individual development.
+
+### Competitive Differentiation
+
+| Dimension | Terminal-Centric ADEs (Orca / Conductor / Paradev) | Team Human+Agent IM (Alook / Ando / Buzz) | First-Party Apps (Codex / Claude) | **Cowoo** |
+| :--- | :--- | :--- | :--- | :--- |
+| **Multi-Engine Mixing (BYOA)** | Strong | Medium-Strong | Vendor-locked | **Strong (mix engines by role)** |
+| **Agent Role Model** | Ephemeral task instances | Persistent identity, heavy setup | Custom agents, single-vendor | **Lightweight `/learn` cultivation & durable memory** |
+| **Collaboration Paradigm** | Split terminals / worktree tabs | Multi-user channels / IM rooms | Single chat or hidden subagents | **Minimalist `@mention` group-chat Threads** |
+| **Token & Noise Control** | Manual tab management | Channel chatter / broadcast risk | Opaque background usage | **Strict single-target `@` routing + auto-collapsed traces** |
+
+---
+
+## 2. Core Domain Model
+
+Cowoo keeps its top-level mental model intentionally small—four core primitives:
+
+```text
+Global Agents (reusable cross-project roles, e.g. @PR, @Security)
+                    │  (attachable to any Project)
+                    ▼
+Project (mounts 1..N local folders or Git repositories)
+ ├── Built-in Agent: @Cowoo (workspace launcher & thread coordinator)
+ ├── Project Agents (project-specific roles trained via /learn, e.g. @FE, @BE, @QA)
+ └── Threads (group-chat sessions—one per feature, bug, or investigation)
+      ├── Workspace Mode: Local (default) | Worktree (isolated branches)
+      ├── Roster: all Project Agents + attached Global Agents + @Cowoo
+      └── Timeline: explicit @mentions, auto-collapsed execution traces, async handoff cards
+```
+
+### 2.1 Project
+* Mirrors the standard project concept developers already expect.
+* **Native Multi-Repo Support**: A Project mounts **1 to N** local folders or Git repositories (e.g., `shop-fe` + `shop-be`). Single-repo projects simply mount 1 folder with zero extra overhead.
+* **Non-Invasive Boundary**: The Project defines the shared workspace boundary without hard-binding individual agents to rigid repository write locks. Specialization emerges naturally from user prompts and `/learn`.
+
+### 2.2 Agents
+Agents in Cowoo are persistent team members with clear names, roles, and accumulated project knowledge:
+
+* **Project Agents**: Scoped to a specific Project (e.g., `@FE`, `@BE`, `@QA`). Each role can run on whichever underlying engine fits best (e.g., `@FE` on Claude Code, `@BE` on Codex, `@QA` on Antigravity).
+* **Global Agents**: Project-agnostic specialists (e.g., `@PR` for pull request drafting/review) that can be attached to any Project on demand.
+* **Built-in `@Cowoo` Agent**: Present in every Project as the native workspace coordinator (handling Worktree setup, branch initialization, and optional task decomposition). Completely silent and zero-token when not explicitly `@`-mentioned.
+
+### 2.3 Thread
+* Each session under a Project is a **Thread** presented as a clean group chat.
+* All active Project Agents (plus attached Global Agents and `@Cowoo`) appear in the Thread roster, **without ever broadcasting messages to everyone**.
+
+---
+
+## 3. Workspace Model
+
+Cowoo keeps directory layouts identical across learning, local editing, and branch-isolated execution so paths learned during `/learn` remain 100% valid in every mode.
+
+### 3.1 Project Symlink Workspace
+* When a Project is created with 1..N local folders, Cowoo creates a unified workspace directory containing symlinks to each selected folder.
+* All `/learn` runs and `Local`-mode Threads execute inside this unified workspace root.
+
+### 3.2 Dual Thread Modes
+Each Thread supports two workspace modes:
+
+1. **Local Mode (Default)**
+   * Operates directly against the Project's symlinked local directories.
+   * Best for fast single-stream iteration with zero dependency reinstalls, `.env` duplication, or dev-server port conflicts.
+2. **Worktree Mode (Isolated Branches)**
+   * Provisions a Thread-specific workspace containing real `git worktree` checkouts (sharing a consistent feature branch name and preserving identical subdirectory names).
+   * Can be triggered via a lightweight UI toggle or conversationally by asking `@Cowoo` to initialize the Thread workspace.
+   * **Safety Rule**: Repositories without a provisioned worktree are never exposed as writable symlinks inside a Worktree-mode Thread, preventing accidental edits to the user's primary branch.
+
+---
+
+## 4. Agent Creation & `/learn` Lifecycle
+
+Creating a specialized agent should require minimal ceremony—no hand-authoring massive system prompts.
+
+### 4.1 Creation & Initial `/learn`
+1. **Minimal Setup**: Provide a name (e.g., `FE`), choose an engine (Claude Code, Codex, Antigravity), and enter a concise learning prompt (e.g., *"Inspect `shop-fe` to learn the component architecture, state layer, and API client; you own frontend features and integration."*).
+2. **Autonomous Exploration**: Cowoo launches the agent inside the Project workspace with a structured `/learn` prompt and the built-in Cowoo MCP memory tools.
+3. **Human-Readable Artifacts**: Through Cowoo MCP, the agent writes editable Markdown artifacts:
+   * **Identity (`identity.md` + one-line `scope_summary`)**: Defines responsibilities and boundaries. Updating `scope_summary` automatically refreshes the Project Roster visible to every teammate.
+   * **Structured Memory (`memory/MEMORY.md` + topic notes)**: `MEMORY.md` stays concise as an always-injected index; detailed topic files are loaded on demand via MCP to avoid context bloat.
+4. **Summary Confirmation**: The agent replies with a concise summary of its role and findings for the developer to review or refine.
+
+### 4.2 Incremental Evolution & Portability
+* **In-Flow Learning**: When corrected during normal work (e.g., *"Always use React Query instead of raw fetch"*), an agent can update its own memory via Cowoo MCP. The UI displays a subtle collapsible notice (`FE updated memory · api-client`) so users can inspect, edit, or revert changes.
+* **Re-Learning**: After major refactors, users can invoke `/learn <focus>` on any agent for an incremental refresh.
+* **Engine Portability**: Because Cowoo owns the memory store and disables engine-native auto-memory per subprocess, switching an agent's underlying engine (e.g., Claude Code to Codex) retains 100% of its learned project knowledge.
+
+---
+
+## 5. Group-Chat Routing & Context Handoff
+
+### 5.1 Strict Single-Target Routing
+* Users explicitly `@Agent` in the Thread composer; **only that targeted agent receives the message and wakes up**.
+* Non-targeted agents never pay tokens to read another agent's prompts or intermediate tool logs.
+* Within a Thread, each `(Thread, Agent)` pair maintains its own persistent native session (`resume`), preserving continuity for that agent's work while staying insulated from teammates' noisy intermediate execution traces.
+
+### 5.2 Live Execution Trace → Auto-Collapsed Summary
+Each agent turn in the Thread renders in three structured parts:
+1. **Header**: Agent name, engine badge, status, duration, and changed-file count.
+2. **Execution Trace (Auto-Collapsible)**:
+   * **While running**: Streams reasoning snippets, file operations, command runs, and permission prompts live.
+   * **Upon completion**: Automatically collapses into a single compact line (e.g., `▸ 7 steps · 3 files modified`), expandable anytime.
+3. **Final Reply & Handoff Card**: Keeps only the concise answer and any outgoing handoff card in the main reading flow.
+
+### 5.3 Teammate Awareness & Async Relay Handoffs
+* **Roster Injection**: Every agent turn receives a compact Project Roster (`@name: scope_summary`) in system context so teammates know who owns what without wasting extra tool calls.
+* **Async Relay (Non-Blocking)**:
+  * Example: `@QA` discovers a frontend bug and calls Cowoo MCP's `handoff_to_agent` targeting `FE`.
+  * Cowoo immediately enqueues the handoff and returns confirmation so `@QA` concludes its turn cleanly—preventing suspended processes and nested deadlocks.
+  * Cowoo renders a highlighted handoff card (`QA ↪ @FE`) and dispatches `@FE` next.
+* **Unified Context Passing (3 Modes in One Tool)**:
+  1. **Inline Markdown Query (Default)**: Pass structured Markdown directly in `content`; Cowoo delivers it as the receiving agent's next prompt without dirtying the user's Git tree.
+  2. **Workspace File References (`refs`)**: Point to existing code paths, line ranges, or repo docs so the receiver reads source directly instead of duplicating tokens.
+  3. **External Thread Notes**: For large specs, API contracts, or QA reports, write Markdown into `~/.cowoo/threads/{thread_id}/notes/` (outside user Git repos) and reference it via `refs`.
+
+### 5.4 Automatic Relay & Sliding-Window Consecutive Handoff Guard
+* **Auto Relay** is enabled by default per Thread, with an inline toggle to require manual approval before dispatching handoffs.
+* **Sliding-Window Guard** (evaluated per unordered agent pair `(A, B)` since the most recent human message):
+  * `1 minute`: max **4** consecutive handoffs
+  * `10 minutes`: max **8** consecutive handoffs
+  * `1 hour`: max **16** consecutive handoffs
+* **Human Reset**: Any user message in the Thread resets the consecutive baseline.
+* **Tripped Behavior**: Reaching any window limit pauses the handoff and displays an interactive confirmation card (`Continue`, `Edit & Send`, or `Cancel`).
+
+---
+
+## 6. UI Layout Principles
+
+Cowoo stays visually calm and focused with a three-region desktop layout:
+* **Left Sidebar**: Project switcher, Thread list, and Project/Global Agent roster (click any agent to inspect/edit `identity.md`, memory files, or trigger `/learn`).
+* **Center Main Pane**: Minimalist group-chat Thread with workspace mode badge (`Local` / `Worktree`), auto-collapsing execution blocks, and a bottom composer supporting `@` mentions and `/learn`.
+* **Right Collapsible Drawer (Hidden by Default)**: On-demand repository-grouped Git Diff summary and pending permission approvals for the active Thread.
+
+---
+
+## 7. Phase 1 MVP Scope
+
+### In Scope
+1. **Projects**: Multi-folder/multi-repo Project creation with automatic symlink workspace provisioning.
+2. **Multi-Engine Foundation**: Unified streaming, session resume, and native auto-memory isolation across **Claude Code**, **Codex**, and **Antigravity**.
+3. **Agent Creation & `/learn`**: Project and Global agents, Cowoo MCP memory tools, editable Markdown profiles/memories, and roster synchronization.
+4. **Workspace Modes & `@Cowoo`**: Default `Local` mode plus on-demand `Worktree` mode via UI or `@Cowoo`.
+5. **Group-Chat Threads & Handoffs**: Single-target `@` routing, live-to-collapsed execution traces, Async Relay MCP handoffs, and the `1m/10m/1h` sliding-window guard.
+6. **Lightweight Diff Drawer**: On-demand per-repo Git Diff inspection for the active Thread.
+
+### Out of Scope (Post-MVP)
+* Embedded PTY terminal emulators (`xterm.js`), built-in browsers, or visual DOM element pickers.
+* Remote SSH / WSL / cloud VM execution hosts and mobile companion apps.
+* External chat/issue bots (Slack, Discord, Linear, GitHub webhooks) and multi-user accounts.
+* Plugin marketplaces and scheduled cron automations.

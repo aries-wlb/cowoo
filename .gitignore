@@ -1,0 +1,30 @@
+# Local reference repos & scratch
+.tmp/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+out/
+build/
+release/
+*.tsbuildinfo
+
+# Logs & runtime
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

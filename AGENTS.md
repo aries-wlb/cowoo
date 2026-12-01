@@ -1,0 +1,63 @@
+# AGENTS.md — Cowoo Engineering & Collaboration Rules
+
+This document is for Coding Agents working on the Cowoo repository. Read these rules before modifying any files, and consult [`docs/PRODUCT_DESIGN.md`](./docs/PRODUCT_DESIGN.md) and [`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md) when touching core architecture or domain contracts.
+
+---
+
+## 1. Repository Context & Reference Boundary
+
+* **Current Stage**: **Phase 1 (MVP Skeleton & Core Implementation)**.
+* **Read-Only Reference**: `.tmp/orca` is a local read-only checkout of `stablyai/orca` (gitignored). You may inspect it for engineering patterns, but **never modify any file under `.tmp/`**, and **never copy Orca's heavy modules** (`node-pty`, `xterm.js`, SSH/WSL remote hosts, Mobile companion, Rust daemon, embedded browser) into Cowoo.
+
+---
+
+## 2. Hard Invariants (Non-Negotiable)
+
+1. **Strict English-Only Repository Policy**
+   * **All code, comments, UI strings, documentation, test names, and git commit messages MUST be written in English.**
+   * Even if the user communicates in another language during chat, zero non-English text may be introduced into repository files.
+2. **Strict Daemon & Electron Decoupling**
+   * `packages/daemon` must remain a **pure Node.js (`>= 24`) process**. **Never `import 'electron'`** inside `packages/daemon` or `packages/shared`.
+   * All business state, engine child processes, SQLite access, Cowoo MCP Server, workspace/worktree operations, and handoff orchestration belong in `packages/daemon`. `apps/desktop` (Electron Main + Renderer) is strictly a thin shell and UI layer.
+3. **Zero C++ Native Addons**
+   * Use Node's built-in `node:sqlite` (`DatabaseSync` + WAL mode). **Never introduce `better-sqlite3`, `sqlite3`, `node-pty`, or any dependency requiring `node-gyp` / `electron-rebuild`.**
+   * When using `@anthropic-ai/claude-agent-sdk`, keep its platform binaries excluded via `ignoredOptionalDependencies` in `pnpm-workspace.yaml` and always pass `pathToClaudeCodeExecutable` pointing to the user's installed `claude` CLI.
+4. **Non-Invasive Agents & Native Auto-Memory Isolation**
+   * Never hard-bind an Agent to fixed repository write permissions. The Project defines the workspace boundary; each Agent develops its scope and memory organically via `/learn` and Cowoo MCP.
+   * When spawning underlying engine subprocesses, **always disable engine-native auto-memory per subprocess** without modifying the user's global CLI config files:
+     * Claude Code: inject `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` into subprocess env.
+     * Codex: pass `-c features.memories=false` on launch.
+     * Preserve repository-level `CLAUDE.md` / `AGENTS.md` files (shared project conventions).
+5. **Single-Target Routing & Async Relay Handoffs**
+   * Never broadcast messages to all agents in a Thread; wake only the explicitly `@`-mentioned or handed-off target agent.
+   * Inter-agent handoffs must use **Async Relay** (enqueue handoff, return confirmation immediately so the caller finishes its turn cleanly). Never block an active agent waiting for another agent to finish.
+   * Automatic handoffs must pass the **sliding-window consecutive handoff guard** for any unordered agent pair `(A, B)` since the most recent human message (`1m <= 4`, `10m <= 8`, `1h <= 16`). When tripped, pause and surface a human confirmation card—never silently drop or bypass the guard.
+6. **Workspace & Git Safety Boundaries**
+   * Keep `~/.cowoo/projects/{project_id}/workspace/` (repo symlinks) and `agents/` (agent memories) as sibling directories so code searches never scan or mutate other agents' memory files.
+   * In Worktree mode, **never mount non-worktree repositories as writable symlinks inside a Thread workspace** to prevent accidental edits to the user's main branch.
+   * Persist large thread handoff notes and temporary artifacts under `~/.cowoo/threads/{thread_id}/notes/`, **never inside user Git repositories**.
+7. **Local Security & Credential Boundary**
+   * Bind `cowoo-daemon` strictly to `127.0.0.1` (or a local Unix domain socket) and authenticate every HTTP, WebSocket, and MCP request with a high-entropy local token (`~/.cowoo/daemon.json` mode `0600`).
+   * Never store or proxy third-party LLM API keys or OAuth tokens; rely solely on each local CLI's own authentication state.
+
+---
+
+## 3. Multi-Engine Adapter Rules
+
+* Upper layers interact solely with `AgentEngineAdapter` and `UnifiedAgentEvent` (`session_init`, `thinking_delta`, `message_delta`, `tool_start`, `tool_end`, `permission_request`, `turn_complete`, `error`).
+* Converge all engines onto 3 underlying transports:
+  1. `claude-sdk` (`@anthropic-ai/claude-agent-sdk` + user's local `claude` binary)
+  2. `codex-app-server` (`codex app-server` JSON-RPC 2.0 over stdio)
+  3. `acp` (generic ACP JSON-RPC 2.0 over stdio + lightweight `dialect`, covering `agy acp` and any ACP-compatible agent)
+* Persist per-`(thread_id, agent_id)` `native_session_id` in SQLite and prefer native `resume` / `session/load` on subsequent turns.
+* Account for multi-repo symlink roots by listing top-level directory names explicitly in system context (since `rg`/`glob` skip symlinks by default) and passing root git-check bypass flags where required (e.g., Codex `--skip-git-repo-check`).
+
+---
+
+## 4. Code Style, Naming & Verification
+
+* **Concrete Domain Naming**: Never create generic dumping-ground files such as `utils.ts`, `helpers.ts`, `common.ts`, or `misc.ts`. Name modules after their concrete domain concept (e.g., `handoff-rate-limiter.ts`, `workspace-provisioner.ts`, `agent-memory-store.ts`).
+* **Single Source of Truth**: Define shared domain models, API payloads, and event schemas once in `packages/shared` using Zod. Never duplicate types across `daemon` and `desktop`.
+* **Concise Comments**: Avoid obvious narration; write short 1-line comments only to explain non-obvious *why* decisions or edge-case traps.
+* **High-Signal Tests**: Prioritize Vitest unit tests for stateful invariants and security/data boundaries (sliding-window rate limiter, async relay queue, MCP memory sandboxing, SQLite migrations, event normalization, worktree path safety). Avoid low-value tests for static UI copy or glue code.
+* **Documentation Sync**: Any change to domain schemas, SQLite tables, MCP tool contracts, or handoff guardrails must update [`docs/PRODUCT_DESIGN.md`](./docs/PRODUCT_DESIGN.md) or [`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md).
