@@ -1,25 +1,32 @@
-import type { Project, Thread } from '@cowoo/shared'
 import { ChevronRight, GitBranch, PanelLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useUiShellStore } from '@/state/ui-shell-store'
+import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 
 interface WorkspaceHeaderProps {
-  readonly sidebarOpen: boolean
-  readonly activeProject: Project | null
-  readonly activeThread: Thread | null
-  onExpandSidebar(): void
+  readonly projectId: string | null
+  readonly threadId: string | null
 }
 
-export function WorkspaceHeader({
-  sidebarOpen,
-  activeProject,
-  activeThread,
-  onExpandSidebar
-}: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
   const { t } = useTranslation()
+  const sidebarOpen = useUiShellStore((s) => s.sidebarOpen)
+  const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
+
+  const projectName = useWorkspaceStore(
+    (s) => (projectId ? s.projects.find((p) => p.id === projectId)?.name : undefined) ?? null
+  )
+  const thread = useWorkspaceStore((s) => {
+    if (!projectId || !threadId) {
+      return null
+    }
+    const list = s.threadsByProject[projectId] ?? EMPTY_THREADS
+    return list.find((item) => item.id === threadId) ?? null
+  })
 
   return (
     <header className="titlebar-drag flex shrink-0 items-center justify-between border-b border-border px-3">
@@ -35,7 +42,7 @@ export function WorkspaceHeader({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={onExpandSidebar}
+                  onClick={() => setSidebarOpen(true)}
                   className="titlebar-no-drag"
                 >
                   <PanelLeft className="size-3.5" />
@@ -49,22 +56,22 @@ export function WorkspaceHeader({
 
         <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
           <span className="truncate font-medium text-foreground">
-            {activeProject ? activeProject.name : t('workspace.welcomeTitle', 'Cowoo Workspace')}
+            {projectName ?? t('workspace.welcomeTitle', 'Cowoo Workspace')}
           </span>
-          {activeThread && (
+          {thread && (
             <>
               <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate text-muted-foreground">{activeThread.title}</span>
+              <span className="truncate text-muted-foreground">{thread.title}</span>
             </>
           )}
         </div>
       </div>
 
       <div className="titlebar-no-drag flex items-center gap-2">
-        {activeThread && (
+        {thread && (
           <Badge variant="brand">
             <GitBranch className="size-3" />
-            {activeThread.workspaceMode}
+            {thread.workspaceMode}
           </Badge>
         )}
       </div>

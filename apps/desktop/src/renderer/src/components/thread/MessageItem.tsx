@@ -1,6 +1,6 @@
 import type { Agent, Message } from '@cowoo/shared'
 import { Loader2 } from 'lucide-react'
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -13,20 +13,46 @@ interface MessageItemProps {
   readonly agentsById: ReadonlyMap<string, Agent>
 }
 
+function renderInlineMentions(content: string, knownNames: ReadonlySet<string>): ReactNode {
+  const parts = content.split(/(@[A-Za-z0-9_-]+)/g)
+  return parts.map((part, index) => {
+    if (part.startsWith('@') && knownNames.has(part.slice(1).toLowerCase())) {
+      return (
+        <span
+          key={index}
+          className="mx-0.5 inline-flex items-center rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-medium text-brand-text"
+        >
+          {part}
+        </span>
+      )
+    }
+    return part
+  })
+}
+
 export const MessageItem = memo(function MessageItem({ message, agentsById }: MessageItemProps) {
   const { t } = useTranslation()
 
   if (message.senderType === 'user') {
     const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
+    const knownNames = new Set(Array.from(agentsById.values(), (a) => a.name.toLowerCase()))
+    const hasInlineTarget =
+      target !== undefined &&
+      new RegExp(`(^|[\\s(\\uff08])@${target.name}(?=\\s|$|[.,!?;:)\\u3002\\uff0c])`, 'i').test(
+        message.content
+      )
+
     return (
       <div className="flex justify-end">
-        <div className="max-w-[82%] rounded-xl border border-border bg-muted/70 px-3.5 py-2.5 text-[13px] text-foreground">
-          {target && (
+        <div className="max-w-[82%] rounded-2xl border border-border bg-muted/70 px-4 py-2.5 text-[13.5px] text-foreground">
+          {target && !hasInlineTarget && (
             <Badge variant="brand" className="mr-1.5 align-baseline">
               @{target.name}
             </Badge>
           )}
-          <span className="whitespace-pre-wrap leading-relaxed">{message.content}</span>
+          <span className="whitespace-pre-wrap leading-relaxed">
+            {renderInlineMentions(message.content, knownNames)}
+          </span>
         </div>
       </div>
     )
@@ -40,8 +66,8 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
       {sender && <AgentAvatar agent={sender} size="md" className="mt-0.5" />}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-foreground">
-            @{sender?.name ?? 'Agent'}
+          <span className="text-[13.5px] font-semibold text-foreground">
+            {sender?.name ?? 'Agent'}
           </span>
           {sender && <Badge variant="neutral">{sender.engine}</Badge>}
           {isStreaming && (
@@ -60,7 +86,7 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
         <ExecutionTraceFold steps={message.steps} streaming={isStreaming} />
 
         {message.content ? (
-          <div className="prose-cowoo text-[13px] leading-relaxed text-foreground">
+          <div className="prose-cowoo text-[13.5px] leading-relaxed text-foreground">
             <Markdown remarkPlugins={[remarkGfm]}>{message.content}</Markdown>
           </div>
         ) : isStreaming ? (

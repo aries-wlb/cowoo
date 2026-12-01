@@ -2,6 +2,7 @@ import type {
   Agent,
   DaemonRuntimeInfo,
   EngineKind,
+  EngineModelCatalog,
   EngineProbeStatus,
   Project,
   Thread
@@ -16,6 +17,7 @@ interface WorkspaceState {
   daemon: DaemonRuntimeInfo | null
   connectionError: string | null
   engines: EngineProbeStatus[]
+  modelCatalogs: Partial<Record<EngineKind, EngineModelCatalog>>
   projects: Project[]
   expandedProjectIds: Set<string>
   activeProjectId: string | null
@@ -29,13 +31,18 @@ interface WorkspaceState {
   selectThread(projectId: string, threadId: string): void
   createProject(name: string, repoPaths: string[]): Promise<void>
   createThread(projectId: string, title?: string): Promise<Thread | null>
-  createAgent(projectId: string, input: { name: string; engine: EngineKind }): Promise<Agent | null>
+  createAgent(
+    projectId: string,
+    input: { name: string; engine: EngineKind; model?: string | null }
+  ): Promise<Agent | null>
+  updateAgentModel(agentId: string, projectId: string | null, model: string | null): Promise<void>
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   daemon: null,
   connectionError: null,
   engines: [],
+  modelCatalogs: {},
   projects: [],
   expandedProjectIds: new Set<string>(),
   activeProjectId: null,
@@ -53,14 +60,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const daemon = await bridge.getDaemonConnection()
       set({ daemon, connectionError: null })
 
-      const [enginesRes, projectsRes] = await Promise.all([
+      const [enginesRes, modelsRes, projectsRes] = await Promise.all([
         daemonFetch<{ engines: EngineProbeStatus[] }>(daemon, '/api/engines'),
+        daemonFetch<{ catalogs: Partial<Record<EngineKind, EngineModelCatalog>> }>(
+          daemon,
+          '/api/models'
+        ),
         daemonFetch<{ projects: Project[] }>(daemon, '/api/projects')
       ])
 
       const firstProjectId = projectsRes.projects[0]?.id ?? null
       set({
         engines: enginesRes.engines,
+        modelCatalogs: modelsRes.catalogs,
         projects: projectsRes.projects,
         activeProjectId: firstProjectId,
         expandedProjectIds: firstProjectId ? new Set([firstProjectId]) : new Set()
@@ -161,7 +173,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return thread
   },
 
-  async createAgent(projectId: string, input: { name: string; engine: EngineKind }) {
+  async createAgent(projectId, input) {
     const daemon = get().daemon
     if (!daemon) {
       return null
@@ -171,10 +183,29 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       `/api/projects/${projectId}/agents`,
       {
         method: 'POST',
-        body: JSON.stringify({ name: input.name, engine: input.engine })
+        body: JSON.stringify({
+          name: input.name,
+          engine: input.engine,
+          model: input.model ?? null
+        })
       }
     )
     await get().loadProjectChildren(projectId)
     return agent
+  },
+
+  async updateAgentModel(agentId, projectId, model) {
+    const daemon = get().daemon
+    if (!daemon) {
+      return
+    }
+    await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ model })
+    })
+    const targetProjectId = projectId ?? get().activeProjectId
+    if (targetProjectId) {
+      await get().loadProjectChildren(targetProjectId)
+    }
   }
 }))

@@ -1,46 +1,39 @@
-import type { EngineProbeStatus, ThemePreference, UiLanguage } from '@cowoo/shared'
+import type { ThemePreference } from '@cowoo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useUiShellStore } from '@/state/ui-shell-store'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar, type SettingsSectionId } from './SettingsSidebar'
 
 interface SettingsPageProps {
   readonly theme: ThemePreference
-  readonly language: UiLanguage
-  readonly engines: readonly EngineProbeStatus[]
-  onBack(): void
   onChangeTheme(theme: ThemePreference): void
-  onChangeLanguage(language: UiLanguage): void
 }
 
-export function SettingsPage({
-  theme,
-  language,
-  engines,
-  onBack,
-  onChangeTheme,
-  onChangeLanguage
-}: SettingsPageProps) {
+export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
   const { t } = useTranslation()
+  const closeSettings = useUiShellStore((s) => s.closeSettings)
+  const language = useUiShellStore((s) => s.language)
+  const setLanguage = useUiShellStore((s) => s.setLanguage)
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('general')
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onBack()
+        closeSettings()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onBack])
+  }, [closeSettings])
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
       <SettingsSidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
-        onBack={onBack}
+        onBack={closeSettings}
       />
 
       <main className="flex min-w-0 flex-1 flex-col bg-background">
@@ -59,10 +52,10 @@ export function SettingsPage({
                 theme={theme}
                 language={language}
                 onChangeTheme={onChangeTheme}
-                onChangeLanguage={onChangeLanguage}
+                onChangeLanguage={(next) => void setLanguage(next)}
               />
             ) : (
-              <EnginesSettingsSection engines={engines} />
+              <EnginesSettingsSection />
             )}
           </div>
         </div>

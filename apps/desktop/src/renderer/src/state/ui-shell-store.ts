@@ -1,0 +1,47 @@
+import type { UiLanguage } from '@cowoo/shared'
+import { create } from 'zustand'
+import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
+
+export interface InspectedAgentRef {
+  readonly projectId: string | null
+  readonly agentId: string
+}
+
+interface UiShellState {
+  sidebarOpen: boolean
+  settingsOpen: boolean
+  language: UiLanguage
+  createAgentProjectId: string | null
+  inspectedAgentRef: InspectedAgentRef | null
+
+  setSidebarOpen(open: boolean): void
+  toggleSidebar(): void
+  openSettings(): void
+  closeSettings(): void
+  setLanguage(next: UiLanguage): Promise<void>
+  openCreateAgent(projectId: string): void
+  closeCreateAgent(): void
+  inspectAgent(ref: InspectedAgentRef): void
+  closeAgentInspector(): void
+}
+
+export const useUiShellStore = create<UiShellState>((set) => ({
+  sidebarOpen: true,
+  settingsOpen: false,
+  language: 'system',
+  createAgentProjectId: null,
+  inspectedAgentRef: null,
+
+  setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  openSettings: () => set({ settingsOpen: true }),
+  closeSettings: () => set({ settingsOpen: false }),
+  async setLanguage(next) {
+    set({ language: next })
+    await setRendererUiLanguage(next)
+  },
+  openCreateAgent: (projectId) => set({ createAgentProjectId: projectId }),
+  closeCreateAgent: () => set({ createAgentProjectId: null }),
+  inspectAgent: (ref) => set({ inspectedAgentRef: ref }),
+  closeAgentInspector: () => set({ inspectedAgentRef: null })
+}))

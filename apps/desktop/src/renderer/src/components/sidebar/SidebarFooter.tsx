@@ -1,17 +1,15 @@
-import type { DaemonRuntimeInfo } from '@cowoo/shared'
 import { Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
 
-interface SidebarFooterProps {
-  readonly daemon: DaemonRuntimeInfo | null
-  readonly connectionError: string | null
-  onOpenSettings(): void
-}
-
-export function SidebarFooter({ daemon, connectionError, onOpenSettings }: SidebarFooterProps) {
+export function SidebarFooter() {
   const { t } = useTranslation()
+  const daemon = useWorkspaceStore((s) => s.daemon)
+  const connectionError = useWorkspaceStore((s) => s.connectionError)
+  const openSettings = useUiShellStore((s) => s.openSettings)
 
   return (
     <footer className="flex items-center justify-between border-t border-border px-2.5 py-2 text-[11px] text-muted-foreground">
@@ -27,7 +25,7 @@ export function SidebarFooter({ daemon, connectionError, onOpenSettings }: Sideb
       )}
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost-sidebar" size="icon-sm" onClick={onOpenSettings}>
+          <Button variant="ghost-sidebar" size="icon-sm" onClick={openSettings}>
             <Settings className="size-3.5" />
           </Button>
         </TooltipTrigger>

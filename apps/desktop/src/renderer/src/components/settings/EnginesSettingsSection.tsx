@@ -1,15 +1,12 @@
-import type { EngineProbeStatus } from '@cowoo/shared'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/class-names'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { SettingsGroup } from './SettingsGroup'
 
-interface EnginesSettingsSectionProps {
-  readonly engines: readonly EngineProbeStatus[]
-}
-
-export function EnginesSettingsSection({ engines }: EnginesSettingsSectionProps) {
+export function EnginesSettingsSection() {
   const { t } = useTranslation()
+  const engines = useWorkspaceStore((s) => s.engines)
 
   return (
     <SettingsGroup
@@ -47,7 +44,7 @@ export function EnginesSettingsSection({ engines }: EnginesSettingsSectionProps)
           </div>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {engine.available
-              ? engine.version ?? 'Available'
+              ? (engine.version ?? 'Available')
               : t('workspace.notInstalled', 'Not installed')}
           </span>
         </div>
