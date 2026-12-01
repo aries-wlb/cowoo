@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { UiLanguageSchema } from '@cowoo/shared'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen } from 'electron'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
 import { setMainUiLanguage } from './i18n/main-i18n.js'
 import { registerAppMenu } from './menu/register-app-menu.js'
@@ -30,11 +30,13 @@ function applyAppMenu(): void {
 
 function createMainWindow(): BrowserWindow {
   const isDark = nativeTheme.shouldUseDarkColors
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 900,
-    minHeight: 600,
+    width: Math.min(1440, Math.round(width * 0.9)),
+    height: Math.min(900, Math.round(height * 0.9)),
+    center: true,
+    minWidth: Math.min(900, width),
+    minHeight: Math.min(600, height),
     title: 'Cowoo',
     ...(process.platform !== 'darwin' && {
       icon: join(
