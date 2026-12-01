@@ -8,6 +8,7 @@ import {
   type DaemonWsEvent
 } from '@cowoo/shared'
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { CowooDatabase } from '../db/cowoo-database.js'
@@ -93,7 +94,28 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
 
   const app = new Hono()
 
+  // Allow local Electron renderer (file:// -> "null" origin) and Vite dev server on loopback only.
+  app.use(
+    '*',
+    cors({
+      origin: (origin) => {
+        if (
+          origin === 'null' ||
+          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+        ) {
+          return origin
+        }
+        return ''
+      },
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Authorization', 'Content-Type']
+    })
+  )
+
   app.use('*', async (c, next) => {
+    if (c.req.method === 'OPTIONS') {
+      return c.body(null, 204)
+    }
     const authHeader = c.req.header('authorization')
     const provided = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
     if (!provided || !tokensEqual(provided, token)) {
