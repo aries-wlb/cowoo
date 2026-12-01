@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
+import { AsyncEventChannel } from './async-event-channel.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { JsonRpcStdioClient } from './jsonrpc-stdio-client.js'
 
@@ -48,20 +49,8 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
   constructor(readonly dialect: AcpDialectSpec = ANTIGRAVITY_ACP_DIALECT) {}
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
-    const queue: UnifiedAgentEvent[] = []
-    let wake: (() => void) | null = null
-    let done = false
-
-    const notifyWake = () => {
-      const fn = wake
-      wake = null
-      fn?.()
-    }
-
-    const push = (event: UnifiedAgentEvent) => {
-      queue.push(event)
-      notifyWake()
-    }
+    const channel = new AsyncEventChannel<UnifiedAgentEvent>()
+    const push = (event: UnifiedAgentEvent) => channel.push(event)
 
     const client = new JsonRpcStdioClient(
       this.dialect.command,
@@ -196,21 +185,14 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           })
         }
       } finally {
-        done = true
-        notifyWake()
         input.signal.removeEventListener('abort', onAbort)
         client.close()
+        channel.close()
       }
     })()
 
-    while (!done || queue.length > 0) {
-      if (queue.length > 0) {
-        yield queue.shift()!
-        continue
-      }
-      await new Promise<void>((resolveWake) => {
-        wake = resolveWake
-      })
+    for await (const event of channel) {
+      yield event
     }
     await runProtocol
   }

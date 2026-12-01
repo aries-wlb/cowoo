@@ -1,0 +1,92 @@
+import type { UnifiedAgentEvent } from '@cowoo/shared'
+
+export function normalizeCodexNotification(method: string, params: unknown): UnifiedAgentEvent[] {
+  const record = typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
+
+  if (method === 'item/reasoning/summaryTextDelta' || method === 'item/reasoning/textDelta') {
+    const delta = typeof record['delta'] === 'string' ? record['delta'] : ''
+    return delta ? [{ type: 'thinking_delta', text: delta }] : []
+  }
+
+  if (method === 'item/agentMessage/delta') {
+    const delta = typeof record['delta'] === 'string' ? record['delta'] : ''
+    return delta ? [{ type: 'message_delta', text: delta }] : []
+  }
+
+  if (method === 'item/started' && typeof record['item'] === 'object' && record['item'] !== null) {
+    const item = record['item'] as Record<string, unknown>
+    const itemType = typeof item['type'] === 'string' ? item['type'] : ''
+    const itemId = typeof item['id'] === 'string' ? item['id'] : ''
+    if (!itemId || itemType === 'agentMessage' || itemType === 'reasoning' || itemType === 'userMessage') {
+      return []
+    }
+    const name =
+      typeof item['tool'] === 'string'
+        ? item['tool']
+        : typeof item['command'] === 'string'
+          ? 'shell'
+          : itemType || 'tool'
+    return [
+      {
+        type: 'tool_start',
+        toolCallId: itemId,
+        name,
+        input: item['arguments'] ?? item['command'] ?? item['changes']
+      }
+    ]
+  }
+
+  if (method === 'item/completed' && typeof record['item'] === 'object' && record['item'] !== null) {
+    const item = record['item'] as Record<string, unknown>
+    const itemType = typeof item['type'] === 'string' ? item['type'] : ''
+    const itemId = typeof item['id'] === 'string' ? item['id'] : ''
+    if (!itemId || itemType === 'agentMessage' || itemType === 'reasoning' || itemType === 'userMessage') {
+      return []
+    }
+    const failed = item['status'] === 'failed' || item['status'] === 'error' || item['exitCode'] === 1
+    const output =
+      typeof item['aggregatedOutput'] === 'string'
+        ? item['aggregatedOutput']
+        : typeof item['result'] === 'string'
+          ? item['result']
+          : undefined
+    return [
+      {
+        type: 'tool_end',
+        toolCallId: itemId,
+        status: failed ? 'error' : 'ok',
+        ...(output ? { output } : {})
+      }
+    ]
+  }
+
+  if (method === 'turn/completed') {
+    const turn = typeof record['turn'] === 'object' && record['turn'] !== null
+      ? (record['turn'] as Record<string, unknown>)
+      : {}
+    if (turn['status'] === 'failed') {
+      const errObj = turn['error'] as Record<string, unknown> | undefined
+      return [
+        {
+          type: 'error',
+          message: typeof errObj?.['message'] === 'string' ? errObj['message'] : 'Codex turn failed',
+          recoverable: false
+        }
+      ]
+    }
+    return [{ type: 'turn_complete' }]
+  }
+
+  if (method === 'error') {
+    const errObj = record['error'] as Record<string, unknown> | undefined
+    const message =
+      typeof errObj?.['message'] === 'string'
+        ? errObj['message']
+        : typeof record['message'] === 'string'
+          ? record['message']
+          : 'Codex app-server error'
+    return [{ type: 'error', message, recoverable: record['willRetry'] === true }]
+  }
+
+  return []
+}

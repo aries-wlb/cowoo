@@ -4,6 +4,7 @@ import {
   CreateAgentInputSchema,
   CreateProjectInputSchema,
   CreateThreadInputSchema,
+  SendMessageInputSchema,
   type DaemonWsEvent
 } from '@cowoo/shared'
 import { Hono } from 'hono'
@@ -18,6 +19,7 @@ import {
   type CowooMcpCallerContext
 } from '../mcp/cowoo-mcp-tool-executor.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { z } from 'zod'
 import {
@@ -67,6 +69,27 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const database = new CowooDatabase(paths.dbFile)
   const repository = new ProjectRepository(database.db, paths)
   const memoryStore = new AgentMemoryStore(paths)
+  const clients = new Set<WebSocket>()
+  let boundPort = options.port ?? 0
+
+  const broadcast = (event: DaemonWsEvent): void => {
+    const payload = JSON.stringify(event)
+    for (const client of clients) {
+      if (client.readyState === client.OPEN) {
+        client.send(payload)
+      }
+    }
+  }
+
+  const turnRunner = new ThreadTurnRunner({
+    db: database.db,
+    paths,
+    repository,
+    memoryStore,
+    getDaemonUrl: () => `http://${host}:${boundPort}`,
+    daemonToken: token,
+    broadcast
+  })
 
   const app = new Hono()
 
@@ -140,6 +163,27 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ thread }, 201)
   })
 
+  app.get('/api/threads/:threadId/messages', (c) => {
+    return c.json({ messages: turnRunner.listThreadMessages(c.req.param('threadId')) })
+  })
+
+  app.post('/api/threads/:threadId/messages', async (c) => {
+    const parsed = SendMessageInputSchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    try {
+      const result = turnRunner.sendUserMessage({
+        threadId: c.req.param('threadId'),
+        targetAgentId: parsed.data.targetAgentId,
+        content: parsed.data.content
+      })
+      return c.json(result, 201)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
   app.post('/api/mcp/tools', async (c) => {
     const body = (await c.req.json()) as { caller?: unknown }
     const parsed = McpCallerSchema.safeParse(body.caller)
@@ -170,15 +214,6 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json(result)
   })
 
-  const clients = new Set<WebSocket>()
-  const broadcast = (event: DaemonWsEvent): void => {
-    const payload = JSON.stringify(event)
-    for (const client of clients) {
-      if (client.readyState === client.OPEN) {
-        client.send(payload)
-      }
-    }
-  }
   const wss = new WebSocketServer({ noServer: true })
 
   const server = serve({
@@ -209,6 +244,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   const address = server.address() as AddressInfo
+  boundPort = address.port
   const runtimeInfo = {
     pid: process.pid,
     host,

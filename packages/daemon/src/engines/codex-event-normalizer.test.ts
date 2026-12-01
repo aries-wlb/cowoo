@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { buildCodexLaunchArgs } from './codex-app-server-adapter.js'
+import { normalizeCodexNotification } from './codex-event-normalizer.js'
+
+describe('CodexAppServerAdapter normalization & isolation', () => {
+  it('disables native Codex memories and passes skip-git-repo-check when requested', () => {
+    const args = buildCodexLaunchArgs({ skipGitRepoCheck: true })
+    expect(args).toContain('app-server')
+    expect(args).toContain('features.memories=false')
+    expect(args).toContain('--skip-git-repo-check')
+  })
+
+  it('normalizes reasoning, message deltas, tool lifecycle, and turn completion', () => {
+    expect(
+      normalizeCodexNotification('item/reasoning/summaryTextDelta', { delta: 'Analyzing...' })
+    ).toEqual([{ type: 'thinking_delta', text: 'Analyzing...' }])
+
+    expect(
+      normalizeCodexNotification('item/agentMessage/delta', { delta: 'Fixed the endpoint.' })
+    ).toEqual([{ type: 'message_delta', text: 'Fixed the endpoint.' }])
+
+    expect(
+      normalizeCodexNotification('item/started', {
+        item: { id: 'cmd-1', type: 'commandExecution', command: 'pnpm test' }
+      })
+    ).toEqual([
+      {
+        type: 'tool_start',
+        toolCallId: 'cmd-1',
+        name: 'shell',
+        input: 'pnpm test'
+      }
+    ])
+
+    expect(
+      normalizeCodexNotification('item/completed', {
+        item: { id: 'cmd-1', type: 'commandExecution', status: 'completed', aggregatedOutput: 'PASS' }
+      })
+    ).toEqual([
+      {
+        type: 'tool_end',
+        toolCallId: 'cmd-1',
+        status: 'ok',
+        output: 'PASS'
+      }
+    ])
+
+    expect(normalizeCodexNotification('turn/completed', { turn: { status: 'completed' } })).toEqual([
+      { type: 'turn_complete' }
+    ])
+  })
+})
