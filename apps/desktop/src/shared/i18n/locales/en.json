@@ -1,0 +1,57 @@
+{
+  "app": {
+    "name": "Cowoo",
+    "tagline": "A local multi-agents collaborative development environment for AI-native developers."
+  },
+  "menu": {
+    "about": "About Cowoo",
+    "settings": "Settings...",
+    "hide": "Hide Cowoo",
+    "hideOthers": "Hide Others",
+    "unhide": "Show All",
+    "quit": "Quit Cowoo",
+    "edit": "Edit",
+    "view": "View",
+    "toggleSidebar": "Toggle Sidebar",
+    "reload": "Reload",
+    "forceReload": "Force Reload",
+    "toggleDevTools": "Toggle Developer Tools",
+    "window": "Window"
+  },
+  "sidebar": {
+    "collapse": "Collapse Sidebar",
+    "expand": "Expand Sidebar",
+    "projects": "Projects",
+    "newProject": "+ New",
+    "openFolders": "Open 1..N folders as Project",
+    "threads": "Threads",
+    "newThread": "New Thread",
+    "noThreads": "No threads yet.",
+    "agents": "Agents",
+    "settings": "Settings",
+    "connecting": "Connecting...",
+    "daemonConnected": "daemon :{{port}}"
+  },
+  "workspace": {
+    "welcomeTitle": "Cowoo Workspace",
+    "localEngines": "Local Engine Probes",
+    "notInstalled": "Not installed",
+    "composerPlaceholder": "Mention @Agent to route a turn, or run /learn to train a role...",
+    "send": "Send"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "appearance": "Appearance",
+    "appearanceHelp": "Choose how Cowoo adapts to your desktop color scheme.",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "languageHelp": "Interface language across menus and workspace views.",
+    "languageSystem": "System Default (English)",
+    "languageEnglish": "English",
+    "engines": "Detected Coding Engines",
+    "enginesHelp": "Cowoo uses your locally installed CLIs directly without storing third-party API keys."
+  }
+}

@@ -1,12 +1,32 @@
 import { join } from 'node:path'
+import { UiLanguageSchema } from '@cowoo/shared'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
+import { setMainUiLanguage } from './i18n/main-i18n.js'
+import { registerAppMenu } from './menu/register-app-menu.js'
 
 const TITLEBAR_HEIGHT = 38
 const TRAFFIC_LIGHT_X = 14
 const TRAFFIC_LIGHT_RADIUS = 6
 
+app.setName('Cowoo')
+
 const supervisor = new DaemonSupervisor()
+let mainWindow: BrowserWindow | null = null
+
+function sendToMainWindow(channel: string): void {
+  const target = BrowserWindow.getFocusedWindow() ?? mainWindow
+  if (target && !target.isDestroyed()) {
+    target.webContents.send(channel)
+  }
+}
+
+function applyAppMenu(): void {
+  registerAppMenu({
+    onOpenSettings: () => sendToMainWindow('cowoo:open-settings'),
+    onToggleSidebar: () => sendToMainWindow('cowoo:toggle-sidebar')
+  })
+}
 
 function createMainWindow(): BrowserWindow {
   const isDark = nativeTheme.shouldUseDarkColors
@@ -19,7 +39,7 @@ function createMainWindow(): BrowserWindow {
     show: false,
     acceptFirstMouse: true,
     autoHideMenuBar: true,
-    backgroundColor: isDark ? '#0a0a0a' : '#ffffff',
+    backgroundColor: isDark ? '#0e0f14' : '#ffffff',
     titleBarStyle:
       process.platform === 'darwin'
         ? 'hiddenInset'
@@ -47,12 +67,19 @@ function createMainWindow(): BrowserWindow {
     win.show()
   })
 
+  win.on('closed', () => {
+    if (mainWindow === win) {
+      mainWindow = null
+    }
+  })
+
   if (process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     void win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
+  mainWindow = win
   return win
 }
 
@@ -67,7 +94,18 @@ ipcMain.handle('cowoo:pick-folders', async () => {
   return result.canceled ? [] : result.filePaths
 })
 
+ipcMain.handle('cowoo:set-language', async (_event, rawLanguage: unknown) => {
+  const parsed = UiLanguageSchema.safeParse(rawLanguage)
+  if (!parsed.success) {
+    return 'en'
+  }
+  const activeLocale = await setMainUiLanguage(parsed.data)
+  applyAppMenu()
+  return activeLocale
+})
+
 void app.whenReady().then(async () => {
+  applyAppMenu()
   try {
     await supervisor.ensureRunning()
   } catch (error) {
