@@ -1,5 +1,6 @@
 import type { UiLanguage } from '@cowoo/shared'
 import { useCallback, useEffect, useState } from 'react'
+import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { useDesktopMenuEvents } from '@/app-shell/use-desktop-menu-events'
 import { useDocumentTheme } from '@/app-shell/use-document-theme'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
@@ -8,6 +9,7 @@ import { WorkspaceSidebar } from '@/components/sidebar/WorkspaceSidebar'
 import { ThreadWorkspace } from '@/components/thread/ThreadWorkspace'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
+import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
 export function App() {
@@ -33,10 +35,13 @@ export function App() {
   const [theme, setTheme] = useDocumentTheme()
   const [language, setLanguage] = useState<UiLanguage>('system')
   const { width: sidebarWidth, startResize } = useSidebarResize()
+  const applyDaemonEvent = useThreadMessagesStore((state) => state.applyDaemonEvent)
 
   useEffect(() => {
     void bootstrap()
   }, [bootstrap])
+
+  useDaemonWebSocket(daemon, applyDaemonEvent)
 
   const handleOpenSettings = useCallback(() => setSettingsOpen(true), [])
   const handleToggleSidebar = useCallback(() => setSidebarOpen((open) => !open), [])
@@ -61,6 +66,7 @@ export function App() {
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
   const activeThreads = activeProjectId ? (threadsByProject[activeProjectId] ?? []) : []
+  const activeAgents = activeProjectId ? (agentsByProject[activeProjectId] ?? []) : []
   const activeThread = activeThreads.find((thread) => thread.id === activeThreadId) ?? null
 
   return (
@@ -99,8 +105,10 @@ export function App() {
 
           <ThreadWorkspace
             sidebarOpen={sidebarOpen}
+            daemon={daemon}
             activeProject={activeProject}
             activeThread={activeThread}
+            agents={activeAgents}
             engines={engines}
             onExpandSidebar={() => setSidebarOpen(true)}
           />

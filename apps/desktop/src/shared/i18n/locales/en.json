@@ -38,7 +38,14 @@
     "welcomeTitle": "Cowoo Workspace",
     "localEngines": "Local Engine Probes",
     "notInstalled": "Not installed",
-    "composerPlaceholder": "Mention @Agent to route a turn, or run /learn to train a role...",
+    "composerPlaceholder": "Type @ to mention an agent, or send a message to the selected teammate...",
+    "pickTargetHint": "Select a target @Agent before sending (Cowoo never broadcasts).",
+    "thinking": "Thinking...",
+    "stepsSummary": "{{count}} steps",
+    "toolCallsSummary": "{{count}} tool calls",
+    "running": "Working...",
+    "aborted": "Aborted",
+    "error": "Error",
     "send": "Send"
   },
   "settings": {

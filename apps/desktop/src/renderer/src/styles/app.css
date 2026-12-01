@@ -141,3 +141,40 @@ body,
   width: 84px;
   flex-shrink: 0;
 }
+
+.prose-cowoo p + p {
+  margin-top: 0.5rem;
+}
+
+.prose-cowoo pre {
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  padding: 0.625rem 0.75rem;
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.prose-cowoo code:not(pre code) {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1rem 0.35rem;
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.prose-cowoo ul,
+.prose-cowoo ol {
+  margin-top: 0.35rem;
+  padding-left: 1.25rem;
+}
+
+.prose-cowoo ul {
+  list-style-type: disc;
+}
+
+.prose-cowoo ol {
+  list-style-type: decimal;
+}

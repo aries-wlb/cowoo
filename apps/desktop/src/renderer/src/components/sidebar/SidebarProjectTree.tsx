@@ -57,7 +57,7 @@ export function SidebarProjectTree({
           <span>{t('sidebar.openFolders', 'Open 1..N folders as Project')}</span>
         </button>
       ) : (
-        <ul className="space-y-1">
+        <ul className="space-y-2">
           {projects.map((project) => {
             const expanded = expandedProjectIds.has(project.id)
             const isActiveProject = project.id === activeProjectId
@@ -65,24 +65,24 @@ export function SidebarProjectTree({
             const projectAgents = agentsByProject[project.id] ?? []
 
             return (
-              <li key={project.id} className="space-y-1">
+              <li key={project.id} className="space-y-1.5">
                 {/* Project Row (leading chevron per Orca fold-arrow convention) */}
                 <div className="group flex items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => onToggleProject(project.id)}
                     className={cn(
-                      'flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-[13px] transition',
+                      'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-[13.5px] transition',
                       isActiveProject
-                        ? 'font-medium text-foreground'
+                        ? 'font-semibold text-foreground'
                         : 'text-sidebar-foreground/85 hover:text-foreground',
                       'hover:bg-sidebar-accent/70'
                     )}
                   >
                     {expanded ? (
-                      <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
                     ) : (
-                      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                     )}
                     <span className="truncate">{project.name}</span>
                   </button>
@@ -91,7 +91,7 @@ export function SidebarProjectTree({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost-sidebar"
-                        size="icon-xs"
+                        size="icon-sm"
                         onClick={() => onCreateThread(project.id)}
                         className="opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
                       >
@@ -106,7 +106,7 @@ export function SidebarProjectTree({
 
                 {/* Nested Project Branch: Stacked Agent Avatars + Threads */}
                 {expanded && (
-                  <div className="ml-3 space-y-1.5 border-l border-border/80 pl-2.5 pb-1">
+                  <div className="ml-3.5 space-y-2.5 border-l border-border/80 py-1 pl-3">
                     <AgentAvatarStack
                       agents={projectAgents}
                       onSelectAgent={onSelectAgent}
@@ -114,11 +114,11 @@ export function SidebarProjectTree({
                     />
 
                     {projectThreads.length === 0 ? (
-                      <p className="px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                      <p className="px-2 py-1 text-xs text-muted-foreground">
                         {t('sidebar.noThreads', 'No threads yet.')}
                       </p>
                     ) : (
-                      <ul className="space-y-0.5">
+                      <ul className="space-y-1">
                         {projectThreads.map((thread) => {
                           const isCurrent = thread.id === activeThreadId
                           return (
@@ -127,13 +127,13 @@ export function SidebarProjectTree({
                                 type="button"
                                 onClick={() => onSelectThread(project.id, thread.id)}
                                 className={cn(
-                                  'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px] transition',
+                                  'flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition',
                                   isCurrent
                                     ? 'bg-brand-soft font-medium text-brand-text'
                                     : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
                                 )}
                               >
-                                <MessageSquare className="size-3 shrink-0 opacity-70" />
+                                <MessageSquare className="size-3.5 shrink-0 opacity-75" />
                                 <span className="truncate">{thread.title}</span>
                               </button>
                             </li>

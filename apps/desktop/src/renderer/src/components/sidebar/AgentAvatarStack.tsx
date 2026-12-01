@@ -18,8 +18,8 @@ export function AgentAvatarStack({
   const { t } = useTranslation()
 
   return (
-    <div className="flex items-center justify-between px-1 py-1">
-      <div className="flex items-center -space-x-1.5">
+    <div className="flex items-center justify-between px-1 py-1.5">
+      <div className="flex items-center -space-x-2">
         {agents.map((agent) => (
           <Tooltip key={agent.id}>
             <TooltipTrigger asChild>
@@ -29,7 +29,7 @@ export function AgentAvatarStack({
                 aria-label={`@${agent.name}`}
                 className="relative rounded-full ring-2 ring-sidebar transition-transform duration-150 hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-ring"
               >
-                <AgentAvatar agent={agent} size="sm" />
+                <AgentAvatar agent={agent} size="md" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6}>
@@ -53,9 +53,9 @@ export function AgentAvatarStack({
                 type="button"
                 onClick={onCreateAgent}
                 aria-label={t('sidebar.addAgent', 'New Agent')}
-                className="relative inline-flex size-6 items-center justify-center rounded-full border border-dashed border-border bg-sidebar text-muted-foreground ring-2 ring-sidebar transition hover:z-10 hover:border-primary/50 hover:bg-sidebar-accent hover:text-foreground"
+                className="relative inline-flex size-8 items-center justify-center rounded-full border border-dashed border-border bg-sidebar text-muted-foreground ring-2 ring-sidebar transition hover:z-10 hover:border-primary/50 hover:bg-sidebar-accent hover:text-foreground"
               >
-                <Plus className="size-3" />
+                <Plus className="size-3.5" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6}>
@@ -65,7 +65,7 @@ export function AgentAvatarStack({
         )}
       </div>
 
-      <span className="text-[10px] text-muted-foreground">
+      <span className="text-[11px] text-muted-foreground">
         {t('sidebar.agentCount', '{{count}} agents', { count: agents.length })}
       </span>
     </div>

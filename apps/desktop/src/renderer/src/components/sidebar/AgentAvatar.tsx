@@ -10,6 +10,12 @@ const AVATAR_TONES = [
   'bg-[oklch(0.54_0.15_215)] text-white'
 ] as const
 
+const SIZE_CLASSES = {
+  sm: 'size-7 text-[11px]',
+  md: 'size-8 text-xs',
+  lg: 'size-9 text-[13px]'
+} as const
+
 function hashString(value: string): number {
   let hash = 0
   for (let i = 0; i < value.length; i += 1) {
@@ -28,11 +34,11 @@ function getInitials(name: string): string {
 
 interface AgentAvatarProps {
   readonly agent: Pick<Agent, 'id' | 'name' | 'scope'>
-  readonly size?: 'sm' | 'md'
+  readonly size?: 'sm' | 'md' | 'lg'
   readonly className?: string
 }
 
-export function AgentAvatar({ agent, size = 'sm', className }: AgentAvatarProps) {
+export function AgentAvatar({ agent, size = 'md', className }: AgentAvatarProps) {
   const isBuiltin = agent.scope === 'builtin'
   const toneClass = isBuiltin
     ? AVATAR_TONES[0]
@@ -43,12 +49,12 @@ export function AgentAvatar({ agent, size = 'sm', className }: AgentAvatarProps)
       data-slot="agent-avatar"
       className={cn(
         'inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold tracking-tight',
-        size === 'sm' ? 'size-6 text-[10px]' : 'size-7 text-[11px]',
+        SIZE_CLASSES[size],
         toneClass,
         className
       )}
     >
-      {isBuiltin ? <Sparkles className={size === 'sm' ? 'size-3' : 'size-3.5'} /> : getInitials(agent.name)}
+      {isBuiltin ? <Sparkles className={size === 'sm' ? 'size-3.5' : 'size-4'} /> : getInitials(agent.name)}
     </span>
   )
 }
