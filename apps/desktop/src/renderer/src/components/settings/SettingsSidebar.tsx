@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
 import { cn } from '@/lib/class-names'
+import { useEngineSettingsStore } from '@/state/engine-settings-store'
 
 export type SettingsSectionId = 'general' | 'engines'
 
@@ -18,45 +19,68 @@ export function SettingsSidebar({
   onBack
 }: SettingsSidebarProps) {
   const { t } = useTranslation()
+  const installedCount = useEngineSettingsStore(
+    (s) => s.engines.filter((engine) => engine.available).length
+  )
 
-  const items: ReadonlyArray<{ id: SettingsSectionId; label: string; icon: typeof Cpu }> = [
+  const items: ReadonlyArray<{
+    id: SettingsSectionId
+    label: string
+    icon: typeof Cpu
+    badge?: string
+  }> = [
     { id: 'general', label: t('settings.general', 'General'), icon: SlidersHorizontal },
-    { id: 'engines', label: t('settings.enginesNav', 'Engines'), icon: Cpu }
+    {
+      id: 'engines',
+      label: t('settings.agentsClisNav', 'Agents & CLIs'),
+      icon: Cpu,
+      badge: installedCount > 0 ? String(installedCount) : undefined
+    }
   ]
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
       <div className="titlebar-drag flex items-center pr-2">
         <div className="traffic-light-pad" />
+      </div>
+
+      <div className="px-3 pb-2">
         <Button
           variant="ghost-sidebar"
-          size="xs"
+          size="sm"
           onClick={onBack}
-          className="titlebar-no-drag px-2 text-xs"
+          className="h-8 w-full justify-start gap-2 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
-          <span>{t('settings.back', 'Back')}</span>
+          <span>{t('settings.backToWorkspace', 'Back to app')}</span>
         </Button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-2.5 py-3">
-        <div className="mb-1.5 px-2">
-          <SectionLabel>{t('settings.title', 'Settings')}</SectionLabel>
+      <nav className="flex-1 space-y-1 px-3 py-2">
+        <div className="mb-1.5 px-2.5">
+          <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
         </div>
-        {items.map(({ id, label, icon: Icon }) => (
+        {items.map(({ id, label, icon: Icon, badge }) => (
           <button
             key={id}
             type="button"
             onClick={() => onSelectSection(id)}
             className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition',
+              'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
               activeSection === id
-                ? 'bg-brand-soft font-medium text-brand-text'
-                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+                ? 'bg-sidebar-accent font-medium text-foreground'
+                : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
             )}
           >
-            <Icon className="size-3.5 shrink-0" />
-            <span>{label}</span>
+            <span className="inline-flex min-w-0 items-center gap-2.5">
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </span>
+            {badge && (
+              <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                {badge}
+              </span>
+            )}
           </button>
         ))}
       </nav>
