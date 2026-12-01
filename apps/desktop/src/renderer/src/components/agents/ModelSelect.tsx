@@ -16,6 +16,8 @@ interface ModelSelectProps {
   readonly value: string | null
   readonly catalog?: EngineModelCatalog
   readonly triggerClassName?: string
+  readonly contentClassName?: string
+  readonly align?: 'start' | 'center' | 'end'
   readonly disabled?: boolean
   onChange(model: string | null): void
 }
@@ -24,6 +26,8 @@ export const ModelSelect = memo(function ModelSelect({
   value,
   catalog,
   triggerClassName,
+  contentClassName,
+  align = 'start',
   disabled = false,
   onChange
 }: ModelSelectProps) {
@@ -36,10 +40,14 @@ export const ModelSelect = memo(function ModelSelect({
       disabled={disabled}
       onValueChange={(next) => onChange(next === DEFAULT_MODEL_VALUE ? null : next)}
     >
-      <SelectTrigger className={cn('h-8 w-full', triggerClassName)}>
+      <SelectTrigger className={cn('h-9 w-full', triggerClassName)}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-64">
+      <SelectContent
+        align={align}
+        sideOffset={8}
+        className={cn('max-h-80 min-w-[300px]', contentClassName)}
+      >
         <SelectItem value={DEFAULT_MODEL_VALUE}>
           {catalog?.defaultModel
             ? `Default (${catalog.defaultModel})`

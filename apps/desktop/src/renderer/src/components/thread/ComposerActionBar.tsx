@@ -3,7 +3,6 @@ import { ArrowUp, AtSign } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
-import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ContextUsageRing } from './ContextUsageRing'
@@ -38,43 +37,39 @@ export const ComposerActionBar = memo(function ComposerActionBar({
   }, [activeTarget, catalog])
 
   return (
-    <div className="mt-1 flex items-center justify-between gap-2 px-1 pt-1">
-      <div className="flex min-w-0 items-center gap-1.5">
+    <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
+      <div className="flex min-w-0 items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onMouseDown={(event) => event.preventDefault()}
               onClick={onToggleMentionPicker}
+              className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
             >
-              <AtSign className="size-3.5" />
+              <AtSign className="size-4" />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top">
             {t('workspace.mentionAgent', 'Mention agent (@)')}
           </TooltipContent>
         </Tooltip>
-
-        {activeTarget && (
-          <>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted/80 py-0.5 pr-2.5 pl-1 text-xs font-medium text-foreground">
-              <AgentAvatar agent={activeTarget} size="sm" className="size-5 text-[9px]" />
-              <span>{activeTarget.name}</span>
-            </span>
-
-            <ModelSelect
-              value={activeTarget.model}
-              catalog={catalog}
-              onChange={(model) => onChangeModel(activeTarget, model)}
-              triggerClassName="h-7 w-auto min-w-[136px] max-w-[240px] border-none bg-transparent px-2 text-xs text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
-            />
-          </>
-        )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-3.5">
+        {activeTarget && (
+          <ModelSelect
+            value={activeTarget.model}
+            catalog={catalog}
+            align="end"
+            onChange={(model) => onChangeModel(activeTarget, model)}
+            triggerClassName="h-9 w-auto min-w-[160px] max-w-[280px] border-none bg-transparent px-3 text-[13.5px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
+            contentClassName="min-w-[320px] max-h-80"
+          />
+        )}
+
         <ContextUsageRing
           threadId={threadId}
           agentId={activeTarget?.id ?? null}
@@ -90,7 +85,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
               disabled={!canSend}
               onMouseDown={(event) => event.preventDefault()}
               onClick={onSend}
-              className="size-8 rounded-full"
+              className="size-9 rounded-full"
             >
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </Button>
