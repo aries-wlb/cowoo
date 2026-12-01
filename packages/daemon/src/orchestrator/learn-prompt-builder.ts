@@ -13,7 +13,9 @@ export function buildLearnPrompt(agentName: string, userDirection: string): stri
 }
 
 export function extractLearnCommand(content: string): string | null {
-  const match = content.trim().match(/^\/learn(?:\s+([\s\S]+))?$/i)
+  // Support "/learn ..." as well as "@Agent /learn ..." or "please @Agent /learn ...".
+  const strippedMentions = content.replace(/(?:^|\s)@[A-Za-z0-9_-]+(?=\s|$)/g, ' ').trim()
+  const match = strippedMentions.match(/^\/learn(?:\s+([\s\S]+))?$/i)
   if (!match) {
     return null
   }

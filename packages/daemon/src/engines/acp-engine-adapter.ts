@@ -161,6 +161,12 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
         push({ type: 'session_init', nativeSessionId: sessionId })
 
+        if (input.model) {
+          await client
+            .request('session/set_model', { sessionId, modelId: input.model }, input.signal)
+            .catch(() => undefined)
+        }
+
         const promptText =
           !loaded && input.systemContext.trim().length > 0
             ? `${input.systemContext.trim()}\n\n---\n\n${input.prompt}`

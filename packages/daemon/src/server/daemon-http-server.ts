@@ -5,6 +5,7 @@ import {
   CreateProjectInputSchema,
   CreateThreadInputSchema,
   SendMessageInputSchema,
+  UpdateAgentInputSchema,
   type DaemonWsEvent
 } from '@cowoo/shared'
 import { Hono } from 'hono'
@@ -14,6 +15,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
 import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
+import { loadAllEngineModelCatalogs } from '../engines/engine-model-catalog.js'
 import {
   executeCowooMcpTool,
   listCowooMcpToolsForCaller,
@@ -139,6 +141,11 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ engines })
   })
 
+  app.get('/api/models', async (c) => {
+    const catalogs = await loadAllEngineModelCatalogs()
+    return c.json({ catalogs })
+  })
+
   app.get('/api/projects', (c) => {
     return c.json({ projects: repository.listProjects() })
   })
@@ -172,6 +179,18 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     }
     const agent = repository.createAgent(parsed.data)
     return c.json({ agent }, 201)
+  })
+
+  app.patch('/api/agents/:agentId', async (c) => {
+    const parsed = UpdateAgentInputSchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const updated = repository.updateAgentConfig(c.req.param('agentId'), parsed.data)
+    if (!updated) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    return c.json({ agent: updated })
   })
 
   app.get('/api/agents/:agentId/memory', (c) => {

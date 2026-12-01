@@ -48,3 +48,24 @@ export const EngineProbeStatusSchema = z.object({
   version: z.string().nullable()
 })
 export type EngineProbeStatus = z.infer<typeof EngineProbeStatusSchema>
+
+export const EngineModelOptionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().optional(),
+  contextWindow: z.number().int().positive().optional()
+})
+export type EngineModelOption = z.infer<typeof EngineModelOptionSchema>
+
+export const EngineModelCatalogSchema = z.object({
+  engine: EngineKindSchema,
+  defaultModel: z.string().nullable(),
+  models: z.array(EngineModelOptionSchema)
+})
+export type EngineModelCatalog = z.infer<typeof EngineModelCatalogSchema>
+
+export const UpdateAgentInputSchema = z.object({
+  model: z.string().trim().min(1).nullable().optional(),
+  engine: EngineKindSchema.optional()
+})
+export type UpdateAgentInput = z.infer<typeof UpdateAgentInputSchema>

@@ -169,6 +169,23 @@ export class ProjectRepository {
       .run(scopeSummary, Date.now(), agentId)
   }
 
+  updateAgentConfig(
+    agentId: string,
+    patch: { readonly model?: string | null; readonly engine?: EngineKind }
+  ): Agent | null {
+    const existing = this.getAgentById(agentId)
+    if (!existing) {
+      return null
+    }
+    const nextEngine = patch.engine ?? existing.engine
+    const nextTransport = defaultTransportForEngine(nextEngine)
+    const nextModel = patch.model === undefined ? existing.model : patch.model
+    this.db
+      .prepare('UPDATE agents SET engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?')
+      .run(nextEngine, nextTransport, nextModel, Date.now(), agentId)
+    return this.getAgentById(agentId)
+  }
+
   createAgent(input: CreateAgentInput): Agent {
     const now = Date.now()
     const id = randomUUID()

@@ -215,7 +215,8 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       env: buildClaudeIsolationEnv(process.env, input.env),
       includePartialMessages: true,
       abortController,
-      settingSources: ['project', 'local'],
+      // Include 'user' so ~/.claude/settings.json (e.g. magpie proxy env & models) is honored.
+      settingSources: ['user', 'project', 'local'],
       ...(input.model ? { model: input.model } : {}),
       ...(input.resumeHandle?.nativeSessionId ? { resume: input.resumeHandle.nativeSessionId } : {}),
       ...(input.systemContext.trim().length > 0
