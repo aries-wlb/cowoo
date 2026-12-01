@@ -28,6 +28,8 @@
     "newThread": "New Thread",
     "noThreads": "No threads yet.",
     "agents": "Agents",
+    "addAgent": "New Agent",
+    "agentCount": "{{count}} agents",
     "settings": "Settings",
     "connecting": "Connecting...",
     "daemonConnected": "daemon :{{port}}"

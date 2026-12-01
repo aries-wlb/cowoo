@@ -16,12 +16,13 @@ export function App() {
     connectionError,
     engines,
     projects,
+    expandedProjectIds,
     activeProjectId,
-    agents,
-    threads,
+    agentsByProject,
+    threadsByProject,
     activeThreadId,
     bootstrap,
-    selectProject,
+    toggleProject,
     selectThread,
     createProject,
     createThread
@@ -59,7 +60,8 @@ export function App() {
   }
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
-  const activeThread = threads.find((thread) => thread.id === activeThreadId) ?? null
+  const activeThreads = activeProjectId ? (threadsByProject[activeProjectId] ?? []) : []
+  const activeThread = activeThreads.find((thread) => thread.id === activeThreadId) ?? null
 
   return (
     <TooltipProvider>
@@ -79,17 +81,18 @@ export function App() {
               width={sidebarWidth}
               projects={projects}
               activeProjectId={activeProjectId}
-              threads={threads}
+              expandedProjectIds={expandedProjectIds}
+              threadsByProject={threadsByProject}
+              agentsByProject={agentsByProject}
               activeThreadId={activeThreadId}
-              agents={agents}
               daemon={daemon}
               connectionError={connectionError}
               onCollapse={() => setSidebarOpen(false)}
               onStartResize={startResize}
-              onSelectProject={(projectId) => void selectProject(projectId)}
+              onToggleProject={(projectId) => void toggleProject(projectId)}
               onCreateProject={() => void handleCreateProject()}
               onSelectThread={selectThread}
-              onCreateThread={() => void createThread()}
+              onCreateThread={(projectId) => void createThread(projectId)}
               onOpenSettings={handleOpenSettings}
             />
           )}

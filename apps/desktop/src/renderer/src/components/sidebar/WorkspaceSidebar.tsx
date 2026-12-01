@@ -1,25 +1,26 @@
 import type { Agent, DaemonRuntimeInfo, Project, Thread } from '@cowoo/shared'
-import { SidebarAgentList } from './SidebarAgentList'
 import { SidebarFooter } from './SidebarFooter'
 import { SidebarHeader } from './SidebarHeader'
-import { SidebarProjectList } from './SidebarProjectList'
-import { SidebarThreadList } from './SidebarThreadList'
+import { SidebarProjectTree } from './SidebarProjectTree'
 
 interface WorkspaceSidebarProps {
   readonly width: number
   readonly projects: readonly Project[]
   readonly activeProjectId: string | null
-  readonly threads: readonly Thread[]
+  readonly expandedProjectIds: ReadonlySet<string>
+  readonly threadsByProject: Readonly<Record<string, readonly Thread[]>>
+  readonly agentsByProject: Readonly<Record<string, readonly Agent[]>>
   readonly activeThreadId: string | null
-  readonly agents: readonly Agent[]
   readonly daemon: DaemonRuntimeInfo | null
   readonly connectionError: string | null
   onCollapse(): void
   onStartResize(): void
-  onSelectProject(projectId: string): void
+  onToggleProject(projectId: string): void
   onCreateProject(): void
-  onSelectThread(threadId: string): void
-  onCreateThread(): void
+  onSelectThread(projectId: string, threadId: string): void
+  onCreateThread(projectId: string): void
+  onSelectAgent?(agent: Agent): void
+  onCreateAgent?(projectId: string): void
   onOpenSettings(): void
 }
 
@@ -27,17 +28,20 @@ export function WorkspaceSidebar({
   width,
   projects,
   activeProjectId,
-  threads,
+  expandedProjectIds,
+  threadsByProject,
+  agentsByProject,
   activeThreadId,
-  agents,
   daemon,
   connectionError,
   onCollapse,
   onStartResize,
-  onSelectProject,
+  onToggleProject,
   onCreateProject,
   onSelectThread,
   onCreateThread,
+  onSelectAgent,
+  onCreateAgent,
   onOpenSettings
 }: WorkspaceSidebarProps) {
   return (
@@ -47,25 +51,21 @@ export function WorkspaceSidebar({
     >
       <SidebarHeader onCollapse={onCollapse} />
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-2.5 py-2">
-        <SidebarProjectList
+      <div className="flex-1 overflow-y-auto px-2 py-2">
+        <SidebarProjectTree
           projects={projects}
           activeProjectId={activeProjectId}
-          onSelectProject={onSelectProject}
+          expandedProjectIds={expandedProjectIds}
+          threadsByProject={threadsByProject}
+          agentsByProject={agentsByProject}
+          activeThreadId={activeThreadId}
+          onToggleProject={onToggleProject}
           onCreateProject={onCreateProject}
+          onSelectThread={onSelectThread}
+          onCreateThread={onCreateThread}
+          onSelectAgent={onSelectAgent}
+          onCreateAgent={onCreateAgent}
         />
-
-        {activeProjectId && (
-          <>
-            <SidebarThreadList
-              threads={threads}
-              activeThreadId={activeThreadId}
-              onSelectThread={onSelectThread}
-              onCreateThread={onCreateThread}
-            />
-            <SidebarAgentList agents={agents} />
-          </>
-        )}
       </div>
 
       <SidebarFooter

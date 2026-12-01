@@ -1,39 +1,24 @@
 import type { Agent, DaemonRuntimeInfo, EngineProbeStatus, Project, Thread } from '@cowoo/shared'
 import { create } from 'zustand'
+import { daemonFetch } from '@/lib/daemon-client'
 
 interface WorkspaceState {
   daemon: DaemonRuntimeInfo | null
   connectionError: string | null
   engines: EngineProbeStatus[]
   projects: Project[]
+  expandedProjectIds: Set<string>
   activeProjectId: string | null
-  agents: Agent[]
-  threads: Thread[]
+  agentsByProject: Record<string, Agent[]>
+  threadsByProject: Record<string, Thread[]>
   activeThreadId: string | null
-  diffDrawerOpen: boolean
 
   bootstrap(): Promise<void>
-  selectProject(projectId: string): Promise<void>
-  selectThread(threadId: string): void
+  loadProjectChildren(projectId: string): Promise<void>
+  toggleProject(projectId: string): Promise<void>
+  selectThread(projectId: string, threadId: string): void
   createProject(name: string, repoPaths: string[]): Promise<void>
-  createThread(title?: string): Promise<void>
-  toggleDiffDrawer(): void
-}
-
-async function daemonFetch<T>(daemon: DaemonRuntimeInfo, path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`http://${daemon.host}:${daemon.port}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${daemon.token}`,
-      ...init?.headers
-    }
-  })
-  if (!response.ok) {
-    const text = await response.text()
-    throw new Error(`Daemon ${response.status}: ${text}`)
-  }
-  return (await response.json()) as T
+  createThread(projectId: string, title?: string): Promise<void>
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -41,11 +26,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   connectionError: null,
   engines: [],
   projects: [],
+  expandedProjectIds: new Set<string>(),
   activeProjectId: null,
-  agents: [],
-  threads: [],
+  agentsByProject: {},
+  threadsByProject: {},
   activeThreadId: null,
-  diffDrawerOpen: false,
 
   async bootstrap() {
     try {
@@ -66,36 +51,52 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({
         engines: enginesRes.engines,
         projects: projectsRes.projects,
-        activeProjectId: firstProjectId
+        activeProjectId: firstProjectId,
+        expandedProjectIds: firstProjectId ? new Set([firstProjectId]) : new Set()
       })
 
       if (firstProjectId) {
-        await get().selectProject(firstProjectId)
+        await get().loadProjectChildren(firstProjectId)
+        const firstThread = get().threadsByProject[firstProjectId]?.[0]?.id ?? null
+        set({ activeThreadId: firstThread })
       }
     } catch (error) {
       set({ connectionError: error instanceof Error ? error.message : String(error) })
     }
   },
 
-  async selectProject(projectId: string) {
+  async loadProjectChildren(projectId: string) {
     const daemon = get().daemon
     if (!daemon) {
       return
     }
-    set({ activeProjectId: projectId })
     const [agentsRes, threadsRes] = await Promise.all([
       daemonFetch<{ agents: Agent[] }>(daemon, `/api/projects/${projectId}/agents`),
       daemonFetch<{ threads: Thread[] }>(daemon, `/api/projects/${projectId}/threads`)
     ])
-    set({
-      agents: agentsRes.agents,
-      threads: threadsRes.threads,
-      activeThreadId: threadsRes.threads[0]?.id ?? null
-    })
+    set((state) => ({
+      agentsByProject: { ...state.agentsByProject, [projectId]: agentsRes.agents },
+      threadsByProject: { ...state.threadsByProject, [projectId]: threadsRes.threads }
+    }))
   },
 
-  selectThread(threadId: string) {
-    set({ activeThreadId: threadId })
+  async toggleProject(projectId: string) {
+    const next = new Set(get().expandedProjectIds)
+    const willExpand = !next.has(projectId)
+    if (willExpand) {
+      next.add(projectId)
+    } else {
+      next.delete(projectId)
+    }
+    set({ expandedProjectIds: next, activeProjectId: projectId })
+
+    if (willExpand) {
+      await get().loadProjectChildren(projectId)
+    }
+  },
+
+  selectThread(projectId: string, threadId: string) {
+    set({ activeProjectId: projectId, activeThreadId: threadId })
   },
 
   async createProject(name: string, repoPaths: string[]) {
@@ -107,30 +108,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ name, repoPaths })
     })
-    set((state) => ({ projects: [project, ...state.projects] }))
-    await get().selectProject(project.id)
+    set((state) => {
+      const expanded = new Set(state.expandedProjectIds)
+      expanded.add(project.id)
+      return {
+        projects: [project, ...state.projects],
+        activeProjectId: project.id,
+        expandedProjectIds: expanded
+      }
+    })
+    await get().loadProjectChildren(project.id)
   },
 
-  async createThread(title = 'New Thread') {
-    const { daemon, activeProjectId } = get()
-    if (!daemon || !activeProjectId) {
+  async createThread(projectId: string, title = 'New Thread') {
+    const daemon = get().daemon
+    if (!daemon) {
       return
     }
     const { thread } = await daemonFetch<{ thread: Thread }>(
       daemon,
-      `/api/projects/${activeProjectId}/threads`,
+      `/api/projects/${projectId}/threads`,
       {
         method: 'POST',
         body: JSON.stringify({ title })
       }
     )
-    set((state) => ({
-      threads: [thread, ...state.threads],
-      activeThreadId: thread.id
-    }))
-  },
-
-  toggleDiffDrawer() {
-    set((state) => ({ diffDrawerOpen: !state.diffDrawerOpen }))
+    set((state) => {
+      const expanded = new Set(state.expandedProjectIds)
+      expanded.add(projectId)
+      const existing = state.threadsByProject[projectId] ?? []
+      return {
+        activeProjectId: projectId,
+        activeThreadId: thread.id,
+        expandedProjectIds: expanded,
+        threadsByProject: {
+          ...state.threadsByProject,
+          [projectId]: [thread, ...existing]
+        }
+      }
+    })
   }
 }))
