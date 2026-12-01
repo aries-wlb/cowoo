@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 
@@ -40,10 +41,14 @@ function prepareMacosDevBundle() {
   const targetApp = join(cacheDir, `${DEV_DISPLAY_NAME}.app`)
   const executablePath = join(targetApp, 'Contents', 'MacOS', 'Electron')
   const markerPath = join(cacheDir, 'bundle-version.txt')
-  const expectedMarker = `${electronPkg.version}:${DEV_BUNDLE_ID}:${DEV_DISPLAY_NAME}`
+  const iconPath = join(desktopRoot, 'resources', 'icons', 'cowoo.icns')
+  const bundleIconPath = join(targetApp, 'Contents', 'Resources', 'cowoo.icns')
+  const iconHash = createHash('sha256').update(readFileSync(iconPath)).digest('hex')
+  const expectedMarker = `${electronPkg.version}:${DEV_BUNDLE_ID}:${DEV_DISPLAY_NAME}:${iconHash}`
 
   if (
     existsSync(executablePath) &&
+    existsSync(bundleIconPath) &&
     existsSync(markerPath) &&
     readFileSync(markerPath, 'utf8').trim() === expectedMarker
   ) {
@@ -61,6 +66,8 @@ function prepareMacosDevBundle() {
   }
 
   const mainPlist = join(targetApp, 'Contents', 'Info.plist')
+  copyFileSync(iconPath, bundleIconPath)
+  setPlistValue(mainPlist, 'CFBundleIconFile', 'cowoo.icns')
   setPlistValue(mainPlist, 'CFBundleName', DEV_DISPLAY_NAME)
   setPlistValue(mainPlist, 'CFBundleDisplayName', DEV_DISPLAY_NAME)
   setPlistValue(mainPlist, 'CFBundleIdentifier', DEV_BUNDLE_ID)

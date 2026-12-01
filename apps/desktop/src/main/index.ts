@@ -36,6 +36,13 @@ function createMainWindow(): BrowserWindow {
     minWidth: 900,
     minHeight: 600,
     title: 'Cowoo',
+    ...(process.platform !== 'darwin' && {
+      icon: join(
+        app.getAppPath(),
+        'resources/icons',
+        process.platform === 'win32' ? 'cowoo.ico' : 'linux/512x512.png'
+      )
+    }),
     show: false,
     acceptFirstMouse: true,
     autoHideMenuBar: true,
