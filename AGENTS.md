@@ -1,6 +1,6 @@
 # AGENTS.md — Cowoo Engineering & Collaboration Rules
 
-This document is for Coding Agents working on the Cowoo repository. Read these rules before modifying any files, and consult [`docs/PRODUCT_DESIGN.md`](./docs/PRODUCT_DESIGN.md) and [`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md) when touching core architecture or domain contracts.
+This document is for Coding Agents working on the Cowoo repository. Read these rules before modifying any files, and consult [`docs/PRODUCT_DESIGN.md`](./docs/PRODUCT_DESIGN.md), [`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md), and [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md) when touching core architecture, UI, or domain contracts.
 
 ---
 
@@ -14,8 +14,8 @@ This document is for Coding Agents working on the Cowoo repository. Read these r
 ## 2. Hard Invariants (Non-Negotiable)
 
 1. **Strict English-Only Repository Policy**
-   * **All code, comments, UI strings, documentation, test names, and git commit messages MUST be written in English.**
-   * Even if the user communicates in another language during chat, zero non-English text may be introduced into repository files.
+   * **All code, comments, UI source strings, documentation, test names, and git commit messages MUST be written in English.**
+   * Even if the user communicates in another language during chat, zero non-English text may be introduced into repository source files or docs. (Future non-English UI translations live exclusively in dedicated `i18n/locales/*.json` data catalogs when explicitly requested by the user.)
 2. **Strict Daemon & Electron Decoupling**
    * `packages/daemon` must remain a **pure Node.js (`>= 24`) process**. **Never `import 'electron'`** inside `packages/daemon` or `packages/shared`.
    * All business state, engine child processes, SQLite access, Cowoo MCP Server, workspace/worktree operations, and handoff orchestration belong in `packages/daemon`. `apps/desktop` (Electron Main + Renderer) is strictly a thin shell and UI layer.

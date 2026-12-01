@@ -23,6 +23,7 @@ Cowoo brings your existing local coding agents (Claude Code, OpenAI Codex, Antig
 
 * **Product Design**: [`docs/PRODUCT_DESIGN.md`](./docs/PRODUCT_DESIGN.md) — positioning, domain model, workspace modes, `/learn` lifecycle, group-chat interaction, handoff guardrails, and MVP scope.
 * **Technical Architecture**: [`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md) — system topology, Monorepo layout, 3-transport engine integration, Cowoo MCP, SQLite schema, and rate-limiting algorithm.
+* **UI Style Guide**: [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md) — OKLCH cobalt-indigo palette (`oklch(0.488 0.243 264.376)`), typography scale, window chrome, and i18n rules.
 * **Coding Agent Guidelines**: [`AGENTS.md`](./AGENTS.md) — hard architectural invariants, English-only policy, naming conventions, and engineering rules for AI coding agents.
 
 ---

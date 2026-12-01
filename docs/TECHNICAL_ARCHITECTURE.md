@@ -314,7 +314,18 @@ For any unordered pair `pair_key = min(A, B) + ':' + max(A, B)` within a Thread:
 
 ---
 
-## 7. Security & Daemon Lifecycle
+## 7. Internationalization (i18n) Architecture
+
+Modeled after Orca's dual-process `i18next` pattern so both Electron Main (native app menus and dialogs) and Renderer (React UI) stay synchronized without slowing startup:
+
+* **Shared Core (`packages/shared/src/i18n/`)**: Defines `SUPPORTED_UI_LOCALES`, `UiLanguage` (`'system' | SupportedUiLocale`), `resolveUiLocale()`, and the `createCowooI18n()` factory built on `i18next`.
+* **Canonical English Catalog (`en.json`)**: English is bundled synchronously as the default fallback catalog. Every UI string uses `t('section.key', 'English default')`.
+* **Lazy Locale Loading**: Non-English locale catalogs (e.g., `zh-CN.json`, `ja.json`) are registered as lazy loaders and fetched only when selected in Settings or matched via `'system'` OS locale detection.
+* **Main <-> Renderer Sync**: Changing the UI language in Settings updates Renderer immediately and notifies Electron Main via IPC (`cowoo:set-language`) to rebuild the native application menu in the active locale.
+
+---
+
+## 8. Security & Daemon Lifecycle
 
 1. **Loopback Auth**: `cowoo-daemon` binds strictly to `127.0.0.1` on an ephemeral port and writes a 256-bit random Bearer token to `~/.cowoo/daemon.json` (`0600`). Every HTTP, WebSocket, and MCP call is validated with constant-time token comparison.
 2. **Process Supervision**: Electron Main checks `~/.cowoo/daemon.json` for a healthy running daemon before spawning one via `ELECTRON_RUN_AS_NODE=1` using Electron's embedded Node 24+ runtime.
