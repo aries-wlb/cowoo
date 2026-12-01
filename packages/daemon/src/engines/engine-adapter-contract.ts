@@ -12,6 +12,7 @@ export interface CowooMcpEndpoint {
   readonly projectId: string
   readonly threadId: string
   readonly agentId: string
+  readonly sourceMessageId: string
 }
 
 export interface AgentTurnInput {

@@ -12,7 +12,14 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
 import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
+import {
+  executeCowooMcpTool,
+  listCowooMcpToolsForCaller,
+  type CowooMcpCallerContext
+} from '../mcp/cowoo-mcp-tool-executor.js'
+import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
+import { z } from 'zod'
 import {
   generateDaemonToken,
   removeDaemonRuntimeFileIfOwned,
@@ -40,12 +47,26 @@ function tokensEqual(a: string, b: string): boolean {
   return bufA.length === bufB.length && timingSafeEqual(bufA, bufB)
 }
 
+const McpCallerSchema = z.object({
+  projectId: z.string().min(1),
+  threadId: z.string().min(1),
+  agentId: z.string().min(1),
+  sourceMessageId: z.string().min(1)
+})
+
+const McpCallBodySchema = z.object({
+  caller: McpCallerSchema,
+  name: z.string().min(1),
+  arguments: z.unknown().optional()
+})
+
 export async function startDaemonServer(options: DaemonServerOptions = {}): Promise<RunningDaemon> {
   const host = '127.0.0.1'
   const token = options.token ?? generateDaemonToken()
   const paths = resolveCowooPaths(options.cowooHome)
   const database = new CowooDatabase(paths.dbFile)
   const repository = new ProjectRepository(database.db, paths)
+  const memoryStore = new AgentMemoryStore(paths)
 
   const app = new Hono()
 
@@ -119,7 +140,45 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ thread }, 201)
   })
 
+  app.post('/api/mcp/tools', async (c) => {
+    const body = (await c.req.json()) as { caller?: unknown }
+    const parsed = McpCallerSchema.safeParse(body.caller)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const tools = listCowooMcpToolsForCaller(database.db, parsed.data as CowooMcpCallerContext)
+    return c.json({ tools })
+  })
+
+  app.post('/api/mcp/call', async (c) => {
+    const parsed = McpCallBodySchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const result = executeCowooMcpTool(
+      {
+        db: database.db,
+        memoryStore,
+        onHandoffQueued: (handoff) => {
+          broadcast({ kind: 'handoff_updated', handoff })
+        }
+      },
+      parsed.data.caller,
+      parsed.data.name,
+      parsed.data.arguments ?? {}
+    )
+    return c.json(result)
+  })
+
   const clients = new Set<WebSocket>()
+  const broadcast = (event: DaemonWsEvent): void => {
+    const payload = JSON.stringify(event)
+    for (const client of clients) {
+      if (client.readyState === client.OPEN) {
+        client.send(payload)
+      }
+    }
+  }
   const wss = new WebSocketServer({ noServer: true })
 
   const server = serve({
@@ -164,14 +223,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     port: address.port,
     token,
     paths,
-    broadcast(event: DaemonWsEvent): void {
-      const payload = JSON.stringify(event)
-      for (const client of clients) {
-        if (client.readyState === client.OPEN) {
-          client.send(payload)
-        }
-      }
-    },
+    broadcast,
     async close(): Promise<void> {
       for (const client of clients) {
         client.close()
