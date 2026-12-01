@@ -51,8 +51,8 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 ## 4. Window Chrome & Two-Column Layout
 
 * **Titlebar Height**: `38px` (`--app-header-height`), `-webkit-app-region: drag`, with interactive controls explicitly marked `titlebar-no-drag`.
-* **macOS Traffic Lights**: `titleBarStyle: 'hiddenInset'` with `trafficLightPosition` centered vertically inside the `38px` header; reserve a `78px` `.traffic-light-pad` clear of all hit targets.
-* **Top-Left Chrome (Orca-aligned)**: Immediately to the right of the traffic-light gutter, display the **Cowoo** brand mark + title and the **Collapse/Expand Sidebar** icon button (`⌘B`). When the sidebar is collapsed, those same controls appear seamlessly in the main workspace header so toggling back is always one click away.
+* **macOS Traffic Lights**: `titleBarStyle: 'hiddenInset'` with `trafficLightPosition` centered vertically inside the `38px` header; reserve an `84px` `.traffic-light-pad` clear of all hit targets.
+* **Top-Left Chrome (Orca-aligned)**: Immediately to the right of the traffic-light gutter, display the **Cowoo** title (no colored dot next to traffic lights) and the **Collapse/Expand Sidebar** icon button (`⌘B`). When the sidebar is collapsed, those same controls appear seamlessly in the main workspace header so toggling back is always one click away.
 * **Resizable Left Sidebar**: Default `256px` (clamped `210px–360px`), unified `--sidebar` surface from top to bottom, separated from the main canvas by a single `1px` `--border` hairline with an invisible `8px` resize grab strip.
 * **Native System Menu**: Always register the platform application menu with `Settings...` (`⌘,` on macOS / `Ctrl+,` elsewhere), `Toggle Sidebar` (`⌘B`), standard `Edit` clipboard roles, and `Window` controls.
 

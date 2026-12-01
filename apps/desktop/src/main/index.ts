@@ -9,7 +9,7 @@ const TITLEBAR_HEIGHT = 38
 const TRAFFIC_LIGHT_X = 14
 const TRAFFIC_LIGHT_RADIUS = 6
 
-app.setName('Cowoo')
+app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
 
 const supervisor = new DaemonSupervisor()
 let mainWindow: BrowserWindow | null = null

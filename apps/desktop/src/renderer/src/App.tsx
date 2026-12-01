@@ -140,12 +140,9 @@ export function App() {
           <div className="titlebar-drag flex items-center justify-between pr-2">
             <div className="flex min-w-0 items-center">
               <div className="traffic-light-pad" />
-              <div className="titlebar-no-drag flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-[4px] bg-primary" />
-                <span className="text-[13px] font-semibold tracking-tight text-foreground">
-                  {t('app.name', 'Cowoo')}
-                </span>
-              </div>
+              <span className="titlebar-no-drag text-[13px] font-semibold tracking-tight text-foreground">
+                {t('app.name', 'Cowoo')}
+              </span>
             </div>
             <button
               type="button"
@@ -310,12 +307,9 @@ export function App() {
             {!sidebarOpen && (
               <>
                 <div className="traffic-light-pad" />
-                <div className="titlebar-no-drag flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-[4px] bg-primary" />
-                  <span className="text-[13px] font-semibold tracking-tight text-foreground">
-                    {t('app.name', 'Cowoo')}
-                  </span>
-                </div>
+                <span className="titlebar-no-drag text-[13px] font-semibold tracking-tight text-foreground">
+                  {t('app.name', 'Cowoo')}
+                </span>
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(true)}
