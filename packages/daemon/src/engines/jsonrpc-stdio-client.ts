@@ -69,6 +69,11 @@ export class JsonRpcStdioClient {
       this.rejectAllPending(error)
     })
 
+    // Prevent EPIPE on early child exit from emitting an unhandled stream error.
+    this.child.stdin.on('error', () => {
+      this.closed = true
+    })
+
     this.child.once('exit', (code, signal) => {
       this.closed = true
       this.rejectAllPending(
@@ -90,12 +95,14 @@ export class JsonRpcStdioClient {
     const hasMethod = typeof message['method'] === 'string'
 
     if (hasId && !hasMethod) {
-      const id = Number(message['id'])
-      const entry = this.pending.get(id)
+      if (typeof message['id'] !== 'number') {
+        return
+      }
+      const entry = this.pending.get(message['id'])
       if (!entry) {
         return
       }
-      this.pending.delete(id)
+      this.pending.delete(message['id'])
       const err = message['error'] as { code?: number; message?: string } | undefined
       if (err) {
         entry.reject(new Error(`RPC error (${err.code ?? -1}): ${err.message ?? 'Unknown error'}`))

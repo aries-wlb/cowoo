@@ -14,11 +14,15 @@ function formatTomlString(value: string): string {
 export function buildCodexLaunchArgs(options: {
   readonly skipGitRepoCheck: boolean
   readonly mcpSpec?: CowooMcpStdioSpec
+  readonly extraArgs?: readonly string[]
 }): string[] {
   // Isolate Codex native memories via CLI override without modifying user's global config.toml.
   const args = ['app-server', '-c', 'features.memories=false']
   if (options.skipGitRepoCheck) {
     args.push('--skip-git-repo-check')
+  }
+  if (options.extraArgs && options.extraArgs.length > 0) {
+    args.push(...options.extraArgs)
   }
   if (options.mcpSpec) {
     const { command, args: mcpArgs, env } = options.mcpSpec
@@ -42,7 +46,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const mcpSpec = input.mcpServer ? buildCowooMcpStdioSpec(input.mcpServer) : undefined
     const skipGitRepoCheck = !existsSync(join(input.cwd, '.git'))
-    const args = buildCodexLaunchArgs({ skipGitRepoCheck, mcpSpec })
+    const args = buildCodexLaunchArgs({
+      skipGitRepoCheck,
+      mcpSpec,
+      extraArgs: input.extraArgs
+    })
 
     let resolveTurnFinished: (() => void) | null = null
     const turnFinished = new Promise<void>((resolve) => {
@@ -50,7 +58,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     })
 
     const client = new JsonRpcStdioClient(
-      'codex',
+      input.executableOverride?.trim() || 'codex',
       args,
       { cwd: input.cwd, env: input.env },
       {

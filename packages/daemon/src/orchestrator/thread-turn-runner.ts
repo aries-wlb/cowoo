@@ -13,6 +13,7 @@ import type { ProjectRepository } from '../db/project-repository.js'
 import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
+import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter, SessionHandle } from '../engines/engine-adapter-contract.js'
 import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
@@ -256,14 +257,23 @@ export class ThreadTurnRunner {
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
     const effectiveModel = agent.model ?? engineCli?.defaultModel ?? null
     const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
+    const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
 
     try {
+      if (engineCli && !engineCli.enabled) {
+        throw new Error(
+          `Engine "${agent.engine}" is disabled in Settings > Agents & CLIs.`
+        )
+      }
+
       for await (const event of adapter.runTurn({
         cwd,
         prompt,
         systemContext,
         resumeHandle,
         model: effectiveModel,
+        executableOverride: engineCli?.executableOverride,
+        extraArgs,
         env: extraEnv,
         autoApprovePermissions: engineCli?.autoApprove ?? true,
         mcpServer: {

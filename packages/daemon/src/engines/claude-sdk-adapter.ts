@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { probeInstalledEngines } from './engine-cli-probe.js'
 
@@ -162,7 +163,11 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
   private readonly pendingPermissions = new Map<string, PendingPermission>()
   private cachedExecutablePath: string | null = null
 
-  private async resolveClaudeExecutable(): Promise<string> {
+  private async resolveClaudeExecutable(overridePath?: string): Promise<string> {
+    const trimmed = overridePath?.trim()
+    if (trimmed) {
+      return trimmed
+    }
     if (this.cachedExecutablePath) {
       return this.cachedExecutablePath
     }
@@ -176,7 +181,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
   }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
-    const executablePath = await this.resolveClaudeExecutable()
+    const executablePath = await this.resolveClaudeExecutable(input.executableOverride)
     const { query } = await import('@anthropic-ai/claude-agent-sdk')
 
     const abortController = new AbortController()
@@ -209,14 +214,19 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         })()
       : undefined
 
+    const extraArgsRecord = input.extraArgs ? toSdkExtraArgsRecord(input.extraArgs) : {}
+
     const options: Options = {
       pathToClaudeCodeExecutable: executablePath,
       cwd: input.cwd,
       env: buildClaudeIsolationEnv(process.env, input.env),
       includePartialMessages: true,
       abortController,
+      // Explicitly retain argv delivery for compatibility with user-installed Claude CLI releases.
+      mcpServersDelivery: 'argv',
       // Include 'user' so ~/.claude/settings.json (e.g. magpie proxy env & models) is honored.
       settingSources: ['user', 'project', 'local'],
+      ...(Object.keys(extraArgsRecord).length > 0 ? { extraArgs: extraArgsRecord } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(input.resumeHandle?.nativeSessionId ? { resume: input.resumeHandle.nativeSessionId } : {}),
       ...(input.systemContext.trim().length > 0

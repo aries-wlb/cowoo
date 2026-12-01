@@ -23,6 +23,8 @@ export interface AgentTurnInput {
   readonly mcpServer?: CowooMcpEndpoint
   readonly env?: Record<string, string>
   readonly model?: string | null
+  readonly executableOverride?: string
+  readonly extraArgs?: readonly string[]
   readonly autoApprovePermissions?: boolean
   readonly signal: AbortSignal
 }

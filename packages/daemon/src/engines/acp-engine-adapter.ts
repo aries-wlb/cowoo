@@ -53,8 +53,8 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
     const push = (event: UnifiedAgentEvent) => channel.push(event)
 
     const client = new JsonRpcStdioClient(
-      this.dialect.command,
-      this.dialect.args,
+      input.executableOverride?.trim() || this.dialect.command,
+      [...this.dialect.args, ...(input.extraArgs ?? [])],
       {
         cwd: input.cwd,
         env: { ...this.dialect.env, ...input.env }
