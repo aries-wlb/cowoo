@@ -73,7 +73,25 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 
 ---
 
-## 6. Internationalization (i18n) Rules
+## 6. Component Architecture & File-Size Discipline (Orca-Aligned)
+
+Frontend code MUST be modular, composable, and strictly bounded in size (mechanically enforced by `oxlint` `max-lines`):
+
+* **File Line Budget (`oxlint` error)**: Every renderer component/module under `apps/desktop/src/renderer/` MUST stay **<= 220 non-blank, non-comment lines**. `App.tsx` is strictly a thin shell composer (~50–80 lines) — never embed sidebar lists, headers, modals, or resize handlers directly inside `App.tsx`.
+* **UI Primitives (`src/renderer/src/components/ui/`)**:
+  * All reusable primitives (`Button`, `Badge`, `Card`, `SectionLabel`, etc.) live in `components/ui/` using `class-variance-authority` (CVA) for variants, `cn()` (`clsx` + `tailwind-merge`) with caller `className` passed last, and a `data-slot="<name>"` root attribute.
+  * Feature components MUST reach for `components/ui/` primitives before writing raw styled `<button>` / badge markup.
+  * **Button Variants**: `default` (single affirmative CTA in cobalt-indigo `primary`), `secondary` (lower-emphasis sibling), `outline` (standalone/toolbar), `ghost` (icon buttons & row triggers), `destructive` (irreversible delete only—never Cancel/Close). Match `size` (`default`, `sm`, `xs`, `icon`, `icon-sm`, `icon-xs`) to surrounding row height.
+* **Feature-Folder Decomposition**:
+  * `src/renderer/src/app-shell/` — app-level lifecycle hooks (`use-document-theme.ts`, `use-desktop-menu-events.ts`, `use-sidebar-resize.ts`).
+  * `src/renderer/src/components/sidebar/` — split by responsibility (`WorkspaceSidebar`, `SidebarHeader`, `SidebarProjectList`, `SidebarThreadList`, `SidebarAgentList`, `SidebarFooter`).
+  * `src/renderer/src/components/thread/` — split by responsibility (`ThreadWorkspace`, `WorkspaceHeader`, `ThreadComposer`, `EngineProbeCard`).
+  * `src/renderer/src/components/settings/` — split by layout & section (`SettingsPage`, `SettingsSidebar`, `SettingsGroup`, `GeneralSettingsSection`, `EnginesSettingsSection`).
+* **Single Responsibility per Component**: One component file owns one visual region or stateful concern; extract custom hooks (`use-*.ts`) when DOM listeners, persistence, or IPC wiring appear.
+
+---
+
+## 7. Internationalization (i18n) Rules
 
 * **English Source of Truth**: Every user-visible string in both Electron Main (menus, native dialogs) and Renderer passes through `i18next` with a stable dotted key and an inline English default (`t('sidebar.projects', 'Projects')`), mirrored in the canonical English catalog (`en.json`).
 * **Lazy Non-English Catalogs**: Non-English locale JSON files are loaded lazily on demand and live strictly as data catalogs under the desktop `i18n/locales/` directory—never hardcoded inside TypeScript components.

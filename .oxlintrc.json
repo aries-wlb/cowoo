@@ -7,5 +7,25 @@
   "rules": {
     "no-console": "off"
   },
+  "overrides": [
+    {
+      "files": ["apps/desktop/src/renderer/**/*.{ts,tsx}"],
+      "rules": {
+        "max-lines": ["error", { "max": 220, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": ["packages/**/*.ts", "apps/desktop/src/main/**/*.ts"],
+      "rules": {
+        "max-lines": ["error", { "max": 350, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-lines": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "out", "node_modules", ".tmp", ".cache"]
 }

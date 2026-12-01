@@ -6,6 +6,7 @@ import { rendererI18n } from './i18n/renderer-i18n.js'
 import './styles/app.css'
 
 const container = document.getElementById('root')
+
 if (container) {
   createRoot(container).render(
     <StrictMode>
