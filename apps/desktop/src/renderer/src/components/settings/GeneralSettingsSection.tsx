@@ -96,9 +96,12 @@ export function GeneralSettingsSection({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="system">
-                  {t('settings.languageSystem', 'System Default (English)')}
+                  {t('settings.languageSystem', 'System Default')}
                 </SelectItem>
                 <SelectItem value="en">{t('settings.languageEnglish', 'English')}</SelectItem>
+                <SelectItem value="zh-CN">
+                  {t('settings.languageChinese', 'Simplified Chinese')}
+                </SelectItem>
               </SelectContent>
             </Select>
           }

@@ -18,7 +18,7 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
       click: () => handlers.onOpenSettings()
     },
     { type: 'separator' },
-    { role: 'services' },
+    { role: 'services', label: translateMain('menu.services', 'Services') },
     { type: 'separator' },
     { role: 'hide', label: translateMain('menu.hide', 'Hide Cowoo') },
     { role: 'hideOthers', label: translateMain('menu.hideOthers', 'Hide Others') },
@@ -37,7 +37,7 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
         ]
       : [
           {
-            label: 'File',
+            label: translateMain('menu.file', 'File'),
             submenu: [
               {
                 label: translateMain('menu.settings', 'Settings...'),
@@ -45,20 +45,20 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
                 click: () => handlers.onOpenSettings()
               },
               { type: 'separator' as const },
-              { role: 'quit' as const }
+              { role: 'quit' as const, label: translateMain('menu.quit', 'Quit Cowoo') }
             ]
           }
         ]),
     {
       label: translateMain('menu.edit', 'Edit'),
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        { role: 'undo', label: translateMain('menu.undo', 'Undo') },
+        { role: 'redo', label: translateMain('menu.redo', 'Redo') },
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' }
+        { role: 'cut', label: translateMain('menu.cut', 'Cut') },
+        { role: 'copy', label: translateMain('menu.copy', 'Copy') },
+        { role: 'paste', label: translateMain('menu.paste', 'Paste') },
+        { role: 'selectAll', label: translateMain('menu.selectAll', 'Select All') }
       ]
     },
     {
@@ -81,9 +81,14 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
     {
       label: translateMain('menu.window', 'Window'),
       submenu: [
-        { role: 'minimize' },
-        { role: 'zoom' },
-        ...(isMac ? [{ type: 'separator' as const }, { role: 'front' as const }] : [{ role: 'close' as const }])
+        { role: 'minimize', label: translateMain('menu.minimize', 'Minimize') },
+        { role: 'zoom', label: translateMain('menu.zoom', 'Zoom') },
+        ...(isMac
+          ? [
+              { type: 'separator' as const },
+              { role: 'front' as const, label: translateMain('menu.front', 'Bring All to Front') }
+            ]
+          : [{ role: 'close' as const, label: translateMain('menu.close', 'Close') }])
       ]
     }
   ]

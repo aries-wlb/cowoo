@@ -119,7 +119,10 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
               <Badge variant="outline">{agent.transport}</Badge>
             </div>
             <DialogDescription>
-              {t('agent.inspectorSubtitle', 'Inspect or edit this role identity and Markdown memory.')}
+              {t(
+                'agent.inspectorSubtitle',
+                'Inspect or edit this role identity and Markdown memory.'
+              )}
             </DialogDescription>
           </div>
         </div>
@@ -135,7 +138,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
             id="inspect-scope"
             value={scopeSummary}
             onChange={(event) => setScopeSummary(event.target.value)}
-            placeholder="1-line summary visible to teammates..."
+            placeholder={t('agent.scopePlaceholder', '1-line summary visible to teammates...')}
           />
         </FormField>
 

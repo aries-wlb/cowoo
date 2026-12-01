@@ -3,7 +3,11 @@ import { app } from 'electron'
 import enCatalog from '../../shared/i18n/locales/en.json'
 
 const controller = createCowooI18n({
-  englishResources: enCatalog
+  englishResources: enCatalog,
+  loadCatalog: (locale) =>
+    locale === 'zh-CN'
+      ? import('../../shared/i18n/locales/zh-CN.json').then((catalog) => catalog.default)
+      : undefined
 })
 
 export function translateMain(

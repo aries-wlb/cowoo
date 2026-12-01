@@ -17,7 +17,19 @@
     "reload": "Reload",
     "forceReload": "Force Reload",
     "toggleDevTools": "Toggle Developer Tools",
-    "window": "Window"
+    "window": "Window",
+    "file": "File",
+    "services": "Services",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "minimize": "Minimize",
+    "zoom": "Zoom",
+    "front": "Bring All to Front",
+    "close": "Close"
   },
   "sidebar": {
     "collapse": "Collapse Sidebar",
@@ -79,7 +91,7 @@
     "themeDark": "Dark",
     "language": "Language",
     "languageHelp": "Interface language across menus and workspace views.",
-    "languageSystem": "System Default (English)",
+    "languageSystem": "System Default",
     "languageEnglish": "English",
     "engines": "Detected Coding Engines",
     "enginesHelp": "Manage locally installed coding CLIs, enable or disable engines, and configure launch overrides without storing third-party API keys.",
@@ -94,7 +106,8 @@
     "cliExtraArgs": "Extra Launch Arguments",
     "cliAutoApprove": "Auto-approve workspace tools",
     "cliAutoApproveDesc": "Allow file reads, edits, and project commands without pausing for prompts.",
-    "cliEnvVars": "Environment Variables (KEY=VALUE per line)"
+    "cliEnvVars": "Environment Variables (KEY=VALUE per line)",
+    "languageChinese": "Simplified Chinese"
   },
   "project": {
     "createTitle": "Create Project",
@@ -109,11 +122,14 @@
     "addFolders": "Add Folders",
     "emptyFolders": "Choose one or more local folders or Git repos",
     "removeFolder": "Remove folder",
-    "createButton": "Create Project"
+    "createButton": "Create Project",
+    "modeLocal": "Local",
+    "modeWorktree": "Worktree"
   },
   "common": {
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "close": "Close"
   },
   "agent": {
     "createTitle": "Create Project Agent",
@@ -129,6 +145,8 @@
     "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
     "scopeSummary": "Roster Scope Summary",
     "runLearnTitle": "Trigger /learn Refresh",
-    "learnRefreshPlaceholder": "Focus area for /learn..."
+    "learnRefreshPlaceholder": "Focus area for /learn...",
+    "genericName": "Agent",
+    "scopePlaceholder": "1-line summary visible to teammates..."
   }
 }

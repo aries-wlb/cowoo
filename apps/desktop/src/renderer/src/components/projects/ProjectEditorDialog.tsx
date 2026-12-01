@@ -52,10 +52,14 @@ function ProjectEditorBody({
     }
     try {
       setError(null)
-      const res = await daemonFetch<{ repos: ProjectRepo[] }>(daemon, '/api/projects/inspect-paths', {
-        method: 'POST',
-        body: JSON.stringify({ paths: mergedPaths })
-      })
+      const res = await daemonFetch<{ repos: ProjectRepo[] }>(
+        daemon,
+        '/api/projects/inspect-paths',
+        {
+          method: 'POST',
+          body: JSON.stringify({ paths: mergedPaths })
+        }
+      )
       setRepos(res.repos)
       if (!name.trim() && res.repos[0]) {
         setName(res.repos[0].name)
@@ -141,7 +145,9 @@ function ProjectEditorBody({
                     ) : (
                       <Folder className="size-3.5 text-brand-text" />
                     )}
-                    {mode}
+                    {mode === 'local'
+                      ? t('project.modeLocal', 'Local')
+                      : t('project.modeWorktree', 'Worktree')}
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                     {mode === 'local'

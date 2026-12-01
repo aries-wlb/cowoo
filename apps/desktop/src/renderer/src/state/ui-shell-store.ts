@@ -1,4 +1,4 @@
-import type { UiLanguage } from '@cowoo/shared'
+import { UiLanguageSchema, type UiLanguage } from '@cowoo/shared'
 import { create } from 'zustand'
 import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
 
@@ -33,10 +33,12 @@ interface UiShellState {
   closeAgentInspector(): void
 }
 
+const LANGUAGE_STORAGE_KEY = 'cowoo.ui.language'
+
 export const useUiShellStore = create<UiShellState>((set) => ({
   sidebarOpen: true,
   settingsOpen: false,
-  language: 'system',
+  language: UiLanguageSchema.catch('system').parse(localStorage.getItem(LANGUAGE_STORAGE_KEY)),
   projectEditor: null,
   createAgentProjectId: null,
   inspectedAgentRef: null,
@@ -47,6 +49,7 @@ export const useUiShellStore = create<UiShellState>((set) => ({
   closeSettings: () => set({ settingsOpen: false }),
   async setLanguage(next) {
     set({ language: next })
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
     await setRendererUiLanguage(next)
   },
   openCreateProject: () => set({ projectEditor: { mode: 'create' } }),

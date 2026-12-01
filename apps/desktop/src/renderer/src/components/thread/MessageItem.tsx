@@ -88,7 +88,9 @@ export const MessageItem = memo(function MessageItem({
               {sender.name}
             </button>
           ) : (
-            <span className="text-[13.5px] font-semibold text-foreground">Agent</span>
+            <span className="text-[13.5px] font-semibold text-foreground">
+              {t('agent.genericName', 'Agent')}
+            </span>
           )}
           {message.status === 'error' && (
             <span className="text-xs font-medium text-destructive">
