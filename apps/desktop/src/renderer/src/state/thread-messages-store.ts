@@ -6,6 +6,7 @@ export const EMPTY_MESSAGES: readonly Message[] = []
 
 interface ThreadMessagesState {
   messagesByThread: Record<string, Message[]>
+  loadingByThread: Record<string, boolean>
   sendingByThread: Record<string, boolean>
   errorByThread: Record<string, string | null>
 
@@ -88,19 +89,37 @@ function applyAgentEventToMessage(message: Message, event: UnifiedAgentEvent): M
   }
 }
 
-export const useThreadMessagesStore = create<ThreadMessagesState>((set) => ({
+export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => ({
   messagesByThread: {},
+  loadingByThread: {},
   sendingByThread: {},
   errorByThread: {},
 
   async loadMessages(daemon, threadId) {
-    const res = await daemonFetch<{ messages: Message[] }>(
-      daemon,
-      `/api/threads/${threadId}/messages`
-    )
-    set((state) => ({
-      messagesByThread: { ...state.messagesByThread, [threadId]: res.messages }
-    }))
+    const alreadyLoaded = get().messagesByThread[threadId] !== undefined
+    if (!alreadyLoaded) {
+      set((state) => ({
+        loadingByThread: { ...state.loadingByThread, [threadId]: true }
+      }))
+    }
+    try {
+      const res = await daemonFetch<{ messages: Message[] }>(
+        daemon,
+        `/api/threads/${threadId}/messages`
+      )
+      set((state) => ({
+        messagesByThread: { ...state.messagesByThread, [threadId]: res.messages },
+        loadingByThread: { ...state.loadingByThread, [threadId]: false }
+      }))
+    } catch (error) {
+      set((state) => ({
+        loadingByThread: { ...state.loadingByThread, [threadId]: false },
+        errorByThread: {
+          ...state.errorByThread,
+          [threadId]: error instanceof Error ? error.message : String(error)
+        }
+      }))
+    }
   },
 
   async sendMessage(daemon, threadId, targetAgentId, content) {

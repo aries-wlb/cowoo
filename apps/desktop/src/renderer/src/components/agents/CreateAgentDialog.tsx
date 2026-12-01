@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -77,24 +78,18 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mt-4 space-y-3.5">
-        <div className="space-y-1">
-          <label htmlFor="agent-name" className="text-xs font-medium text-foreground">
-            {t('agent.nameLabel', 'Agent Name')}
-          </label>
+      <div className="mt-5 space-y-4">
+        <FormField label={t('agent.nameLabel', 'Agent Name')} htmlFor="agent-name">
           <Input
             id="agent-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="FE, BE, QA, Docs..."
           />
-        </div>
+        </FormField>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-medium text-foreground">
-              {t('agent.engineLabel', 'Coding Engine')}
-            </span>
+        <div className="grid grid-cols-2 gap-3.5">
+          <FormField label={t('agent.engineLabel', 'Coding Engine')}>
             <Select value={engine} onValueChange={(v) => handleEngineChange(v as EngineKind)}>
               <SelectTrigger className="h-8 w-full">
                 <SelectValue />
@@ -107,20 +102,17 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </FormField>
 
-          <div className="space-y-1">
-            <span className="text-xs font-medium text-foreground">
-              {t('agent.modelLabel', 'Model')}
-            </span>
+          <FormField label={t('agent.modelLabel', 'Model')}>
             <ModelSelect value={model} catalog={modelCatalogs[engine]} onChange={setModel} />
-          </div>
+          </FormField>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="agent-learn" className="text-xs font-medium text-foreground">
-            {t('agent.learnLabel', 'Initial /learn Direction (Optional)')}
-          </label>
+        <FormField
+          label={t('agent.learnLabel', 'Initial /learn Direction (Optional)')}
+          htmlFor="agent-learn"
+        >
           <textarea
             id="agent-learn"
             rows={3}
@@ -132,7 +124,7 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
             )}
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </FormField>
 
         {error && <p className="text-xs text-destructive">{error}</p>}
       </div>

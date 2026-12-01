@@ -3,6 +3,7 @@ import { Folder, FolderPlus, GitBranch, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 
 interface ProjectRepoListProps {
   readonly repos: readonly ProjectRepo[]
@@ -14,16 +15,15 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
   const { t } = useTranslation()
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-foreground">
-          {t('project.foldersLabel', 'Linked Folders & Git Repositories')}
-        </span>
+    <FormField
+      label={t('project.foldersLabel', 'Linked Folders & Git Repositories')}
+      action={
         <Button variant="secondary" size="xs" onClick={onAddFolders}>
           <FolderPlus className="size-3.5" />
           {t('project.addFolders', 'Add Folders')}
         </Button>
-      </div>
+      }
+    >
 
       {repos.length === 0 ? (
         <button
@@ -74,6 +74,6 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
           ))}
         </ul>
       )}
-    </div>
+    </FormField>
   )
 }

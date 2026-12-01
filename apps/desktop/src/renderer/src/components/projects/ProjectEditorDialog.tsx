@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
 import { daemonFetch } from '@/lib/daemon-client'
@@ -108,23 +109,17 @@ function ProjectEditorBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mt-4 space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="project-name" className="text-xs font-medium text-foreground">
-            {t('project.nameLabel', 'Project Name')}
-          </label>
+      <div className="mt-5 space-y-5">
+        <FormField label={t('project.nameLabel', 'Project Name')} htmlFor="project-name">
           <Input
             id="project-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder={t('project.namePlaceholder', 'e.g. beasy, storefront, platform...')}
           />
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-foreground">
-            {t('project.modeLabel', 'Default Workspace Mode')}
-          </span>
+        <FormField label={t('project.modeLabel', 'Default Workspace Mode')}>
           <div className="grid grid-cols-2 gap-2.5">
             {(['local', 'worktree'] as const).map((mode) => {
               const selected = workspaceMode === mode
@@ -157,7 +152,7 @@ function ProjectEditorBody({
               )
             })}
           </div>
-        </div>
+        </FormField>
 
         <ProjectRepoList
           repos={repos}

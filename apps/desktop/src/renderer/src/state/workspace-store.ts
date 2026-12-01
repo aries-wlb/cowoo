@@ -10,11 +10,13 @@ import type {
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from './engine-settings-store'
+import { useThreadMessagesStore } from './thread-messages-store'
 
 export const EMPTY_AGENTS: readonly Agent[] = []
 export const EMPTY_THREADS: readonly Thread[] = []
 
 interface WorkspaceState {
+  bootstrapped: boolean
   daemon: DaemonRuntimeInfo | null
   connectionError: string | null
   projects: Project[]
@@ -43,6 +45,7 @@ interface WorkspaceState {
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+  bootstrapped: false,
   daemon: null,
   connectionError: null,
   projects: [],
@@ -78,9 +81,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         await get().loadProjectChildren(firstProjectId)
         const firstThread = get().threadsByProject[firstProjectId]?.[0]?.id ?? null
         set({ activeThreadId: firstThread })
+        if (firstThread) {
+          await useThreadMessagesStore.getState().loadMessages(daemon, firstThread)
+        }
       }
+      set({ bootstrapped: true })
     } catch (error) {
-      set({ connectionError: error instanceof Error ? error.message : String(error) })
+      set({
+        bootstrapped: true,
+        connectionError: error instanceof Error ? error.message : String(error)
+      })
     }
   },
 
@@ -146,17 +156,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   async updateProject(projectId, input) {
     const daemon = get().daemon
-    if (!daemon) {
-      return null
-    }
-    const { project } = await daemonFetch<{ project: Project }>(
-      daemon,
-      `/api/projects/${projectId}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(input)
-      }
-    )
+    if (!daemon) return null
+    const { project } = await daemonFetch<{ project: Project }>(daemon, `/api/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input)
+    })
     set((state) => ({
       projects: state.projects.map((item) => (item.id === project.id ? project : item))
     }))
@@ -165,28 +169,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   async createThread(projectId, title = 'New Thread') {
     const daemon = get().daemon
-    if (!daemon) {
-      return null
-    }
-    const { thread } = await daemonFetch<{ thread: Thread }>(
-      daemon,
-      `/api/projects/${projectId}/threads`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ title })
-      }
-    )
+    if (!daemon) return null
+    const { thread } = await daemonFetch<{ thread: Thread }>(daemon, `/api/projects/${projectId}/threads`, {
+      method: 'POST',
+      body: JSON.stringify({ title })
+    })
     set((state) => {
       const expanded = new Set(state.expandedProjectIds)
       expanded.add(projectId)
-      const existing = state.threadsByProject[projectId] ?? []
       return {
         activeProjectId: projectId,
         activeThreadId: thread.id,
         expandedProjectIds: expanded,
         threadsByProject: {
           ...state.threadsByProject,
-          [projectId]: [thread, ...existing]
+          [projectId]: [thread, ...(state.threadsByProject[projectId] ?? [])]
         }
       }
     })
@@ -195,30 +192,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   async createAgent(projectId, input) {
     const daemon = get().daemon
-    if (!daemon) {
-      return null
-    }
-    const { agent } = await daemonFetch<{ agent: Agent }>(
-      daemon,
-      `/api/projects/${projectId}/agents`,
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          name: input.name,
-          engine: input.engine,
-          model: input.model ?? null
-        })
-      }
-    )
+    if (!daemon) return null
+    const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/projects/${projectId}/agents`, {
+      method: 'POST',
+      body: JSON.stringify({ name: input.name, engine: input.engine, model: input.model ?? null })
+    })
     await get().loadProjectChildren(projectId)
     return agent
   },
 
   async updateAgentModel(agentId, projectId, model) {
     const daemon = get().daemon
-    if (!daemon) {
-      return
-    }
+    if (!daemon) return
     await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
       method: 'PATCH',
       body: JSON.stringify({ model })

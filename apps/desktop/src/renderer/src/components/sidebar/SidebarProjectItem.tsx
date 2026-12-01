@@ -1,11 +1,5 @@
 import type { Project } from '@cowoo/shared'
-import {
-  ChevronDown,
-  ChevronRight,
-  MessageSquare,
-  MessageSquarePlus,
-  Pencil
-} from 'lucide-react'
+import { ChevronRight, MessageSquare, MessageSquarePlus, Pencil } from 'lucide-react'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -56,11 +50,12 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
               : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
           )}
         >
-          {expanded ? (
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-          )}
+          <ChevronRight
+            className={cn(
+              'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out',
+              expanded && 'rotate-90'
+            )}
+          />
           <span className="truncate">{project.name}</span>
         </button>
 
@@ -97,46 +92,54 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
         </div>
       </div>
 
-      {expanded && (
-        <div className="ml-2.5 space-y-2 border-l border-border/80 py-1 pl-3">
-          <AgentAvatarStack
-            agents={projectAgents}
-            onSelectAgent={(agent) =>
-              inspectAgent({ projectId: agent.projectId ?? project.id, agentId: agent.id })
-            }
-            onCreateAgent={() => openCreateAgent(project.id)}
-          />
+      {/* Smooth CSS Grid accordion animation for collapsing/expanding project branches. */}
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        )}
+      >
+        <div className="overflow-hidden">
+          <div className="ml-2.5 space-y-2 border-l border-border/80 py-1 pl-3">
+            <AgentAvatarStack
+              agents={projectAgents}
+              onSelectAgent={(agent) =>
+                inspectAgent({ projectId: agent.projectId ?? project.id, agentId: agent.id })
+              }
+              onCreateAgent={() => openCreateAgent(project.id)}
+            />
 
-          {projectThreads.length === 0 ? (
-            <p className="px-2 py-1 text-xs text-muted-foreground">
-              {t('sidebar.noThreads', 'No threads yet.')}
-            </p>
-          ) : (
-            <ul className="space-y-0.5">
-              {projectThreads.map((thread) => {
-                const isCurrent = thread.id === activeThreadId
-                return (
-                  <li key={thread.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectThread(project.id, thread.id)}
-                      className={cn(
-                        'flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition',
-                        isCurrent
-                          ? 'bg-brand-soft font-medium text-brand-text'
-                          : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
-                      )}
-                    >
-                      <MessageSquare className="size-3.5 shrink-0 opacity-75" />
-                      <span className="truncate">{thread.title}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+            {projectThreads.length === 0 ? (
+              <p className="px-2 py-1 text-xs text-muted-foreground">
+                {t('sidebar.noThreads', 'No threads yet.')}
+              </p>
+            ) : (
+              <ul className="space-y-0.5">
+                {projectThreads.map((thread) => {
+                  const isCurrent = thread.id === activeThreadId
+                  return (
+                    <li key={thread.id}>
+                      <button
+                        type="button"
+                        onClick={() => selectThread(project.id, thread.id)}
+                        className={cn(
+                          'flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition',
+                          isCurrent
+                            ? 'bg-brand-soft font-medium text-brand-text'
+                            : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
+                        )}
+                      >
+                        <MessageSquare className="size-3.5 shrink-0 opacity-75" />
+                        <span className="truncate">{thread.title}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </li>
   )
 })

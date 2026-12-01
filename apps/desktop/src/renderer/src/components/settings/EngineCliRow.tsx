@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
@@ -111,49 +112,40 @@ export const EngineCliRow = memo(function EngineCliRow({
       {expanded && (
         <div className="mt-3 -mx-5 space-y-4 border-t border-border/70 bg-muted/30 px-5 py-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {t('settings.cliExecutable', 'Executable Override')}
-              </label>
+            <FormField label={t('settings.cliExecutable', 'Executable Override')}>
               <Input
                 value={executableOverride}
                 onChange={(event) => setExecutableOverride(event.target.value)}
                 placeholder={probe.executablePath ?? meta.defaultCommand}
                 className="font-mono text-xs"
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-foreground">
-                {t('settings.cliDefaultModel', 'Default Model')}
-              </span>
+            <FormField label={t('settings.cliDefaultModel', 'Default Model')}>
               <ModelSelect
                 value={settings.defaultModel}
                 catalog={catalog}
                 onChange={(model) => void onUpdate({ defaultModel: model })}
                 triggerClassName="h-8 text-xs"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              {t('settings.cliExtraArgs', 'Extra Launch Arguments')}
-            </label>
+          <FormField label={t('settings.cliExtraArgs', 'Extra Launch Arguments')}>
             <Input
               value={extraArgs}
               onChange={(event) => setExtraArgs(event.target.value)}
               placeholder="--verbose"
               className="font-mono text-xs"
             />
-          </div>
+          </FormField>
 
           <div className="flex items-center justify-between gap-4 rounded-lg border border-border/70 bg-card px-3.5 py-2.5">
             <div className="space-y-0.5">
-              <div className="text-xs font-medium text-foreground">
+              <div className="text-[13px] font-medium text-foreground">
                 {t('settings.cliAutoApprove', 'Auto-approve workspace tools')}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t(
                   'settings.cliAutoApproveDesc',
                   'Allow file reads, edits, and project commands without pausing for prompts.'
@@ -166,10 +158,7 @@ export const EngineCliRow = memo(function EngineCliRow({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              {t('settings.cliEnvVars', 'Environment Variables (KEY=VALUE per line)')}
-            </label>
+          <FormField label={t('settings.cliEnvVars', 'Environment Variables (KEY=VALUE per line)')}>
             <textarea
               rows={2}
               value={envDraft}
@@ -177,7 +166,7 @@ export const EngineCliRow = memo(function EngineCliRow({
               placeholder="HTTP_PROXY=http://127.0.0.1:7890"
               className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
-          </div>
+          </FormField>
 
           {dirty && (
             <div className="flex justify-end">

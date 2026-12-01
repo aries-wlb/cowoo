@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { triggerAgentLearn } from '@/lib/agent-learn-runner'
 import { daemonFetch } from '@/lib/daemon-client'
@@ -113,28 +114,21 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
         </div>
       </DialogHeader>
 
-      <div className="mt-4 max-h-[60vh] space-y-3.5 overflow-y-auto pr-1">
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-foreground">{t('agent.modelLabel', 'Model')}</span>
+      <div className="mt-5 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+        <FormField label={t('agent.modelLabel', 'Model')}>
           <ModelSelect value={selectedModel} catalog={catalog} onChange={setSelectedModel} />
-        </div>
+        </FormField>
 
-        <div className="space-y-1">
-          <label htmlFor="inspect-scope" className="text-xs font-medium text-foreground">
-            {t('agent.scopeSummary', 'Roster Scope Summary')}
-          </label>
+        <FormField label={t('agent.scopeSummary', 'Roster Scope Summary')} htmlFor="inspect-scope">
           <Input
             id="inspect-scope"
             value={scopeSummary}
             onChange={(event) => setScopeSummary(event.target.value)}
             placeholder="1-line summary visible to teammates..."
           />
-        </div>
+        </FormField>
 
-        <div className="space-y-1">
-          <label htmlFor="inspect-identity" className="text-xs font-medium text-foreground">
-            identity.md
-          </label>
+        <FormField label="identity.md" htmlFor="inspect-identity">
           <textarea
             id="inspect-identity"
             rows={4}
@@ -142,12 +136,9 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
             onChange={(event) => setIdentityMd(event.target.value)}
             className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </FormField>
 
-        <div className="space-y-1">
-          <label htmlFor="inspect-memory" className="text-xs font-medium text-foreground">
-            memory/MEMORY.md
-          </label>
+        <FormField label="memory/MEMORY.md" htmlFor="inspect-memory">
           <textarea
             id="inspect-memory"
             rows={5}
@@ -164,7 +155,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
               ))}
             </div>
           )}
-        </div>
+        </FormField>
 
         <div className="rounded-lg border border-border bg-muted/40 p-3">
           <div className="text-xs font-medium text-foreground">

@@ -6,9 +6,11 @@ const DEFAULT_SIDEBAR_WIDTH = 256
 
 export function useSidebarResize(): {
   width: number
+  isResizing: boolean
   startResize: (event: ReactMouseEvent<HTMLElement>) => void
 } {
   const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH)
+  const [isResizing, setIsResizing] = useState(false)
   const resizingRef = useRef(false)
 
   useEffect(() => {
@@ -17,6 +19,7 @@ export function useSidebarResize(): {
         return
       }
       resizingRef.current = false
+      setIsResizing(false)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
     }
@@ -44,9 +47,10 @@ export function useSidebarResize(): {
     event.preventDefault()
     window.getSelection()?.removeAllRanges()
     resizingRef.current = true
+    setIsResizing(true)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
   }, [])
 
-  return { width, startResize }
+  return { width, isResizing, startResize }
 }
