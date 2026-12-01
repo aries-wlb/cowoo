@@ -177,7 +177,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           </div>
         )}
 
-        <div className="rounded-2xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-xs transition-colors focus-within:border-foreground/25">
+        <div className="rounded-3xl border border-border/65 bg-card px-5 pt-4 pb-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <textarea
             ref={textareaRef}
             rows={3}
