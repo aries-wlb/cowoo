@@ -91,7 +91,19 @@ Frontend code MUST be modular, composable, and strictly bounded in size (mechani
 
 ---
 
-## 7. Internationalization (i18n) Rules
+## 7. React Rendering & Streaming Performance Rules
+
+Because multiple coding agents stream tokens and tool traces concurrently, renderer code MUST prevent unnecessary re-renders by construction:
+
+* **Atomic Zustand Selectors Only**: Never call `useStore()` without a selector, and never subscribe a container to an entire hot map (e.g., `messagesByThread`). Always select the narrowest slice or keyed entry needed (`useThreadMessagesStore((s) => s.messagesByThread[threadId] ?? EMPTY_MESSAGES)`).
+* **Stable Fallback References**: Never write inline `?? []` or `?? {}` inside selectors or props passed to memoized children; use module-level frozen constants (`EMPTY_MESSAGES`, `EMPTY_AGENTS`).
+* **Isolate Streaming Hot Paths with `React.memo`**: Wrap list items (`MessageItem`, sidebar rows, `WorkspaceSidebar`, `ThreadComposer`) in `memo()` so streaming tokens in the active turn never re-render or re-parse Markdown for historical messages or unrelated panels.
+* **Frame-Batched Stream Updates**: Coalesce burst `message_delta` / `thinking_delta` WebSocket events per animation frame (`requestAnimationFrame`) so store updates run at most once per 16ms display frame.
+* **Keep Local Input State Local**: Composer draft text and popover state live inside `ThreadComposer`, never in global stores that would re-render the message timeline on every keystroke.
+
+---
+
+## 8. Internationalization (i18n) Rules
 
 * **English Source of Truth**: Every user-visible string in both Electron Main (menus, native dialogs) and Renderer passes through `i18next` with a stable dotted key and an inline English default (`t('sidebar.projects', 'Projects')`), mirrored in the canonical English catalog (`en.json`).
 * **Lazy Non-English Catalogs**: Non-English locale JSON files are loaded lazily on demand and live strictly as data catalogs under the desktop `i18n/locales/` directory—never hardcoded inside TypeScript components.

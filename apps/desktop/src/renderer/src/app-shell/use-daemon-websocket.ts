@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 
 export function useDaemonWebSocket(
   daemon: DaemonRuntimeInfo | null,
-  onEvent: (event: DaemonWsEvent) => void
+  onBatch: (events: readonly DaemonWsEvent[]) => void
 ): void {
   useEffect(() => {
     if (!daemon) {
@@ -12,6 +12,26 @@ export function useDaemonWebSocket(
     let disposed = false
     let socket: WebSocket | null = null
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+    let rafId: number | null = null
+    let pendingEvents: DaemonWsEvent[] = []
+
+    const flush = () => {
+      rafId = null
+      if (pendingEvents.length === 0) {
+        return
+      }
+      const batch = pendingEvents
+      pendingEvents = []
+      onBatch(batch)
+    }
+
+    const enqueue = (event: DaemonWsEvent) => {
+      pendingEvents.push(event)
+      // Coalesce burst streaming deltas to at most one React store commit per display frame.
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(flush)
+      }
+    }
 
     const connect = () => {
       if (disposed) {
@@ -22,20 +42,20 @@ export function useDaemonWebSocket(
       )
       socket = ws
 
-      ws.onmessage = (event) => {
+      ws.addEventListener('message', (event) => {
         try {
           const parsed = JSON.parse(String(event.data)) as DaemonWsEvent
-          onEvent(parsed)
+          enqueue(parsed)
         } catch {
           // Ignore malformed frame.
         }
-      }
+      })
 
-      ws.onclose = () => {
+      ws.addEventListener('close', () => {
         if (!disposed) {
           reconnectTimer = setTimeout(connect, 1_500)
         }
-      }
+      })
     }
 
     connect()
@@ -44,7 +64,10 @@ export function useDaemonWebSocket(
       if (reconnectTimer) {
         clearTimeout(reconnectTimer)
       }
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
       socket?.close()
     }
-  }, [daemon, onEvent])
+  }, [daemon, onBatch])
 }

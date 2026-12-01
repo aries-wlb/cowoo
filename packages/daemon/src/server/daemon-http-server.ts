@@ -63,6 +63,12 @@ const McpCallBodySchema = z.object({
   arguments: z.unknown().optional()
 })
 
+const UpdateAgentMemoryBodySchema = z.object({
+  scopeSummary: z.string().max(160).optional(),
+  identityMd: z.string().optional(),
+  memoryIndexMd: z.string().optional()
+})
+
 export async function startDaemonServer(options: DaemonServerOptions = {}): Promise<RunningDaemon> {
   const host = '127.0.0.1'
   const token = options.token ?? generateDaemonToken()
@@ -166,6 +172,46 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     }
     const agent = repository.createAgent(parsed.data)
     return c.json({ agent }, 201)
+  })
+
+  app.get('/api/agents/:agentId/memory', (c) => {
+    const agent = repository.getAgentById(c.req.param('agentId'))
+    if (!agent) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    return c.json({
+      agent,
+      identityMd: memoryStore.readIdentity(agent),
+      memoryIndexMd: memoryStore.readMemoryIndex(agent),
+      topics: memoryStore.listTopics(agent)
+    })
+  })
+
+  app.put('/api/agents/:agentId/memory', async (c) => {
+    const agent = repository.getAgentById(c.req.param('agentId'))
+    if (!agent) {
+      return c.json({ error: 'Agent not found' }, 404)
+    }
+    const parsed = UpdateAgentMemoryBodySchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    if (parsed.data.identityMd !== undefined) {
+      memoryStore.writeIdentity(agent, parsed.data.identityMd)
+    }
+    if (parsed.data.memoryIndexMd !== undefined) {
+      memoryStore.writeMemoryIndex(agent, parsed.data.memoryIndexMd)
+    }
+    if (parsed.data.scopeSummary !== undefined) {
+      repository.updateAgentScopeSummary(agent.id, parsed.data.scopeSummary)
+    }
+    const updated = repository.getAgentById(agent.id) ?? agent
+    return c.json({
+      agent: updated,
+      identityMd: memoryStore.readIdentity(updated),
+      memoryIndexMd: memoryStore.readMemoryIndex(updated),
+      topics: memoryStore.listTopics(updated)
+    })
   })
 
   app.get('/api/projects/:projectId/threads', (c) => {

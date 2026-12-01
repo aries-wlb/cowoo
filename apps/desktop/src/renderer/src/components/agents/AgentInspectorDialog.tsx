@@ -1,0 +1,195 @@
+import type { Agent, DaemonRuntimeInfo } from '@cowoo/shared'
+import { Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { daemonFetch } from '@/lib/daemon-client'
+
+interface AgentMemoryPayload {
+  agent: Agent
+  identityMd: string
+  memoryIndexMd: string
+  topics: string[]
+}
+
+interface AgentInspectorDialogProps {
+  readonly agent: Agent | null
+  readonly daemon: DaemonRuntimeInfo | null
+  onClose(): void
+  onSaved(projectId: string): void
+  onRunLearn(agent: Agent, focusPrompt: string): void
+}
+
+export function AgentInspectorDialog({
+  agent,
+  daemon,
+  onClose,
+  onSaved,
+  onRunLearn
+}: AgentInspectorDialogProps) {
+  const { t } = useTranslation()
+  const [scopeSummary, setScopeSummary] = useState('')
+  const [identityMd, setIdentityMd] = useState('')
+  const [memoryIndexMd, setMemoryIndexMd] = useState('')
+  const [topics, setTopics] = useState<string[]>([])
+  const [learnFocus, setLearnFocus] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!agent || !daemon) {
+      return
+    }
+    let cancelled = false
+    void daemonFetch<AgentMemoryPayload>(daemon, `/api/agents/${agent.id}/memory`).then((data) => {
+      if (cancelled) {
+        return
+      }
+      setScopeSummary(data.agent.scopeSummary)
+      setIdentityMd(data.identityMd)
+      setMemoryIndexMd(data.memoryIndexMd)
+      setTopics(data.topics)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [agent, daemon])
+
+  const handleSave = async () => {
+    if (!agent || !daemon) {
+      return
+    }
+    setSaving(true)
+    try {
+      await daemonFetch<AgentMemoryPayload>(daemon, `/api/agents/${agent.id}/memory`, {
+        method: 'PUT',
+        body: JSON.stringify({ scopeSummary, identityMd, memoryIndexMd })
+      })
+      if (agent.projectId) {
+        onSaved(agent.projectId)
+      }
+      onClose()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={agent !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-xl">
+        {agent && (
+          <>
+            <DialogHeader>
+              <div className="flex items-center gap-2.5">
+                <AgentAvatar agent={agent} size="md" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <DialogTitle>@{agent.name}</DialogTitle>
+                    <Badge variant="neutral">{agent.engine}</Badge>
+                    <Badge variant="outline">{agent.transport}</Badge>
+                  </div>
+                  <DialogDescription>
+                    {t('agent.inspectorSubtitle', 'Inspect or edit this role identity and Markdown memory.')}
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <div className="mt-4 max-h-[60vh] space-y-3.5 overflow-y-auto pr-1">
+              <div className="space-y-1">
+                <label htmlFor="inspect-scope" className="text-xs font-medium text-foreground">
+                  {t('agent.scopeSummary', 'Roster Scope Summary')}
+                </label>
+                <Input
+                  id="inspect-scope"
+                  value={scopeSummary}
+                  onChange={(event) => setScopeSummary(event.target.value)}
+                  placeholder="1-line summary visible to teammates..."
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="inspect-identity" className="text-xs font-medium text-foreground">
+                  identity.md
+                </label>
+                <textarea
+                  id="inspect-identity"
+                  rows={4}
+                  value={identityMd}
+                  onChange={(event) => setIdentityMd(event.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="inspect-memory" className="text-xs font-medium text-foreground">
+                  memory/MEMORY.md
+                </label>
+                <textarea
+                  id="inspect-memory"
+                  rows={5}
+                  value={memoryIndexMd}
+                  onChange={(event) => setMemoryIndexMd(event.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                {topics.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {topics.map((topic) => (
+                      <Badge key={topic} variant="neutral">
+                        {topic}.md
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-border bg-muted/40 p-3">
+                <div className="text-xs font-medium text-foreground">
+                  {t('agent.runLearnTitle', 'Trigger /learn Refresh')}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Input
+                    value={learnFocus}
+                    onChange={(event) => setLearnFocus(event.target.value)}
+                    placeholder={t('agent.learnRefreshPlaceholder', 'Focus area for /learn...')}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="default"
+                    onClick={() => {
+                      onRunLearn(agent, learnFocus.trim())
+                      setLearnFocus('')
+                      onClose()
+                    }}
+                  >
+                    <Sparkles className="size-3.5" />
+                    /learn
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="ghost" onClick={onClose}>
+                {t('common.cancel', 'Cancel')}
+              </Button>
+              <Button disabled={saving} onClick={() => void handleSave()}>
+                {t('common.save', 'Save')}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

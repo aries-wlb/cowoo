@@ -65,5 +65,23 @@
     "languageEnglish": "English",
     "engines": "Detected Coding Engines",
     "enginesHelp": "Cowoo uses your locally installed CLIs directly without storing third-party API keys."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "agent": {
+    "createTitle": "Create Project Agent",
+    "createDescription": "Name a specialist role, choose its engine, and optionally kick off /learn right away.",
+    "nameLabel": "Agent Name",
+    "engineLabel": "Coding Engine",
+    "learnLabel": "Initial /learn Direction (Optional)",
+    "learnPlaceholder": "e.g. Inspect frontend/ to learn the UI components, routing, and API client...",
+    "createAndLearn": "Create & Run /learn",
+    "createOnly": "Create Agent",
+    "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
+    "scopeSummary": "Roster Scope Summary",
+    "runLearnTitle": "Trigger /learn Refresh",
+    "learnRefreshPlaceholder": "Focus area for /learn..."
   }
 }

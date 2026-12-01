@@ -2,6 +2,8 @@ import type { DaemonRuntimeInfo, DaemonWsEvent, Message, MessageStep, UnifiedAge
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
 
+export const EMPTY_MESSAGES: readonly Message[] = []
+
 interface ThreadMessagesState {
   messagesByThread: Record<string, Message[]>
   sendingByThread: Record<string, boolean>
@@ -14,7 +16,7 @@ interface ThreadMessagesState {
     targetAgentId: string,
     content: string
   ): Promise<void>
-  applyDaemonEvent(event: DaemonWsEvent): void
+  applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
 }
 
 function upsertMessage(list: readonly Message[], incoming: Message): Message[] {
@@ -135,31 +137,39 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set) => ({
     }
   },
 
-  applyDaemonEvent(event) {
-    if (event.kind === 'message_created' || event.kind === 'message_updated') {
-      const { message } = event
-      set((state) => {
-        const list = state.messagesByThread[message.threadId] ?? []
-        return {
-          messagesByThread: {
-            ...state.messagesByThread,
-            [message.threadId]: upsertMessage(list, message)
-          }
-        }
-      })
+  applyDaemonEventsBatch(events) {
+    if (events.length === 0) {
       return
     }
+    set((state) => {
+      let nextByThread = state.messagesByThread
+      let mutated = false
 
-    if (event.kind === 'agent_event') {
-      set((state) => {
-        const list = state.messagesByThread[event.threadId] ?? []
-        const updated = list.map((msg) =>
-          msg.id === event.messageId ? applyAgentEventToMessage(msg, event.event) : msg
-        )
-        return {
-          messagesByThread: { ...state.messagesByThread, [event.threadId]: updated }
+      for (const event of events) {
+        if (event.kind === 'message_created' || event.kind === 'message_updated') {
+          if (!mutated) {
+            nextByThread = { ...nextByThread }
+            mutated = true
+          }
+          const { message } = event
+          const list = nextByThread[message.threadId] ?? []
+          nextByThread[message.threadId] = upsertMessage(list, message)
+        } else if (event.kind === 'agent_event') {
+          const list = nextByThread[event.threadId]
+          if (!list) {
+            continue
+          }
+          if (!mutated) {
+            nextByThread = { ...nextByThread }
+            mutated = true
+          }
+          nextByThread[event.threadId] = list.map((msg) =>
+            msg.id === event.messageId ? applyAgentEventToMessage(msg, event.event) : msg
+          )
         }
-      })
-    }
+      }
+
+      return mutated ? { messagesByThread: nextByThread } : state
+    })
   }
 }))

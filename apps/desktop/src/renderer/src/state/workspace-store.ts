@@ -1,6 +1,16 @@
-import type { Agent, DaemonRuntimeInfo, EngineProbeStatus, Project, Thread } from '@cowoo/shared'
+import type {
+  Agent,
+  DaemonRuntimeInfo,
+  EngineKind,
+  EngineProbeStatus,
+  Project,
+  Thread
+} from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
+
+export const EMPTY_AGENTS: readonly Agent[] = []
+export const EMPTY_THREADS: readonly Thread[] = []
 
 interface WorkspaceState {
   daemon: DaemonRuntimeInfo | null
@@ -18,7 +28,8 @@ interface WorkspaceState {
   toggleProject(projectId: string): Promise<void>
   selectThread(projectId: string, threadId: string): void
   createProject(name: string, repoPaths: string[]): Promise<void>
-  createThread(projectId: string, title?: string): Promise<void>
+  createThread(projectId: string, title?: string): Promise<Thread | null>
+  createAgent(projectId: string, input: { name: string; engine: EngineKind }): Promise<Agent | null>
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -123,7 +134,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   async createThread(projectId: string, title = 'New Thread') {
     const daemon = get().daemon
     if (!daemon) {
-      return
+      return null
     }
     const { thread } = await daemonFetch<{ thread: Thread }>(
       daemon,
@@ -147,5 +158,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }
       }
     })
+    return thread
+  },
+
+  async createAgent(projectId: string, input: { name: string; engine: EngineKind }) {
+    const daemon = get().daemon
+    if (!daemon) {
+      return null
+    }
+    const { agent } = await daemonFetch<{ agent: Agent }>(
+      daemon,
+      `/api/projects/${projectId}/agents`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ name: input.name, engine: input.engine })
+      }
+    )
+    await get().loadProjectChildren(projectId)
+    return agent
   }
 }))

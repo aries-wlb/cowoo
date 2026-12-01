@@ -17,6 +17,7 @@ import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter, SessionHandle } from '../engines/engine-adapter-contract.js'
 import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
@@ -233,12 +234,17 @@ export class ThreadTurnRunner {
     this.persistMessage(agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
 
+    const learnFocus = extractLearnCommand(input.content)
+    const effectivePrompt = learnFocus
+      ? buildLearnPrompt(targetAgent.name, learnFocus)
+      : input.content
+
     void this.executeAgentTurn({
       project,
       thread,
       teammates,
       agent: targetAgent,
-      prompt: input.content,
+      prompt: effectivePrompt,
       agentMessage
     })
 

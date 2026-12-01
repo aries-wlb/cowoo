@@ -129,6 +129,46 @@ export class ProjectRepository {
     }))
   }
 
+  getAgentById(agentId: string): Agent | null {
+    const row = this.db.prepare('SELECT * FROM agents WHERE id = ?').get(agentId) as
+      | {
+          id: string
+          scope: Agent['scope']
+          project_id: string | null
+          name: string
+          scope_summary: string
+          engine: EngineKind
+          transport: TransportKind
+          model: string | null
+          config_json: string
+          created_at: number
+          updated_at: number
+        }
+      | undefined
+    if (!row) {
+      return null
+    }
+    return {
+      id: row.id,
+      scope: row.scope,
+      projectId: row.project_id,
+      name: row.name,
+      scopeSummary: row.scope_summary,
+      engine: row.engine,
+      transport: row.transport,
+      model: row.model,
+      config: JSON.parse(row.config_json) as Record<string, unknown>,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }
+  }
+
+  updateAgentScopeSummary(agentId: string, scopeSummary: string): void {
+    this.db
+      .prepare('UPDATE agents SET scope_summary = ?, updated_at = ? WHERE id = ?')
+      .run(scopeSummary, Date.now(), agentId)
+  }
+
   createAgent(input: CreateAgentInput): Agent {
     const now = Date.now()
     const id = randomUUID()

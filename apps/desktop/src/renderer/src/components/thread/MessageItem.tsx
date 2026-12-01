@@ -1,5 +1,6 @@
 import type { Agent, Message } from '@cowoo/shared'
 import { Loader2 } from 'lucide-react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -12,7 +13,7 @@ interface MessageItemProps {
   readonly agentsById: ReadonlyMap<string, Agent>
 }
 
-export function MessageItem({ message, agentsById }: MessageItemProps) {
+export const MessageItem = memo(function MessageItem({ message, agentsById }: MessageItemProps) {
   const { t } = useTranslation()
 
   if (message.senderType === 'user') {
@@ -68,4 +69,4 @@ export function MessageItem({ message, agentsById }: MessageItemProps) {
       </div>
     </div>
   )
-}
+})
