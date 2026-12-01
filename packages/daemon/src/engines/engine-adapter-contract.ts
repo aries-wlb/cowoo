@@ -20,9 +20,10 @@ export interface AgentTurnInput {
   readonly prompt: string
   readonly systemContext: string
   readonly resumeHandle?: SessionHandle
-  readonly mcpServer: CowooMcpEndpoint
+  readonly mcpServer?: CowooMcpEndpoint
   readonly env?: Record<string, string>
   readonly model?: string | null
+  readonly autoApprovePermissions?: boolean
   readonly signal: AbortSignal
 }
 

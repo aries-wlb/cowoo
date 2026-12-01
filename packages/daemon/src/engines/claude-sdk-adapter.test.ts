@@ -1,0 +1,105 @@
+import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import { describe, expect, it } from 'vitest'
+import {
+  buildClaudeIsolationEnv,
+  createClaudeNormalizerState,
+  normalizeClaudeSdkMessage
+} from './claude-sdk-adapter.js'
+
+describe('ClaudeSdkAdapter normalization & isolation', () => {
+  it('forces CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 in subprocess env', () => {
+    const env = buildClaudeIsolationEnv({ PATH: '/usr/bin', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '0' })
+    expect(env['CLAUDE_CODE_DISABLE_AUTO_MEMORY']).toBe('1')
+    expect(env['PATH']).toBe('/usr/bin')
+  })
+
+  it('normalizes init, thinking, text delta, tool_use, tool_result, and completion events', () => {
+    const state = createClaudeNormalizerState()
+
+    expect(
+      normalizeClaudeSdkMessage(
+        { type: 'system', subtype: 'init', session_id: 'sess-123' } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([{ type: 'session_init', nativeSessionId: 'sess-123' }])
+
+    expect(
+      normalizeClaudeSdkMessage(
+        {
+          type: 'stream_event',
+          event: { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Checking...' } }
+        } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([{ type: 'thinking_delta', text: 'Checking...' }])
+
+    expect(
+      normalizeClaudeSdkMessage(
+        {
+          type: 'stream_event',
+          event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hello!' } }
+        } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([{ type: 'message_delta', text: 'Hello!' }])
+
+    // Assistant block after stream text_delta should not duplicate text, but must emit tool_start.
+    expect(
+      normalizeClaudeSdkMessage(
+        {
+          type: 'assistant',
+          message: {
+            content: [
+              { type: 'text', text: 'Hello!' },
+              { type: 'tool_use', id: 'tu-1', name: 'Read', input: { file_path: 'README.md' } }
+            ]
+          }
+        } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([
+      {
+        type: 'tool_start',
+        toolCallId: 'tu-1',
+        name: 'Read',
+        input: { file_path: 'README.md' }
+      }
+    ])
+
+    expect(
+      normalizeClaudeSdkMessage(
+        {
+          type: 'user',
+          message: {
+            content: [{ type: 'tool_result', tool_use_id: 'tu-1', content: 'ok', is_error: false }]
+          }
+        } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([{ type: 'tool_end', toolCallId: 'tu-1', status: 'ok', output: 'ok' }])
+
+    expect(
+      normalizeClaudeSdkMessage(
+        {
+          type: 'result',
+          is_error: false,
+          session_id: 'sess-123',
+          total_cost_usd: 0.0042,
+          usage: { input_tokens: 100, output_tokens: 40, cache_read_input_tokens: 50 }
+        } as unknown as SDKMessage,
+        state
+      )
+    ).toEqual([
+      { type: 'session_init', nativeSessionId: 'sess-123' },
+      {
+        type: 'turn_complete',
+        usage: {
+          inputTokens: 100,
+          outputTokens: 40,
+          cacheReadTokens: 50,
+          costUsd: 0.0042
+        }
+      }
+    ])
+  })
+})
