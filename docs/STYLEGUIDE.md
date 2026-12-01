@@ -68,6 +68,8 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 * **Execution Trace Fold**: Active agent turns stream steps live; completed turns auto-collapse into a single compact row with the fold chevron leading on the left.
 * **Handoff & Guard Cards**: Outgoing handoffs render as bordered cards (`@From -> @To`) with expandable Markdown detail. Rate-limit guard pauses and permission requests use `--status-attention` border tint and explicit `Continue` / `Cancel` controls.
 * **Quiet Back-Out Path**: `Cancel`, `Close`, and `Dismiss` always use neutral ghost/secondary styling—never red `destructive`.
+* **Pointer Cursor Rule (Mandatory)**: Every interactive control (`button`, `[role="button"]`, `select`, `a[href]`, `summary`, clickable rows, toggles, and `label[for]`) MUST use `cursor: pointer` (enforced globally in `app.css`); disabled controls use `cursor: not-allowed`.
+* **Full-Window Settings**: Settings open full-window inside the app (never as a cramped modal overlay), with a dedicated left navigation sidebar (`Back` button to the right of macOS traffic lights, `Esc` to exit) and a centered content column (`max-w-[720px]`) using grouped bordered cards.
 
 ---
 

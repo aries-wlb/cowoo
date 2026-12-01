@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SettingsDialog } from './components/settings-dialog.js'
+import { SettingsPage } from './components/settings-page.js'
 import { setRendererUiLanguage } from './i18n/renderer-i18n.js'
 import { useWorkspaceStore } from './state/workspace-store.js'
 
@@ -127,6 +127,19 @@ export function App() {
     }
     const inferredName = folders[0]?.split('/').filter(Boolean).at(-1) ?? 'Untitled Project'
     await createProject(inferredName, folders)
+  }
+
+  if (settingsOpen) {
+    return (
+      <SettingsPage
+        theme={theme}
+        language={language}
+        engines={engines}
+        onBack={() => setSettingsOpen(false)}
+        onChangeTheme={setTheme}
+        onChangeLanguage={(next) => void handleLanguageChange(next)}
+      />
+    )
   }
 
   return (
@@ -420,16 +433,6 @@ export function App() {
           </div>
         </div>
       </main>
-
-      <SettingsDialog
-        open={settingsOpen}
-        theme={theme}
-        language={language}
-        engines={engines}
-        onClose={() => setSettingsOpen(false)}
-        onChangeTheme={setTheme}
-        onChangeLanguage={(next) => void handleLanguageChange(next)}
-      />
     </div>
   )
 }
