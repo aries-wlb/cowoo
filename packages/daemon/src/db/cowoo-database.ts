@@ -1,0 +1,129 @@
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+
+const SCHEMA_VERSION = 1
+
+const INITIAL_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version INTEGER PRIMARY KEY,
+  applied_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id                     TEXT PRIMARY KEY,
+  name                   TEXT NOT NULL,
+  repos_json             TEXT NOT NULL,
+  default_workspace_mode TEXT NOT NULL DEFAULT 'local',
+  created_at             INTEGER NOT NULL,
+  updated_at             INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+  id             TEXT PRIMARY KEY,
+  scope          TEXT NOT NULL,
+  project_id     TEXT,
+  name           TEXT NOT NULL,
+  scope_summary  TEXT NOT NULL DEFAULT '',
+  engine         TEXT NOT NULL,
+  transport      TEXT NOT NULL,
+  model          TEXT,
+  config_json    TEXT NOT NULL DEFAULT '{}',
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_global_agents (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  agent_id   TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+  added_at   INTEGER NOT NULL,
+  PRIMARY KEY (project_id, agent_id)
+);
+
+CREATE TABLE IF NOT EXISTS threads (
+  id              TEXT PRIMARY KEY,
+  project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title           TEXT NOT NULL,
+  workspace_mode  TEXT NOT NULL DEFAULT 'local',
+  worktrees_json  TEXT NOT NULL DEFAULT '[]',
+  auto_relay      INTEGER NOT NULL DEFAULT 1,
+  status          TEXT NOT NULL DEFAULT 'idle',
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS thread_agent_sessions (
+  thread_id         TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  agent_id          TEXT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+  transport         TEXT NOT NULL,
+  engine            TEXT NOT NULL,
+  native_session_id TEXT NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  PRIMARY KEY (thread_id, agent_id)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id               TEXT PRIMARY KEY,
+  thread_id        TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  sender_type      TEXT NOT NULL,
+  sender_agent_id  TEXT,
+  target_agent_id  TEXT,
+  content          TEXT NOT NULL DEFAULT '',
+  steps_json       TEXT NOT NULL DEFAULT '[]',
+  status           TEXT NOT NULL DEFAULT 'done',
+  usage_json       TEXT,
+  created_at       INTEGER NOT NULL,
+  completed_at     INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS handoff_events (
+  id                 TEXT PRIMARY KEY,
+  thread_id          TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+  source_message_id  TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  from_agent_id      TEXT NOT NULL,
+  to_agent_id        TEXT NOT NULL,
+  pair_key           TEXT NOT NULL,
+  title              TEXT NOT NULL,
+  content            TEXT NOT NULL,
+  refs_json          TEXT NOT NULL DEFAULT '[]',
+  status             TEXT NOT NULL DEFAULT 'queued',
+  created_at         INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_thread_time
+  ON messages(thread_id, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_handoff_guard
+  ON handoff_events(thread_id, pair_key, created_at);
+`
+
+export class CowooDatabase {
+  readonly db: DatabaseSync
+
+  constructor(dbPath: string) {
+    if (dbPath !== ':memory:') {
+      mkdirSync(dirname(dbPath), { recursive: true })
+    }
+    this.db = new DatabaseSync(dbPath)
+    this.db.exec('PRAGMA journal_mode = WAL;')
+    this.db.exec('PRAGMA foreign_keys = ON;')
+    this.migrate()
+  }
+
+  private migrate(): void {
+    this.db.exec(INITIAL_SCHEMA_SQL)
+    const row = this.db
+      .prepare('SELECT version FROM schema_migrations WHERE version = ?')
+      .get(SCHEMA_VERSION) as { version: number } | undefined
+
+    if (!row) {
+      this.db
+        .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+        .run(SCHEMA_VERSION, Date.now())
+    }
+  }
+
+  close(): void {
+    this.db.close()
+  }
+}

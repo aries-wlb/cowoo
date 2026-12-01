@@ -1,0 +1,47 @@
+import { z } from 'zod'
+import { HandoffEventSchema } from '../domain/handoff-schema.js'
+import { MessageSchema } from '../domain/message-schema.js'
+import { ThreadStatusSchema } from '../domain/thread-schema.js'
+import { UnifiedAgentEventSchema } from './unified-agent-event.js'
+
+export const DaemonRuntimeInfoSchema = z.object({
+  pid: z.number().int().positive(),
+  host: z.string().min(1),
+  port: z.number().int().positive(),
+  token: z.string().min(16),
+  startedAt: z.number().int()
+})
+export type DaemonRuntimeInfo = z.infer<typeof DaemonRuntimeInfoSchema>
+
+export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('daemon_ready'),
+    version: z.string()
+  }),
+  z.object({
+    kind: z.literal('message_created'),
+    message: MessageSchema
+  }),
+  z.object({
+    kind: z.literal('message_updated'),
+    message: MessageSchema
+  }),
+  z.object({
+    kind: z.literal('agent_event'),
+    threadId: z.string(),
+    messageId: z.string(),
+    agentId: z.string(),
+    event: UnifiedAgentEventSchema
+  }),
+  z.object({
+    kind: z.literal('handoff_updated'),
+    handoff: HandoffEventSchema,
+    guardReason: z.string().optional()
+  }),
+  z.object({
+    kind: z.literal('thread_status_changed'),
+    threadId: z.string(),
+    status: ThreadStatusSchema
+  })
+])
+export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>

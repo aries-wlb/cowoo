@@ -1,0 +1,32 @@
+import type { EngineKind, TransportKind, UnifiedAgentEvent } from '@cowoo/shared'
+
+export interface SessionHandle {
+  readonly transport: TransportKind
+  readonly engine: EngineKind
+  readonly nativeSessionId: string
+}
+
+export interface CowooMcpEndpoint {
+  readonly url: string
+  readonly bearerToken: string
+  readonly projectId: string
+  readonly threadId: string
+  readonly agentId: string
+}
+
+export interface AgentTurnInput {
+  readonly cwd: string
+  readonly prompt: string
+  readonly systemContext: string
+  readonly resumeHandle?: SessionHandle
+  readonly mcpServer: CowooMcpEndpoint
+  readonly env?: Record<string, string>
+  readonly model?: string | null
+  readonly signal: AbortSignal
+}
+
+export interface AgentEngineAdapter {
+  readonly transport: TransportKind
+  runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent>
+  respondPermission(requestId: string, approved: boolean): Promise<void>
+}

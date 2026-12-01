@@ -1,0 +1,55 @@
+import { z } from 'zod'
+
+export const MessageSenderTypeSchema = z.enum(['user', 'agent', 'system'])
+export type MessageSenderType = z.infer<typeof MessageSenderTypeSchema>
+
+export const MessageStatusSchema = z.enum(['streaming', 'done', 'aborted', 'error'])
+export type MessageStatus = z.infer<typeof MessageStatusSchema>
+
+export const MessageStepSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('thinking'),
+    text: z.string(),
+    timestamp: z.number().int()
+  }),
+  z.object({
+    kind: z.literal('tool'),
+    toolCallId: z.string(),
+    name: z.string(),
+    input: z.unknown().optional(),
+    output: z.string().optional(),
+    status: z.enum(['running', 'ok', 'error']),
+    startedAt: z.number().int(),
+    finishedAt: z.number().int().optional()
+  })
+])
+export type MessageStep = z.infer<typeof MessageStepSchema>
+
+export const TokenUsageSchema = z.object({
+  inputTokens: z.number().int().nonnegative().optional(),
+  outputTokens: z.number().int().nonnegative().optional(),
+  cacheReadTokens: z.number().int().nonnegative().optional(),
+  costUsd: z.number().nonnegative().optional()
+})
+export type TokenUsage = z.infer<typeof TokenUsageSchema>
+
+export const MessageSchema = z.object({
+  id: z.string().min(1),
+  threadId: z.string().min(1),
+  senderType: MessageSenderTypeSchema,
+  senderAgentId: z.string().nullable(),
+  targetAgentId: z.string().nullable(),
+  content: z.string(),
+  steps: z.array(MessageStepSchema),
+  status: MessageStatusSchema,
+  usage: TokenUsageSchema.nullable(),
+  createdAt: z.number().int(),
+  completedAt: z.number().int().nullable()
+})
+export type Message = z.infer<typeof MessageSchema>
+
+export const SendMessageInputSchema = z.object({
+  targetAgentId: z.string().min(1),
+  content: z.string().trim().min(1)
+})
+export type SendMessageInput = z.infer<typeof SendMessageInputSchema>

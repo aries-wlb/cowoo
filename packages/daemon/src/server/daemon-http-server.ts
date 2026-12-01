@@ -1,0 +1,186 @@
+import { timingSafeEqual } from 'node:crypto'
+import { serve } from '@hono/node-server'
+import {
+  CreateAgentInputSchema,
+  CreateProjectInputSchema,
+  CreateThreadInputSchema,
+  type DaemonWsEvent
+} from '@cowoo/shared'
+import { Hono } from 'hono'
+import type { AddressInfo } from 'node:net'
+import { WebSocketServer, type WebSocket } from 'ws'
+import { CowooDatabase } from '../db/cowoo-database.js'
+import { ProjectRepository } from '../db/project-repository.js'
+import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
+import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
+import {
+  generateDaemonToken,
+  removeDaemonRuntimeFileIfOwned,
+  writeDaemonRuntimeFile
+} from './daemon-runtime-file.js'
+
+export interface DaemonServerOptions {
+  readonly cowooHome?: string
+  readonly port?: number
+  readonly token?: string
+}
+
+export interface RunningDaemon {
+  readonly host: string
+  readonly port: number
+  readonly token: string
+  readonly paths: CowooPaths
+  broadcast(event: DaemonWsEvent): void
+  close(): Promise<void>
+}
+
+function tokensEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a)
+  const bufB = Buffer.from(b)
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB)
+}
+
+export async function startDaemonServer(options: DaemonServerOptions = {}): Promise<RunningDaemon> {
+  const host = '127.0.0.1'
+  const token = options.token ?? generateDaemonToken()
+  const paths = resolveCowooPaths(options.cowooHome)
+  const database = new CowooDatabase(paths.dbFile)
+  const repository = new ProjectRepository(database.db, paths)
+
+  const app = new Hono()
+
+  app.use('*', async (c, next) => {
+    const authHeader = c.req.header('authorization')
+    const provided = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+    if (!provided || !tokensEqual(provided, token)) {
+      return c.json({ error: 'Unauthorized' }, 401)
+    }
+    await next()
+  })
+
+  app.get('/health', (c) => {
+    return c.json({ status: 'ok', version: '0.0.1', pid: process.pid })
+  })
+
+  app.get('/api/engines', async (c) => {
+    const engines = await probeInstalledEngines()
+    return c.json({ engines })
+  })
+
+  app.get('/api/projects', (c) => {
+    return c.json({ projects: repository.listProjects() })
+  })
+
+  app.post('/api/projects', async (c) => {
+    const parsed = CreateProjectInputSchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    try {
+      const project = repository.createProject(parsed.data)
+      return c.json({ project }, 201)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.get('/api/projects/:projectId/agents', (c) => {
+    return c.json({ agents: repository.listProjectAgents(c.req.param('projectId')) })
+  })
+
+  app.post('/api/projects/:projectId/agents', async (c) => {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const parsed = CreateAgentInputSchema.safeParse({
+      ...body,
+      scope: 'project',
+      projectId: c.req.param('projectId')
+    })
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const agent = repository.createAgent(parsed.data)
+    return c.json({ agent }, 201)
+  })
+
+  app.get('/api/projects/:projectId/threads', (c) => {
+    return c.json({ threads: repository.listProjectThreads(c.req.param('projectId')) })
+  })
+
+  app.post('/api/projects/:projectId/threads', async (c) => {
+    const body = (await c.req.json()) as Record<string, unknown>
+    const parsed = CreateThreadInputSchema.safeParse({
+      ...body,
+      projectId: c.req.param('projectId')
+    })
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const thread = repository.createThread(parsed.data)
+    return c.json({ thread }, 201)
+  })
+
+  const clients = new Set<WebSocket>()
+  const wss = new WebSocketServer({ noServer: true })
+
+  const server = serve({
+    fetch: app.fetch,
+    hostname: host,
+    port: options.port ?? 0
+  })
+
+  await new Promise<void>((resolveReady, rejectReady) => {
+    server.once('listening', () => resolveReady())
+    server.once('error', (error) => rejectReady(error))
+  })
+
+  server.on('upgrade', (req, socket, head) => {
+    const url = new URL(req.url ?? '/', `http://${host}`)
+    const queryToken = url.searchParams.get('token') ?? ''
+    if (url.pathname !== '/ws' || !tokensEqual(queryToken, token)) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n')
+      socket.destroy()
+      return
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      clients.add(ws)
+      ws.on('close', () => clients.delete(ws))
+      const ready: DaemonWsEvent = { kind: 'daemon_ready', version: '0.0.1' }
+      ws.send(JSON.stringify(ready))
+    })
+  })
+
+  const address = server.address() as AddressInfo
+  const runtimeInfo = {
+    pid: process.pid,
+    host,
+    port: address.port,
+    token,
+    startedAt: Date.now()
+  }
+  writeDaemonRuntimeFile(paths.daemonRuntimeFile, runtimeInfo)
+
+  return {
+    host,
+    port: address.port,
+    token,
+    paths,
+    broadcast(event: DaemonWsEvent): void {
+      const payload = JSON.stringify(event)
+      for (const client of clients) {
+        if (client.readyState === client.OPEN) {
+          client.send(payload)
+        }
+      }
+    },
+    async close(): Promise<void> {
+      for (const client of clients) {
+        client.close()
+      }
+      await new Promise<void>((resolveClose) => {
+        server.close(() => resolveClose())
+      })
+      database.close()
+      removeDaemonRuntimeFileIfOwned(paths.daemonRuntimeFile, process.pid)
+    }
+  }
+}

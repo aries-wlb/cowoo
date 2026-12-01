@@ -1,0 +1,44 @@
+import { z } from 'zod'
+import { WorkspaceModeSchema } from './project-schema.js'
+import { EngineKindSchema, TransportKindSchema } from './agent-schema.js'
+
+export const ThreadStatusSchema = z.enum(['idle', 'running', 'paused_guard', 'archived'])
+export type ThreadStatus = z.infer<typeof ThreadStatusSchema>
+
+export const WorktreeRefSchema = z.object({
+  repoName: z.string().min(1),
+  path: z.string().min(1),
+  branch: z.string().min(1)
+})
+export type WorktreeRef = z.infer<typeof WorktreeRefSchema>
+
+export const ThreadSchema = z.object({
+  id: z.string().min(1),
+  projectId: z.string().min(1),
+  title: z.string().min(1),
+  workspaceMode: WorkspaceModeSchema,
+  worktrees: z.array(WorktreeRefSchema),
+  autoRelay: z.boolean(),
+  status: ThreadStatusSchema,
+  createdAt: z.number().int(),
+  updatedAt: z.number().int()
+})
+export type Thread = z.infer<typeof ThreadSchema>
+
+export const CreateThreadInputSchema = z.object({
+  projectId: z.string().min(1),
+  title: z.string().trim().min(1).max(120).default('New Thread'),
+  workspaceMode: WorkspaceModeSchema.optional(),
+  autoRelay: z.boolean().default(true)
+})
+export type CreateThreadInput = z.infer<typeof CreateThreadInputSchema>
+
+export const ThreadAgentSessionSchema = z.object({
+  threadId: z.string().min(1),
+  agentId: z.string().min(1),
+  transport: TransportKindSchema,
+  engine: EngineKindSchema,
+  nativeSessionId: z.string().min(1),
+  updatedAt: z.number().int()
+})
+export type ThreadAgentSession = z.infer<typeof ThreadAgentSessionSchema>

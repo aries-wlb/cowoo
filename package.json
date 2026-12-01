@@ -1,0 +1,27 @@
+{
+  "name": "cowoo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "A local multi-agents collaborative development environment for AI-native developers.",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "dev:daemon": "pnpm --filter @cowoo/daemon dev",
+    "dev:desktop": "pnpm --filter @cowoo/desktop dev",
+    "build": "pnpm --filter @cowoo/shared build && pnpm --filter @cowoo/daemon build && pnpm --filter @cowoo/desktop build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "lint": "oxlint packages apps",
+    "format": "oxfmt --write packages apps"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

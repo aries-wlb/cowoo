@@ -1,0 +1,28 @@
+import { z } from 'zod'
+
+export const WorkspaceModeSchema = z.enum(['local', 'worktree'])
+export type WorkspaceMode = z.infer<typeof WorkspaceModeSchema>
+
+export const ProjectRepoSchema = z.object({
+  name: z.string().min(1),
+  path: z.string().min(1),
+  isGit: z.boolean()
+})
+export type ProjectRepo = z.infer<typeof ProjectRepoSchema>
+
+export const ProjectSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  repos: z.array(ProjectRepoSchema).min(1),
+  defaultWorkspaceMode: WorkspaceModeSchema,
+  createdAt: z.number().int(),
+  updatedAt: z.number().int()
+})
+export type Project = z.infer<typeof ProjectSchema>
+
+export const CreateProjectInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  repoPaths: z.array(z.string().trim().min(1)).min(1),
+  defaultWorkspaceMode: WorkspaceModeSchema.default('local')
+})
+export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>

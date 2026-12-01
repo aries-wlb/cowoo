@@ -1,0 +1,54 @@
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+export interface CowooPaths {
+  readonly rootDir: string
+  readonly dbFile: string
+  readonly daemonRuntimeFile: string
+  readonly globalAgentsDir: string
+  readonly projectsDir: string
+  readonly threadsDir: string
+}
+
+export function resolveCowooPaths(customRootDir?: string): CowooPaths {
+  const rootDir = resolve(customRootDir ?? process.env['COWOO_HOME'] ?? join(homedir(), '.cowoo'))
+  return {
+    rootDir,
+    dbFile: join(rootDir, 'cowoo.db'),
+    daemonRuntimeFile: join(rootDir, 'daemon.json'),
+    globalAgentsDir: join(rootDir, 'agents'),
+    projectsDir: join(rootDir, 'projects'),
+    threadsDir: join(rootDir, 'threads')
+  }
+}
+
+export function projectWorkspaceDir(paths: CowooPaths, projectId: string): string {
+  return join(paths.projectsDir, projectId, 'workspace')
+}
+
+export function projectAgentsDir(paths: CowooPaths, projectId: string): string {
+  return join(paths.projectsDir, projectId, 'agents')
+}
+
+export function agentRootDir(
+  paths: CowooPaths,
+  scope: 'project' | 'global' | 'builtin',
+  agentId: string,
+  projectId: string | null
+): string {
+  if (scope === 'project') {
+    if (!projectId) {
+      throw new Error(`Project-scoped agent ${agentId} requires projectId`)
+    }
+    return join(projectAgentsDir(paths, projectId), agentId)
+  }
+  return join(paths.globalAgentsDir, agentId)
+}
+
+export function threadWorkspaceDir(paths: CowooPaths, threadId: string): string {
+  return join(paths.threadsDir, threadId, 'workspace')
+}
+
+export function threadNotesDir(paths: CowooPaths, threadId: string): string {
+  return join(paths.threadsDir, threadId, 'notes')
+}
