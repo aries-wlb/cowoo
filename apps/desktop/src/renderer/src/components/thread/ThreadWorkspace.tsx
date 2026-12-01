@@ -22,7 +22,7 @@ export function ThreadWorkspace() {
       <WorkspaceHeader projectId={activeProjectId} threadId={activeThreadId} />
       <MessageTimeline projectId={activeProjectId} threadId={activeThreadId} />
       {activeProjectId && activeThreadId && daemon && (
-        <ThreadComposer projectId={activeProjectId} threadId={activeThreadId} />
+        <ThreadComposer key={activeThreadId} projectId={activeProjectId} threadId={activeThreadId} />
       )}
     </main>
   )

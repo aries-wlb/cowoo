@@ -1,80 +1,32 @@
 import type { Agent, Message } from '@cowoo/shared'
 import { Loader2 } from 'lucide-react'
-import { Children, memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
-import { useUiShellStore } from '@/state/ui-shell-store'
-import { useWorkspaceStore } from '@/state/workspace-store'
+import {
+  AgentMentionLink,
+  decorateChildrenWithMentions,
+  openAgentInspector,
+  renderTextWithMentions
+} from './AgentMentionText'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
+
+const REMARK_PLUGINS = [remarkGfm]
 
 interface MessageItemProps {
   readonly message: Message
   readonly agentsById: ReadonlyMap<string, Agent>
+  readonly agentsByLowerName: ReadonlyMap<string, Agent>
 }
 
-function openAgentInspector(agent: Agent): void {
-  const projectId = agent.projectId ?? useWorkspaceStore.getState().activeProjectId
-  useUiShellStore.getState().inspectAgent({ projectId, agentId: agent.id })
-}
-
-function AgentMentionLink({
-  agent,
-  label
-}: {
-  readonly agent: Agent
-  readonly label?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => openAgentInspector(agent)}
-      className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
-    >
-      {label ?? `@${agent.name}`}
-    </button>
-  )
-}
-
-function renderTextWithMentions(
-  text: string,
-  agentsByLowerName: ReadonlyMap<string, Agent>
-): ReactNode {
-  const parts = text.split(/(@[A-Za-z0-9_-]+)/g)
-  if (parts.length === 1) {
-    return text
-  }
-  return parts.map((part, index) => {
-    if (part.startsWith('@')) {
-      const matched = agentsByLowerName.get(part.slice(1).toLowerCase())
-      if (matched) {
-        return <AgentMentionLink key={index} agent={matched} label={part} />
-      }
-    }
-    return part
-  })
-}
-
-function decorateChildrenWithMentions(
-  children: ReactNode,
-  agentsByLowerName: ReadonlyMap<string, Agent>
-): ReactNode {
-  return Children.map(children, (child) =>
-    typeof child === 'string' ? renderTextWithMentions(child, agentsByLowerName) : child
-  )
-}
-
-export const MessageItem = memo(function MessageItem({ message, agentsById }: MessageItemProps) {
+export const MessageItem = memo(function MessageItem({
+  message,
+  agentsById,
+  agentsByLowerName
+}: MessageItemProps) {
   const { t } = useTranslation()
-
-  const agentsByLowerName = useMemo(() => {
-    const map = new Map<string, Agent>()
-    for (const agent of agentsById.values()) {
-      map.set(agent.name.toLowerCase(), agent)
-    }
-    return map
-  }, [agentsById])
 
   const markdownComponents = useMemo<Components>(
     () => ({
@@ -163,7 +115,7 @@ export const MessageItem = memo(function MessageItem({ message, agentsById }: Me
             {message.status === 'error' ? (
               message.content
             ) : (
-              <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+              <Markdown remarkPlugins={REMARK_PLUGINS} components={markdownComponents}>
                 {message.content}
               </Markdown>
             )}

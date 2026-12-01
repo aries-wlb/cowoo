@@ -1,6 +1,7 @@
 import type { Agent } from '@cowoo/shared'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
@@ -75,28 +76,26 @@ export const ThreadComposer = memo(function ThreadComposer({
     el.style.height = `${Math.min(240, Math.max(48, el.scrollHeight))}px`
   }, [draft])
 
-  const handleSelectMention = useCallback(
-    (agent: Agent) => {
-      const range = activeMentionRange ?? { start: caret, end: caret }
-      const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range)
-      setDraft(nextText)
-      setCaret(nextCaret)
-      setFallbackAgentId(agent.id)
-      setManualPickerOpen(false)
-      setDismissedAtStart(null)
-      setActiveMentionIndex(0)
-      requestAnimationFrame(() => {
-        const el = textareaRef.current
-        if (el) {
-          el.focus()
-          el.setSelectionRange(nextCaret, nextCaret)
-        }
-      })
-    },
-    [activeMentionRange, caret, draft]
-  )
+  const handleSelectMention = useLatestCallback((agent: Agent) => {
+    const range = activeMentionRange ?? { start: caret, end: caret }
+    const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range)
+    setDraft(nextText)
+    setCaret(nextCaret)
+    setFallbackAgentId(agent.id)
+    setManualPickerOpen(false)
+    setDismissedAtStart(null)
+    setActiveMentionIndex(0)
+    requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (el) {
+        el.focus()
+        el.setSelectionRange(nextCaret, nextCaret)
+      }
+    })
+  })
 
-  const handleSubmit = useCallback(() => {
+  // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
+  const handleSubmit = useLatestCallback(() => {
     const trimmed = draft.trim()
     const daemon = useWorkspaceStore.getState().daemon
     if (!trimmed || !activeTarget || !daemon || isSending) {
@@ -108,7 +107,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     setManualPickerOpen(false)
     setDismissedAtStart(null)
     void useThreadMessagesStore.getState().sendMessage(daemon, threadId, activeTarget.id, trimmed)
-  }, [draft, activeTarget, isSending, threadId])
+  })
 
   const handleToggleMentionPicker = useCallback(() => {
     setManualPickerOpen((open) => !open)

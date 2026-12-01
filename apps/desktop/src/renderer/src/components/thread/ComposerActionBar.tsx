@@ -1,6 +1,6 @@
 import type { Agent, EngineModelCatalog } from '@cowoo/shared'
 import { ArrowUp, AtSign } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,15 @@ export const ComposerActionBar = memo(function ComposerActionBar({
     return catalog.models.find((m) => m.id === resolvedId)?.contextWindow
   }, [activeTarget, catalog])
 
+  const handleModelChange = useCallback(
+    (model: string | null) => {
+      if (activeTarget) {
+        onChangeModel(activeTarget, model)
+      }
+    },
+    [activeTarget, onChangeModel]
+  )
+
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
       <div className="flex min-w-0 items-center gap-2">
@@ -64,7 +73,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
             value={activeTarget.model}
             catalog={catalog}
             align="end"
-            onChange={(model) => onChangeModel(activeTarget, model)}
+            onChange={handleModelChange}
             triggerClassName="h-8 w-auto min-w-[150px] max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
             contentClassName="min-w-[280px] max-h-80"
           />

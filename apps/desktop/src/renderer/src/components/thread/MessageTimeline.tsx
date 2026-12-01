@@ -64,6 +64,10 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
   })
 
   const agentsById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents])
+  const agentsByLowerName = useMemo(
+    () => new Map(agents.map((agent) => [agent.name.toLowerCase(), agent])),
+    [agents]
+  )
 
   const virtualizer = useVirtualizer({
     count: messages.length,
@@ -77,7 +81,7 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
     const el = scrollRef.current
     if (!el) return
     pinnedToBottomRef.current = true
-    setShowJumpButton(false)
+    setShowJumpButton((prev) => (prev ? false : prev))
     el.scrollTo({ top: el.scrollHeight, behavior })
   }, [])
 
@@ -87,7 +91,8 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
     const nearBottom = distanceFromBottom < 80
     pinnedToBottomRef.current = nearBottom
-    setShowJumpButton(!nearBottom && messages.length > 0)
+    const nextShow = !nearBottom && messages.length > 0
+    setShowJumpButton((prev) => (prev === nextShow ? prev : nextShow))
   }, [messages.length])
 
   // Pin to bottom on thread switch and when new content streams while reader is at the end.
@@ -97,9 +102,11 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
   }, [threadId])
 
   useEffect(() => {
-    if (pinnedToBottomRef.current && messages.length > 0) {
-      requestAnimationFrame(() => scrollToBottom('auto'))
+    if (!pinnedToBottomRef.current || messages.length === 0) {
+      return
     }
+    const rafId = requestAnimationFrame(() => scrollToBottom('auto'))
+    return () => cancelAnimationFrame(rafId)
   }, [messages, scrollToBottom])
 
   const virtualItems = virtualizer.getVirtualItems()
@@ -140,7 +147,11 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
                       transform: `translateY(${virtualRow.start}px)`
                     }}
                   >
-                    <MessageItem message={message} agentsById={agentsById} />
+                    <MessageItem
+                      message={message}
+                      agentsById={agentsById}
+                      agentsByLowerName={agentsByLowerName}
+                    />
                   </div>
                 )
               })}
