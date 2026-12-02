@@ -1,20 +1,17 @@
 import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
-import { memo, useMemo } from 'react'
+import { Children, isValidElement, memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { WorkspaceLink, linkMessageText, markdownLinkUrl } from '@/components/files/WorkspaceLink'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
-import {
-  AgentMentionLink,
-  decorateChildrenWithMentions,
-  openAgentChat,
-  renderTextWithMentions
-} from './AgentMentionText'
+import { AgentMentionLink, openAgentChat, renderTextWithMentions } from './AgentMentionText'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
 
 const REMARK_PLUGINS = [remarkGfm]
 
 interface MessageItemProps {
+  readonly projectId: string
   readonly message: Message
   readonly agentsById: ReadonlyMap<string, Agent>
   readonly agentsByLowerName: ReadonlyMap<string, Agent>
@@ -22,6 +19,7 @@ interface MessageItemProps {
 }
 
 export const MessageItem = memo(function MessageItem({
+  projectId,
   message,
   agentsById,
   agentsByLowerName,
@@ -29,21 +27,51 @@ export const MessageItem = memo(function MessageItem({
 }: MessageItemProps) {
   const { t } = useTranslation()
 
-  const markdownComponents = useMemo<Components>(
-    () => ({
-      p: ({ children }) => (
-        <p>{decorateChildrenWithMentions(children, agentsByLowerName, mentionPattern)}</p>
-      ),
-      li: ({ children }) => (
-        <li>{decorateChildrenWithMentions(children, agentsByLowerName, mentionPattern)}</li>
-      )
-    }),
-    [agentsByLowerName, mentionPattern]
+  const workspace = useMemo(
+    () => ({ projectId, threadId: message.threadId }),
+    [projectId, message.threadId]
   )
+  const renderText = (part: string) =>
+    renderTextWithMentions(part, agentsByLowerName, mentionPattern)
+  const markdownComponents = useMemo<Components>(() => {
+    const decorate = (children: ReactNode) =>
+      Children.map(children, (child) => {
+        if (typeof child === 'string')
+          return linkMessageText(child, workspace, (part) =>
+            renderTextWithMentions(part, agentsByLowerName, mentionPattern)
+          )
+        if (isValidElement<{ children: ReactNode }>(child) && child.type === 'code') {
+          const path = child.props.children
+          if (
+            typeof path === 'string' &&
+            /^(?:[^\s]+[\\/][\w.-]+\.[\w-]+|[\w.-]+\.(?:md|tsx?|jsx?|json|py|go|rs|ya?ml|toml|css|html))(?::\d+(?::\d+)?|#L\d+)?$/i.test(
+              path
+            )
+          ) {
+            return (
+              <WorkspaceLink workspace={workspace} href={path}>
+                {child}
+              </WorkspaceLink>
+            )
+          }
+        }
+        return child
+      })
+    return {
+      p: ({ children }) => <p>{decorate(children)}</p>,
+      li: ({ children }) => <li>{decorate(children)}</li>,
+      a: ({ href, children }) => (
+        <WorkspaceLink workspace={workspace} href={href}>
+          {children}
+        </WorkspaceLink>
+      )
+    }
+  }, [workspace, agentsByLowerName, mentionPattern])
 
   if (message.senderType === 'user') {
     const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
-    const hasInlineTarget = target !== undefined && containsAgentMention(message.content, target.name)
+    const hasInlineTarget =
+      target !== undefined && containsAgentMention(message.content, target.name)
 
     return (
       <div className="flex justify-end py-2">
@@ -54,7 +82,7 @@ export const MessageItem = memo(function MessageItem({
             </span>
           )}
           <span className="select-text whitespace-pre-wrap">
-            {renderTextWithMentions(message.content, agentsByLowerName, mentionPattern)}
+            {linkMessageText(message.content, workspace, renderText)}
           </span>
         </div>
       </div>
@@ -122,7 +150,11 @@ export const MessageItem = memo(function MessageItem({
             {message.status === 'error' ? (
               message.content
             ) : (
-              <Markdown remarkPlugins={REMARK_PLUGINS} components={markdownComponents}>
+              <Markdown
+                remarkPlugins={REMARK_PLUGINS}
+                urlTransform={markdownLinkUrl}
+                components={markdownComponents}
+              >
                 {message.content}
               </Markdown>
             )}

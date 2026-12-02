@@ -156,7 +156,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
             >
               {virtualItems.map((virtualRow) => {
                 const message = messages[virtualRow.index]
-                if (!message) return null
+                if (!message || !projectId) return null
                 return (
                   <div
                     key={virtualRow.key}
@@ -172,6 +172,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                     }}
                   >
                     <MessageItem
+                      projectId={projectId}
                       message={message}
                       agentsById={agentsById}
                       agentsByLowerName={agentsByLowerName}

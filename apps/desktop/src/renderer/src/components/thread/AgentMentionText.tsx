@@ -1,5 +1,5 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
-import { Children, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
 export function openAgentChat(agent: Agent): void {
@@ -43,16 +43,4 @@ export function renderTextWithMentions(
     end = match.index + match[0].length
   }
   return parts.length ? [...parts, text.slice(end)] : text
-}
-
-export function decorateChildrenWithMentions(
-  children: ReactNode,
-  agentsByLowerName: ReadonlyMap<string, Agent>,
-  precompiledPattern?: RegExp | null
-): ReactNode {
-  return Children.map(children, (child) =>
-    typeof child === 'string'
-      ? renderTextWithMentions(child, agentsByLowerName, precompiledPattern)
-      : child
-  )
 }
