@@ -1,3 +1,4 @@
+import { WelcomeGuide } from '@/components/welcome/WelcomeGuide'
 import { Activity } from 'react'
 import { DaemonSyncBridge } from '@/app-shell/DaemonSyncBridge'
 import { useDesktopMenuEvents } from '@/app-shell/use-desktop-menu-events'
@@ -21,6 +22,7 @@ export function App() {
   return (
     <TooltipProvider>
       <DaemonSyncBridge />
+      <WelcomeGuide />
       <Activity mode={settingsOpen ? 'hidden' : 'visible'}>
         <WorkspacePage />
       </Activity>

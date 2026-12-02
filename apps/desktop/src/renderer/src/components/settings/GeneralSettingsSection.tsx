@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button'
+import { useUiShellStore } from '@/state/ui-shell-store'
 import { SUPPORTED_UI_LOCALES, type SupportedUiLocale, type UiLanguage } from '@cowoo/shared'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -112,6 +114,16 @@ export function GeneralSettingsSection({
       )}
       <SettingsGroup title={t('updates.groupTitle', 'Updates')}>
         <AppUpdateRow />
+      </SettingsGroup>
+      <SettingsGroup title={t('welcome.help')}>
+        <SettingsRow
+          label={t('welcome.name')}
+          control={
+            <Button variant="outline" onClick={useUiShellStore.getState().openWelcome}>
+              {t('welcome.replay')}
+            </Button>
+          }
+        />
       </SettingsGroup>
     </SettingsSection>
   )

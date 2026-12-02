@@ -329,5 +329,38 @@
     "learnRefreshPlaceholder": "輸入 /learn 要聚焦的內容…",
     "genericName": "代理程式",
     "scopePlaceholder": "填寫一行團隊成員可見的簡介…"
+  },
+  "welcome": {
+    "name": "歡迎使用 Cowoo",
+    "help": "說明",
+    "replay": "重新檢視指南",
+    "skip": "略過",
+    "back": "上一步",
+    "next": "下一步",
+    "configure": "設定代理程式引擎",
+    "create": "建立第一個專案",
+    "enter": "進入工作區",
+    "workspaceTitle": "讓多個代理程式一起完成任務",
+    "workspaceBody": "從梳理登入流程到整理測試清單，看看團隊如何在同一個專案裡協作。",
+    "teamTitle": "為專案組成合適的團隊",
+    "teamBody": "連結本機儲存庫，為每個代理程式指定職責。不同成員可以使用不同的本機引擎。",
+    "relayTitle": "用 @ 點名，讓任務接力進行",
+    "relayBody": "被點名的代理程式會先回應。需要協作時，它會將背景和下一步工作交給同一對話中的隊友。",
+    "filesTitle": "在對話旁邊檢查結果",
+    "filesBody": "點選回覆中的檔案，在右側對照討論檢視內容。連按兩下分頁即可將它固定。"
+  },
+  "welcomeScene": {
+    "project": "登入流程審查",
+    "developer": "開發",
+    "tester": "測試",
+    "request": "幫我梳理登入流程，再列一份測試清單。",
+    "lookup": "正在尋找登入入口…",
+    "devRole": "梳理程式碼路徑",
+    "testRole": "涵蓋邊界情況",
+    "trace": "梳理一下登入流程。",
+    "write": "我來補上測試案例。",
+    "checklist": "登入測試清單",
+    "valid": "有效憑證可進入控制台",
+    "expired": "工作階段過期後返回登入頁"
   }
 }

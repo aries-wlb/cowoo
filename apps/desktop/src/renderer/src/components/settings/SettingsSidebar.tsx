@@ -8,7 +8,7 @@ import { SectionLabel } from '@/components/ui/section-label'
 import { cn } from '@/lib/class-names'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 
-export type SettingsSectionId = 'general' | 'engines'
+import type { SettingsSectionId } from '@/state/ui-shell-store'
 
 interface SettingsSidebarProps {
   readonly activeSection: SettingsSectionId

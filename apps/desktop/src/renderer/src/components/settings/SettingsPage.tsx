@@ -1,19 +1,24 @@
 import type { DocumentAppearance } from '@/app-shell/use-document-theme'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
-import { SettingsSidebar, type SettingsSectionId } from './SettingsSidebar'
+import { SettingsSidebar } from './SettingsSidebar'
 
 export function SettingsPage({ appearance }: { appearance: DocumentAppearance }) {
   const closeSettings = useUiShellStore((s) => s.closeSettings)
   const language = useUiShellStore((s) => s.language)
   const setLanguage = useUiShellStore((s) => s.setLanguage)
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>('general')
+  const activeSection = useUiShellStore((s) => s.settingsSection)
+  const setActiveSection = useUiShellStore((s) => s.selectSettingsSection)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !useUiShellStore.getState().welcomeOpen
+      ) {
         closeSettings()
       }
     }

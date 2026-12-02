@@ -329,5 +329,38 @@
     "learnRefreshPlaceholder": "输入 /learn 需要关注的内容…",
     "genericName": "智能体",
     "scopePlaceholder": "填写团队成员可见的一句话简介…"
+  },
+  "welcome": {
+    "name": "欢迎使用 Cowoo",
+    "help": "帮助",
+    "replay": "重新查看指南",
+    "skip": "跳过",
+    "back": "上一步",
+    "next": "下一步",
+    "configure": "配置智能体引擎",
+    "create": "创建第一个项目",
+    "enter": "进入工作区",
+    "workspaceTitle": "让多个智能体一起完成任务",
+    "workspaceBody": "从梳理登录流程到整理测试清单，看看团队怎样在同一个项目里协作。",
+    "teamTitle": "给项目配上合适的智能体",
+    "teamBody": "关联本地仓库，为每个智能体指定职责。不同成员可以使用不同的本地引擎。",
+    "relayTitle": "用 @ 点名，让任务接力下去",
+    "relayBody": "被点名的智能体先回应。需要协作时，它会把背景和下一步工作一起交给同一对话中的队友。",
+    "filesTitle": "在对话旁边检查结果",
+    "filesBody": "点击回复里的文件，在右侧对照讨论查看内容。双击标签页即可将它固定。"
+  },
+  "welcomeScene": {
+    "project": "登录流程审查",
+    "developer": "开发",
+    "tester": "测试",
+    "request": "帮我梳理登录流程，再列一份测试清单。",
+    "lookup": "正在查找登录入口…",
+    "devRole": "梳理代码路径",
+    "testRole": "覆盖边界情况",
+    "trace": "梳理一下登录流程。",
+    "write": "我来补充测试用例。",
+    "checklist": "登录测试清单",
+    "valid": "有效凭据可进入控制台",
+    "expired": "会话过期后返回登录页"
   }
 }

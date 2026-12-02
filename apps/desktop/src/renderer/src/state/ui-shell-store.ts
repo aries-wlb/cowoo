@@ -13,6 +13,8 @@ import {
   type WorkspaceToolTab
 } from './workspace-tool-tabs'
 
+export type SettingsSectionId = 'general' | 'engines'
+
 export type ProjectEditorTarget =
   | { readonly mode: 'create' }
   | { readonly mode: 'edit'; readonly projectId: string }
@@ -28,6 +30,11 @@ interface UiShellState extends WorkspaceTabs {
   selectToolTab(id: string): void
   closeTool(id: string): void
   openTool(tab: WorkspaceToolTab): void
+  welcomeOpen: boolean
+  openWelcome(): void
+  dismissWelcome(): void
+  settingsSection: SettingsSectionId
+  selectSettingsSection(section: SettingsSectionId): void
   settingsOpen: boolean
   language: UiLanguage
   projectEditor: ProjectEditorTarget | null
@@ -71,6 +78,14 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
   openTool: (tab) => set((s) => ({ ...openToolTab(s, tab), rightSidebarOpen: true })),
   closeTool: (id) => set((s) => closeToolTab(s, id)),
   selectToolTab: (activeToolTab) => set({ activeToolTab }),
+  welcomeOpen: localStorage.getItem('cowoo.welcome.seen') !== 'true',
+  openWelcome: () => set({ welcomeOpen: true }),
+  dismissWelcome: () => {
+    localStorage.setItem('cowoo.welcome.seen', 'true')
+    set({ welcomeOpen: false })
+  },
+  settingsSection: 'general',
+  selectSettingsSection: (settingsSection) => set({ settingsSection }),
   settingsOpen: false,
   language: UiLanguageSchema.catch('system').parse(localStorage.getItem(LANGUAGE_STORAGE_KEY)),
   projectEditor: null,

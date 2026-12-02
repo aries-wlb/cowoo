@@ -329,5 +329,38 @@
     "learnRefreshPlaceholder": "Focus area for /learn...",
     "genericName": "Agent",
     "scopePlaceholder": "1-line summary visible to teammates..."
+  },
+  "welcome": {
+    "name": "Welcome to Cowoo",
+    "help": "Help",
+    "replay": "View guide",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "configure": "Set up agent engines",
+    "create": "Create your first project",
+    "enter": "Enter workspace",
+    "workspaceTitle": "Work on a task together",
+    "workspaceBody": "Follow a login review from the first question to a test checklist, all in one project.",
+    "teamTitle": "Give your project a team",
+    "teamBody": "Connect a local repository and give each agent a responsibility. Teammates can use different local engines.",
+    "relayTitle": "Mention one agent to get started",
+    "relayBody": "The agent you mention responds first. It can hand a self-contained brief to a teammate in the same thread.",
+    "filesTitle": "Inspect the result beside the conversation",
+    "filesBody": "Open a file from a reply to review it alongside the discussion. Double-click its tab to keep it open."
+  },
+  "welcomeScene": {
+    "project": "Login review",
+    "developer": "Developer",
+    "tester": "Tester",
+    "request": "Trace the login flow and make a test checklist.",
+    "lookup": "Looking for the sign-in entry point…",
+    "devRole": "Trace the code",
+    "testRole": "Cover edge cases",
+    "trace": "Trace the login flow.",
+    "write": "I’ll write the test cases.",
+    "checklist": "Login checklist",
+    "valid": "Valid credentials open the dashboard",
+    "expired": "Expired sessions return to sign-in"
   }
 }
