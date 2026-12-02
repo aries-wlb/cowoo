@@ -107,7 +107,8 @@ jobs:
           if [[ -f CHANGELOG.md ]]; then
             node scripts/release-changelog.mjs "${TAG_NAME}" release-notes.md
             if [[ -s release-notes.md ]]; then
-              gh release edit "${TAG_NAME}" --notes-file release-notes.md
+              RELEASE_ID=$(gh release view "${TAG_NAME}" --json databaseId --jq .databaseId)
+              gh api --method PATCH "repos/${{ github.repository }}/releases/${RELEASE_ID}" -F "body=@release-notes.md"
             fi
           fi
 
