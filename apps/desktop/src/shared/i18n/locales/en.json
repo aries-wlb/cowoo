@@ -139,7 +139,10 @@
     "jumpToBottom": "Jump to bottom",
     "noMentionMatches": "No matches",
     "queuedHeader": "Queued ({{count}})",
-    "steer": "Steer"
+    "steer": "Steer",
+    "copyMarkdown": "Copy markdown",
+    "copiedMarkdown": "Copied",
+    "branchFromMessage": "Branch into new thread"
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",

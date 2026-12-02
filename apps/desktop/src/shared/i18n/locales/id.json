@@ -139,7 +139,10 @@
     "jumpToBottom": "Ke bagian bawah",
     "noMentionMatches": "Tidak ada yang cocok",
     "queuedHeader": "Antrean ({{count}})",
-    "steer": "Arahkan"
+    "steer": "Arahkan",
+    "copyMarkdown": "Salin Markdown",
+    "copiedMarkdown": "Disalin",
+    "branchFromMessage": "Buat cabang ke thread baru"
   },
   "handoff": {
     "confirmTitle": "Penyerahan tugas dijeda untuk konfirmasi",

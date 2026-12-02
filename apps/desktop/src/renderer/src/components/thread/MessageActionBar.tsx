@@ -1,0 +1,167 @@
+import type { Message } from '@cowoo/shared'
+import { Check, Copy, GitBranch, MessageSquarePlus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { formatFullMessageTimestamp, formatMessageTimestamp } from './message-timestamp'
+
+interface MessageActionBarProps {
+  readonly projectId: string
+  readonly message: Message
+  readonly isDirectChat: boolean
+}
+
+export function MessageActionBar({ projectId, message, isDirectChat }: MessageActionBarProps) {
+  const { t, i18n } = useTranslation()
+  const [copied, setCopied] = useState(false)
+  const [branching, setBranching] = useState(false)
+  const [creatingTask, setCreatingTask] = useState(false)
+  const [error, setError] = useState('')
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  if (message.senderType === 'agent' && message.status === 'streaming') {
+    return null
+  }
+
+  const isUser = message.senderType === 'user'
+  const locale = i18n.resolvedLanguage || i18n.language || 'en'
+  const timestamp = message.completedAt ?? message.createdAt
+  const shortTime = formatMessageTimestamp(timestamp, locale)
+  const fullTime = formatFullMessageTimestamp(timestamp, locale)
+
+  const copyLabel = copied
+    ? t('workspace.copiedMarkdown', 'Copied')
+    : t('workspace.copyMarkdown', 'Copy markdown')
+  const branchLabel = t('workspace.branchFromMessage', 'Branch into new thread')
+  const taskLabel = t('agent.startTask', 'Draft a project task from this message')
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content)
+      setCopied(true)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  const handleBranch = async () => {
+    setBranching(true)
+    setError('')
+    try {
+      await useWorkspaceStore.getState().branchThread(message.threadId, message.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBranching(false)
+    }
+  }
+
+  const handleStartTask = async () => {
+    setCreatingTask(true)
+    setError('')
+    try {
+      await useWorkspaceStore.getState().createThread(projectId, undefined, message.content)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setCreatingTask(false)
+    }
+  }
+
+  const timestampNode = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="cursor-default px-1 text-[11px] tabular-nums text-muted-foreground">
+          {shortTime}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{fullTime}</TooltipContent>
+    </Tooltip>
+  )
+
+  return (
+    <div
+      className={cn(
+        'pointer-events-none flex items-center gap-1.5 pb-1 -mt-1 -ml-1 opacity-0 transition-opacity group-hover/message:pointer-events-auto group-hover/message:opacity-100 group-focus-within/message:pointer-events-auto group-focus-within/message:opacity-100',
+        isUser ? 'justify-end' : 'justify-start'
+      )}
+    >
+      {error && (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      )}
+
+      {isUser && timestampNode}
+
+      {message.content.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={copyLabel}
+              className="size-6 text-muted-foreground hover:text-foreground"
+              onClick={() => void handleCopy()}
+            >
+              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{copyLabel}</TooltipContent>
+        </Tooltip>
+      )}
+
+      {!isUser && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              disabled={branching}
+              aria-label={branchLabel}
+              className="size-6 text-muted-foreground hover:text-foreground"
+              onClick={() => void handleBranch()}
+            >
+              <GitBranch className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{branchLabel}</TooltipContent>
+        </Tooltip>
+      )}
+
+      {isDirectChat && message.content.length > 0 && message.status === 'done' && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              disabled={creatingTask}
+              aria-label={taskLabel}
+              className="size-6 text-muted-foreground hover:text-foreground"
+              onClick={() => void handleStartTask()}
+            >
+              <MessageSquarePlus className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{taskLabel}</TooltipContent>
+        </Tooltip>
+      )}
+
+      {!isUser && timestampNode}
+    </div>
+  )
+}

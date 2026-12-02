@@ -139,7 +139,10 @@
     "jumpToBottom": "跳至底部",
     "noMentionMatches": "沒有符合的項目",
     "queuedHeader": "排隊中 ({{count}})",
-    "steer": "引導"
+    "steer": "引導",
+    "copyMarkdown": "複製 Markdown",
+    "copiedMarkdown": "已複製",
+    "branchFromMessage": "從此訊息建立分支"
   },
   "handoff": {
     "confirmTitle": "任務交接已暫停，等待確認",

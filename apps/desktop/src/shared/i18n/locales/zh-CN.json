@@ -139,7 +139,10 @@
     "jumpToBottom": "跳到底部",
     "noMentionMatches": "没有匹配项",
     "queuedHeader": "排队中 ({{count}})",
-    "steer": "引导"
+    "steer": "引导",
+    "copyMarkdown": "复制 Markdown",
+    "copiedMarkdown": "已复制",
+    "branchFromMessage": "从此消息创建分支"
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",

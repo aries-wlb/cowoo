@@ -139,7 +139,10 @@
     "jumpToBottom": "ไปด้านล่างสุด",
     "noMentionMatches": "ไม่พบรายการที่ตรงกัน",
     "queuedHeader": "กำลังรอคิว ({{count}})",
-    "steer": "ชี้นำ"
+    "steer": "ชี้นำ",
+    "copyMarkdown": "คัดลอก Markdown",
+    "copiedMarkdown": "คัดลอกแล้ว",
+    "branchFromMessage": "แตกแขนงเป็นเธรดใหม่จากข้อความนี้"
   },
   "handoff": {
     "confirmTitle": "พักการส่งต่องานไว้เพื่อรอการยืนยัน",

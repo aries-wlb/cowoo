@@ -30,6 +30,7 @@ export interface WorkspaceState {
   createProject(name: string, repoPaths: string[], mode?: WorkspaceMode): Promise<Project | null>
   updateProject(projectId: string, input: UpdateProjectInput): Promise<Project | null>
   createThread(projectId: string, title?: string, draft?: string): Promise<Thread | null>
+  branchThread(sourceThreadId: string, sourceMessageId: string): Promise<Thread | null>
   deleteThread(thread: Thread): Promise<void>
   removeThread(projectId: string, threadId: string): void
   updateThread(threadId: string, patch: UpdateThreadInput): Promise<Thread | null>

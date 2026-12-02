@@ -1,7 +1,7 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { AgentContactPopover } from './AgentContactPopover'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
-import { DirectMessageActions } from './DirectMessageActions'
+import { MessageActionBar } from './MessageActionBar'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -196,16 +196,11 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                           agentsByLowerName={agentsByLowerName}
                           mentionPattern={mentionPattern}
                         />
-                        {directAgent &&
-                          projectId &&
-                          message.content &&
-                          message.status === 'done' && (
-                            <DirectMessageActions
-                              projectId={projectId}
-                              className={message.senderType === 'user' ? 'justify-end' : undefined}
-                              content={message.content}
-                            />
-                          )}
+                        <MessageActionBar
+                          projectId={projectId}
+                          message={message}
+                          isDirectChat={Boolean(directAgent)}
+                        />
                       </>
                     )}
                   </div>

@@ -140,7 +140,10 @@
     "jumpToBottom": "Ir al final",
     "noMentionMatches": "No hay coincidencias",
     "queuedHeader": "En cola ({{count}})",
-    "steer": "Guiar"
+    "steer": "Guiar",
+    "copyMarkdown": "Copiar Markdown",
+    "copiedMarkdown": "Copiado",
+    "branchFromMessage": "Crear rama en un nuevo hilo"
   },
   "handoff": {
     "confirmTitle": "Delegación en espera de confirmación",

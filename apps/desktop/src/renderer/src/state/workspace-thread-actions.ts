@@ -11,6 +11,7 @@ type ThreadActions = Pick<
   | 'openDirectChat'
   | 'ensureDirectThread'
   | 'createThread'
+  | 'branchThread'
   | 'updateThread'
   | 'deleteThread'
   | 'removeThread'
@@ -68,6 +69,34 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
         [projectId]: [thread, ...(state.threadsByProject[projectId] ?? [])]
       }
     }))
+    return thread
+  },
+
+  async branchThread(sourceThreadId, sourceMessageId) {
+    const daemon = get().daemon
+    if (!daemon) return null
+    const { thread } = await daemonFetch<{ thread: Thread }>(
+      daemon,
+      `/api/threads/${sourceThreadId}/branch`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ sourceMessageId })
+      }
+    )
+    set((state) => {
+      const list = state.threadsByProject[thread.projectId] ?? []
+      const exists = list.some((item) => item.id === thread.id)
+      return {
+        activeProjectId: thread.projectId,
+        activeThreadId: thread.id,
+        pendingDirectAgentId: null,
+        expandedProjectIds: new Set([...state.expandedProjectIds, thread.projectId]),
+        threadsByProject: {
+          ...state.threadsByProject,
+          [thread.projectId]: exists ? list : [thread, ...list]
+        }
+      }
+    })
     return thread
   },
 

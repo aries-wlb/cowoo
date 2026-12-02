@@ -139,7 +139,10 @@
     "jumpToBottom": "一番下に移動",
     "noMentionMatches": "一致する項目がありません",
     "queuedHeader": "キュー ({{count}})",
-    "steer": "ガイド"
+    "steer": "ガイド",
+    "copyMarkdown": "Markdown をコピー",
+    "copiedMarkdown": "コピーしました",
+    "branchFromMessage": "このメッセージから新しいスレッドに分岐"
   },
   "handoff": {
     "confirmTitle": "確認のため引き継ぎを一時停止しました",
