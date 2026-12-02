@@ -1,3 +1,5 @@
+import { listSkillCatalog } from '../workspace/skill-catalog.js'
+import { searchWorkspaceMentions } from '../workspace/workspace-mention-search.js'
 import { SaveFileInputSchema } from '@cowoo/shared'
 import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
@@ -16,6 +18,18 @@ export function registerFileBrowserRoutes(
   paths: CowooPaths,
   repository: ProjectRepository
 ): void {
+  app.get('/api/settings/skills', async (c) => {
+    const projectId = c.req.query('projectId')
+    const threadId = c.req.query('threadId')
+    if (!projectId && !threadId) return c.json(await listSkillCatalog([]))
+    const project = projectId ? repository.getProjectById(projectId) : null
+    const thread = threadId ? repository.getThreadById(threadId) : null
+    if (!project || (threadId && thread?.projectId !== project.id))
+      return c.json({ error: 'Workspace not found' }, 404)
+    return c.json(
+      await listSkillCatalog(fileWorkspace(paths, project, thread).mounts.map((m) => m.path))
+    )
+  })
   app.on(['GET', 'PUT'], '/api/projects/:projectId/files/:operation', async (c) => {
     const project = repository.getProjectById(c.req.param('projectId'))
     const threadId = c.req.query('threadId')
@@ -40,6 +54,8 @@ export function registerFileBrowserRoutes(
           'Content-Security-Policy': "default-src 'none'; sandbox"
         })
       }
+      if (c.req.param('operation') === 'mentions')
+        return c.json(await searchWorkspaceMentions(workspace, path, c.req.raw.signal))
       if (c.req.param('operation') === 'tree')
         return c.json({ entries: await listWorkspaceDirectory(workspace, path) })
       if (c.req.param('operation') === 'preview' && path)
