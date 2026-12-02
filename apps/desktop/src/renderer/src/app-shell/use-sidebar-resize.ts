@@ -1,25 +1,37 @@
+import { create } from 'zustand'
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 
 const MIN_SIDEBAR_WIDTH = 220
 const MAX_SIDEBAR_WIDTH = 380
-const DEFAULT_SIDEBAR_WIDTH = 256
+const LEFT_WIDTH_KEY = 'cowoo.leftSidebar.width'
+const savedWidth = Number(localStorage.getItem(LEFT_WIDTH_KEY))
+const useLeftWidth = create<{ width: number }>(() => ({
+  width:
+    Number.isFinite(savedWidth) && savedWidth > 0
+      ? Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, savedWidth))
+      : 256
+}))
 
 export function useSidebarResize(side: 'left' | 'right' = 'left') {
   const right = side === 'right'
-  const [width, setWidth] = useState(() =>
-    right ? Math.max(360, Math.round(window.innerWidth * 0.42)) : DEFAULT_SIDEBAR_WIDTH
+  const leftWidth = useLeftWidth((s) => (right ? 0 : s.width))
+  const [rightWidth, setRightWidth] = useState(() =>
+    Math.max(360, Math.round(window.innerWidth * 0.42))
   )
+  const width = right ? rightWidth : leftWidth
+  const resizingRef = useRef(false)
   const resize = useCallback(
     (requested: number) => {
-      const min = right ? 280 : MIN_SIDEBAR_WIDTH
-      setWidth(
-        right ? Math.max(min, requested) : Math.min(MAX_SIDEBAR_WIDTH, Math.max(min, requested))
-      )
+      if (right) setRightWidth(Math.max(280, requested))
+      else {
+        const nextWidth = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, requested))
+        useLeftWidth.setState({ width: nextWidth })
+        if (!resizingRef.current) localStorage.setItem(LEFT_WIDTH_KEY, String(nextWidth))
+      }
     },
     [right]
   )
   const [isResizing, setIsResizing] = useState(false)
-  const resizingRef = useRef(false)
 
   useEffect(() => {
     const stopResize = () => {
@@ -27,6 +39,7 @@ export function useSidebarResize(side: 'left' | 'right' = 'left') {
         return
       }
       resizingRef.current = false
+      if (!right) localStorage.setItem(LEFT_WIDTH_KEY, String(useLeftWidth.getState().width))
       setIsResizing(false)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''

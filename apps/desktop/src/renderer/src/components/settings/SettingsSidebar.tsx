@@ -1,3 +1,5 @@
+import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
+import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
 import { ArrowLeft, Cpu, SlidersHorizontal } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +17,7 @@ interface SettingsSidebarProps {
 }
 
 export function SettingsSidebar({ activeSection, onSelectSection, onBack }: SettingsSidebarProps) {
+  const sidebar = useSidebarResize()
   const { t } = useTranslation()
   const installedCount = useEngineSettingsStore(
     (s) => s.engines.filter((engine) => engine.available).length
@@ -36,7 +39,10 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
   ]
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground">
+    <aside
+      style={{ width: sidebar.width }}
+      className="window-sidebar relative flex shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground"
+    >
       <div className="titlebar-drag flex items-center pr-2">
         <div className="traffic-light-pad" />
       </div>
@@ -85,6 +91,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
           </Fragment>
         ))}
       </nav>
+      <LeftSidebarSeparator {...sidebar} />
     </aside>
   )
 }

@@ -1,3 +1,4 @@
+import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
 import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
@@ -10,7 +11,8 @@ interface WorkspaceSidebarProps {
 }
 
 export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
-  const { width, isResizing, startResize } = useSidebarResize()
+  const sidebar = useSidebarResize()
+  const { width, isResizing } = sidebar
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
 
   return (
@@ -18,7 +20,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
       aria-hidden={!open}
       style={{ width: open ? width : 0 }}
       className={cn(
-        'workspace-sidebar relative flex shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
+        'workspace-sidebar window-sidebar relative flex shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
         open ? 'border-r border-border opacity-100' : 'pointer-events-none border-r-0 opacity-0',
         !isResizing && 'transition-[width,opacity] duration-200 ease-out'
       )}
@@ -33,14 +35,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
         <SidebarFooter />
       </div>
 
-      {open && (
-        <div
-          onMouseDown={startResize}
-          className="absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize"
-          role="separator"
-          aria-orientation="vertical"
-        />
-      )}
+      {open && <LeftSidebarSeparator {...sidebar} />}
     </aside>
   )
 }
