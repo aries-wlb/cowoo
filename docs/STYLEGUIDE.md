@@ -110,6 +110,6 @@ Because multiple coding agents stream tokens and tool traces concurrently, rende
 ## 8. Internationalization (i18n) Rules
 
 * **English Source of Truth**: Every user-visible string in both Electron Main (menus, native dialogs) and Renderer passes through `i18next` with a stable dotted key and an inline English default (`t('sidebar.projects', 'Projects')`), mirrored in the canonical English catalog (`en.json`).
-* **Catalog Updates**: Add, update, or remove the matching keys in `en.json`, `zh-CN.json`, and `zh-TW.json` together. Preserve interpolation placeholders across languages.
+* **Catalog Updates**: Add, update, or remove matching keys in all supported locale catalogs together. Preserve interpolation placeholders across languages and include any additional plural forms the locale requires.
 * **Lazy Non-English Catalogs**: Non-English locale JSON files are loaded lazily on demand and live strictly as data catalogs under the desktop `i18n/locales/` directory—never hardcoded inside TypeScript components.
 * **Platform Shortcuts**: Always format modifier keys dynamically (`⌘` on macOS, `Ctrl+` on Windows/Linux).

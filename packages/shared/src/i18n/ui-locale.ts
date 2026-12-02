@@ -1,7 +1,17 @@
 import { z } from 'zod'
 
 export const DEFAULT_UI_LOCALE = 'en' as const
-export const SUPPORTED_UI_LOCALES = ['en', 'zh-CN', 'zh-TW'] as const
+export const SUPPORTED_UI_LOCALES = [
+  'en',
+  'zh-CN',
+  'zh-TW',
+  'ja',
+  'ko',
+  'ru',
+  'es',
+  'id',
+  'th'
+] as const
 
 export const SupportedUiLocaleSchema = z.enum(SUPPORTED_UI_LOCALES)
 export type SupportedUiLocale = z.infer<typeof SupportedUiLocaleSchema>
@@ -34,5 +44,5 @@ export function resolveUiLocale(
   if (base === 'zh') {
     return CHINESE_SCRIPT_LOCALES.get(variant) ?? CHINESE_REGION_LOCALES.get(variant) ?? 'zh-CN'
   }
-  return DEFAULT_UI_LOCALE
+  return SupportedUiLocaleSchema.safeParse(base).data ?? DEFAULT_UI_LOCALE
 }

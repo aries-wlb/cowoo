@@ -66,7 +66,7 @@ Cowoo works with the local coding CLIs you already use:
 
 ## Languages & Appearance
 
-* Available in **English**, **简体中文**, and **繁體中文** (auto-follows your system language or switchable in Settings).
+* The interface is available in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Russian, Spanish, Indonesian, and Thai. It follows your system language by default. You can also choose a language in Settings → Appearance → Language.
 * Light, Dark, and System themes with customizable accent colors and typography.
 
 ---

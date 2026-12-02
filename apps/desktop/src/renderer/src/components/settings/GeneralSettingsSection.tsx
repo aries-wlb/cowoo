@@ -28,7 +28,13 @@ interface GeneralSettingsSectionProps {
 const LANGUAGE_LABELS = {
   en: 'settings.languageEnglish',
   'zh-CN': 'settings.languageChinese',
-  'zh-TW': 'settings.languageTraditionalChinese'
+  'zh-TW': 'settings.languageTraditionalChinese',
+  ja: 'settings.languageJapanese',
+  ko: 'settings.languageKorean',
+  ru: 'settings.languageRussian',
+  es: 'settings.languageSpanish',
+  id: 'settings.languageIndonesian',
+  th: 'settings.languageThai'
 } satisfies Record<SupportedUiLocale, string>
 
 export function GeneralSettingsSection({

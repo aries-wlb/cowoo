@@ -280,7 +280,13 @@
     "cliAutoApproveDesc": "Allow file reads, edits, and project commands without pausing for prompts.",
     "cliEnvVars": "Environment Variables (KEY=VALUE per line)",
     "languageChinese": "简体中文",
-    "languageTraditionalChinese": "繁體中文"
+    "languageTraditionalChinese": "繁體中文",
+    "languageJapanese": "日本語",
+    "languageKorean": "한국어",
+    "languageRussian": "Русский",
+    "languageSpanish": "Español",
+    "languageIndonesian": "Bahasa Indonesia",
+    "languageThai": "ไทย"
   },
   "updates": {
     "groupTitle": "Updates",
