@@ -170,7 +170,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
         }
 
         const promptText =
-          !loaded && input.systemContext.trim().length > 0
+          input.systemContext.trim().length > 0
             ? `${input.systemContext.trim()}\n\n---\n\n${input.prompt}`
             : input.prompt
 

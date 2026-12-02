@@ -163,7 +163,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         let resumed = false
         if (threadId) {
           try {
-            const res = (await client.request('thread/resume', { threadId }, input.signal)) as {
+            const res = (await client.request('thread/resume', { threadId, ...(input.systemContext.trim() ? {developerInstructions:input.systemContext} : {}) }, input.signal)) as {
               thread?: { id?: string; name?: string | null }
             }
             if (res?.thread?.id) {
