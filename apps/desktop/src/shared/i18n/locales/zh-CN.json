@@ -323,7 +323,7 @@
     "defaultModelNamed": "默认 ({{model}})",
     "createOnly": "创建智能体",
     "inspectorSubtitle": "查看或编辑角色身份和 Markdown 记忆。",
-    "scopeSummary": "角色职责摘要",
+    "scopeSummary": "智能体职责",
     "runLearnTitle": "重新运行 /learn",
     "learnRefreshPlaceholder": "输入 /learn 需要关注的内容…",
     "genericName": "智能体",

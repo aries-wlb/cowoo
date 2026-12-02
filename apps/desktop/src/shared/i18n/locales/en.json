@@ -323,7 +323,7 @@
     "defaultModelNamed": "Default ({{model}})",
     "createOnly": "Create Agent",
     "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
-    "scopeSummary": "Roster Scope Summary",
+    "scopeSummary": "Agent Responsibilities",
     "runLearnTitle": "Trigger /learn Refresh",
     "learnRefreshPlaceholder": "Focus area for /learn...",
     "genericName": "Agent",

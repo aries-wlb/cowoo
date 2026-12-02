@@ -323,7 +323,7 @@
     "defaultModelNamed": "預設 ({{model}})",
     "createOnly": "建立代理程式",
     "inspectorSubtitle": "查看或編輯此角色的身分與 Markdown 記憶。",
-    "scopeSummary": "角色職責摘要",
+    "scopeSummary": "代理程式職責",
     "runLearnTitle": "重新執行 /learn",
     "learnRefreshPlaceholder": "輸入 /learn 要聚焦的內容…",
     "genericName": "代理程式",
