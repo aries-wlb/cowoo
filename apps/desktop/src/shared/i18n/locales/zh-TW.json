@@ -78,6 +78,7 @@
     "conflict": "磁碟上的檔案已變更。請先複製目前的修改，再重新開啟檔案。",
     "saveFailed": "無法儲存檔案。",
     "tree": "工作區檔案",
+    "homeEntry": "檔案",
     "loading": "載入中…",
     "unavailable": "無法預覽此項目。",
     "empty": "空資料夾",

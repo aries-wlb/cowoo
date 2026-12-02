@@ -78,6 +78,7 @@
     "conflict": "The file changed on disk. Your edits are still open. Copy them before reopening the file.",
     "saveFailed": "Could not save file.",
     "tree": "Workspace files",
+    "homeEntry": "Files",
     "loading": "Loading…",
     "unavailable": "Unable to preview this item.",
     "empty": "Empty folder",

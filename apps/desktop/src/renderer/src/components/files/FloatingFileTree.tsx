@@ -1,5 +1,5 @@
 import { FolderTree, Pin, PinOff } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useWorkspaceStore } from '@/state/workspace-store'
@@ -7,23 +7,29 @@ import type { WorkspaceFileTab } from '@/state/workspace-tool-tabs'
 import { useCurrentFileWorkspace } from './use-workspace-file-request'
 import { WorkspaceFileTree } from './WorkspaceFileTree'
 
-export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
+export const FLOATING_FILE_TREE_ID = 'floating-file-tree'
+export const FILE_TREE_PINNED_KEY = 'cowoo.fileTree.pinned'
+
+interface FloatingFileTreeProps {
+  file?: WorkspaceFileTab
+  open: boolean | null
+  onOpenChange(open: boolean): void
+  opener: RefObject<HTMLButtonElement | null>
+}
+
+export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingFileTreeProps) {
   const { t } = useTranslation()
   const projectId = useWorkspaceStore((s) => s.activeProjectId)
   const threadId = useWorkspaceStore((s) => s.activeThreadId)
   const same = useCurrentFileWorkspace(file)
-  const [mounted, setMounted] = useState(false)
-  const [pinned, setPinned] = useState(
-    () => localStorage.getItem('cowoo.fileTree.pinned') === 'true'
-  )
+  const [pinned, setPinned] = useState(() => localStorage.getItem(FILE_TREE_PINNED_KEY) === 'true')
   const [width, setWidth] = useState(() =>
     Math.max(144, Number(localStorage.getItem('cowoo.fileTree.width')) || 256)
   )
-  const [open, setOpen] = useState(pinned)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const available = !!projectId && same && file?.workspacePath !== null
-  const visible = available && open
+  const visible = available && open === true
   useEffect(() => {
     container.current
       ?.closest<HTMLElement>('aside')
@@ -32,12 +38,21 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
   useEffect(() => {
     if (!visible || pinned) return
     const outside = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (
+        container.current?.contains(target) ||
+        target.closest(`[aria-controls="${FLOATING_FILE_TREE_ID}"]`)
+      )
+        return
+      onOpenChange(false)
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false)
-        trigger.current?.focus()
+        onOpenChange(false)
+        const returnTarget = opener.current
+        if (returnTarget?.getClientRects().length) returnTarget.focus()
+        else trigger.current?.focus()
       }
     }
     document.addEventListener('pointerdown', outside)
@@ -46,7 +61,7 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [visible, pinned])
+  }, [visible, pinned, onOpenChange, opener])
   function resize(requested: number) {
     const max = (container.current?.closest('aside')?.clientWidth ?? 400) * 0.65
     setWidth(Math.max(144, Math.min(max, requested)))
@@ -60,19 +75,19 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
           variant="ghost"
           title={t('files.tree')}
           aria-label={t('files.tree')}
-          aria-expanded={open}
-          aria-controls="floating-file-tree"
-          onClick={() => {
-            setMounted(true)
-            setOpen(!open)
+          aria-expanded={visible}
+          aria-controls={FLOATING_FILE_TREE_ID}
+          onClick={(event) => {
+            opener.current = event.currentTarget
+            onOpenChange(!visible)
           }}
         >
           <FolderTree />
         </Button>
       )}
-      {(mounted || pinned) && projectId && (
+      {(open !== null || pinned) && projectId && (
         <nav
-          id="floating-file-tree"
+          id={FLOATING_FILE_TREE_ID}
           inert={!visible}
           aria-hidden={!visible}
           data-pinned={pinned}
@@ -90,8 +105,7 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
               aria-pressed={pinned}
               onClick={() => {
                 setPinned(!pinned)
-                setMounted(true)
-                localStorage.setItem('cowoo.fileTree.pinned', String(!pinned))
+                localStorage.setItem(FILE_TREE_PINNED_KEY, String(!pinned))
               }}
             >
               {pinned ? <PinOff /> : <Pin />}

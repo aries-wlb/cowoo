@@ -78,6 +78,7 @@
     "conflict": "磁盘上的文件已变更。请先复制当前修改，再重新打开文件。",
     "saveFailed": "无法保存文件。",
     "tree": "工作区文件",
+    "homeEntry": "文件",
     "loading": "正在加载…",
     "unavailable": "无法预览此项目。",
     "empty": "空文件夹",

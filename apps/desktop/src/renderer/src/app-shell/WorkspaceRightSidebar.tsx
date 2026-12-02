@@ -1,8 +1,8 @@
-import { FloatingFileTree } from '@/components/files/FloatingFileTree'
+import { FILE_TREE_PINNED_KEY, FloatingFileTree } from '@/components/files/FloatingFileTree'
 import { WorkspaceFilePanel } from '@/components/files/WorkspaceFilePanel'
 import { FileText, FileDiff, PanelRightClose, Plus, X } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitDiffDrawer } from '@/components/thread/GitDiffDrawer'
 import { Button } from '@/components/ui/button'
@@ -74,6 +74,10 @@ export function WorkspaceRightSidebar() {
   const { width, isResizing, startResize, resize } = useSidebarResize('right')
   const current = tabs.find((tab) => toolTabId(tab) === active)
   const panelWidth = width
+  const [fileTreeOpen, setFileTreeOpen] = useState<boolean | null>(() =>
+    localStorage.getItem(FILE_TREE_PINNED_KEY) === 'true' ? true : null
+  )
+  const fileTreeOpener = useRef<HTMLButtonElement>(null)
   const select = useUiShellStore((s) => s.selectToolTab)
   return (
     <aside
@@ -112,7 +116,12 @@ export function WorkspaceRightSidebar() {
               <ToolTab key={toolTabId(tab)} tab={tab} />
             ))}
           </Tabs.List>
-          <FloatingFileTree file={current?.kind === 'file' ? current : undefined} />
+          <FloatingFileTree
+            file={current?.kind === 'file' ? current : undefined}
+            open={fileTreeOpen}
+            onOpenChange={setFileTreeOpen}
+            opener={fileTreeOpener}
+          />
           <Button
             variant="ghost"
             size="icon-sm"
@@ -127,7 +136,13 @@ export function WorkspaceRightSidebar() {
           </Button>
         </div>
         <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto">
-          <WorkspaceToolsHome />
+          <WorkspaceToolsHome
+            fileTreeOpen={fileTreeOpen === true}
+            onOpenFiles={(button) => {
+              fileTreeOpener.current = button
+              setFileTreeOpen(true)
+            }}
+          />
         </Tabs.Content>
         {tabs.map((tab) => {
           const id = toolTabId(tab)

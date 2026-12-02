@@ -1,11 +1,17 @@
-import { FileDiff, Plus, UserRoundPlus } from 'lucide-react'
+import { FileDiff, FolderTree, Plus, UserRoundPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { FLOATING_FILE_TREE_ID } from '@/components/files/FloatingFileTree'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 
-export function WorkspaceToolsHome() {
+interface WorkspaceToolsHomeProps {
+  readonly fileTreeOpen: boolean
+  onOpenFiles(button: HTMLButtonElement): void
+}
+
+export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceToolsHomeProps) {
   const { t } = useTranslation()
   const projectId = useWorkspaceStore((s) => s.activeProjectId)
   const threadId = useWorkspaceStore((s) => s.activeThreadId)
@@ -14,10 +20,10 @@ export function WorkspaceToolsHome() {
   )
   const { openTool, openCreateAgent, inspectAgent } = useUiShellStore.getState()
   const actionClass =
-    'h-20 flex-col items-start justify-between rounded-xl bg-muted/65 p-3 text-xs font-medium hover:bg-accent'
+    'h-20 min-w-0 flex-col items-start justify-between rounded-xl bg-muted/65 px-2 py-3 text-left text-xs leading-tight font-medium whitespace-normal hover:bg-accent'
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-5 pt-8">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <Button
           className={actionClass}
           variant="ghost"
@@ -28,6 +34,17 @@ export function WorkspaceToolsHome() {
         >
           <FileDiff />
           {t('diff.title')}
+        </Button>
+        <Button
+          className={actionClass}
+          variant="ghost"
+          disabled={!projectId}
+          aria-controls={FLOATING_FILE_TREE_ID}
+          aria-expanded={Boolean(projectId) && fileTreeOpen}
+          onClick={(event) => onOpenFiles(event.currentTarget)}
+        >
+          <FolderTree />
+          {t('files.homeEntry', 'Files')}
         </Button>
         <Button
           className={actionClass}
