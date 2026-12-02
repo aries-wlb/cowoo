@@ -97,25 +97,26 @@ export function WorkspaceRightSidebar() {
       <Tabs.Root
         value={active}
         onValueChange={select}
-        className="window-sidebar flex h-full w-full flex-col border-l border-border bg-background"
+        className="flex h-full w-full flex-col bg-background before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-px before:origin-left before:bg-border/70 [@media(min-resolution:2dppx)]:before:scale-x-50"
       >
         <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-background px-1.5">
           <Tabs.List
             aria-label={t('sidebar.tools')}
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [app-region:drag] [scrollbar-width:none]"
           >
-            <Tabs.Trigger value="home" asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('sidebar.newTab')}
-                aria-label={t('sidebar.newTab')}
-                className="shrink-0 gap-1 rounded-md px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag] data-[state=active]:bg-muted"
-              >
-                <Plus />
-                {active === 'home' && t('sidebar.newTab')}
-              </Button>
-            </Tabs.Trigger>
+            {tabs.length > 0 && (
+              <Tabs.Trigger value="home" asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title={t('sidebar.newTab')}
+                  aria-label={t('sidebar.newTab')}
+                  className="titlebar-no-drag shrink-0 data-[state=active]:bg-muted"
+                >
+                  <Plus />
+                </Button>
+              </Tabs.Trigger>
+            )}
             {tabs.map((tab) => (
               <ToolTab key={toolTabId(tab)} tab={tab} />
             ))}
