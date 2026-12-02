@@ -14,6 +14,7 @@ interface ThreadMessagesState {
   messagesByThread: Record<string, Message[]>
   loadingByThread: Record<string, boolean>
   sendingByThread: Record<string, boolean>
+  abortingByThread: Record<string, boolean>
   errorByThread: Record<string, string | null>
 
   loadMessages(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
@@ -24,6 +25,7 @@ interface ThreadMessagesState {
     content: string,
     reasoning?: TurnReasoning
   ): Promise<void>
+  abortThread(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
   applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
 }
 
@@ -39,6 +41,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
   messagesByThread: {},
   loadingByThread: {},
   sendingByThread: {},
+  abortingByThread: {},
   errorByThread: {},
 
   async loadMessages(daemon, threadId) {
@@ -98,6 +101,29 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           ...state.errorByThread,
           [threadId]: error instanceof Error ? error.message : String(error)
         }
+      }))
+    }
+  },
+
+  async abortThread(daemon, threadId) {
+    if (!threadId || get().abortingByThread[threadId]) return
+    set((state) => ({
+      abortingByThread: { ...state.abortingByThread, [threadId]: true }
+    }))
+    try {
+      await daemonFetch<{ aborted: boolean }>(daemon, `/api/threads/${threadId}/abort`, {
+        method: 'POST'
+      })
+    } catch (error) {
+      set((state) => ({
+        errorByThread: {
+          ...state.errorByThread,
+          [threadId]: error instanceof Error ? error.message : String(error)
+        }
+      }))
+    } finally {
+      set((state) => ({
+        abortingByThread: { ...state.abortingByThread, [threadId]: false }
       }))
     }
   },

@@ -129,6 +129,9 @@
     "aborted": "已中止",
     "error": "發生錯誤",
     "send": "傳送",
+    "stop": "停止",
+    "stopTooltip": "停止回應（連按兩次 Esc）",
+    "pressEscAgainToStop": "再按一次 Esc 停止目前回應",
     "loadingMessages": "正在載入對話…",
     "jumpToBottom": "跳至底部",
     "noMentionMatches": "沒有符合的項目"

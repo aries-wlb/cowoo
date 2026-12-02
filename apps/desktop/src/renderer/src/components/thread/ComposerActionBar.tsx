@@ -1,5 +1,5 @@
 import type { Agent } from '@cowoo/shared'
-import { ArrowUp, AtSign } from 'lucide-react'
+import { ArrowUp, AtSign, Square } from 'lucide-react'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MentionedAgentModelMenu } from './MentionedAgentModelMenu'
@@ -11,18 +11,24 @@ interface ComposerActionBarProps {
   readonly draftKey: string
   readonly pickerAgents: readonly Agent[]
   readonly canSend: boolean
+  readonly isRunning: boolean
+  readonly isAborting: boolean
   onToggleMentionPicker?(): void
   onChangeModel(agent: Agent, model: string | null): void
   onSend(): void
+  onAbort(): void
 }
 
 export const ComposerActionBar = memo(function ComposerActionBar({
   draftKey,
   pickerAgents,
   canSend,
+  isRunning,
+  isAborting,
   onToggleMentionPicker,
   onChangeModel,
-  onSend
+  onSend,
+  onAbort
 }: ComposerActionBarProps) {
   const { t } = useTranslation()
 
@@ -67,22 +73,45 @@ export const ComposerActionBar = memo(function ComposerActionBar({
           )
         )}
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="default"
-              size="icon"
-              disabled={!canSend}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={onSend}
-              className="size-8 rounded-full"
-            >
-              <ArrowUp className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">{t('workspace.send', 'Send')}</TooltipContent>
-        </Tooltip>
+        {isRunning ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="default"
+                size="icon"
+                disabled={isAborting}
+                aria-label={t('workspace.stop', 'Stop')}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={onAbort}
+                className="size-8 rounded-full"
+              >
+                <Square className="size-3 fill-current" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              {t('workspace.stopTooltip', 'Stop response (press Esc twice)')}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="default"
+                size="icon"
+                disabled={!canSend}
+                aria-label={t('workspace.send', 'Send')}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={onSend}
+                className="size-8 rounded-full"
+              >
+                <ArrowUp className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">{t('workspace.send', 'Send')}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </div>
   )

@@ -157,6 +157,11 @@ export function registerThreadRoutes(
     }
   })
 
+  app.post('/api/threads/:threadId/abort', (c) => {
+    const aborted = turnRunner.abortThread(c.req.param('threadId'))
+    return c.json({ aborted })
+  })
+
   app.get('/api/threads/:threadId/messages', (c) => {
     return c.json({ messages: turnRunner.listThreadMessages(c.req.param('threadId')) })
   })

@@ -64,7 +64,10 @@ export class ThreadTurnRunner {
     'codex-app-server': new CodexAppServerAdapter(),
     acp: new AcpEngineAdapter()
   }
-  private readonly activeAbortControllers = new Map<string, AbortController>()
+  private readonly activeAbortControllers = new Map<
+    string,
+    { readonly threadId: string; readonly controller: AbortController }
+  >()
   private readonly interactionRegistry = new PendingInteractionRegistry()
 
   constructor(private readonly deps: ThreadTurnRunnerDeps) {
@@ -81,6 +84,17 @@ export class ThreadTurnRunner {
 
   listThreadInteractions(threadId: string): PendingInteraction[] {
     return this.interactionRegistry.listForThread(threadId)
+  }
+
+  abortThread(threadId: string): boolean {
+    let aborted = false
+    for (const entry of this.activeAbortControllers.values()) {
+      if (entry.threadId === threadId && !entry.controller.signal.aborted) {
+        entry.controller.abort(new Error('Aborted by user'))
+        aborted = true
+      }
+    }
+    return aborted
   }
 
   async respondToInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
@@ -279,7 +293,10 @@ export class ThreadTurnRunner {
     const { thread, agent } = params
     let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
     const abortController = new AbortController()
-    this.activeAbortControllers.set(message.id, abortController)
+    this.activeAbortControllers.set(message.id, {
+      threadId: thread.id,
+      controller: abortController
+    })
     this.setThreadStatus(thread.id, 'running')
 
     const adapter = this.adapters[agent.transport]
@@ -287,6 +304,9 @@ export class ThreadTurnRunner {
       for await (const event of adapter.runTurn(
         buildThreadTurnInput(this.deps, params, abortController.signal)
       )) {
+        if (abortController.signal.aborted && event.type === 'error') {
+          break
+        }
         this.deps.broadcast({
           kind: 'agent_event',
           threadId: thread.id,
@@ -314,14 +334,22 @@ export class ThreadTurnRunner {
         message = applyUnifiedAgentEventToMessage(message, event)
       }
 
-      if (message.status === 'streaming') {
-        message.status = abortController.signal.aborted ? 'aborted' : 'done'
+      if (abortController.signal.aborted) {
+        message.status = 'aborted'
+        message.completedAt = Date.now()
+      } else if (message.status === 'streaming') {
+        message.status = 'done'
         message.completedAt = Date.now()
       }
     } catch (error) {
-      message.status = 'error'
-      message.content = error instanceof Error ? error.message : String(error)
-      message.completedAt = Date.now()
+      if (abortController.signal.aborted) {
+        message.status = 'aborted'
+        message.completedAt = Date.now()
+      } else {
+        message.status = 'error'
+        message.content = error instanceof Error ? error.message : String(error)
+        message.completedAt = Date.now()
+      }
     } finally {
       this.activeAbortControllers.delete(message.id)
       for (const stale of this.interactionRegistry.clearForMessage(message.id)) {

@@ -15,7 +15,9 @@ import {
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { useComposerTarget } from './use-composer-target'
+import { useThreadAbort } from './use-escape-abort'
 import { ComposerActionBar } from './ComposerActionBar'
+import { handleComposerKeyDown } from './composer-key-handler'
 import { detectActiveMentionQuery, insertAgentMention } from './composer-mention-parser'
 import { MentionPickerPopover, type MentionOption } from './MentionPickerPopover'
 
@@ -33,7 +35,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   const { t } = useTranslation()
   const editor = useRef<EditorView | null>(null)
 
-  const agents = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
+  const roster = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
+  const agents = useMemo(() => roster.filter((agent) => agent.archivedAt == null), [roster])
   const updateAgentModel = useWorkspaceStore((s) => s.updateAgentModel)
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
@@ -84,11 +87,17 @@ export const ThreadComposer = memo(function ThreadComposer({
     setActiveMentionIndex(0)
   })
 
+  const { isRunning, isAborting, escapeAbortArmed, handleAbort } = useThreadAbort({
+    projectId,
+    threadId,
+    pickerOpen
+  })
+
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
   const handleSubmit = useLatestCallback(async () => {
     const trimmed = draft.trim()
     const daemon = useWorkspaceStore.getState().daemon
-    if (!trimmed || !activeTarget || !daemon || isSending || opening.current) return
+    if (!trimmed || !activeTarget || !daemon || isSending || isRunning || opening.current) return
     opening.current = true
     setSendError('')
     try {
@@ -129,42 +138,19 @@ export const ThreadComposer = memo(function ThreadComposer({
     [projectId, updateAgentModel]
   )
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.nativeEvent.isComposing) return
-    if (pickerOpen) {
-      if (options.length && event.key === 'ArrowDown') {
-        event.preventDefault()
-        setActiveMentionIndex((idx) => (idx + 1) % options.length)
-        return
-      }
-      if (options.length && event.key === 'ArrowUp') {
-        event.preventDefault()
-        setActiveMentionIndex((idx) => (idx - 1 + options.length) % options.length)
-        return
-      }
-      if (options.length && !event.shiftKey && (event.key === 'Enter' || event.key === 'Tab')) {
-        event.preventDefault()
-        const picked = options[clampedIndex]
-        if (picked) {
-          handleSelectMention(picked)
-        }
-        return
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setManualPickerOpen(false)
-        if (activeMentionRange) {
-          setDismissedAtStart(activeMentionRange.start)
-        }
-        return
-      }
-    }
-
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      handleSubmit()
-    }
-  }
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
+    handleComposerKeyDown({
+      event,
+      pickerOpen,
+      options,
+      clampedIndex,
+      activeMentionStart: activeMentionRange?.start ?? null,
+      setActiveMentionIndex,
+      setManualPickerOpen,
+      setDismissedAtStart,
+      onSelectMention: handleSelectMention,
+      onSubmit: handleSubmit
+    })
 
   const workspace = useMemo(
     () => ({ projectId, threadId: threadId || null }),
@@ -182,6 +168,18 @@ export const ThreadComposer = memo(function ThreadComposer({
             onSelect={handleSelectMention}
             onHover={setActiveMentionIndex}
           />
+        )}
+
+        {escapeAbortArmed && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-2 flex justify-center"
+          >
+            <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground shadow-sm">
+              {t('workspace.pressEscAgainToStop', 'Press Esc again to stop')}
+            </span>
+          </div>
         )}
 
         {(sendError || errorMessage) && (
@@ -222,10 +220,13 @@ export const ThreadComposer = memo(function ThreadComposer({
           <ComposerActionBar
             draftKey={draftKey}
             pickerAgents={pickerAgents}
-            canSend={!isSending && Boolean(activeTarget) && Boolean(draft.trim())}
+            canSend={!isSending && !isRunning && Boolean(activeTarget) && Boolean(draft.trim())}
+            isRunning={isRunning}
+            isAborting={isAborting}
             onToggleMentionPicker={handleToggleMentionPicker}
             onChangeModel={handleChangeModel}
             onSend={handleSubmit}
+            onAbort={handleAbort}
           />
         </div>
       </div>
