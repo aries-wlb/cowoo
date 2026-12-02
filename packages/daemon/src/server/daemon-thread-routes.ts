@@ -1,4 +1,5 @@
 import {
+  BranchThreadInputSchema,
   CreateThreadInputSchema,
   InteractionResponseInputSchema,
   SendMessageInputSchema,
@@ -72,6 +73,20 @@ export function registerThreadRoutes(
       return c.json({ error: 'A turn is still running in this thread.' }, 409)
     broadcast({ kind: 'thread_deleted', projectId: thread.projectId, threadId: thread.id })
     return c.json({ ok: true })
+  })
+
+  app.post('/api/threads/:threadId/branch', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = BranchThreadInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    const thread = await repository.branchThread(
+      c.req.param('threadId'),
+      parsed.data.sourceMessageId
+    )
+    if (!thread) return c.json({ error: 'Thread or message not found' }, 404)
+    broadcast({ kind: 'thread_updated', thread })
+    return c.json({ thread }, 201)
   })
 
   app.post('/api/threads/:threadId/worktrees', async (c) => {

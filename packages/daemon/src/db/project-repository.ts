@@ -1,6 +1,7 @@
 import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
 import { randomUUID } from 'node:crypto'
 import { openingRequestForTitle } from './thread-title.js'
+import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { ENGINE_PRESETS } from '@cowoo/shared'
 import type {
@@ -316,6 +317,10 @@ export class ProjectRepository {
       WHERE id = ? AND direct_agent_id IS NULL AND title_source IN ('pending','prompt')`)
       .run(title, Date.now(), threadId)
     return result.changes ? this.getThreadById(threadId) : null
+  }
+
+  branchThread(sourceThreadId: string, sourceMessageId: string): Promise<Thread | null> {
+    return branchThreadFromMessage(this.db, this.paths, sourceThreadId, sourceMessageId)
   }
 
   updateThreadStatus(threadId: string, status: ThreadStatus): void {
