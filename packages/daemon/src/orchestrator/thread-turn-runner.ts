@@ -129,6 +129,8 @@ export class ThreadTurnRunner {
     insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
 
+    this.updateAutomaticTitle(thread.id, input.content, 'prompt', targetAgent.id)
+
     const learnFocus = extractLearnCommand(input.content)
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
@@ -143,6 +145,11 @@ export class ThreadTurnRunner {
       now + 1
     )
     return { userMessage, agentMessage }
+  }
+
+  private updateAutomaticTitle(threadId: string, title: string, source: 'prompt' | 'native', agentId: string): void {
+    const thread = this.deps.repository.applyThreadTitle(threadId, title, source, agentId)
+    if (thread) this.deps.broadcast({ kind: 'thread_updated', thread })
   }
 
   approveHandoff(handoffId: string): { readonly handoff: HandoffEvent; readonly agentMessage: Message } {
@@ -325,6 +332,10 @@ export class ThreadTurnRunner {
           agentId: agent.id,
           event
         })
+        if (event.type === 'session_title') {
+          this.updateAutomaticTitle(thread.id, event.title, 'native', agent.id)
+          continue
+        }
         if (event.type === 'session_init') {
           saveAgentSessionHandle(this.deps.db, thread.id, agent, event.nativeSessionId)
         }

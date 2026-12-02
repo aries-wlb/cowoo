@@ -27,7 +27,7 @@ export type Thread = z.infer<typeof ThreadSchema>
 
 export const CreateThreadInputSchema = z.object({
   projectId: z.string().min(1),
-  title: z.string().trim().min(1).max(120).default('New Thread'),
+  title: z.string().trim().min(1).max(120).optional(),
   workspaceMode: WorkspaceModeSchema.optional(),
   autoRelay: z.boolean().default(true)
 })

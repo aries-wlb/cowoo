@@ -16,7 +16,7 @@ export async function triggerAgentLearn(
   const targetThreadId =
     workspace.activeProjectId === projectId && workspace.activeThreadId
       ? workspace.activeThreadId
-      : (existingThreads[0]?.id ?? (await workspace.createThread(projectId, 'General'))?.id ?? null)
+      : (existingThreads[0]?.id ?? (await workspace.createThread(projectId))?.id ?? null)
 
   if (!targetThreadId) {
     return

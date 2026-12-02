@@ -67,6 +67,7 @@ export function applyUnifiedAgentEventToMessage(
         completedAt: nowMs
       }
 
+    case 'session_title':
     case 'session_init':
     case 'permission_request':
     case 'ask_user_request':

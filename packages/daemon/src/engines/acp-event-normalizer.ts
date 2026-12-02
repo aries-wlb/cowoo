@@ -29,6 +29,10 @@ export function normalizeAcpSessionUpdate(params: unknown): UnifiedAgentEvent[] 
     return []
   }
 
+  if (kind === 'session_info_update' && typeof update['title'] === 'string' && update['title'].trim()) {
+    return [{ type: 'session_title', title: update['title'] }]
+  }
+
   if (kind === 'agent_thought_chunk') {
     const text = extractTextContent(update['content'])
     return text ? [{ type: 'thinking_delta', text }] : []

@@ -209,7 +209,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const executablePath = await this.resolveClaudeExecutable(input.executableOverride)
-    const { query } = await import('@anthropic-ai/claude-agent-sdk')
+    const { query, getSessionInfo } = await import('@anthropic-ai/claude-agent-sdk')
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const sessionAllowedTools = new Set<string>()
 
@@ -315,10 +315,17 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
     const pump = (async () => {
       try {
+        let sessionId: string | undefined
         for await (const sdkMsg of sdkStream) {
           for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
+            if (evt.type === 'session_init') sessionId = evt.nativeSessionId
             channel.push(evt)
           }
+        }
+        if (sessionId && !input.signal.aborted) {
+          const info = await getSessionInfo(sessionId, { dir: input.cwd }).catch(() => undefined)
+          const title = info?.customTitle || (info?.summary !== info?.firstPrompt ? info?.summary : undefined)
+          if (title?.trim()) channel.push({ type: 'session_title', title })
         }
       } catch (error) {
         if (!input.signal.aborted) {

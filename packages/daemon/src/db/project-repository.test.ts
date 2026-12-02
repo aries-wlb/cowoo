@@ -18,6 +18,27 @@ afterEach(() => {
 })
 
 describe('ProjectRepository', () => {
+  it('lets only the first addressed session replace a provisional title and preserves explicit titles', () => {
+    const db = new CowooDatabase(':memory:')
+    try {
+      const repo = new ProjectRepository(db.db, resolveCowooPaths())
+      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      const thread = repo.createThread({ projectId: 'p', autoRelay: true })
+      expect(thread.title).toBe('New Thread')
+      db.db.prepare(`INSERT INTO messages (id, thread_id, sender_type, target_agent_id, content, created_at)
+        VALUES ('m', ?, 'user', 'first', 'Fix startup', 1)`).run(thread.id)
+      expect(repo.applyThreadTitle(thread.id, 'Fix\nstartup', 'prompt', 'first')?.title).toBe('Fix startup')
+      expect(repo.applyThreadTitle(thread.id, 'Another prompt', 'prompt', 'first')).toBeNull()
+      expect(repo.applyThreadTitle(thread.id, 'Handoff', 'native', 'second')).toBeNull()
+      expect(repo.applyThreadTitle(thread.id, 'Desktop startup', 'native', 'first')?.title).toBe('Desktop startup')
+      repo.updateThread(thread.id, { title: 'General' })
+      expect(repo.applyThreadTitle(thread.id, 'Later title', 'native', 'first')).toBeNull()
+      expect(repo.getThreadById(thread.id)?.title).toBe('General')
+    } finally {
+      db.close()
+    }
+  })
+
   it('creates, fetches by id, and updates projects cleanly inside transactions', () => {
     const root = mkdtempSync(join(tmpdir(), 'cowoo-repo-test-'))
     tempDirs.push(root)

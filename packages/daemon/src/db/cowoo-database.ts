@@ -1,8 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-
-const SCHEMA_VERSION = 1
+import { withTransaction } from './row-mappers.js'
 
 const INITIAL_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -111,16 +110,28 @@ export class CowooDatabase {
   }
 
   private migrate(): void {
-    this.db.exec(INITIAL_SCHEMA_SQL)
-    const row = this.db
-      .prepare('SELECT version FROM schema_migrations WHERE version = ?')
-      .get(SCHEMA_VERSION) as { version: number } | undefined
-
-    if (!row) {
-      this.db
-        .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
-        .run(SCHEMA_VERSION, Date.now())
-    }
+    withTransaction(this.db, () => {
+      this.db.exec(INITIAL_SCHEMA_SQL)
+      const record = this.db.prepare('INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+      record.run(1, Date.now())
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 2').get()) return
+      this.db.exec(`
+        ALTER TABLE threads ADD COLUMN title_source TEXT NOT NULL DEFAULT 'manual';
+        UPDATE threads SET title_source = 'pending', title = 'New Thread'
+        WHERE title = 'New Thread' OR (title = 'General' AND id = (
+          SELECT first.id FROM threads AS first WHERE first.project_id = threads.project_id
+          ORDER BY first.created_at, first.rowid LIMIT 1
+        ));
+        UPDATE threads SET title_source = 'prompt', title = (
+          SELECT substr(trim(replace(replace(replace(content, char(10), ' '), char(13), ' '), char(9), ' ')), 1, 72)
+          FROM messages WHERE thread_id = threads.id AND sender_type = 'user' AND trim(content, char(9,10,13,32)) != ''
+          ORDER BY created_at, rowid LIMIT 1
+        ) WHERE title_source = 'pending' AND EXISTS (
+          SELECT 1 FROM messages WHERE thread_id = threads.id AND sender_type = 'user' AND trim(content, char(9,10,13,32)) != ''
+        );
+      `)
+      record.run(2, Date.now())
+    })
   }
 
   close(): void {

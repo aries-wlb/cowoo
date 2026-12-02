@@ -223,9 +223,23 @@ export class ProjectRepository {
     const nextTitle = patch.title ?? existing.title
     const nextAutoRelay = patch.autoRelay ?? existing.autoRelay
     this.db
-      .prepare('UPDATE threads SET title = ?, auto_relay = ?, updated_at = ? WHERE id = ?')
-      .run(nextTitle, nextAutoRelay ? 1 : 0, Date.now(), threadId)
+      .prepare(`UPDATE threads SET title = ?, title_source = CASE WHEN ? THEN 'manual' ELSE title_source END,
+        auto_relay = ?, updated_at = ? WHERE id = ?`)
+      .run(nextTitle, patch.title !== undefined ? 1 : 0, nextAutoRelay ? 1 : 0, Date.now(), threadId)
     return this.getThreadById(threadId)
+  }
+
+  applyThreadTitle(threadId: string, candidate: string, source: 'prompt' | 'native', agentId: string): Thread | null {
+    const text = candidate.trim().replace(/\s+/gu, ' ')
+    const title = Array.from(text).slice(0, source === 'prompt' ? 72 : 120).join('')
+    if (!title) return null
+    const result = this.db.prepare(`UPDATE threads SET title = ?, title_source = ?, updated_at = ?
+      WHERE id = ? AND title_source != 'manual' AND (title_source = 'pending' OR ? = 'native')
+        AND (title != ? OR title_source != ?)
+        AND ? = (SELECT target_agent_id FROM messages WHERE thread_id = threads.id AND sender_type = 'user'
+                 ORDER BY created_at, rowid LIMIT 1)`)
+      .run(title, source, Date.now(), threadId, source, title, source, agentId)
+    return result.changes ? this.getThreadById(threadId) : null
   }
 
   updateThreadStatus(threadId: string, status: ThreadStatus): void {
@@ -254,17 +268,18 @@ export class ProjectRepository {
     const id = randomUUID()
     const project = this.getProjectById(input.projectId)
     const workspaceMode = input.workspaceMode ?? project?.defaultWorkspaceMode ?? 'local'
+    const title = input.title ?? 'New Thread'
     this.db
       .prepare(
-        `INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, '[]', ?, 'idle', ?, ?)`
+        `INSERT INTO threads (id, project_id, title, title_source, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, '[]', ?, 'idle', ?, ?)`
       )
-      .run(id, input.projectId, input.title, workspaceMode, input.autoRelay ? 1 : 0, now, now)
+      .run(id, input.projectId, title, input.title === undefined ? 'pending' : 'manual', workspaceMode, input.autoRelay ? 1 : 0, now, now)
 
     return {
       id,
       projectId: input.projectId,
-      title: input.title,
+      title,
       workspaceMode,
       worktrees: [],
       autoRelay: input.autoRelay,

@@ -130,8 +130,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       expandedProjectIds: new Set([...state.expandedProjectIds, project.id])
     }))
     await get().loadProjectChildren(project.id)
-    const firstThread = await get().createThread(project.id, 'General')
-    if (firstThread) set({ activeThreadId: firstThread.id })
+    await get().createThread(project.id)
     return project
   },
 
@@ -148,7 +147,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return project
   },
 
-  async createThread(projectId, title = 'New Thread') {
+  async createThread(projectId, title) {
     const daemon = get().daemon
     if (!daemon) return null
     const { thread } = await daemonFetch<{ thread: Thread }>(daemon, `/api/projects/${projectId}/threads`, {

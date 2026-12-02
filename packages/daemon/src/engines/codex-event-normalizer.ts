@@ -3,6 +3,10 @@ import type { UnifiedAgentEvent } from '@cowoo/shared'
 export function normalizeCodexNotification(method: string, params: unknown): UnifiedAgentEvent[] {
   const record = typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
 
+  if (method === 'thread/name/updated' && typeof record['threadName'] === 'string' && record['threadName'].trim()) {
+    return [{ type: 'session_title', title: record['threadName'] }]
+  }
+
   if (method === 'item/reasoning/summaryTextDelta' || method === 'item/reasoning/textDelta') {
     const delta = typeof record['delta'] === 'string' ? record['delta'] : ''
     return delta ? [{ type: 'thinking_delta', text: delta }] : []

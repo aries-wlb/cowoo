@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { AsyncEventChannel } from './async-event-channel.js'
@@ -20,15 +18,11 @@ function formatTomlString(value: string): string {
 }
 
 export function buildCodexLaunchArgs(options: {
-  readonly skipGitRepoCheck: boolean
   readonly mcpSpec?: CowooMcpStdioSpec
   readonly extraArgs?: readonly string[]
 }): string[] {
   // Isolate Codex native memories via CLI override without modifying user's global config.toml.
   const args = ['app-server', '-c', 'features.memories=false']
-  if (options.skipGitRepoCheck) {
-    args.push('--skip-git-repo-check')
-  }
   if (options.extraArgs && options.extraArgs.length > 0) {
     args.push(...options.extraArgs)
   }
@@ -82,9 +76,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const mcpSpec = input.mcpServer ? buildCowooMcpStdioSpec(input.mcpServer) : undefined
-    const skipGitRepoCheck = !existsSync(join(input.cwd, '.git'))
     const args = buildCodexLaunchArgs({
-      skipGitRepoCheck,
       mcpSpec,
       extraArgs: input.extraArgs
     })
@@ -167,14 +159,16 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         client.notify('initialized')
 
         let threadId = input.resumeHandle?.nativeSessionId ?? ''
+        let nativeTitle: string | null | undefined
         let resumed = false
         if (threadId) {
           try {
             const res = (await client.request('thread/resume', { threadId }, input.signal)) as {
-              thread?: { id?: string }
+              thread?: { id?: string; name?: string | null }
             }
             if (res?.thread?.id) {
               threadId = res.thread.id
+              nativeTitle = res.thread.name
               resumed = true
             }
           } catch {
@@ -194,14 +188,16 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
                 : {})
             },
             input.signal
-          )) as { thread?: { id?: string } }
+          )) as { thread?: { id?: string; name?: string | null } }
           if (!started?.thread?.id) {
             throw new Error('Codex app-server did not return thread.id from thread/start.')
           }
+          nativeTitle = started.thread.name
           threadId = started.thread.id
         }
 
         channel.push({ type: 'session_init', nativeSessionId: threadId })
+        if (nativeTitle?.trim()) channel.push({ type: 'session_title', title: nativeTitle })
 
         await client.request(
           'turn/start',

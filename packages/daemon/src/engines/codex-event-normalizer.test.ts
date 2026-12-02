@@ -3,11 +3,16 @@ import { buildCodexLaunchArgs } from './codex-app-server-adapter.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
 
 describe('CodexAppServerAdapter normalization & isolation', () => {
-  it('disables native Codex memories and passes skip-git-repo-check when requested', () => {
-    const args = buildCodexLaunchArgs({ skipGitRepoCheck: true })
+  it('receives native thread names', () => {
+    expect(normalizeCodexNotification('thread/name/updated', { threadId: 't', threadName: 'Fix startup' }))
+      .toEqual([{ type: 'session_title', title: 'Fix startup' }])
+  })
+
+  it('disables memories with supported app-server arguments', () => {
+    const args = buildCodexLaunchArgs({})
     expect(args).toContain('app-server')
     expect(args).toContain('features.memories=false')
-    expect(args).toContain('--skip-git-repo-check')
+    expect(args).not.toContain('--skip-git-repo-check')
   })
 
   it('normalizes reasoning, message deltas, tool lifecycle, and turn completion', () => {

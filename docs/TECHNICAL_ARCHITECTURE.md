@@ -127,6 +127,7 @@ export interface AgentTurnInput {
 
 export type UnifiedAgentEvent =
   | { type: 'session_init'; nativeSessionId: string }
+  | { type: 'session_title'; title: string }
   | { type: 'thinking_delta'; text: string }
   | { type: 'message_delta'; text: string }
   | { type: 'tool_start'; toolCallId: string; name: string; input?: unknown }
@@ -138,10 +139,12 @@ export type UnifiedAgentEvent =
 
 ### 3.2 Three Underlying Transports
 
+New threads start unnamed. The daemon stores the first human message as a provisional title and accepts `session_title` updates from the first addressed agent. Codex supplies thread names, ACP can send `session_info_update`, and Claude provides session metadata through the SDK. SQLite records `threads.title_source` (`pending`, `prompt`, `native`, or `manual`). Explicit titles take precedence. Changes reach the sidebar and header through `thread_updated`.
+
 | Transport | Initial Engines | Launch & Protocol | Session Resume | Native Auto-Memory Isolation |
 | :--- | :--- | :--- | :--- | :--- |
 | **`claude-sdk`** | **Claude Code** (`claude`) | `@anthropic-ai/claude-agent-sdk` `query()` with `ignoredOptionalDependencies` excluding bundled binaries and `pathToClaudeCodeExecutable` pointing to local `claude` | Persist `session_id` from init/result events and pass via `resume` | Inject `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` into subprocess env |
-| **`codex-app-server`** | **Codex** (`codex`) | `codex app-server` JSON-RPC 2.0 over stdio; pass `--skip-git-repo-check` for multi-repo non-git roots | `thread/start` and `thread/resume` mapped to `nativeSessionId` | Launch with `-c features.memories=false` |
+| **`codex-app-server`** | **Codex** (`codex`) | `codex app-server` JSON-RPC 2.0 over stdio | `thread/start` and `thread/resume` mapped to `nativeSessionId` | Launch with `-c features.memories=false` |
 | **`acp`** | **Antigravity** (`agy acp`), Pi (`pi-acp`), OpenCode (`opencode acp`), Cursor CLI (`agent acp`), DeepSeek Harness (`dsh --profile acp`), CodeBuddy Code (`codebuddy --acp`), custom ACP | Generic JSON-RPC 2.0 over stdio (`initialize`, `session/new`, `session/load`, `session/prompt`, `session/request_permission`) + lightweight `dialect` spec | Persist ACP `sessionId` and resume via an advertised `session/resume` or `session/load` | Set `AGY_CLI_DISABLE_AUTO_UPDATE=true`; isolate auto-memory per dialect |
 
 * **CLI Auto-Discovery**: `cowoo-daemon` probes local `PATH` on demand to report availability and versions for `claude`, `codex`, and `agy`.
@@ -195,7 +198,7 @@ export type UnifiedAgentEvent =
 
 ### 4.2 Edge-Case Mitigations
 1. **Symlink Traversal (`rg`/`glob`)**: System context explicitly lists top-level repo subdirectories (e.g., `./shop-fe`, `./shop-be`) so agents search inside target folders even when `rg` skips symlinks at root.
-2. **Non-Git Workspace Roots**: Adapters pass skip-root-git-check flags (e.g., Codex `--skip-git-repo-check`) when running from a multi-repo container directory.
+2. **Non-Git Workspace Roots**: Codex app-server accepts the multi-repo container as the thread's `cwd`. The `--skip-git-repo-check` flag belongs to `codex exec`.
 3. **Worktree Isolation**: Untouched repositories are never symlinked writable into `threads/{thread_id}/workspace/`.
 4. **Same-Repo Write Serialization**: Concurrent handoffs targeting the same repository within a Thread serialize cleanly; handoffs targeting distinct repositories can execute concurrently.
 
@@ -240,6 +243,7 @@ CREATE TABLE threads (
   id              TEXT PRIMARY KEY,
   project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title           TEXT NOT NULL,
+  title_source    TEXT NOT NULL DEFAULT 'manual',
   workspace_mode  TEXT NOT NULL DEFAULT 'local',
   worktrees_json  TEXT NOT NULL DEFAULT '[]',
   auto_relay      INTEGER NOT NULL DEFAULT 1,

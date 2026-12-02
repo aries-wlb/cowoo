@@ -4,6 +4,10 @@ import { TokenUsageSchema } from '../domain/message-schema.js'
 
 export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
   z.object({
+    type: z.literal('session_title'),
+    title: z.string().min(1)
+  }),
+  z.object({
     type: z.literal('session_init'),
     nativeSessionId: z.string().min(1)
   }),
