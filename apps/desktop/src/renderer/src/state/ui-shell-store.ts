@@ -1,5 +1,6 @@
 import { UiLanguageSchema, type UiLanguage } from '@cowoo/shared'
 import { create } from 'zustand'
+import { restoreRightSidebar, saveRightSidebar } from './right-sidebar-session'
 import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
 
 import {
@@ -65,10 +66,8 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
         )
       }
     }),
-  rightSidebarOpen: true,
+  ...restoreRightSidebar(localStorage),
   toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-  activeToolTab: 'home',
-  toolTabs: [],
   openTool: (tab) => set((s) => ({ ...openToolTab(s, tab), rightSidebarOpen: true })),
   closeTool: (id) => set((s) => closeToolTab(s, id)),
   selectToolTab: (activeToolTab) => set({ activeToolTab }),
@@ -91,3 +90,13 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
   openCreateAgent: (projectId) => get().openTool({ kind: 'profile', projectId }),
   inspectAgent: (ref) => get().openTool({ kind: 'profile', ...ref })
 }))
+
+useUiShellStore.subscribe((state, previous) => {
+  if (
+    state.rightSidebarOpen !== previous.rightSidebarOpen ||
+    state.toolTabs !== previous.toolTabs ||
+    state.activeToolTab !== previous.activeToolTab
+  ) {
+    saveRightSidebar(localStorage, state)
+  }
+})
