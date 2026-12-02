@@ -10,7 +10,7 @@ export function useSidebarResize(side: 'left' | 'right' = 'left') {
   const resize = useCallback(
     (requested: number) => {
       const min = right ? 280 : MIN_SIDEBAR_WIDTH
-      const max = right ? Math.min(720, window.innerWidth / 2) : MAX_SIDEBAR_WIDTH
+      const max = right ? Math.max(min, Math.min(720, window.innerWidth / 2)) : MAX_SIDEBAR_WIDTH
       setWidth(Math.min(max, Math.max(min, requested)))
     },
     [right]

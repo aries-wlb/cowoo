@@ -118,7 +118,9 @@ export const ThreadComposer = memo(function ThreadComposer({
       setCaret(0)
       setManualPickerOpen(false)
       setDismissedAtStart(null)
-      await useThreadMessagesStore.getState().sendMessage(daemon, id, activeTarget.id, trimmed, selectedTurnReasoning(activeTarget,draftKey))
+      await useThreadMessagesStore
+        .getState()
+        .sendMessage(daemon, id, activeTarget.id, trimmed, selectedTurnReasoning(activeTarget, draftKey))
       if (!useThreadMessagesStore.getState().errorByThread[id]) clearSentDraft(draftKey, draft)
     } catch (error) {
       setSendError(error instanceof Error ? error.message : String(error))

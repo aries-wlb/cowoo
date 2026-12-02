@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { composerReasoningModel, useComposerEfforts } from '@/state/composer-reasoning'
+import {
+  composerReasoningModel,
+  setComposerEffort,
+  useComposerEfforts
+} from '@/state/composer-reasoning'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 
 export function ComposerModelPicker({
@@ -59,7 +63,7 @@ export function ComposerModelPicker({
             size="xs"
             variant="ghost"
             disabled={!chosen}
-            onClick={() => useComposerEfforts.setState({ [key]: undefined })}
+            onClick={() => setComposerEffort(key, undefined)}
           >
             {t('reasoning.default')}
           </Button>
@@ -70,7 +74,7 @@ export function ComposerModelPicker({
           step={1}
           value={[Math.max(0, stops.indexOf(effective))]}
           disabled={stops.length < 2}
-          onValueChange={([index]) => useComposerEfforts.setState({ [key]: stops[index ?? 0] })}
+          onValueChange={([index]) => setComposerEffort(key, stops[index ?? 0])}
           className="relative flex h-7 w-full touch-none select-none items-center rounded-full bg-muted px-3"
         >
           <Slider.Track className="relative h-full grow">

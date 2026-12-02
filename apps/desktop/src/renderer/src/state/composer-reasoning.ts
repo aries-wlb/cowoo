@@ -4,6 +4,10 @@ import { useEngineSettingsStore } from './engine-settings-store'
 
 export const useComposerEfforts = create<Record<string, string | undefined>>(() => ({}))
 
+export function setComposerEffort(key: string, effort: string | undefined): void {
+  useComposerEfforts.setState({ [key]: effort })
+}
+
 export function composerReasoningModel(
   agent: Agent,
   catalog: EngineModelCatalog | undefined,

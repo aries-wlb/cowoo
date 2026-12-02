@@ -9,10 +9,17 @@ export function composerDraftKey(
 }
 
 const useDraftCache = create<Record<string, string>>(() => ({}))
+const storageCache = new Map<string, string>()
 
 function storedDraft(key: string): string {
+  const cached = storageCache.get(key)
+  if (cached !== undefined) {
+    return cached
+  }
   try {
-    return localStorage.getItem(key) ?? ''
+    const value = localStorage.getItem(key) ?? ''
+    storageCache.set(key, value)
+    return value
   } catch {
     return ''
   }
@@ -23,6 +30,7 @@ export function useComposerDraft(key: string): string {
 }
 
 export function writeComposerDraft(key: string, text: string): void {
+  storageCache.set(key, text)
   useDraftCache.setState({ [key]: text })
   try {
     if (text) localStorage.setItem(key, text)

@@ -1,6 +1,6 @@
 import type { GitDiffFile, ThreadGitDiffResponse } from '@cowoo/shared'
 import { FileDiff, GitBranch, Loader2, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -51,20 +51,33 @@ export function GitDiffDrawer({ projectId, threadId, open }: GitDiffDrawerProps)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<SelectedFileRef | null>(null)
+  const requestSeqRef = useRef(0)
 
   const refreshDiff = useCallback(async () => {
     if (!daemon || !threadId) return
+    const seq = ++requestSeqRef.current
     setLoading(true)
     setError(null)
     try {
       const next = await daemonFetch<ThreadGitDiffResponse>(daemon, `/api/threads/${threadId}/diff`)
-      setDiff(next)
+      if (seq === requestSeqRef.current) {
+        setDiff(next)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (seq === requestSeqRef.current) {
+        setError(err instanceof Error ? err.message : String(err))
+      }
     } finally {
-      setLoading(false)
+      if (seq === requestSeqRef.current) {
+        setLoading(false)
+      }
     }
   }, [daemon, threadId])
+
+  useEffect(() => {
+    setSelected(null)
+    setDiff(null)
+  }, [threadId])
 
   useEffect(() => {
     if (!open || !threadId) return
