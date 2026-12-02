@@ -52,7 +52,7 @@ export const MessageItem = memo(function MessageItem({
               <AgentMentionLink agent={target} />
             </span>
           )}
-          <span className="whitespace-pre-wrap">
+          <span className="select-text whitespace-pre-wrap">
             {renderTextWithMentions(message.content, agentsByLowerName)}
           </span>
         </div>
@@ -110,8 +110,8 @@ export const MessageItem = memo(function MessageItem({
           <div
             className={
               message.status === 'error'
-                ? 'rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive'
-                : 'prose-cowoo text-sm leading-[1.65] text-foreground'
+                ? 'select-text rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive'
+                : 'prose-cowoo select-text text-sm leading-[1.65] text-foreground'
             }
           >
             {message.status === 'error' ? (

@@ -70,6 +70,7 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 * **Quiet Back-Out Path**: `Cancel`, `Close`, and `Dismiss` always use neutral ghost/secondary styling—never red `destructive`.
 * **Pointer Cursor Rule (Mandatory)**: Every interactive control (`button`, `[role="button"]`, `select`, `a[href]`, `summary`, clickable rows, toggles, and `label[for]`) MUST use `cursor: pointer` (enforced globally in `app.css`); disabled controls use `cursor: not-allowed`.
 * **Full-Window Settings**: Settings open full-window inside the app (never as a cramped modal overlay), with a dedicated left navigation sidebar (`Back` button to the right of macOS traffic lights, `Esc` to exit) and a centered content column (`max-w-[720px]`) using grouped bordered cards.
+* **Text Selection**: Keep desktop controls and navigation unselectable. Allow selection in editable fields, message bodies, code, and copyable paths. Use `select-text` on the content itself.
 
 ---
 

@@ -56,7 +56,7 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
                       {repo.isGit ? 'Git' : 'Folder'}
                     </Badge>
                   </div>
-                  <div className="truncate font-mono text-[11px] text-muted-foreground">
+                  <div className="select-text truncate font-mono text-[11px] text-muted-foreground">
                     {repo.path}
                   </div>
                 </div>

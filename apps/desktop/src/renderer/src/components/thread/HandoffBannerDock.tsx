@@ -58,7 +58,7 @@ function HandoffConfirmCard({
           </div>
 
           <div className="text-[13px] font-medium text-foreground">{handoff.title}</div>
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 select-text text-xs leading-relaxed text-muted-foreground">
             {handoff.content}
           </p>
 

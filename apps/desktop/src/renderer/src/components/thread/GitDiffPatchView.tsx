@@ -72,7 +72,7 @@ export const GitDiffPatchView = memo(function GitDiffPatchView({
           <span className={cn('font-mono text-[11px] font-semibold', statusColorClass(file.status))}>
             {statusShortCode(file.status)}
           </span>
-          <span className="truncate font-mono text-[12px] text-foreground" title={file.path}>
+          <span className="select-text truncate font-mono text-[12px] text-foreground" title={file.path}>
             {repoName}/{file.path}
           </span>
         </div>
