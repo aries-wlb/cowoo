@@ -1,4 +1,10 @@
-import type { Agent, Project, SetAgentArchivedInput, Thread } from '@cowoo/shared'
+import type {
+  Agent,
+  CreateProjectResult,
+  Project,
+  SetAgentArchivedInput,
+  Thread
+} from '@cowoo/shared'
 import type { WorkspaceState } from './workspace-state'
 import { create } from 'zustand'
 import { createThreadActions } from './workspace-thread-actions'
@@ -104,20 +110,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     }
   },
 
-  async createProject(name, repoPaths, defaultWorkspaceMode = 'local') {
+  async createProject(input) {
     const daemon = get().daemon
-    if (!daemon) return null
-    const { project } = await daemonFetch<{ project: Project }>(daemon, '/api/projects', {
-      method: 'POST',
-      body: JSON.stringify({ name, repoPaths, defaultWorkspaceMode })
-    })
+    if (!daemon) throw new Error('Daemon unavailable')
+    const { project, manager, thread } = await daemonFetch<CreateProjectResult>(
+      daemon,
+      '/api/projects',
+      {
+        method: 'POST',
+        body: JSON.stringify(input)
+      }
+    )
     set((state) => ({
       projects: [project, ...state.projects],
       activeProjectId: project.id,
+      activeThreadId: thread.id,
+      pendingDirectAgentId: null,
+      agentsByProject: { ...state.agentsByProject, [project.id]: [manager] },
+      threadsByProject: { ...state.threadsByProject, [project.id]: [thread] },
       expandedProjectIds: new Set([...state.expandedProjectIds, project.id])
     }))
-    await get().loadProjectChildren(project.id)
-    await get().createThread(project.id)
     return project
   },
 

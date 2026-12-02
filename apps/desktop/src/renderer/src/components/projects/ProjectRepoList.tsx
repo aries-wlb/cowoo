@@ -31,7 +31,9 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-6 text-xs text-muted-foreground transition hover:border-foreground/30 hover:text-foreground"
         >
           <FolderPlus className="size-4 text-brand-text" />
-          <span>{t('project.emptyFolders', 'Choose one or more local folders or Git repos')}</span>
+          <span>
+            {t('project.emptyFolders', 'Link local folders or Git repositories (optional)')}
+          </span>
         </button>
       ) : (
         <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-0.5">

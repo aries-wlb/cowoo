@@ -1,4 +1,10 @@
-import type { Project, ProjectRepo, WorkspaceMode } from '@cowoo/shared'
+import {
+  PROJECT_MANAGER_NAME,
+  resolveUiLocale,
+  type Project,
+  type ProjectRepo,
+  type WorkspaceMode
+} from '@cowoo/shared'
 import { Folder, GitBranch } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +20,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
-import { daemonFetch } from '@/lib/daemon-client'
+import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
 import { useUiShellStore, type ProjectEditorTarget } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { ProjectRepoList } from './ProjectRepoList'
@@ -26,7 +32,7 @@ function ProjectEditorBody({
   readonly target: ProjectEditorTarget
   readonly initialProject: Project | null
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const closeProjectEditor = useUiShellStore((s) => s.closeProjectEditor)
   const createProject = useWorkspaceStore((s) => s.createProject)
   const updateProject = useWorkspaceStore((s) => s.updateProject)
@@ -71,15 +77,27 @@ function ProjectEditorBody({
 
   const handleSubmit = async () => {
     const trimmedName = name.trim()
-    if (!trimmedName || repos.length === 0) {
-      return
-    }
+    if (!trimmedName || submitting) return
     setSubmitting(true)
     setError(null)
     try {
       const repoPaths = repos.map((item) => item.path)
       if (target.mode === 'create') {
-        await createProject(trimmedName, repoPaths, workspaceMode)
+        const intro = t(
+          'project.managerIntro',
+          'I’m {{manager}}, this project’s manager agent. Mention me in any project thread whenever you need help managing it.',
+          { manager: `@${PROJECT_MANAGER_NAME}` }
+        )
+        await createProject({
+          name: trimmedName,
+          repoPaths,
+          defaultWorkspaceMode: workspaceMode,
+          onboarding: {
+            language: resolveUiLocale('system', i18n.resolvedLanguage),
+            emptyWelcome: `${intro} ${t('project.managerEmpty', 'What would you like to do first?')}`,
+            reviewWelcome: `${intro} ${t('project.managerReview', 'I’ll review the linked folders and propose a starter team.')}`
+          }
+        })
       } else {
         await updateProject(target.projectId, {
           name: trimmedName,
@@ -89,7 +107,16 @@ function ProjectEditorBody({
       }
       closeProjectEditor()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(
+        err instanceof DaemonRequestError && err.status === 409
+          ? t(
+              'project.duplicate',
+              'A project with this name and these linked folders already exists.'
+            )
+          : err instanceof Error
+            ? err.message
+            : String(err)
+      )
     } finally {
       setSubmitting(false)
     }
@@ -98,7 +125,12 @@ function ProjectEditorBody({
   const isEdit = target.mode === 'edit'
 
   return (
-    <DialogContent className="max-w-lg">
+    <DialogContent
+      className={cn(
+        'w-[calc(100%-2rem)] max-h-[calc(100%-2rem)] overflow-y-auto',
+        isEdit ? 'max-w-lg' : 'max-w-xl p-6'
+      )}
+    >
       <DialogHeader>
         <DialogTitle>
           {isEdit
@@ -173,11 +205,8 @@ function ProjectEditorBody({
         <Button variant="ghost" onClick={closeProjectEditor}>
           {t('common.cancel', 'Cancel')}
         </Button>
-        <Button
-          disabled={submitting || !name.trim() || repos.length === 0}
-          onClick={() => void handleSubmit()}
-        >
-          {isEdit ? t('common.save', 'Save') : t('project.createButton', 'Create Project')}
+        <Button disabled={submitting || !name.trim()} onClick={() => void handleSubmit()}>
+          {isEdit ? t('common.save', 'Save') : t('project.createButton', 'Done')}
         </Button>
       </DialogFooter>
     </DialogContent>
