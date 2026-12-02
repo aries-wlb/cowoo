@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to Cowoo are documented in this file.
+
+## [v0.8.0] - 2026-12-02
+
+Changes since `v0.7.0`:
+
+### Features
+
+- **desktop:** show build metadata in Settings About and route About menu item (f46493a)
+- **desktop:** add hover message action bar with copy, branch, and smart timestamp (7039904)
+- **daemon:** add thread branching preserving all agent sessions (d09751e)
+- **shared:** add thread branch input schema (91512c7)
+- **desktop:** add composer queue dock and multi-mention dispatch (804baf5)
+- **daemon:** support concurrent turns, queueing, steering, and prompt refinements (5da388d)
+- **shared:** add multi-target message schema and thread queue events (b905368)
+- add cowoo_browser MCP server and browser tab mentions (4cc5a96)
+
+### Bug Fixes
+
+- **desktop:** avoid auto-linking model and version slugs as file paths (d198666)
+
+### Performance
+
+- **daemon:** stabilize system prompt and MCP tools for KV cache and refine multi-agent notes (6c06523)
+
+### Styling
+
+- **desktop:** use the macOS icon on loading screens (2faeab1)
+- **desktop:** refine message bubble padding and attachment thumbnail radius (ef0a758)
