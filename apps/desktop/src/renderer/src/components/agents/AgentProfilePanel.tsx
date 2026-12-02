@@ -2,7 +2,7 @@ import type { EngineKind } from '@cowoo/shared'
 import { useAgentProfile } from './use-agent-profile'
 import { useTranslation } from 'react-i18next'
 import { useId, useState } from 'react'
-import { Tabs } from 'radix-ui'
+import { AgentDocumentTabs } from './AgentDocumentTabs'
 import { AgentAvatarEditor } from './AgentAvatarEditor'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -15,9 +15,6 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { ModelSelect } from './ModelSelect'
-
-const areaClass =
-  'w-full resize-y rounded-md border border-input bg-muted/45 px-2.5 py-1.5 font-mono text-xs focus-visible:outline-ring'
 
 export function AgentProfilePanel({
   projectId,
@@ -151,48 +148,15 @@ export function AgentProfilePanel({
             </div>
           </div>
         )}
-        <Tabs.Root value={documentTab} onValueChange={setDocumentTab}>
-          <Tabs.List
-            aria-label={t('agent.profileDocuments')}
-            className="mb-2 flex gap-1 rounded-lg bg-muted p-1"
-          >
-            {(['identity', 'memory'] as const).map((key) => (
-              <Tabs.Trigger key={key} value={key} asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="flex-1 font-mono data-[state=active]:bg-card data-[state=active]:shadow-xs"
-                >
-                  {key === 'identity' ? 'identity.md' : 'MEMORY.md'}
-                </Button>
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-          <Tabs.Content value="identity">
-            <textarea
-              aria-label="identity.md"
-              rows={12}
-              className={areaClass}
-              value={identity}
-              onChange={(e) => setIdentity(e.target.value)}
-            />
-          </Tabs.Content>
-          <Tabs.Content value="memory">
-            <textarea
-              aria-label="memory/MEMORY.md"
-              rows={12}
-              className={areaClass}
-              value={memory}
-              onChange={(e) => setMemory(e.target.value)}
-            />
-            {baseline.current?.topics.map((topic) => (
-              <span key={topic} className="text-xs text-muted-foreground">
-                {topic}.md{' '}
-              </span>
-            ))}
-          </Tabs.Content>
-        </Tabs.Root>
+        <AgentDocumentTabs
+          documentTab={documentTab}
+          setDocumentTab={setDocumentTab}
+          identity={identity}
+          setIdentity={setIdentity}
+          memory={memory}
+          setMemory={setMemory}
+          topics={baseline.current?.topics}
+        />
       </fieldset>
       {error && (
         <p role="alert" className="select-text px-4 text-xs text-destructive">
