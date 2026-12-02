@@ -117,24 +117,24 @@ export const MessageItem = memo(function MessageItem({
             aria-label={sender.name}
             className="absolute right-full top-3 mr-3 rounded-full transition hover:opacity-85"
           >
-            <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
+            <AgentAvatar agent={sender} />
           </button>
         </AgentContactPopover>
       )}
 
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex items-center gap-2">
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-1">
           {sender ? (
             <AgentContactPopover agent={sender}>
               <button
                 type="button"
-                className="text-[13.5px] font-semibold text-foreground underline-offset-2 transition hover:underline"
+                className="text-sm mt-1 font-semibold text-foreground underline-offset-2 transition hover:underline"
               >
                 {sender.name}
               </button>
             </AgentContactPopover>
           ) : (
-            <span className="text-[13.5px] font-semibold text-foreground">
+            <span className="text-sm font-semibold text-foreground">
               {t('agent.genericName', 'Agent')}
             </span>
           )}

@@ -40,7 +40,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
   })
 
   return (
-    <header className="titlebar-drag flex shrink-0 items-center justify-between border-b border-border px-3">
+    <header className="titlebar-drag flex shrink-0 items-center justify-between gap-2 border-b border-border px-3">
       <div className="flex min-w-0 items-center gap-2">
         {!sidebarOpen && (
           <>
@@ -74,7 +74,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
               <ChevronRight className="size-3.5" />
               <AgentContactPopover agent={directAgent}>
                 <button type="button" className="titlebar-no-drag" aria-label={directAgent.name}>
-                  <AgentAvatar agent={directAgent} size="sm" className="size-5" />
+                  <AgentAvatar agent={directAgent} size="sm" className="size-6" />
                 </button>
               </AgentContactPopover>
               <span className="font-medium">{directAgent.name}</span>
@@ -91,7 +91,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
         </div>
       </div>
 
-      <div className="titlebar-no-drag flex items-center gap-2">
+      <div className="titlebar-no-drag flex shrink-0 items-center gap-2 whitespace-nowrap">
         {directAgent && projectId && (
           <Button
             variant="ghost"

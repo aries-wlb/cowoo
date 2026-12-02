@@ -91,7 +91,7 @@ export function AgentAvatarEditor({
         <AgentAvatar
           agent={{ ...agent, config: { avatar } }}
           size="lg"
-          className="size-full text-xl"
+          className="size-full text-2xl"
         />
         <span className="absolute bottom-0 right-0 grid size-5 place-items-center rounded-full border border-border bg-card text-foreground">
           <Camera className="size-3" />
@@ -122,14 +122,14 @@ export function AgentAvatarEditor({
                 key={key}
                 type="button"
                 size="icon-xs"
-                variant="ghost"
-                className={cn('rounded-full hover:opacity-80', AVATAR_TONES[tone])}
+                variant="link"
+                className={cn('rounded-full bg-current hover:opacity-80', AVATAR_TONES[tone])}
                 aria-label={t(`avatarColors.${key}`)}
                 title={t(`avatarColors.${key}`)}
                 aria-pressed={avatar.tone === tone}
                 onClick={() => onChange({ ...avatar, tone })}
               >
-                {avatar.tone === tone && <Check className="size-3" />}
+                {avatar.tone === tone && <Check className="size-3 text-white dark:text-black" />}
               </Button>
             ))}
           </div>

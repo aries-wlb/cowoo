@@ -31,7 +31,7 @@ export function AgentContactPopover({ agent, children }: { agent: Agent; childre
         className="flex w-64 flex-col gap-3 p-3"
       >
         <div className="flex items-start gap-2.5">
-          <AgentAvatar agent={agent} size="sm" />
+          <AgentAvatar agent={agent} />
           <div className="min-w-0">
             <p className="break-words text-[13px] font-semibold">{agent.name}</p>
             <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">

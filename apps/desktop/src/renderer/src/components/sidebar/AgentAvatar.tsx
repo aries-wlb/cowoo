@@ -4,17 +4,17 @@ import { memo } from 'react'
 import { cn } from '@/lib/class-names'
 
 export const AVATAR_TONES = [
-  'bg-[oklch(0.488_0.243_264.376)] text-white',
-  'bg-[oklch(0.55_0.16_160)] text-white',
-  'bg-[oklch(0.58_0.17_38)] text-white',
-  'bg-[oklch(0.54_0.18_305)] text-white',
-  'bg-[oklch(0.54_0.15_215)] text-white'
+  'text-[oklch(0.488_0.243_264.376)] dark:text-[oklch(0.75_0.14_264.376)]',
+  'text-[oklch(0.55_0.16_160)] dark:text-[oklch(0.76_0.14_160)]',
+  'text-[oklch(0.58_0.17_38)] dark:text-[oklch(0.77_0.14_38)]',
+  'text-[oklch(0.54_0.18_305)] dark:text-[oklch(0.76_0.14_305)]',
+  'text-[oklch(0.54_0.15_215)] dark:text-[oklch(0.76_0.12_215)]'
 ] as const
 
 const SIZE_CLASSES = {
-  sm: 'size-7 text-[11px]',
-  md: 'size-8 text-xs',
-  lg: 'size-9 text-[13px]'
+  sm: 'size-8 text-sm',
+  md: 'size-9 text-base',
+  lg: 'size-10 text-lg'
 } as const
 
 function hashString(value: string): number {
@@ -53,7 +53,7 @@ export const AgentAvatar = memo(function AgentAvatar({
     <span
       data-slot="agent-avatar"
       className={cn(
-        'inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-full font-semibold tracking-tight',
+        'inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-full bg-current/10 font-semibold tracking-tight',
         SIZE_CLASSES[size],
         toneClass,
         className
@@ -64,7 +64,7 @@ export const AgentAvatar = memo(function AgentAvatar({
       ) : avatar.text ? (
         avatar.text
       ) : isBuiltin ? (
-        <Sparkles className={size === 'sm' ? 'size-3.5' : 'size-4'} />
+        <Sparkles className="size-1/2" />
       ) : (
         getInitials(agent.name)
       )}

@@ -177,8 +177,9 @@ body {
 
 /* Size both columns against the conversation pane, including when the timeline has a scrollbar. */
 .thread-content-column {
-  width: min(48rem, calc(100cqw - 6rem));
-  margin-inline-start: max(3rem, calc((100cqw - 48rem) / 2));
+  --thread-gutter: 4rem;
+  width: min(48rem, calc(100cqw - 2 * var(--thread-gutter)));
+  margin-inline-start: max(var(--thread-gutter), calc((100cqw - 48rem) / 2));
 }
 
 .chat-content {

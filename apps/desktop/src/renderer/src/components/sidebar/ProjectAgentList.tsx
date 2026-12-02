@@ -48,7 +48,7 @@ export const ProjectAgentList = memo(function ProjectAgentList({
             className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-[13px]"
             onClick={() => openChat(projectId, agent.id)}
           >
-            <AgentAvatar agent={agent} size="sm" className="size-6" />
+            <AgentAvatar agent={agent} size="sm" className="size-7" />
             <span className="truncate">{agent.name}</span>
           </button>
           <Button
