@@ -122,7 +122,12 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
             directAgent ? (
               <DirectChatEmptyPlaceholder agent={directAgent} />
             ) : (
-              <EmptyThreadPlaceholder heading={heading} agents={agents} />
+              <EmptyThreadPlaceholder
+                projectId={projectId}
+                threadId={threadId}
+                heading={heading}
+                agents={agents}
+              />
             )
           ) : (
             <div style={{ height: `${virtualizer.getTotalSize()}px` }} className="relative w-full">

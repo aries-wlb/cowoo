@@ -1,6 +1,7 @@
 import type { Agent } from '@cowoo/shared'
 import { useTranslation } from 'react-i18next'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
+import { composerDraftKey, readComposerDraft, writeComposerDraft } from '@/state/composer-drafts'
 import cowooLogo from '../../../../../resources/icons/cowoo-mac.png'
 import { AgentContactPopover } from './AgentContactPopover'
 
@@ -20,13 +21,25 @@ export function DirectChatEmptyPlaceholder({ agent }: { readonly agent: Agent })
 }
 
 export function EmptyThreadPlaceholder({
+  projectId,
+  threadId,
   heading,
   agents
 }: {
+  readonly projectId: string | null
+  readonly threadId: string | null
   readonly heading: string
   readonly agents: readonly Agent[]
 }) {
   const { t } = useTranslation()
+
+  const handleAppendMention = (agentName: string) => {
+    if (!projectId || !threadId) return
+    const key = composerDraftKey(projectId, threadId)
+    const current = readComposerDraft(key)
+    const spacer = current.length === 0 || /\s$/u.test(current) ? '' : ' '
+    writeComposerDraft(key, `${current}${spacer}@${agentName} `)
+  }
 
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -43,13 +56,15 @@ export function EmptyThreadPlaceholder({
       {agents.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {agents.map((agent) => (
-            <div
+            <button
               key={agent.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground"
+              type="button"
+              onClick={() => handleAppendMention(agent.name)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground transition hover:border-border hover:bg-muted/80"
             >
               <AgentAvatar agent={agent} size="sm" className="size-5 text-[10px]" />
               <span className="font-medium text-foreground">@{agent.name}</span>
-            </div>
+            </button>
           ))}
         </div>
       )}
