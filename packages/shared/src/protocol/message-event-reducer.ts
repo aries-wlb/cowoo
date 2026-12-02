@@ -8,8 +8,14 @@ export function applyUnifiedAgentEventToMessage(
   nowMs: number = Date.now()
 ): Message {
   switch (event.type) {
-    case 'message_delta':
-      return { ...message, content: message.content + event.text }
+    case 'message_delta': {
+      const last = message.steps.at(-1)
+      const continuing = last?.kind === 'text' && last.itemId === event.itemId
+      const text = continuing ? last.text + event.text : event.text
+      const step = { kind: 'text' as const, text, ...(event.itemId && { itemId: event.itemId }) }
+      const steps = continuing ? [...message.steps.slice(0, -1), step] : [...message.steps, step]
+      return { ...message, content: text, steps }
+    }
 
     case 'thinking_delta': {
       const steps: MessageStep[] = [...message.steps]

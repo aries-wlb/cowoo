@@ -1,6 +1,6 @@
 import type { MessageStep } from '@cowoo/shared'
 import { Check, ChevronRight, Loader2, X } from 'lucide-react'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/class-names'
 import { buildTraceSummary, formatDuration, formatToolStepLabel } from './step-summary-formatter'
@@ -8,6 +8,7 @@ import { buildTraceSummary, formatDuration, formatToolStepLabel } from './step-s
 interface ExecutionTraceFoldProps {
   readonly steps: readonly MessageStep[]
   readonly streaming: boolean
+  readonly renderReply: (text: string) => ReactNode
   readonly startedAt: number
   readonly completedAt: number | null
 }
@@ -62,6 +63,7 @@ function LiveTurnDuration({ startedAt }: { startedAt: number }) {
 }
 
 export const ExecutionTraceFold = memo(function ExecutionTraceFold({
+  renderReply,
   steps,
   streaming,
   startedAt,
@@ -70,19 +72,18 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
 
-  const toolSteps = useMemo(
-    () => steps.filter((step): step is ToolStep => step.kind === 'tool'),
-    [steps]
-  )
+  const trace = useMemo(() => {
+    const latest = steps.findLastIndex(step => step.kind === 'text')
+    return steps.filter((step, index) => step.kind === 'tool' || (step.kind === 'text' && index !== latest))
+  }, [steps])
 
   const summary = useMemo(
     () => buildTraceSummary(steps, streaming, t),
     [steps, streaming, t]
   )
 
-  if (!streaming && !summary && completedAt === null) return null
-
-  const expandable = toolSteps.length > 0
+  const expandable = trace.length > 0
+  if (!streaming && !summary && completedAt === null && !expandable) return null
   const Header = expandable ? 'button' : 'div'
 
   return (
@@ -115,10 +116,12 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
         )}
       >
         <div className="overflow-hidden">
-          {toolSteps.length > 0 && (
+          {expanded && trace.length > 0 && (
             <ul className="mt-1.5 ml-1.5 space-y-1.5 border-l border-border pl-3">
-              {toolSteps.map((step) => (
+              {trace.map((step,index) => step.kind === 'tool' ? (
                 <ToolTraceRow key={step.toolCallId} step={step} />
+              ) : step.kind === 'text' && (
+                <li key={`text-${index}`} className="prose-cowoo select-text break-words text-[13px] text-muted-foreground">{renderReply(step.text)}</li>
               ))}
             </ul>
           )}

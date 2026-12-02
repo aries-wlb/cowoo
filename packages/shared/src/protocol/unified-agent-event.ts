@@ -17,6 +17,7 @@ export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('message_delta'),
+    itemId: z.string().optional(),
     text: z.string()
   }),
   z.object({

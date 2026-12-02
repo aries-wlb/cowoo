@@ -129,7 +129,7 @@ export type UnifiedAgentEvent =
   | { type: 'session_init'; nativeSessionId: string }
   | { type: 'session_title'; title: string }
   | { type: 'thinking_delta'; text: string }
-  | { type: 'message_delta'; text: string }
+  | { type: 'message_delta'; text: string; itemId?: string }
   | { type: 'tool_start'; toolCallId: string; name: string; input?: unknown }
   | { type: 'tool_end'; toolCallId: string; status: 'ok' | 'error'; output?: string }
   | { type: 'permission_request'; requestId: string; action: string; detail: unknown }
@@ -138,6 +138,8 @@ export type UnifiedAgentEvent =
 ```
 
 ### 3.2 Three Underlying Transports
+
+Assistant replies persist ordered text and tool steps. Adjacent text chunks from the same engine message form one step, and the latest text step supplies the visible reply. Earlier text is available alongside tool calls in the collapsed execution trace. Existing messages without text steps retain their stored body.
 
 Authenticated `GET /api/projects/:projectId/files/tree` and `/files/preview` accept a `path` and optional `threadId`. Directory enumeration is limited to the project's mounted repositories or the thread's provisioned worktrees, using canonical paths for containment. Preview reads a single regular UTF-8 file (up to 2 MiB), including explicitly opened external paths. The renderer receives the canonical path, a nullable workspace-relative tree selection, and a SHA-256 revision. Authenticated `GET /files/image` returns image bytes up to 16 MiB for file tabs and local Markdown images. Preview metadata identifies images and unsupported files. Authenticated `PUT /files/preview` saves edited UTF-8 content using a same-directory atomic rename and checks the supplied revision to detect conflicting edits.
 

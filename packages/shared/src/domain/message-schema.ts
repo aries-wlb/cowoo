@@ -8,6 +8,11 @@ export type MessageStatus = z.infer<typeof MessageStatusSchema>
 
 export const MessageStepSchema = z.discriminatedUnion('kind', [
   z.object({
+    kind: z.literal('text'),
+    text: z.string(),
+    itemId: z.string().optional()
+  }),
+  z.object({
     kind: z.literal('thinking'),
     text: z.string(),
     timestamp: z.number().int()

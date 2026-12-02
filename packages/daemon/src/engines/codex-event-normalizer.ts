@@ -14,7 +14,7 @@ export function normalizeCodexNotification(method: string, params: unknown): Uni
 
   if (method === 'item/agentMessage/delta') {
     const delta = typeof record['delta'] === 'string' ? record['delta'] : ''
-    return delta ? [{ type: 'message_delta', text: delta }] : []
+    return delta ? [{ type: 'message_delta', text: delta, ...(typeof record['itemId'] === 'string' && {itemId: record['itemId']}) }] : []
   }
 
   if (method === 'item/started' && typeof record['item'] === 'object' && record['item'] !== null) {

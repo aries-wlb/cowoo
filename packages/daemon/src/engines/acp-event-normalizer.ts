@@ -40,7 +40,7 @@ export function normalizeAcpSessionUpdate(params: unknown): UnifiedAgentEvent[] 
 
   if (kind === 'agent_message_chunk') {
     const text = extractTextContent(update['content'])
-    return text ? [{ type: 'message_delta', text }] : []
+    return text ? [{ type: 'message_delta', text, ...(typeof update['messageId'] === 'string' && {itemId: update['messageId']}) }] : []
   }
 
   if (kind === 'tool_call') {

@@ -1,5 +1,5 @@
 import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
-import { Children, isValidElement, memo, useMemo, type ReactNode } from 'react'
+import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -58,7 +58,7 @@ export const MessageItem = memo(function MessageItem({
         return child
       })
     return {
-      p: ({ children }) => <p>{decorate(children)}</p>,
+      p: ({ children }) => <p className="whitespace-pre-line">{decorate(children)}</p>,
       li: ({ children }) => <li>{decorate(children)}</li>,
       a: ({ href, children }) => (
         <WorkspaceLink workspace={workspace} href={href}>
@@ -67,6 +67,19 @@ export const MessageItem = memo(function MessageItem({
       )
     }
   }, [workspace, agentsByLowerName, mentionPattern])
+
+  const renderReply = useCallback(
+    (text: string) => (
+      <Markdown
+        remarkPlugins={REMARK_PLUGINS}
+        urlTransform={markdownLinkUrl}
+        components={markdownComponents}
+      >
+        {text}
+      </Markdown>
+    ),
+    [markdownComponents]
+  )
 
   if (message.senderType === 'user') {
     const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
@@ -133,6 +146,7 @@ export const MessageItem = memo(function MessageItem({
         </div>
 
         <ExecutionTraceFold
+          renderReply={renderReply}
           steps={message.steps}
           streaming={isStreaming}
           startedAt={message.createdAt}
@@ -147,17 +161,7 @@ export const MessageItem = memo(function MessageItem({
                 : 'chat-content prose-cowoo select-text text-sm leading-[1.65] text-foreground'
             }
           >
-            {message.status === 'error' ? (
-              message.content
-            ) : (
-              <Markdown
-                remarkPlugins={REMARK_PLUGINS}
-                urlTransform={markdownLinkUrl}
-                components={markdownComponents}
-              >
-                {message.content}
-              </Markdown>
-            )}
+            {message.status === 'error' ? message.content : renderReply(message.content)}
           </div>
         )}
       </div>

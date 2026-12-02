@@ -33,6 +33,7 @@ export function buildClaudeIsolationEnv(
 }
 
 export interface ClaudeNormalizerState {
+  streamMessageId?: string
   sawStreamTextDelta: boolean
   seenToolUseIds: Set<string>
 }
@@ -58,13 +59,17 @@ export function normalizeClaudeSdkMessage(
 
   if (raw['type'] === 'stream_event' && typeof raw['event'] === 'object' && raw['event'] !== null) {
     const inner = raw['event'] as Record<string, unknown>
+    if (inner['type'] === 'message_start') {
+      const message = inner['message'] as {id?: string} | undefined
+      state.streamMessageId = message?.id
+    }
     if (inner['type'] === 'content_block_delta' && typeof inner['delta'] === 'object' && inner['delta'] !== null) {
       const delta = inner['delta'] as Record<string, unknown>
       if (delta['type'] === 'thinking_delta' && typeof delta['thinking'] === 'string' && delta['thinking'].length > 0) {
         events.push({ type: 'thinking_delta', text: delta['thinking'] })
       } else if (delta['type'] === 'text_delta' && typeof delta['text'] === 'string' && delta['text'].length > 0) {
         state.sawStreamTextDelta = true
-        events.push({ type: 'message_delta', text: delta['text'] })
+        events.push({ type: 'message_delta', text: delta['text'], ...(state.streamMessageId && {itemId: state.streamMessageId}) })
       }
     }
     return events
@@ -90,7 +95,7 @@ export function normalizeClaudeSdkMessage(
         block['text'].length > 0 &&
         !state.sawStreamTextDelta
       ) {
-        events.push({ type: 'message_delta', text: block['text'] })
+        events.push({ type: 'message_delta', text: block['text'], ...(typeof message['id'] === 'string' && {itemId: message['id']}) })
       }
     }
     state.sawStreamTextDelta = false
