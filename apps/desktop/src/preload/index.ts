@@ -7,6 +7,8 @@ import type {
   BrowserSitePermissionRule,
   BrowserTabState,
   BrowserViewBounds,
+  ChromeCookieImportResult,
+  ChromeProfilesDiscoveryResult,
   ClearBrowserDataInput,
   DaemonRuntimeInfo,
   PickedBrowserElement,
@@ -58,6 +60,11 @@ export interface CowooDesktopBridge {
     getDefaultDownloadDir(): Promise<string>
     pickDownloadDir(): Promise<string | null>
     cancelDownload(id: string): Promise<void>
+    listChromeProfiles(customDir?: string): Promise<ChromeProfilesDiscoveryResult>
+    pickChromeDataDir(): Promise<string | null>
+    openMacPrivacySettings(): Promise<void>
+    checkMacFullDiskAccess(): Promise<boolean>
+    importChromeCookies(profileId: string, customDir?: string): Promise<ChromeCookieImportResult>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null
@@ -120,6 +127,13 @@ const bridge: CowooDesktopBridge = {
     getDefaultDownloadDir: () => ipcRenderer.invoke('cowoo:browser-get-default-download-dir'),
     pickDownloadDir: () => ipcRenderer.invoke('cowoo:browser-pick-download-dir'),
     cancelDownload: (id) => ipcRenderer.invoke('cowoo:browser-cancel-download', id),
+    listChromeProfiles: (customDir) =>
+      ipcRenderer.invoke('cowoo:browser-list-chrome-profiles', customDir),
+    pickChromeDataDir: () => ipcRenderer.invoke('cowoo:browser-pick-chrome-dir'),
+    openMacPrivacySettings: () => ipcRenderer.invoke('cowoo:browser-open-mac-privacy-settings'),
+    checkMacFullDiskAccess: () => ipcRenderer.invoke('cowoo:browser-check-mac-full-disk-access'),
+    importChromeCookies: (profileId, customDir) =>
+      ipcRenderer.invoke('cowoo:browser-import-chrome-cookies', profileId, customDir),
     syncLayout: (payload) => ipcRenderer.invoke('cowoo:browser-sync-layout', payload),
     onTabState: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, state: BrowserTabState) => listener(state)

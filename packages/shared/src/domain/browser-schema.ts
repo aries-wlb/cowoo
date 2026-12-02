@@ -176,3 +176,26 @@ export const BrowserDownloadItemSchema = z.object({
   startedAt: z.number().int()
 })
 export type BrowserDownloadItem = z.infer<typeof BrowserDownloadItemSchema>
+
+export const ChromeProfileInfoSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  userName: z.string().default(''),
+  hasCookies: z.boolean()
+})
+export type ChromeProfileInfo = z.infer<typeof ChromeProfileInfoSchema>
+
+export const ChromeProfilesDiscoveryResultSchema = z.object({
+  profiles: z.array(ChromeProfileInfoSchema),
+  chromeDir: z.string(),
+  permissionDenied: z.boolean(),
+  error: z.string().optional()
+})
+export type ChromeProfilesDiscoveryResult = z.infer<typeof ChromeProfilesDiscoveryResultSchema>
+
+export const ChromeCookieImportResultSchema = z.object({
+  imported: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  error: z.string().optional()
+})
+export type ChromeCookieImportResult = z.infer<typeof ChromeCookieImportResultSchema>

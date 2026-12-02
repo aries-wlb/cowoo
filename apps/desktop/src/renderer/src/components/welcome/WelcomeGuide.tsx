@@ -6,10 +6,12 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { WelcomeMacPermissionsScene } from './WelcomeMacPermissionsScene'
 import { WelcomeScene } from './WelcomeScene'
 
-const pages = ['workspace', 'team', 'relay', 'files'] as const
-export type WelcomePage = (typeof pages)[number]
+const basePages = ['workspace', 'team', 'relay', 'files'] as const
+export type WelcomePage = (typeof basePages)[number]
+type GuidePage = WelcomePage | 'permissions'
 
 export function WelcomeGuide() {
   const open = useUiShellStore((s) => s.welcomeOpen)
@@ -19,8 +21,10 @@ export function WelcomeGuide() {
 
 function GuidePages() {
   const { t } = useTranslation()
+  const guidePages: readonly GuidePage[] =
+    window.cowooDesktop?.platform === 'darwin' ? [...basePages, 'permissions'] : basePages
   const [index, setIndex] = useState(0)
-  const page = pages[index]!
+  const page = guidePages[index]!
   const hasProject = useWorkspaceStore((s) => s.projects.length > 0)
   const hasEngine = useEngineSettingsStore((s) =>
     s.engines.some((e) => e.available && s.engineSettings[e.engine].enabled)
@@ -56,7 +60,11 @@ function GuidePages() {
           </Button>
         </div>
         <div className="min-h-0 px-7">
-          <WelcomeScene key={page} page={page} />
+          {page === 'permissions' ? (
+            <WelcomeMacPermissionsScene />
+          ) : (
+            <WelcomeScene key={page} page={page} />
+          )}
         </div>
         <div aria-live="polite" aria-atomic="true" className="overflow-y-auto px-7 pt-5">
           <DialogTitle className="text-xl tracking-tight">{t(`welcome.${page}Title`)}</DialogTitle>
@@ -66,7 +74,7 @@ function GuidePages() {
         </div>
         <div className="flex items-center justify-between gap-3 px-7 pb-5 pt-3">
           <span className="text-xs tabular-nums text-muted-foreground">
-            {index + 1} / {pages.length}
+            {index + 1} / {guidePages.length}
           </span>
           <div className="flex items-center gap-2">
             {index > 0 && (
@@ -75,8 +83,8 @@ function GuidePages() {
                 {t('welcome.back')}
               </Button>
             )}
-            <Button onClick={index === pages.length - 1 ? finish : () => setIndex(index + 1)}>
-              {t(`welcome.${index === pages.length - 1 ? action : 'next'}`)}
+            <Button onClick={index === guidePages.length - 1 ? finish : () => setIndex(index + 1)}>
+              {t(`welcome.${index === guidePages.length - 1 ? action : 'next'}`)}
               <ArrowRight />
             </Button>
           </div>

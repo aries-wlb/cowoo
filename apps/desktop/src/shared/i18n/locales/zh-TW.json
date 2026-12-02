@@ -401,7 +401,14 @@
     "relayTitle": "用 @ 點名，讓任務接力進行",
     "relayBody": "被點名的代理程式會先回應。需要協作時，它會將背景和下一步工作交給同一對話中的隊友。",
     "filesTitle": "在對話旁檢視檔案與變更",
-    "filesBody": "點選回覆中的檔案連結即可在右側分欄預覽和編輯。連按兩下分頁可固定，也可隨時切到「變更」檢視 Git Diff。"
+    "filesBody": "點選回覆中的檔案連結即可在右側分欄預覽和編輯。連按兩下分頁可固定，也可隨時切到「變更」檢視 Git Diff。",
+    "permissionsTitle": "授權 macOS 完整磁碟取用權限",
+    "permissionsBody": "建議開啟，讓 Cowoo 內建瀏覽器順利匯入本機 Chrome Cookie，並無阻礙地存取受保護的工作區目錄。你也可以稍後在系統設定中開啟。",
+    "fullDiskAccessTitle": "完整磁碟取用權限",
+    "fullDiskAccessHint": "隱私權與安全性 -> 完整磁碟取用權限 -> Cowoo",
+    "permissionGranted": "已授權",
+    "permissionNeeded": "未授權",
+    "recheckPermission": "重新檢查"
   },
   "welcomeScene": {
     "thread": "登入流程審查",
@@ -466,7 +473,8 @@
     "downloadsEmpty": "本次工作階段尚無下載記錄。",
     "downloadCompleted": "已完成",
     "downloadCancelled": "已取消",
-    "revealFile": "在資料夾中顯示"
+    "revealFile": "在資料夾中顯示",
+    "importCookies": "匯入 Cookie..."
   },
   "browserSettings": {
     "generalGroup": "一般",
@@ -505,6 +513,15 @@
     "perm_notifications": "通知",
     "perm_camera": "相機",
     "perm_microphone": "麥克風",
-    "perm_geolocation": "位置"
+    "perm_geolocation": "位置",
+    "importChromeCookiesDialogHint": "選擇一個本機 Chrome 設定檔。macOS 將彈出鑰匙圈授權以解密 Chrome Cookie（不會匯入密碼）。",
+    "noChromeProfiles": "未在本機找到 Google Chrome 設定檔。",
+    "importCookiesSuccess": "已匯入 {{imported}} 筆 Cookie（略過 {{skipped}} 筆）。",
+    "importing": "匯入中...",
+    "importConfirm": "匯入 Cookie",
+    "chromePermissionDenied": "macOS 已阻擋存取 Google Chrome 資料夾。請手動選擇 Chrome 資料夾，或在「系統設定 -> 隱私權與安全性 -> 完整磁碟取用權限」授權後重試。",
+    "selectChromeFolder": "選擇 Chrome 資料夾...",
+    "openPrivacySettings": "開啟系統設定",
+    "retryScan": "重試"
   }
 }

@@ -7,6 +7,8 @@ import type {
   BrowserSitePermissionRule,
   BrowserTabState,
   BrowserViewBounds,
+  ChromeCookieImportResult,
+  ChromeProfilesDiscoveryResult,
   ClearBrowserDataInput,
   DaemonRuntimeInfo,
   PickedBrowserElement,
@@ -57,6 +59,11 @@ export interface CowooDesktopBridge {
     getDefaultDownloadDir(): Promise<string>
     pickDownloadDir(): Promise<string | null>
     cancelDownload(id: string): Promise<void>
+    listChromeProfiles(customDir?: string): Promise<ChromeProfilesDiscoveryResult>
+    pickChromeDataDir(): Promise<string | null>
+    openMacPrivacySettings(): Promise<void>
+    checkMacFullDiskAccess(): Promise<boolean>
+    importChromeCookies(profileId: string, customDir?: string): Promise<ChromeCookieImportResult>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null

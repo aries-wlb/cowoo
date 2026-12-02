@@ -4,6 +4,10 @@ import { UiLanguageSchema, type AppUpdateState } from '@cowoo/shared'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron'
 import { BrowserPolicyController } from './browser/browser-policy-controller.js'
 import { BrowserViewManager } from './browser/browser-view-manager.js'
+import {
+  attachWebAuthnSessionHandlers,
+  configureBrowserWebAuthn
+} from './browser/browser-webauthn.js'
 import { registerBrowserIpc } from './browser/register-browser-ipc.js'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
 import { setMainUiLanguage } from './i18n/main-i18n.js'
@@ -15,6 +19,7 @@ const TRAFFIC_LIGHT_X = 14
 const TRAFFIC_LIGHT_RADIUS = 6
 
 app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
+configureBrowserWebAuthn()
 
 const supervisor = new DaemonSupervisor()
 let mainWindow: BrowserWindow | null = null
@@ -175,7 +180,9 @@ registerBrowserIpc(browserViewManager, browserPolicyController)
 
 void app.whenReady().then(async () => {
   applyAppMenu()
-  browserPolicyController.attach(browserViewManager.getSession())
+  const browserSession = browserViewManager.getSession()
+  browserPolicyController.attach(browserSession)
+  attachWebAuthnSessionHandlers(browserSession, () => mainWindow)
   try {
     await supervisor.ensureRunning()
   } catch (error) {

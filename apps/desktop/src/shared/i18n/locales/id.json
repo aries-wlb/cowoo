@@ -401,7 +401,14 @@
     "relayTitle": "Sebut satu agen untuk memulai",
     "relayBody": "Agen yang Anda sebut akan merespons lebih dulu. Agen itu dapat menyerahkan tugas beserta konteks yang diperlukan kepada rekan satu tim dalam utas yang sama.",
     "filesTitle": "Lihat file dan perubahan di samping utas",
-    "filesBody": "Klik file dalam balasan untuk membukanya di panel kanan. Klik ganda tab untuk menyematkannya, atau buka Perubahan untuk melihat perbedaan di Git."
+    "filesBody": "Klik file dalam balasan untuk membukanya di panel kanan. Klik ganda tab untuk menyematkannya, atau buka Perubahan untuk melihat perbedaan di Git.",
+    "permissionsTitle": "Grant macOS Full Disk Access",
+    "permissionsBody": "Recommended so Cowoo can import local Chrome cookies into the embedded browser and access protected workspace directories without interruption. You can also configure this later in System Settings.",
+    "fullDiskAccessTitle": "Full Disk Access",
+    "fullDiskAccessHint": "Privacy & Security -> Full Disk Access -> Cowoo",
+    "permissionGranted": "Granted",
+    "permissionNeeded": "Not granted",
+    "recheckPermission": "Check again"
   },
   "welcomeScene": {
     "thread": "Peninjauan alur masuk",
@@ -466,7 +473,8 @@
     "downloadsEmpty": "Belum ada unduhan di sesi ini.",
     "downloadCompleted": "Selesai",
     "downloadCancelled": "Dibatalkan",
-    "revealFile": "Tampilkan di folder"
+    "revealFile": "Tampilkan di folder",
+    "importCookies": "Impor cookie..."
   },
   "browserSettings": {
     "generalGroup": "General",
@@ -505,6 +513,15 @@
     "perm_notifications": "Notifications",
     "perm_camera": "Camera",
     "perm_microphone": "Microphone",
-    "perm_geolocation": "Location"
+    "perm_geolocation": "Location",
+    "importChromeCookiesDialogHint": "Select a local Chrome profile. macOS will ask for Keychain access to decrypt Chrome cookies. Passwords are not imported.",
+    "noChromeProfiles": "No local Google Chrome profiles were found.",
+    "importCookiesSuccess": "Imported {{imported}} cookies ({{skipped}} skipped).",
+    "importing": "Importing...",
+    "importConfirm": "Import cookies",
+    "chromePermissionDenied": "macOS blocked access to Google Chrome data. Select the Chrome folder manually or grant Full Disk Access in System Settings, then retry.",
+    "selectChromeFolder": "Select Chrome folder...",
+    "openPrivacySettings": "Open System Settings",
+    "retryScan": "Retry"
   }
 }

@@ -401,7 +401,14 @@
     "relayTitle": "まず 1 人のエージェントに言及する",
     "relayBody": "言及したエージェントが最初に応答します。そのエージェントは必要な情報をまとめ、同じスレッド内のチームメンバーに引き継げます。",
     "filesTitle": "スレッドの横にファイルと変更を表示",
-    "filesBody": "返信内のファイルをクリックすると右ペインで開きます。タブをダブルクリックするとピン留めでき、「変更」に切り替えると Git の差分を表示できます。"
+    "filesBody": "返信内のファイルをクリックすると右ペインで開きます。タブをダブルクリックするとピン留めでき、「変更」に切り替えると Git の差分を表示できます。",
+    "permissionsTitle": "Grant macOS Full Disk Access",
+    "permissionsBody": "Recommended so Cowoo can import local Chrome cookies into the embedded browser and access protected workspace directories without interruption. You can also configure this later in System Settings.",
+    "fullDiskAccessTitle": "Full Disk Access",
+    "fullDiskAccessHint": "Privacy & Security -> Full Disk Access -> Cowoo",
+    "permissionGranted": "Granted",
+    "permissionNeeded": "Not granted",
+    "recheckPermission": "Check again"
   },
   "welcomeScene": {
     "thread": "ログイン機能のレビュー",
@@ -466,7 +473,8 @@
     "downloadsEmpty": "このセッションでのダウンロードはまだありません。",
     "downloadCompleted": "完了",
     "downloadCancelled": "キャンセル済み",
-    "revealFile": "フォルダに表示"
+    "revealFile": "フォルダに表示",
+    "importCookies": "Cookie をインポート..."
   },
   "browserSettings": {
     "generalGroup": "General",
@@ -505,6 +513,15 @@
     "perm_notifications": "Notifications",
     "perm_camera": "Camera",
     "perm_microphone": "Microphone",
-    "perm_geolocation": "Location"
+    "perm_geolocation": "Location",
+    "importChromeCookiesDialogHint": "Select a local Chrome profile. macOS will ask for Keychain access to decrypt Chrome cookies. Passwords are not imported.",
+    "noChromeProfiles": "No local Google Chrome profiles were found.",
+    "importCookiesSuccess": "Imported {{imported}} cookies ({{skipped}} skipped).",
+    "importing": "Importing...",
+    "importConfirm": "Import cookies",
+    "chromePermissionDenied": "macOS blocked access to Google Chrome data. Select the Chrome folder manually or grant Full Disk Access in System Settings, then retry.",
+    "selectChromeFolder": "Select Chrome folder...",
+    "openPrivacySettings": "Open System Settings",
+    "retryScan": "Retry"
   }
 }

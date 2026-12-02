@@ -14,6 +14,7 @@ import { BrowserFindBar } from './BrowserFindBar'
 import { BrowserHistoryDialog } from './BrowserHistoryDialog'
 import { BrowserOverflowMenu } from './BrowserOverflowMenu'
 import { BrowserToolbar } from './BrowserToolbar'
+import { ChromeCookieImportDialog } from './ChromeCookieImportDialog'
 
 interface BrowserPanelProps {
   readonly tab: WorkspaceBrowserTab
@@ -31,6 +32,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   const [findQuery, setFindQuery] = useState('')
   const [findMatches, setFindMatches] = useState({ active: 0, total: 0 })
   const [downloadsOpen, setDownloadsOpen] = useState(false)
+  const [importCookiesOpen, setImportCookiesOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [clearDataOpen, setClearDataOpen] = useState(false)
 
@@ -167,6 +169,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
             onChangeZoom={(next) => void browserApi?.setZoom(tab.tabId, next)}
             onSelectDevicePreset={(preset) => void browserApi?.setDevicePreset(tab.tabId, preset)}
             onCaptureScreenshot={() => void handleCaptureScreenshot()}
+            onOpenImportCookies={() => setImportCookiesOpen(true)}
             onOpenDownloads={() => setDownloadsOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenClearData={() => setClearDataOpen(true)}
@@ -209,6 +212,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
       </div>
 
       <BrowserDownloadsDialog open={downloadsOpen} onOpenChange={setDownloadsOpen} />
+      <ChromeCookieImportDialog open={importCookiesOpen} onOpenChange={setImportCookiesOpen} />
       <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
       <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
     </div>

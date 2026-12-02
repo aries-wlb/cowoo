@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserClearDataDialog } from '@/components/browser/BrowserClearDataDialog'
 import { BrowserHistoryDialog } from '@/components/browser/BrowserHistoryDialog'
+import { ChromeCookieImportDialog } from '@/components/browser/ChromeCookieImportDialog'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -25,6 +26,7 @@ export function BrowserSettingsSection() {
   const [defaultDownloadDir, setDefaultDownloadDir] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [clearDataOpen, setClearDataOpen] = useState(false)
+  const [importCookiesOpen, setImportCookiesOpen] = useState(false)
 
   useEffect(() => {
     void window.cowooDesktop?.browser
@@ -128,7 +130,12 @@ export function BrowserSettingsSection() {
             'Choose a local Chrome profile to import sign-in cookies. Passwords are not imported.'
           )}
           control={
-            <Button type="button" variant="outline" size="sm" disabled>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setImportCookiesOpen(true)}
+            >
               {t('browserSettings.importAction', 'Import...')}
             </Button>
           }
@@ -189,6 +196,7 @@ export function BrowserSettingsSection() {
 
       <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
       <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
+      <ChromeCookieImportDialog open={importCookiesOpen} onOpenChange={setImportCookiesOpen} />
     </SettingsSection>
   )
 }
