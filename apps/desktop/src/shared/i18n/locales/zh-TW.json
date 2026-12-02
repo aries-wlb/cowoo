@@ -61,6 +61,27 @@
     "connecting": "正在連線…",
     "daemonConnected": "背景服務 :{{port}}"
   },
+  "files": {
+    "pin": "固定檔案樹",
+    "unpin": "取消固定檔案樹",
+    "resizeTree": "調整檔案樹寬度",
+    "missing": "在此路徑找不到檔案。",
+    "enlarge": "放大圖片 {{name}}",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
+    "rotate": "順時針旋轉",
+    "download": "下載圖片",
+    "copyPath": "複製檔案路徑",
+    "discard": "關閉檔案並捨棄未儲存的修改？",
+    "conflict": "磁碟上的檔案已變更。請先複製目前的修改，再重新開啟檔案。",
+    "saveFailed": "無法儲存檔案。",
+    "tree": "工作區檔案",
+    "loading": "載入中…",
+    "unavailable": "無法預覽此項目。",
+    "empty": "空資料夾",
+    "source": "原文",
+    "preview": "預覽"
+  },
   "trace": {
     "workDuration": "耗時 {{duration}}",
     "commands_one": "已執行 {{count}} 個命令",

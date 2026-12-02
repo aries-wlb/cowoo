@@ -50,8 +50,8 @@ function createMainWindow(): BrowserWindow {
   const isDark = nativeTheme.shouldUseDarkColors
   const { width, height } = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
-    width: Math.min(1440, Math.round(width * 0.9)),
-    height: Math.min(900, Math.round(height * 0.9)),
+    width: Math.min(1720, Math.round(width * 0.96)),
+    height: Math.min(1080, Math.round(height * 0.94)),
     center: true,
     minWidth: Math.min(900, width),
     minHeight: Math.min(600, height),
@@ -141,11 +141,17 @@ ipcMain.handle('cowoo:install-update', () => {
   updater.quitAndInstall()
 })
 
+ipcMain.handle('cowoo:download-image', (event, rawUrl: unknown) => {
+  if (typeof rawUrl !== 'string' || !['https:', 'http:'].includes(new URL(rawUrl).protocol))
+    throw new Error('Invalid image URL')
+  event.sender.downloadURL(rawUrl)
+})
+
 ipcMain.handle('cowoo:open-external-url', async (_event, rawUrl: unknown) => {
   if (typeof rawUrl !== 'string') return
   try {
     const parsed = new URL(rawUrl)
-    if (parsed.protocol === 'https:') {
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       await shell.openExternal(parsed.toString())
     }
   } catch {

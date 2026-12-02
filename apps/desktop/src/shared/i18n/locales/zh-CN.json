@@ -61,6 +61,27 @@
     "connecting": "正在连接…",
     "daemonConnected": "后台服务 :{{port}}"
   },
+  "files": {
+    "pin": "固定文件树",
+    "unpin": "取消固定文件树",
+    "resizeTree": "调整文件树宽度",
+    "missing": "在此路径找不到文件。",
+    "enlarge": "放大图片 {{name}}",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "rotate": "顺时针旋转",
+    "download": "下载图片",
+    "copyPath": "复制文件路径",
+    "discard": "关闭文件并放弃未保存的修改？",
+    "conflict": "磁盘上的文件已变更。请先复制当前修改，再重新打开文件。",
+    "saveFailed": "无法保存文件。",
+    "tree": "工作区文件",
+    "loading": "正在加载…",
+    "unavailable": "无法预览此项目。",
+    "empty": "空文件夹",
+    "source": "原文",
+    "preview": "预览"
+  },
   "trace": {
     "workDuration": "耗时 {{duration}}",
     "commands_one": "运行了 {{count}} 条命令",

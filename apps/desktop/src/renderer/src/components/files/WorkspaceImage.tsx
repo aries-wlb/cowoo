@@ -1,0 +1,115 @@
+import { ImagePreviewer } from './ImagePreviewer'
+import { FileQuestion } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { daemonResponse } from '@/lib/daemon-client'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { messageLinkTarget } from './message-link-target'
+import type { BrowserWorkspace } from './use-workspace-file-request'
+
+export function FileUnavailable({ name, missing }: { name: string; missing?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      role="status"
+      className="flex min-h-32 flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground"
+    >
+      <FileQuestion aria-hidden className="size-6" />
+      <p className="text-sm">{t(missing ? 'files.missing' : 'files.unavailable')}</p>
+      <span className="max-w-full truncate text-xs">{name.split(/[\\/]/).pop()}</span>
+    </div>
+  )
+}
+
+export function WorkspaceImage({
+  src,
+  sourceFile,
+  workspace,
+  alt = ''
+}: {
+  src: string
+  sourceFile?: string
+  workspace: BrowserWorkspace
+  alt?: string
+}) {
+  const { t } = useTranslation()
+  const daemon = useWorkspaceStore((s) => s.daemon)
+  const target = messageLinkTarget(src, sourceFile)
+  const path = target?.kind === 'file' ? target.path : undefined
+  const { projectId, threadId } = workspace
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  const [image, setImage] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setFailed(false)
+    setImage('')
+    if (!path || !daemon) return
+    const abort = new AbortController()
+    let url: string | undefined
+    const params = new URLSearchParams({ path })
+    if (threadId) params.set('threadId', threadId)
+    void daemonResponse(
+      daemon,
+      `/api/projects/${encodeURIComponent(projectId)}/files/image?${params}`,
+      { signal: abort.signal }
+    )
+      .then((r) => r.blob())
+      .then((blob) => {
+        if (!abort.signal.aborted) {
+          url = URL.createObjectURL(blob)
+          setImage(url)
+        }
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setFailed(true)
+      })
+    return () => {
+      abort.abort()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [daemon, path, projectId, threadId])
+  if (failed || !target)
+    return sourceFile ? (
+      <span className="inline-block rounded border border-border px-2 py-1 text-xs text-muted-foreground">
+        {t('files.unavailable')} {alt}
+      </span>
+    ) : (
+      <FileUnavailable name={src} />
+    )
+  const url = target.kind === 'web' ? target.url : image
+  return url ? (
+    <>
+      <button
+        type="button"
+        className="max-w-full cursor-zoom-in"
+        aria-label={t('files.enlarge', { name: alt || src })}
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          const img = e.currentTarget.querySelector('img')
+          if (img?.naturalWidth) setSize({ width: img.naturalWidth, height: img.naturalHeight })
+        }}
+      >
+        <img
+          loading="lazy"
+          decoding="async"
+          src={url}
+          alt={alt}
+          className="max-w-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      </button>
+      {size && (
+        <ImagePreviewer
+          url={url}
+          name={
+            (target.kind === 'file' ? target.path : new URL(url).pathname).split(/[\\/]/).pop() ||
+            'image'
+          }
+          {...size}
+          close={() => setSize(null)}
+        />
+      )}
+    </>
+  ) : null
+}

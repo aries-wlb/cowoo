@@ -61,6 +61,27 @@
     "connecting": "Connecting...",
     "daemonConnected": "daemon :{{port}}"
   },
+  "files": {
+    "pin": "Pin file tree",
+    "unpin": "Unpin file tree",
+    "resizeTree": "Resize file tree",
+    "missing": "File not found at this path.",
+    "enlarge": "Enlarge image {{name}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "rotate": "Rotate clockwise",
+    "download": "Download image",
+    "copyPath": "Copy file path",
+    "discard": "Close this file and discard unsaved edits?",
+    "conflict": "The file changed on disk. Your edits are still open. Copy them before reopening the file.",
+    "saveFailed": "Could not save file.",
+    "tree": "Workspace files",
+    "loading": "Loading…",
+    "unavailable": "Unable to preview this item.",
+    "empty": "Empty folder",
+    "source": "Source",
+    "preview": "Preview"
+  },
   "trace": {
     "workDuration": "Worked for {{duration}}",
     "commands_one": "Ran {{count}} command",

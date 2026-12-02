@@ -1,0 +1,155 @@
+import type { FileBrowserPreview, FilePreview } from '@cowoo/shared'
+import { Code, Eye, Save } from 'lucide-react'
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { FileMarkdown } from './FileMarkdown'
+import { Button } from '@/components/ui/button'
+import { daemonFetch } from '@/lib/daemon-client'
+import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { toolTabId, type WorkspaceFileTab } from '@/state/workspace-tool-tabs'
+import type { FileEditorSession } from './FileCodePreview'
+import { WorkspaceImage, FileUnavailable } from './WorkspaceImage'
+import { FileAddressBar } from './FileAddressBar'
+import { useWorkspaceFileRequest } from './use-workspace-file-request'
+
+const FileCodePreview = lazy(() => import('./FileCodePreview'))
+
+export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
+  tab
+}: {
+  tab: WorkspaceFileTab
+}) {
+  const { t } = useTranslation()
+  const result = useWorkspaceFileRequest<FileBrowserPreview>(tab, 'preview', tab.path)
+  const file = result?.data
+  const id = toolTabId(tab)
+  useEffect(() => {
+    if (file) useUiShellStore.getState().updateFileTab(id, { workspacePath: file.workspacePath })
+  }, [file, id])
+  if (!file || 'kind' in file)
+    return (
+      <section className="flex h-full flex-col">
+        <FileAddressBar
+          workspace={tab}
+          file={file ?? { path: tab.path, workspacePath: tab.workspacePath ?? null }}
+        />
+        {!result ? (
+          <p className="p-3 text-xs text-muted-foreground">{t('files.loading')}</p>
+        ) : file?.kind === 'image' ? (
+          <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4">
+            <WorkspaceImage workspace={tab} src={file.path} alt={file.path.split(/[\\/]/).pop()} />
+          </div>
+        ) : (
+          <FileUnavailable name={tab.path} missing={result.error?.includes('Daemon 404')} />
+        )}
+      </section>
+    )
+  return <FileDocument file={file} tab={tab} />
+})
+
+function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview }) {
+  const { t } = useTranslation()
+  const markdown = /\.(?:md|markdown|mdown)$/i.test(file.path)
+  const [preview, setPreview] = useState(markdown)
+  const [rendered, setRendered] = useState(file.content)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const dirty = useRef(false)
+  const revision = useRef(file.revision)
+  const id = toolTabId(tab)
+  const session = useRef<FileEditorSession>({
+    initial: file.content,
+    text: () => file.content,
+    change: () => {},
+    save: () => {}
+  })
+  function markDirty(value: boolean) {
+    if (dirty.current === value) return
+    dirty.current = value
+    useUiShellStore.getState().updateFileTab(id, { dirty: value })
+  }
+  async function save() {
+    const daemon = useWorkspaceStore.getState().daemon
+    if (!daemon || !dirty.current || busy.current) return
+    busy.current = true
+    setSaving(true)
+    setError('')
+    const content = session.current.text()
+    try {
+      const params = new URLSearchParams({ path: file.path })
+      if (tab.threadId) params.set('threadId', tab.threadId)
+      const saved = await daemonFetch<Pick<FilePreview, 'revision'>>(
+        daemon,
+        `/api/projects/${encodeURIComponent(tab.projectId)}/files/preview?${params}`,
+        { method: 'PUT', body: JSON.stringify({ revision: revision.current, content }) }
+      )
+      revision.current = saved.revision
+      markDirty(session.current.text() !== content)
+    } catch (cause) {
+      setError(
+        String(cause).includes('Daemon 409')
+          ? t('files.conflict')
+          : `${t('files.saveFailed')} ${cause}`
+      )
+    } finally {
+      busy.current = false
+      setSaving(false)
+    }
+  }
+  session.current.change = () => markDirty(true)
+  session.current.save = () => void save()
+  const action = t(preview ? 'files.source' : 'files.preview')
+  return (
+    <section className="flex h-full min-w-0 flex-col">
+      <FileAddressBar workspace={tab} file={file}>
+        {markdown && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={action}
+            aria-label={action}
+            onClick={() => {
+              if (!preview) setRendered(session.current.text())
+              setPreview(!preview)
+            }}
+          >
+            {preview ? <Code /> : <Eye />}
+          </Button>
+        )}
+        {(!preview || tab.dirty) && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={t('common.save')}
+            aria-label={t('common.save')}
+            disabled={!tab.dirty || saving}
+            onClick={() => void save()}
+          >
+            <Save />
+          </Button>
+        )}
+      </FileAddressBar>
+      {error && (
+        <p role="alert" className="select-text p-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto">
+        {preview ? (
+          <FileMarkdown
+            text={rendered}
+            path={file.path}
+            projectId={tab.projectId}
+            threadId={tab.threadId}
+          />
+        ) : (
+          <Suspense fallback={null}>
+            <FileCodePreview file={file} line={tab.line} session={session} />
+          </Suspense>
+        )}
+      </div>
+    </section>
+  )
+}

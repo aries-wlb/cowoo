@@ -8,6 +8,7 @@ export interface CowooDesktopBridge {
   getUpdateState(): Promise<AppUpdateState>
   checkForUpdates(): Promise<AppUpdateState>
   installUpdate(): Promise<void>
+  downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
@@ -21,6 +22,7 @@ const bridge: CowooDesktopBridge = {
   getUpdateState: () => ipcRenderer.invoke('cowoo:get-update-state'),
   checkForUpdates: () => ipcRenderer.invoke('cowoo:check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('cowoo:install-update'),
+  downloadImage: (url) => ipcRenderer.invoke('cowoo:download-image', url),
   openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),
   onOpenSettings: (listener) => {
     const wrapped = () => listener()

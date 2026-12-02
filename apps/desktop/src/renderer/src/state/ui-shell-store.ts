@@ -7,6 +7,8 @@ import {
   openToolTab,
   type InspectedAgentRef,
   type WorkspaceTabs,
+  type WorkspaceFileTab,
+  toolTabId,
   type WorkspaceToolTab
 } from './workspace-tool-tabs'
 
@@ -16,6 +18,7 @@ export type ProjectEditorTarget =
 
 interface UiShellState extends WorkspaceTabs {
   sidebarOpen: boolean
+  updateFileTab(id: string, patch: Pick<WorkspaceFileTab, 'workspacePath' | 'dirty'>): void
   rightSidebarOpen: boolean
   toggleRightSidebar(): void
   selectToolTab(id: string): void
@@ -41,7 +44,21 @@ const LANGUAGE_STORAGE_KEY = 'cowoo.ui.language'
 
 export const useUiShellStore = create<UiShellState>((set, get) => ({
   sidebarOpen: true,
-  rightSidebarOpen: false,
+  updateFileTab: (id, patch) =>
+    set((s) => {
+      const current = s.toolTabs.find((tab) => toolTabId(tab) === id)
+      if (
+        current?.kind !== 'file' ||
+        Object.entries(patch).every(
+          ([key, value]) => current[key as keyof WorkspaceFileTab] === value
+        )
+      )
+        return s
+      return {
+        toolTabs: s.toolTabs.map((tab) => (tab === current ? { ...current, ...patch } : tab))
+      }
+    }),
+  rightSidebarOpen: true,
   toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
   activeToolTab: 'home',
   toolTabs: [],

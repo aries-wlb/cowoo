@@ -6,12 +6,15 @@ const DEFAULT_SIDEBAR_WIDTH = 256
 
 export function useSidebarResize(side: 'left' | 'right' = 'left') {
   const right = side === 'right'
-  const [width, setWidth] = useState(right ? 400 : DEFAULT_SIDEBAR_WIDTH)
+  const [width, setWidth] = useState(() =>
+    right ? Math.max(360, Math.round(window.innerWidth * 0.42)) : DEFAULT_SIDEBAR_WIDTH
+  )
   const resize = useCallback(
     (requested: number) => {
       const min = right ? 280 : MIN_SIDEBAR_WIDTH
-      const max = right ? Math.max(min, Math.min(720, window.innerWidth / 2)) : MAX_SIDEBAR_WIDTH
-      setWidth(Math.min(max, Math.max(min, requested)))
+      setWidth(
+        right ? Math.max(min, requested) : Math.min(MAX_SIDEBAR_WIDTH, Math.max(min, requested))
+      )
     },
     [right]
   )
