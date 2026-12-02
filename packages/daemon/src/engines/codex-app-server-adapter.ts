@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
@@ -19,6 +20,7 @@ function formatTomlString(value: string): string {
 }
 
 export function buildCodexLaunchArgs(options: {
+  readonly autoApprovePermissions?: boolean
   readonly mcpSpec?: CowooMcpStdioSpec
   readonly extraArgs?: readonly string[]
 }): string[] {
@@ -28,6 +30,13 @@ export function buildCodexLaunchArgs(options: {
     args.push(...options.extraArgs)
   }
   if (options.mcpSpec) {
+    if (options.autoApprovePermissions) {
+      // With approvalPolicy=never, Codex rejects MCP calls that would prompt before invoking Cowoo.
+      const { listMemories, readMemory, writeMemory, updateIdentity } = COWOO_MCP_TOOL_NAMES
+      for (const tool of [listMemories, readMemory, writeMemory, updateIdentity]) {
+        args.push('-c', `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`)
+      }
+    }
     const { command, args: mcpArgs, env } = options.mcpSpec
     args.push('-c', `mcp_servers.cowoo.command=${formatTomlString(command)}`)
     args.push(
@@ -51,6 +60,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     const mcpSpec = input.mcpServer ? buildCowooMcpStdioSpec(input.mcpServer) : undefined
     const args = buildCodexLaunchArgs({
       mcpSpec,
+      autoApprovePermissions: input.autoApprovePermissions,
       extraArgs: input.extraArgs
     })
 
@@ -136,7 +146,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         let resumed = false
         if (threadId) {
           try {
-            const res = (await client.request('thread/resume', { threadId, ...(input.systemContext.trim() ? {developerInstructions:input.systemContext} : {}) }, input.signal)) as {
+            const res = (await client.request('thread/resume', { threadId, approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request', ...(input.systemContext.trim() ? { developerInstructions: input.systemContext } : {}) }, input.signal)) as {
               thread?: { id?: string; name?: string | null }
             }
             if (res?.thread?.id) {

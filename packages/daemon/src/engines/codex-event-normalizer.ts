@@ -47,13 +47,15 @@ export function normalizeCodexNotification(method: string, params: unknown): Uni
     if (!itemId || itemType === 'agentMessage' || itemType === 'reasoning' || itemType === 'userMessage') {
       return []
     }
-    const failed = item['status'] === 'failed' || item['status'] === 'error' || item['exitCode'] === 1
+    const error = item['error'] as { message?: unknown } | null | undefined
+    const failed = item['status'] === 'failed' || item['status'] === 'error' || Boolean(error) ||
+      (typeof item['exitCode'] === 'number' && item['exitCode'] !== 0)
     const output =
       typeof item['aggregatedOutput'] === 'string'
         ? item['aggregatedOutput']
         : typeof item['result'] === 'string'
           ? item['result']
-          : undefined
+          : typeof error?.message === 'string' ? error.message : undefined
     return [
       {
         type: 'tool_end',

@@ -8,6 +8,21 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
       .toEqual([{ type: 'session_title', title: 'Fix startup' }])
   })
 
+  it('preapproves only scoped Cowoo learning tools when automatic approval is enabled', () => {
+    const mcpSpec = { name: 'cowoo' as const, command: 'node', args: ['shim'], env: {} }
+    const approvals = (enabled: boolean) => buildCodexLaunchArgs({ mcpSpec, autoApprovePermissions: enabled })
+      .filter((arg) => arg.includes('.approval_mode='))
+    expect(approvals(false)).toEqual([])
+    expect(approvals(true)).toEqual(['list_memories', 'read_memory', 'write_memory', 'update_identity']
+      .map((tool) => `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`))
+  })
+
+  it('preserves the reason a Cowoo memory call failed', () => {
+    expect(normalizeCodexNotification('item/completed', { item: {
+      type: 'mcpToolCall', id: 'memory', status: 'failed', error: { message: 'Approval required' }
+    } })).toEqual([{ type: 'tool_end', toolCallId: 'memory', status: 'error', output: 'Approval required' }])
+  })
+
   it('disables memories with supported app-server arguments', () => {
     const args = buildCodexLaunchArgs({})
     expect(args).toContain('app-server')

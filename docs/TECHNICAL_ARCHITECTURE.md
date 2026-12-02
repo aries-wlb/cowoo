@@ -156,6 +156,7 @@ New threads start unnamed. The daemon stores the first human message as a provis
 
 * Exposed by `cowoo-daemon` over authenticated local Streamable HTTP (`/mcp`), paired with a tiny stdio shim for MCP clients that only support stdio transport.
 * Identity is bound via a per-session Bearer token carrying `(projectId, threadId, agentId)`, strictly sandboxing memory operations to the calling agent's own folder.
+* With engine auto-approval enabled, the Codex subprocess preapproves Cowoo's agent-scoped memory list, read, write, and identity update tools. Cowoo still validates each call against its scoped MCP endpoint.
 * **MCP Tools**:
   * Memory (all agents, sandboxed): `update_identity`, `write_memory`, `read_memory`, `list_memories`, `delete_memory`
   * Collaboration (all agents): `handoff_to_agent`
