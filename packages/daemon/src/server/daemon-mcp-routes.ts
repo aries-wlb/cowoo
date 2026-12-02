@@ -3,6 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Hono } from 'hono'
 import { z } from 'zod'
 import type { ProjectRepository } from '../db/project-repository.js'
+import type { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
+import { executeBrowserMcpTool, listBrowserMcpTools } from '../mcp/browser-mcp-tools.js'
 import {
   executeCowooMcpTool,
   listCowooMcpToolsForCaller,
@@ -10,6 +12,7 @@ import {
 } from '../mcp/cowoo-mcp-tool-executor.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { BrowserStore } from '../settings/browser-store.js'
 import { provisionThreadWorktrees } from '../workspace/thread-worktree-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
@@ -33,10 +36,16 @@ export function registerMcpRoutes(
     readonly paths: CowooPaths
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
+    readonly browserStore?: BrowserStore
+    readonly browserBridge?: BrowserCommandBridge
+    readonly requestBrowseApproval?: (
+      caller: CowooMcpCallerContext,
+      url: string
+    ) => Promise<'allow_once' | 'allow_always' | 'deny'>
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { db, paths, repository, memoryStore, broadcast } = deps
+  const { db, paths, repository, memoryStore, browserStore, browserBridge, broadcast } = deps
 
   app.post('/api/mcp/tools', async (c) => {
     const body = await readJsonBody<{ caller?: unknown }>(c)
@@ -89,6 +98,48 @@ export function registerMcpRoutes(
           }
           return worktrees
         }
+      },
+      parsed.data.caller,
+      parsed.data.name,
+      parsed.data.arguments ?? {}
+    )
+    return c.json(result)
+  })
+
+  app.post('/api/mcp/browser/tools', async (c) => {
+    const body = await readJsonBody<{ caller?: unknown }>(c)
+    if (!body.ok) return body.response
+    const parsed = McpCallerSchema.safeParse(body.data.caller)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    if (!browserStore?.getSettings().agentMcpEnabled) {
+      return c.json({ tools: [] })
+    }
+    return c.json({ tools: listBrowserMcpTools() })
+  })
+
+  app.post('/api/mcp/browser/call', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = McpCallBodySchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    if (!browserStore || !browserBridge) {
+      return c.json({
+        isError: true,
+        content: [{ type: 'text', text: 'Cowoo browser MCP is not configured.' }]
+      })
+    }
+    const result = await executeBrowserMcpTool(
+      {
+        browserStore,
+        dispatchCommand: (command) => browserBridge.dispatch(command),
+        requestBrowseApproval: (caller, url) =>
+          deps.requestBrowseApproval
+            ? deps.requestBrowseApproval(caller, url)
+            : Promise.resolve('deny')
       },
       parsed.data.caller,
       parsed.data.name,

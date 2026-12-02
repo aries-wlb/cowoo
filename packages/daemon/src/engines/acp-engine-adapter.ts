@@ -7,7 +7,7 @@ import {
   type InteractionResponseInput,
   type UnifiedAgentEvent
 } from '@cowoo/shared'
-import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
 import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
@@ -107,17 +107,12 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
         }
 
         const mcpServers = input.mcpServer
-          ? (() => {
-              const spec = buildCowooMcpStdioSpec(input.mcpServer)
-              return [
-                {
-                  name: spec.name,
-                  command: spec.command,
-                  args: [...spec.args],
-                  env: Object.entries(spec.env).map(([name, value]) => ({ name, value }))
-                }
-              ]
-            })()
+          ? buildCowooMcpStdioSpecs(input.mcpServer).map((spec) => ({
+              name: spec.name,
+              command: spec.command,
+              args: [...spec.args],
+              env: Object.entries(spec.env).map(([name, value]) => ({ name, value }))
+            }))
           : []
 
         let sessionId = input.resumeHandle?.nativeSessionId ?? ''

@@ -1,5 +1,7 @@
 import type {
   AppUpdateState,
+  BrowserCommandRequest,
+  BrowserCommandResult,
   BrowserDevicePreset,
   BrowserDownloadItem,
   BrowserFindResult,
@@ -64,6 +66,7 @@ export interface CowooDesktopBridge {
     openMacPrivacySettings(): Promise<void>
     checkMacFullDiskAccess(): Promise<boolean>
     importChromeCookies(profileId: string, customDir?: string): Promise<ChromeCookieImportResult>
+    executeCommand(command: BrowserCommandRequest): Promise<BrowserCommandResult>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null

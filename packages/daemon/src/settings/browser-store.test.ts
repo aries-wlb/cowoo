@@ -20,6 +20,7 @@ describe('BrowserStore', () => {
   it('returns default settings and persists partial updates', () => {
     const store = createStore()
     expect(store.getSettings()).toEqual({
+      agentMcpEnabled: true,
       webUrlOpenTarget: 'cowoo',
       localUrlOpenTarget: 'cowoo',
       downloadDir: null,
@@ -32,6 +33,7 @@ describe('BrowserStore', () => {
       askBeforeDownload: true
     })
     expect(updated).toEqual({
+      agentMcpEnabled: true,
       webUrlOpenTarget: 'system',
       localUrlOpenTarget: 'cowoo',
       downloadDir: '/tmp/downloads',

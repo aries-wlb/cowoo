@@ -522,6 +522,8 @@
     "chromePermissionDenied": "macOS 已阻擋存取 Google Chrome 資料夾。請手動選擇 Chrome 資料夾，或在「系統設定 -> 隱私權與安全性 -> 完整磁碟取用權限」授權後重試。",
     "selectChromeFolder": "選擇 Chrome 資料夾...",
     "openPrivacySettings": "開啟系統設定",
-    "retryScan": "重試"
+    "retryScan": "重試",
+    "agentMcpEnabled": "允許 Agent 控制內建瀏覽器",
+    "agentMcpEnabledHint": "啟用獨立的 cowoo_browser MCP 服務，讓 Agent 開啟頁面、讀取元素與主控台記錄、點擊填表並擷取截圖。"
   }
 }

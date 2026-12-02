@@ -4,7 +4,7 @@ export { buildClaudeIsolationEnv }
 import { randomUUID } from 'node:crypto'
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
-import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
@@ -220,17 +220,17 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
     else input.signal.addEventListener('abort', onAbort, { once: true })
 
     const mcpServers: Options['mcpServers'] = input.mcpServer
-      ? (() => {
-          const spec = buildCowooMcpStdioSpec(input.mcpServer)
-          return {
-            [spec.name]: {
+      ? Object.fromEntries(
+          buildCowooMcpStdioSpecs(input.mcpServer).map((spec) => [
+            spec.name,
+            {
               type: 'stdio' as const,
               command: spec.command,
               args: [...spec.args],
               env: spec.env
             }
-          }
-        })()
+          ])
+        )
       : undefined
 
     const extraArgsRecord = input.extraArgs ? toSdkExtraArgsRecord(input.extraArgs) : {}

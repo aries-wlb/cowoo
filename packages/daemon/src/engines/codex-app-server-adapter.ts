@@ -1,7 +1,8 @@
 import { engineMentionInput } from './engine-mention-input.js'
 import { randomUUID } from 'node:crypto'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
-import { buildCowooMcpStdioSpec, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { buildCowooMcpStdioSpecs, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { BROWSER_MCP_SERVER_NAME, BROWSER_MCP_TOOL_NAMES } from '../mcp/browser-mcp-tools.js'
 import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
@@ -23,6 +24,7 @@ function formatTomlString(value: string): string {
 export function buildCodexLaunchArgs(options: {
   readonly autoApprovePermissions?: boolean
   readonly mcpSpec?: CowooMcpStdioSpec
+  readonly mcpSpecs?: readonly CowooMcpStdioSpec[]
   readonly extraArgs?: readonly string[]
 }): string[] {
   // Isolate Codex native memories via CLI override without modifying user's global config.toml.
@@ -30,23 +32,27 @@ export function buildCodexLaunchArgs(options: {
   if (options.extraArgs && options.extraArgs.length > 0) {
     args.push(...options.extraArgs)
   }
-  if (options.mcpSpec) {
+  const specs = options.mcpSpecs ?? (options.mcpSpec ? [options.mcpSpec] : [])
+  for (const spec of specs) {
     if (options.autoApprovePermissions) {
-      // With approvalPolicy=never, Codex rejects MCP calls that would prompt before invoking Cowoo.
-      for (const tool of Object.values(COWOO_MCP_TOOL_NAMES)) {
-        args.push('-c', `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`)
+      const toolNames =
+        spec.name === BROWSER_MCP_SERVER_NAME
+          ? Object.values(BROWSER_MCP_TOOL_NAMES)
+          : Object.values(COWOO_MCP_TOOL_NAMES)
+      for (const tool of toolNames) {
+        args.push('-c', `mcp_servers.${spec.name}.tools.${tool}.approval_mode="approve"`)
       }
     }
-    const { command, args: mcpArgs, env } = options.mcpSpec
-    args.push('-c', `mcp_servers.cowoo.command=${formatTomlString(command)}`)
+    const { command, args: mcpArgs, env } = spec
+    args.push('-c', `mcp_servers.${spec.name}.command=${formatTomlString(command)}`)
     args.push(
       '-c',
-      `mcp_servers.cowoo.args=[${mcpArgs.map((arg) => formatTomlString(arg)).join(', ')}]`
+      `mcp_servers.${spec.name}.args=[${mcpArgs.map((arg) => formatTomlString(arg)).join(', ')}]`
     )
     const envPairs = Object.entries(env)
       .map(([k, v]) => `${formatTomlString(k)} = ${formatTomlString(v)}`)
       .join(', ')
-    args.push('-c', `mcp_servers.cowoo.env={ ${envPairs} }`)
+    args.push('-c', `mcp_servers.${spec.name}.env={ ${envPairs} }`)
   }
   return args
 }
@@ -57,9 +63,9 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
-    const mcpSpec = input.mcpServer ? buildCowooMcpStdioSpec(input.mcpServer) : undefined
+    const mcpSpecs = input.mcpServer ? buildCowooMcpStdioSpecs(input.mcpServer) : []
     const args = buildCodexLaunchArgs({
-      mcpSpec,
+      mcpSpecs,
       autoApprovePermissions: input.autoApprovePermissions,
       extraArgs: input.extraArgs
     })

@@ -25,6 +25,7 @@ export interface CowooMcpEndpoint {
   readonly threadId: string
   readonly agentId: string
   readonly sourceMessageId: string
+  readonly browserMcpEnabled?: boolean
 }
 
 export interface AgentTurnInput {

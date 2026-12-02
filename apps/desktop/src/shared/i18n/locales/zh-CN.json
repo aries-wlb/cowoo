@@ -522,6 +522,8 @@
     "chromePermissionDenied": "macOS 阻止了读取 Google Chrome 数据目录。请手动选择 Chrome 目录，或在「系统设置 -> 隐私与安全性 -> 完全磁盘访问权限」授权后重试。",
     "selectChromeFolder": "选择 Chrome 目录...",
     "openPrivacySettings": "打开系统设置",
-    "retryScan": "重试"
+    "retryScan": "重试",
+    "agentMcpEnabled": "允许 Agent 控制内置浏览器",
+    "agentMcpEnabledHint": "启用独立的 cowoo_browser MCP 服务，让 Agent 打开页面、读取元素与控制台日志、点击填表和截屏验证。"
   }
 }

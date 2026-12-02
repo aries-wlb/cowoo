@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
+import { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
@@ -68,12 +69,15 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     }
   }
 
+  const browserBridge = new BrowserCommandBridge(broadcast)
+
   const turnRunner = new ThreadTurnRunner({
     db: database.db,
     paths,
     repository,
     memoryStore,
     engineSettingsStore,
+    browserStore,
     getDaemonUrl: () => `http://${host}:${boundPort}`,
     daemonToken: token,
     broadcast
@@ -113,11 +117,28 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
-  registerBrowserRoutes(app, browserStore)
+  registerBrowserRoutes(app, browserStore, browserBridge)
   registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
   registerWorkspaceRoutes(app, { repository, memoryStore, broadcast })
   registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
-  registerMcpRoutes(app, { db: database.db, paths, repository, memoryStore, broadcast })
+  registerMcpRoutes(app, {
+    db: database.db,
+    paths,
+    repository,
+    memoryStore,
+    browserStore,
+    browserBridge,
+    requestBrowseApproval: (caller, url) =>
+      turnRunner.requestLocalApproval({
+        threadId: caller.threadId,
+        messageId: caller.sourceMessageId,
+        agentId: caller.agentId,
+        title: `Allow browser navigation`,
+        action: 'browser_open',
+        detail: url
+      }),
+    broadcast
+  })
 
   const wss = new WebSocketServer({ noServer: true })
 
@@ -165,6 +186,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     paths,
     broadcast,
     async close(): Promise<void> {
+      browserBridge.dispose()
       for (const client of clients) {
         client.close()
       }

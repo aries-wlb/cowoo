@@ -56,6 +56,7 @@ export class BrowserStore {
     const current = this.getSettings()
     const next = BrowserSettingsSchema.parse({
       ...current,
+      ...(patch.agentMcpEnabled !== undefined && { agentMcpEnabled: patch.agentMcpEnabled }),
       ...(patch.webUrlOpenTarget !== undefined && { webUrlOpenTarget: patch.webUrlOpenTarget }),
       ...(patch.localUrlOpenTarget !== undefined && {
         localUrlOpenTarget: patch.localUrlOpenTarget

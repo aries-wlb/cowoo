@@ -21,6 +21,7 @@ import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { BrowserStore } from '../settings/browser-store.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
 import {
@@ -34,7 +35,8 @@ import { resolveMessageRecipient } from './thread-message-recipient.js'
 import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
 import {
   PendingInteractionRegistry,
-  eventToPendingInteraction
+  eventToPendingInteraction,
+  type LocalApprovalRequest
 } from './pending-interaction-registry.js'
 import {
   createStreamingAgentMessage,
@@ -52,6 +54,7 @@ export interface ThreadTurnRunnerDeps {
   readonly repository: ProjectRepository
   readonly memoryStore: AgentMemoryStore
   readonly engineSettingsStore?: EngineSettingsStore
+  readonly browserStore?: BrowserStore
   readonly getDaemonUrl: () => string
   readonly daemonToken: string
   readonly broadcast: (event: DaemonWsEvent) => void
@@ -96,6 +99,12 @@ export class ThreadTurnRunner {
     return aborted
   }
 
+  requestLocalApproval(params: LocalApprovalRequest) {
+    return this.interactionRegistry.requestLocalApproval(params, (interaction) =>
+      this.deps.broadcast({ kind: 'interaction_requested', interaction })
+    )
+  }
+
   async respondToInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
     const entry = this.interactionRegistry.take(requestId)
     if (!entry) {
@@ -106,6 +115,7 @@ export class ThreadTurnRunner {
       threadId: entry.interaction.threadId,
       requestId
     })
+    if (this.interactionRegistry.resolveLocal(requestId, response)) return
     await this.adapters[entry.transport].respondInteraction(requestId, response)
   }
 

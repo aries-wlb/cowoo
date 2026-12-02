@@ -36,18 +36,23 @@ async function main(): Promise<void> {
     sourceMessageId: requireEnv('COWOO_MESSAGE_ID')
   }
 
-  const server = new Server({ name: 'cowoo', version: '0.0.1' }, { capabilities: { tools: {} } })
+  const serverName = process.env['COWOO_MCP_SERVER']?.trim() || 'cowoo'
+  const rpcPrefix = serverName === 'cowoo_browser' ? '/api/mcp/browser' : '/api/mcp'
+
+  const server = new Server({ name: serverName, version: '0.0.1' }, { capabilities: { tools: {} } })
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const res = await daemonPost<{ tools: unknown[] }>('/api/mcp/tools', { caller })
+    const res = await daemonPost<{ tools: unknown[] }>(`${rpcPrefix}/tools`, { caller })
     return { tools: res.tools }
   })
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const res = await daemonPost<{
       isError?: boolean
-      content: Array<{ type: 'text'; text: string }>
-    }>('/api/mcp/call', {
+      content: Array<
+        { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+      >
+    }>(`${rpcPrefix}/call`, {
       caller,
       name: request.params.name,
       arguments: request.params.arguments ?? {}

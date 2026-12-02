@@ -46,10 +46,18 @@ export function MentionPickerPopover({
             ? option.agent.scopeSummary
             : option.kind === 'skill'
               ? (option.description ?? '')
-              : displayWorkspacePath(option.path, mount)
+              : option.kind === 'browser'
+                ? option.path
+                : displayWorkspacePath(option.path, mount)
+        const key =
+          option.kind === 'agent'
+            ? `agent:${option.agent.id}`
+            : option.kind === 'browser'
+              ? `browser:${option.tabId ?? option.path}`
+              : `${option.kind}:${option.path}`
         return (
           <div
-            key={option.kind + ':' + (option.kind === 'agent' ? option.agent.id : option.path)}
+            key={key}
             className={
               index > 0 && options[index - 1]?.kind !== option.kind
                 ? 'mt-1 border-t border-border pt-1'
@@ -70,6 +78,8 @@ export function MentionPickerPopover({
               <span className="grid size-4 shrink-0 place-items-center text-muted-foreground">
                 {agent ? (
                   <AgentAvatar agent={agent} className="size-4 text-[9px]" />
+                ) : option.kind === 'browser' && option.faviconUrl ? (
+                  <img src={option.faviconUrl} alt="" className="size-3.5 shrink-0 rounded-xs" />
                 ) : (
                   option.kind !== 'agent' && <MentionIcon kind={option.kind} className="size-3.5" />
                 )}

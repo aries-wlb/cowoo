@@ -1,4 +1,5 @@
 import {
+  BrowserCommandRequestSchema,
   BrowserDevicePresetSchema,
   BrowserSettingsSchema,
   BrowserSitePermissionRuleSchema,
@@ -9,6 +10,7 @@ import { readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { dialog, ipcMain, shell } from 'electron'
+import { executeBrowserAgentCommand } from './browser-agent-executor.js'
 import type { BrowserPolicyController } from './browser-policy-controller.js'
 import type { BrowserViewManager } from './browser-view-manager.js'
 import {
@@ -171,6 +173,14 @@ export function registerBrowserIpc(
       )
     }
   )
+
+  ipcMain.handle('cowoo:browser-execute-command', async (_event, rawCommand: unknown) => {
+    const parsed = BrowserCommandRequestSchema.safeParse(rawCommand)
+    if (!parsed.success) {
+      return { ok: false, error: 'Invalid browser command payload.' }
+    }
+    return executeBrowserAgentCommand(manager, parsed.data)
+  })
 
   ipcMain.handle(
     'cowoo:browser-sync-layout',

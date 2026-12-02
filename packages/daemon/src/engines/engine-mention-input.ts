@@ -15,7 +15,9 @@ export function engineMentionInput(prompt: string, cwd: string) {
     const value =
       mention.kind === 'skill'
         ? `[$${name}](${encodeURI(mention.path)})`
-        : `@${mention.path}${mention.kind === 'folder' ? '/' : ''}`
+        : mention.kind === 'browser'
+          ? `[Browser Tab: ${name} (${mention.path})${mention.tabId ? ` tab_id=${mention.tabId}` : ''}]`
+          : `@${mention.path}${mention.kind === 'folder' ? '/' : ''}`
     const start = bytes
     bytes += Buffer.byteLength(value)
     elements.push({ byteRange: { start, end: bytes }, placeholder: value })

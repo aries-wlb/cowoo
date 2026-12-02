@@ -20,6 +20,7 @@ export const BrowserPermissionTypeSchema = z.enum(BROWSER_PERMISSION_TYPES)
 export type BrowserPermissionType = z.infer<typeof BrowserPermissionTypeSchema>
 
 export const DEFAULT_BROWSER_SETTINGS = {
+  agentMcpEnabled: true,
   webUrlOpenTarget: 'cowoo',
   localUrlOpenTarget: 'cowoo',
   downloadDir: null,
@@ -27,6 +28,7 @@ export const DEFAULT_BROWSER_SETTINGS = {
 } as const
 
 export const BrowserSettingsSchema = z.object({
+  agentMcpEnabled: z.boolean().default(DEFAULT_BROWSER_SETTINGS.agentMcpEnabled),
   webUrlOpenTarget: BrowserUrlOpenTargetSchema.default(DEFAULT_BROWSER_SETTINGS.webUrlOpenTarget),
   localUrlOpenTarget: BrowserUrlOpenTargetSchema.default(
     DEFAULT_BROWSER_SETTINGS.localUrlOpenTarget
@@ -37,6 +39,7 @@ export const BrowserSettingsSchema = z.object({
 export type BrowserSettings = z.infer<typeof BrowserSettingsSchema>
 
 export const UpdateBrowserSettingsInputSchema = z.object({
+  agentMcpEnabled: z.boolean().optional(),
   webUrlOpenTarget: BrowserUrlOpenTargetSchema.optional(),
   localUrlOpenTarget: BrowserUrlOpenTargetSchema.optional(),
   downloadDir: z.string().min(1).nullable().optional(),
@@ -199,3 +202,50 @@ export const ChromeCookieImportResultSchema = z.object({
   error: z.string().optional()
 })
 export type ChromeCookieImportResult = z.infer<typeof ChromeCookieImportResultSchema>
+
+export const BrowserCommandRequestSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('open'),
+    url: z.string().min(1),
+    tabId: z.string().min(1).optional()
+  }),
+  z.object({
+    action: z.literal('list_tabs')
+  }),
+  z.object({
+    action: z.literal('read_page'),
+    tabId: z.string().min(1).optional()
+  }),
+  z.object({
+    action: z.literal('click'),
+    selector: z.string().min(1),
+    tabId: z.string().min(1).optional()
+  }),
+  z.object({
+    action: z.literal('fill'),
+    selector: z.string().min(1),
+    value: z.string(),
+    tabId: z.string().min(1).optional()
+  }),
+  z.object({
+    action: z.literal('screenshot'),
+    tabId: z.string().min(1).optional()
+  }),
+  z.object({
+    action: z.literal('console_logs'),
+    tabId: z.string().min(1).optional()
+  })
+])
+export type BrowserCommandRequest = z.infer<typeof BrowserCommandRequestSchema>
+
+export const BrowserCommandResultSchema = z.object({
+  ok: z.boolean(),
+  tabId: z.string().optional(),
+  url: z.string().optional(),
+  title: z.string().optional(),
+  text: z.string().optional(),
+  imageBase64: z.string().optional(),
+  imageMimeType: z.string().optional(),
+  error: z.string().optional()
+})
+export type BrowserCommandResult = z.infer<typeof BrowserCommandResultSchema>

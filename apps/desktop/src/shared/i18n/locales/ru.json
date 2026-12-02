@@ -524,6 +524,8 @@
     "chromePermissionDenied": "macOS blocked access to Google Chrome data. Select the Chrome folder manually or grant Full Disk Access in System Settings, then retry.",
     "selectChromeFolder": "Select Chrome folder...",
     "openPrivacySettings": "Open System Settings",
-    "retryScan": "Retry"
+    "retryScan": "Retry",
+    "agentMcpEnabled": "Allow agents to control embedded browser",
+    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots."
   }
 }

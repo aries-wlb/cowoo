@@ -79,7 +79,8 @@ export function buildThreadTurnInput(
       projectId: project.id,
       threadId: thread.id,
       agentId: agent.id,
-      sourceMessageId: params.agentMessage.id
+      sourceMessageId: params.agentMessage.id,
+      browserMcpEnabled: deps.browserStore?.getSettings().agentMcpEnabled ?? true
     },
     signal
   }

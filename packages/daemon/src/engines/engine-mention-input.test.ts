@@ -35,4 +35,17 @@ describe('engine mention input', () => {
     const text = 'Ask @Cowoo about @[file:%xx]'
     expect(engineMentionInput(text, '/workspace').text).toBe(text)
   })
+  it('round-trips and expands open browser tab mentions with tab_id', () => {
+    const ref: WorkspaceMention = {
+      kind: 'browser',
+      path: 'http://localhost:3000/dashboard',
+      name: 'Local Dashboard',
+      tabId: 'tab-42'
+    }
+    const token = mentionToken(ref)
+    expect([...workspaceMentions(`Check ${token}`)].map((x) => x.mention)).toEqual([ref])
+    expect(engineMentionInput(`Check ${token}`, '/workspace').text).toBe(
+      'Check [Browser Tab: Local Dashboard (http://localhost:3000/dashboard) tab_id=tab-42]'
+    )
+  })
 })

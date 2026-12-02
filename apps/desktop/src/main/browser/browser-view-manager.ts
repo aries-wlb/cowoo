@@ -27,6 +27,7 @@ export interface BrowserLayoutSyncPayload {
 
 export class BrowserViewManager {
   private readonly tabs = new Map<string, ManagedBrowserTab>()
+  private readonly consoleLogs = new Map<string, string[]>()
   private mountedTabId: string | null = null
   private lastLayout: BrowserLayoutSyncPayload = {
     activeTabId: null,
@@ -83,6 +84,27 @@ export class BrowserViewManager {
 
   getTabState(tabId: string): BrowserTabState | null {
     return this.tabs.get(tabId)?.state ?? null
+  }
+
+  listTabs(): BrowserTabState[] {
+    return Array.from(this.tabs.values(), (entry) => entry.state)
+  }
+
+  getActiveOrFirstTabId(preferredTabId?: string): string | null {
+    if (preferredTabId && this.tabs.has(preferredTabId)) return preferredTabId
+    if (this.mountedTabId && this.tabs.has(this.mountedTabId)) return this.mountedTabId
+    if (this.lastLayout.activeTabId && this.tabs.has(this.lastLayout.activeTabId)) {
+      return this.lastLayout.activeTabId
+    }
+    return this.tabs.keys().next().value ?? null
+  }
+
+  getWebContents(tabId: string): Electron.WebContents | null {
+    return this.activeWebContents(tabId)
+  }
+
+  getConsoleLogs(tabId: string): string[] {
+    return [...(this.consoleLogs.get(tabId) ?? [])]
   }
 
   navigate(tabId: string, rawUrl: string): BrowserTabState | null {
@@ -246,6 +268,7 @@ export class BrowserViewManager {
     }
 
     this.tabs.delete(tabId)
+    this.consoleLogs.delete(tabId)
     if (!entry.view.webContents.isDestroyed()) {
       entry.view.webContents.close()
     }
@@ -343,6 +366,13 @@ export class BrowserViewManager {
         matches: result.matches,
         finalUpdate: result.finalUpdate
       })
+    })
+
+    webContents.on('console-message', (event) => {
+      const list = this.consoleLogs.get(entry.tabId) ?? []
+      list.push(`[${event.level}] ${event.message}`)
+      if (list.length > 100) list.shift()
+      this.consoleLogs.set(entry.tabId, list)
     })
 
     // Re-apply layout if this tab became active before its view was created.

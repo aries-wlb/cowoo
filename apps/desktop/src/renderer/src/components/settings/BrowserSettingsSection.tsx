@@ -54,6 +54,19 @@ export function BrowserSettingsSection() {
     <SettingsSection title={t('settings.browserNav', 'Browser')}>
       <SettingsGroup title={t('browserSettings.generalGroup', 'General')}>
         <SettingsRow
+          label={t('browserSettings.agentMcpEnabled', 'Allow agents to control embedded browser')}
+          description={t(
+            'browserSettings.agentMcpEnabledHint',
+            'Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots.'
+          )}
+          control={
+            <Switch
+              checked={settings.agentMcpEnabled}
+              onCheckedChange={(checked) => patchSettings({ agentMcpEnabled: checked })}
+            />
+          }
+        />
+        <SettingsRow
           label={t('browserSettings.webUrlOpenTarget', 'Open web URLs in')}
           control={
             <Select

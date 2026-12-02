@@ -1,4 +1,10 @@
-import type { PendingInteraction, TransportKind, UnifiedAgentEvent } from '@cowoo/shared'
+import { randomUUID } from 'node:crypto'
+import type {
+  InteractionResponseInput,
+  PendingInteraction,
+  TransportKind,
+  UnifiedAgentEvent
+} from '@cowoo/shared'
 import { STANDARD_APPROVAL_OPTIONS } from '../engines/engine-interaction-normalizer.js'
 
 export interface RegisteredInteraction {
@@ -45,13 +51,67 @@ export function eventToPendingInteraction(
   return null
 }
 
+export interface LocalApprovalRequest {
+  readonly threadId: string
+  readonly messageId: string
+  readonly agentId: string
+  readonly title: string
+  readonly action: string
+  readonly detail?: string
+}
+
 /** Tracks in-flight approval and ask-user prompts across threads and agents. */
 export class PendingInteractionRegistry {
   private readonly entries = new Map<string, RegisteredInteraction>()
+  private readonly localResolvers = new Map<string, (response: InteractionResponseInput) => void>()
 
   register(interaction: PendingInteraction, transport: TransportKind): PendingInteraction {
     this.entries.set(interaction.requestId, { interaction, transport })
     return interaction
+  }
+
+  requestLocalApproval(
+    params: LocalApprovalRequest,
+    onRegistered: (interaction: PendingInteraction) => void
+  ): Promise<'allow_once' | 'allow_always' | 'deny'> {
+    const requestId = randomUUID()
+    const interaction: PendingInteraction = {
+      requestId,
+      kind: 'approval',
+      threadId: params.threadId,
+      messageId: params.messageId,
+      agentId: params.agentId,
+      title: params.title,
+      action: params.action,
+      detail: params.detail,
+      options: [
+        { id: 'allow_once', label: 'Allow once', kind: 'allow_once' },
+        { id: 'allow_session', label: 'Always allow site', kind: 'allow_session' },
+        { id: 'deny', label: 'Deny', kind: 'deny' }
+      ],
+      createdAt: Date.now()
+    }
+    this.register(interaction, 'acp')
+    onRegistered(interaction)
+    return new Promise((resolve) => {
+      this.localResolvers.set(requestId, (response) => {
+        if (response.kind !== 'approval') {
+          resolve('deny')
+          return
+        }
+        if (response.decision === 'allow_session') resolve('allow_always')
+        else if (response.decision === 'allow_once') resolve('allow_once')
+        else resolve('deny')
+      })
+    })
+  }
+
+  resolveLocal(requestId: string, response: InteractionResponseInput): boolean {
+    const resolver = this.localResolvers.get(requestId)
+    if (!resolver) return false
+    this.localResolvers.delete(requestId)
+    resolver(response)
+    return true
   }
 
   listForThread(threadId: string): PendingInteraction[] {

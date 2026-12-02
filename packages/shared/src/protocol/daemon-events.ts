@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AgentSchema } from '../domain/agent-schema.js'
+import { BrowserCommandRequestSchema } from '../domain/browser-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
 import { PendingInteractionSchema } from '../domain/interaction-schema.js'
 import { MessageSchema } from '../domain/message-schema.js'
@@ -66,6 +67,11 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('interaction_resolved'),
     threadId: z.string(),
     requestId: z.string()
+  }),
+  z.object({
+    kind: z.literal('browser_command'),
+    requestId: z.string().min(1),
+    command: BrowserCommandRequestSchema
   })
 ])
 export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>
