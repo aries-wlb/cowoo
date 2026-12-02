@@ -109,7 +109,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
-  registerWorkspaceRoutes(app, { repository, memoryStore, turnRunner })
+  registerWorkspaceRoutes(app, { repository, memoryStore, turnRunner, broadcast })
   registerMcpRoutes(app, { db: database.db, repository, memoryStore, broadcast })
 
   const wss = new WebSocketServer({ noServer: true })

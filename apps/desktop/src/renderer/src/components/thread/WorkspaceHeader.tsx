@@ -1,9 +1,10 @@
-import { ChevronRight, GitBranch, PanelLeft } from 'lucide-react'
+import { ChevronRight, GitBranch, PanelLeft, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 
@@ -16,6 +17,7 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
   const { t } = useTranslation()
   const sidebarOpen = useUiShellStore((s) => s.sidebarOpen)
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
+  const updateThread = useWorkspaceStore((s) => s.updateThread)
 
   const projectName = useWorkspaceStore(
     (s) => (projectId ? s.projects.find((p) => p.id === projectId)?.name : undefined) ?? null
@@ -69,10 +71,40 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
 
       <div className="titlebar-no-drag flex items-center gap-2">
         {thread && (
-          <Badge variant="brand">
-            <GitBranch className="size-3" />
-            {thread.workspaceMode}
-          </Badge>
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => void updateThread(thread.id, { autoRelay: !thread.autoRelay })}
+                  className={cn(
+                    'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
+                    thread.autoRelay
+                      ? 'border-border bg-secondary text-foreground hover:bg-accent'
+                      : 'border-border/60 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                  )}
+                >
+                  <Repeat className="size-3" />
+                  <span>
+                    {thread.autoRelay
+                      ? t('handoff.autoRelayOn', 'Auto-relay')
+                      : t('handoff.autoRelayOff', 'Manual relay')}
+                  </span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {t(
+                  'handoff.autoRelayTooltip',
+                  'Toggle automatic async handoff dispatch between agents in this thread.'
+                )}
+              </TooltipContent>
+            </Tooltip>
+
+            <Badge variant="brand">
+              <GitBranch className="size-3" />
+              {thread.workspaceMode}
+            </Badge>
+          </>
         )}
       </div>
     </header>

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { AgentSchema } from '../domain/agent-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
 import { MessageSchema } from '../domain/message-schema.js'
-import { ThreadStatusSchema } from '../domain/thread-schema.js'
+import { ThreadSchema, ThreadStatusSchema } from '../domain/thread-schema.js'
 import { UnifiedAgentEventSchema } from './unified-agent-event.js'
 
 export const DaemonRuntimeInfoSchema = z.object({
@@ -42,6 +42,10 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('agent_updated'),
     agent: AgentSchema
+  }),
+  z.object({
+    kind: z.literal('thread_updated'),
+    thread: ThreadSchema
   }),
   z.object({
     kind: z.literal('thread_status_changed'),

@@ -3,7 +3,9 @@ import {
   CreateProjectInputSchema,
   CreateThreadInputSchema,
   SendMessageInputSchema,
-  UpdateAgentInputSchema
+  UpdateAgentInputSchema,
+  UpdateThreadInputSchema,
+  type DaemonWsEvent
 } from '@cowoo/shared'
 import type { Hono } from 'hono'
 import { z } from 'zod'
@@ -24,9 +26,10 @@ export function registerWorkspaceRoutes(
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
     readonly turnRunner: ThreadTurnRunner
+    readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { repository, memoryStore, turnRunner } = deps
+  const { repository, memoryStore, turnRunner, broadcast } = deps
 
   app.get('/api/projects', (c) => {
     return c.json({ projects: repository.listProjects() })
@@ -138,6 +141,43 @@ export function registerWorkspaceRoutes(
     }
     const thread = repository.createThread(parsed.data)
     return c.json({ thread }, 201)
+  })
+
+  app.patch('/api/threads/:threadId', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = UpdateThreadInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const updated = repository.updateThread(c.req.param('threadId'), parsed.data)
+    if (!updated) {
+      return c.json({ error: 'Thread not found' }, 404)
+    }
+    broadcast({ kind: 'thread_updated', thread: updated })
+    return c.json({ thread: updated })
+  })
+
+  app.get('/api/threads/:threadId/handoffs', (c) => {
+    return c.json({ handoffs: turnRunner.listThreadHandoffs(c.req.param('threadId')) })
+  })
+
+  app.post('/api/handoffs/:handoffId/approve', (c) => {
+    try {
+      const result = turnRunner.approveHandoff(c.req.param('handoffId'))
+      return c.json(result)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/handoffs/:handoffId/cancel', (c) => {
+    try {
+      const handoff = turnRunner.cancelHandoff(c.req.param('handoffId'))
+      return c.json({ handoff })
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
   })
 
   app.get('/api/threads/:threadId/messages', (c) => {

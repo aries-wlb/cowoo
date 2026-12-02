@@ -8,8 +8,11 @@ import type {
   EngineKind,
   Project,
   Thread,
+  ThreadStatus,
   TransportKind,
-  UpdateProjectInput
+  UpdateProjectInput,
+  UpdateThreadInput,
+  WorktreeRef
 } from '@cowoo/shared'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import { inspectRepoPaths, provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
@@ -217,10 +220,50 @@ export class ProjectRepository {
     return rows.map(rowToThread)
   }
 
+  getThreadById(threadId: string): Thread | null {
+    const row = this.db
+      .prepare('SELECT * FROM threads WHERE id = ?')
+      .get(threadId) as ThreadRow | undefined
+    return row ? rowToThread(row) : null
+  }
+
+  updateThread(threadId: string, patch: UpdateThreadInput): Thread | null {
+    const existing = this.getThreadById(threadId)
+    if (!existing) {
+      return null
+    }
+    const nextTitle = patch.title ?? existing.title
+    const nextAutoRelay = patch.autoRelay ?? existing.autoRelay
+    this.db
+      .prepare('UPDATE threads SET title = ?, auto_relay = ?, updated_at = ? WHERE id = ?')
+      .run(nextTitle, nextAutoRelay ? 1 : 0, Date.now(), threadId)
+    return this.getThreadById(threadId)
+  }
+
+  updateThreadStatus(threadId: string, status: ThreadStatus): void {
+    this.db
+      .prepare('UPDATE threads SET status = ?, updated_at = ? WHERE id = ?')
+      .run(status, Date.now(), threadId)
+  }
+
+  updateThreadWorktrees(
+    threadId: string,
+    workspaceMode: Thread['workspaceMode'],
+    worktrees: readonly WorktreeRef[]
+  ): Thread | null {
+    this.db
+      .prepare(
+        'UPDATE threads SET workspace_mode = ?, worktrees_json = ?, updated_at = ? WHERE id = ?'
+      )
+      .run(workspaceMode, JSON.stringify(worktrees), Date.now(), threadId)
+    return this.getThreadById(threadId)
+  }
+
   createThread(input: CreateThreadInput): Thread {
     const now = Date.now()
     const id = randomUUID()
-    const workspaceMode = input.workspaceMode ?? 'local'
+    const project = this.getProjectById(input.projectId)
+    const workspaceMode = input.workspaceMode ?? project?.defaultWorkspaceMode ?? 'local'
     this.db
       .prepare(
         `INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at)

@@ -4,22 +4,39 @@ import {
   applyUnifiedAgentEventToMessage,
   type Agent,
   type DaemonWsEvent,
+  type HandoffEvent,
   type Message,
   type Project,
   type Thread,
+  type ThreadStatus,
   type TransportKind
 } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
-import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
-import type { AgentEngineAdapter, SessionHandle } from '../engines/engine-adapter-contract.js'
-import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
+import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
+import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import {
+  buildHandoffPrompt,
+  dequeueNextHandoff,
+  getHandoffById,
+  listThreadHandoffs,
+  setHandoffStatus
+} from './handoff-dispatcher.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
+import {
+  buildAgentSystemContext,
+  insertMessageRow,
+  listThreadMessagesFromDb,
+  loadAgentSessionHandle,
+  reconcileOrphanedStreamingMessages,
+  saveAgentSessionHandle,
+  updateMessageRow
+} from './thread-message-store.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
@@ -41,134 +58,32 @@ export class ThreadTurnRunner {
   private readonly activeAbortControllers = new Map<string, AbortController>()
 
   constructor(private readonly deps: ThreadTurnRunnerDeps) {
-    // Reconcile orphaned streaming rows left behind if a previous daemon exited mid-turn.
-    this.deps.db
-      .prepare(
-        `UPDATE messages
-         SET status = 'aborted', completed_at = COALESCE(completed_at, ?)
-         WHERE status = 'streaming'`
-      )
-      .run(Date.now())
+    reconcileOrphanedStreamingMessages(this.deps.db)
   }
 
   listThreadMessages(threadId: string): Message[] {
-    const rows = this.deps.db
-      .prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC')
-      .all(threadId) as unknown as MessageRow[]
-    return rows.map(rowToMessage)
+    return listThreadMessagesFromDb(this.deps.db, threadId)
+  }
+
+  listThreadHandoffs(threadId: string): HandoffEvent[] {
+    return listThreadHandoffs(this.deps.db, threadId)
+  }
+
+  private setThreadStatus(threadId: string, status: ThreadStatus): void {
+    this.deps.repository.updateThreadStatus(threadId, status)
+    this.deps.broadcast({ kind: 'thread_status_changed', threadId, status })
   }
 
   private resolveThreadAndProject(threadId: string): { thread: Thread; project: Project } {
-    const row = this.deps.db.prepare('SELECT project_id FROM threads WHERE id = ?').get(threadId) as
-      | { project_id: string }
-      | undefined
-    if (!row) {
-      throw new Error(`Thread not found: ${threadId}`)
-    }
-    const project = this.deps.repository.listProjects().find((p) => p.id === row.project_id)
-    if (!project) {
-      throw new Error(`Project not found: ${row.project_id}`)
-    }
-    const thread = this.deps.repository
-      .listProjectThreads(project.id)
-      .find((t) => t.id === threadId)
+    const thread = this.deps.repository.getThreadById(threadId)
     if (!thread) {
       throw new Error(`Thread not found: ${threadId}`)
     }
+    const project = this.deps.repository.getProjectById(thread.projectId)
+    if (!project) {
+      throw new Error(`Project not found: ${thread.projectId}`)
+    }
     return { thread, project }
-  }
-
-  private buildSystemContext(project: Project, agent: Agent, teammates: readonly Agent[]): string {
-    const identity = this.deps.memoryStore.readIdentity(agent).trim()
-    const memoryIndex = this.deps.memoryStore.readMemoryIndex(agent).trim()
-    const repoList = project.repos.map((r) => `- ./${r.name}`).join('\n')
-    const roster = formatProjectRoster(teammates)
-
-    const sections = [
-      `You are @${agent.name} collaborating in Cowoo project "${project.name}".`,
-      `Workspace top-level directories (search inside these explicitly):\n${repoList}`,
-      `Project Roster (use Cowoo MCP handoff_to_agent to hand off work asynchronously):\n${roster}`
-    ]
-    if (identity) {
-      sections.push(`Role Identity:\n${identity}`)
-    }
-    if (memoryIndex) {
-      sections.push(`Memory Index (MEMORY.md):\n${memoryIndex}`)
-    }
-    return sections.join('\n\n')
-  }
-
-  private loadSessionHandle(threadId: string, agent: Agent): SessionHandle | undefined {
-    const row = this.deps.db
-      .prepare(
-        `SELECT transport, engine, native_session_id
-         FROM thread_agent_sessions
-         WHERE thread_id = ? AND agent_id = ?`
-      )
-      .get(threadId, agent.id) as
-      | { transport: TransportKind; engine: Agent['engine']; native_session_id: string }
-      | undefined
-    if (!row || row.transport !== agent.transport || row.engine !== agent.engine) {
-      return undefined
-    }
-    return {
-      transport: row.transport,
-      engine: row.engine,
-      nativeSessionId: row.native_session_id
-    }
-  }
-
-  private saveSessionHandle(threadId: string, agent: Agent, nativeSessionId: string): void {
-    this.deps.db
-      .prepare(
-        `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(thread_id, agent_id) DO UPDATE SET
-           transport = excluded.transport,
-           engine = excluded.engine,
-           native_session_id = excluded.native_session_id,
-           updated_at = excluded.updated_at`
-      )
-      .run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, Date.now())
-  }
-
-  private persistMessage(message: Message): void {
-    this.deps.db
-      .prepare(
-        `INSERT INTO messages
-          (id, thread_id, sender_type, sender_agent_id, target_agent_id, content, steps_json, status, usage_json, created_at, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        message.id,
-        message.threadId,
-        message.senderType,
-        message.senderAgentId,
-        message.targetAgentId,
-        message.content,
-        JSON.stringify(message.steps),
-        message.status,
-        message.usage ? JSON.stringify(message.usage) : null,
-        message.createdAt,
-        message.completedAt
-      )
-  }
-
-  private updateMessage(message: Message): void {
-    this.deps.db
-      .prepare(
-        `UPDATE messages
-         SET content = ?, steps_json = ?, status = ?, usage_json = ?, completed_at = ?
-         WHERE id = ?`
-      )
-      .run(
-        message.content,
-        JSON.stringify(message.steps),
-        message.status,
-        message.usage ? JSON.stringify(message.usage) : null,
-        message.completedAt,
-        message.id
-      )
   }
 
   sendUserMessage(input: {
@@ -197,40 +112,153 @@ export class ThreadTurnRunner {
       createdAt: now,
       completedAt: now
     }
-    this.persistMessage(userMessage)
+    insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
-
-    const agentMessage: Message = {
-      id: randomUUID(),
-      threadId: thread.id,
-      senderType: 'agent',
-      senderAgentId: targetAgent.id,
-      targetAgentId: null,
-      content: '',
-      steps: [],
-      status: 'streaming',
-      usage: null,
-      createdAt: now + 1,
-      completedAt: null
-    }
-    this.persistMessage(agentMessage)
-    this.deps.broadcast({ kind: 'message_created', message: agentMessage })
 
     const learnFocus = extractLearnCommand(input.content)
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
       : input.content
 
-    void this.executeAgentTurn({
+    const agentMessage = this.startStreamingAgentMessage(
       project,
       thread,
       teammates,
-      agent: targetAgent,
-      prompt: effectivePrompt,
-      agentMessage
+      targetAgent,
+      effectivePrompt,
+      now + 1
+    )
+    return { userMessage, agentMessage }
+  }
+
+  approveHandoff(handoffId: string): { readonly handoff: HandoffEvent; readonly agentMessage: Message } {
+    const existing = getHandoffById(this.deps.db, handoffId)
+    if (!existing) {
+      throw new Error(`Handoff not found: ${handoffId}`)
+    }
+    if (existing.status !== 'pending_confirm' && existing.status !== 'queued') {
+      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
+    }
+    const { thread, project } = this.resolveThreadAndProject(existing.threadId)
+    const teammates = this.deps.repository.listProjectAgents(project.id)
+    const toAgent = teammates.find((a) => a.id === existing.toAgentId)
+    const fromAgent = teammates.find((a) => a.id === existing.fromAgentId)
+    if (!toAgent) {
+      throw new Error(`Target agent not found: ${existing.toAgentId}`)
+    }
+
+    // Record human intervention so the consecutive-handoff sliding-window guard resets cleanly.
+    const now = Date.now()
+    const approvalMsg: Message = {
+      id: randomUUID(),
+      threadId: thread.id,
+      senderType: 'user',
+      senderAgentId: null,
+      targetAgentId: toAgent.id,
+      content: `Approved handoff to @${toAgent.name}: ${existing.title}`,
+      steps: [],
+      status: 'done',
+      usage: null,
+      createdAt: now,
+      completedAt: now
+    }
+    insertMessageRow(this.deps.db, approvalMsg)
+    this.deps.broadcast({ kind: 'message_created', message: approvalMsg })
+
+    const dispatched = setHandoffStatus(this.deps.db, existing.id, 'dispatched') ?? {
+      ...existing,
+      status: 'dispatched' as const
+    }
+    this.deps.broadcast({ kind: 'handoff_updated', handoff: dispatched })
+    const agentMessage = this.startStreamingAgentMessage(
+      project,
+      thread,
+      teammates,
+      toAgent,
+      buildHandoffPrompt(fromAgent?.name ?? 'Teammate', dispatched),
+      now + 1
+    )
+    return { handoff: dispatched, agentMessage }
+  }
+
+  cancelHandoff(handoffId: string): HandoffEvent {
+    const existing = getHandoffById(this.deps.db, handoffId)
+    if (!existing) {
+      throw new Error(`Handoff not found: ${handoffId}`)
+    }
+    const cancelled = setHandoffStatus(this.deps.db, existing.id, 'cancelled') ?? {
+      ...existing,
+      status: 'cancelled' as const
+    }
+    this.deps.broadcast({ kind: 'handoff_updated', handoff: cancelled })
+    this.setThreadStatus(cancelled.threadId, 'idle')
+    return cancelled
+  }
+
+  private startStreamingAgentMessage(
+    project: Project,
+    thread: Thread,
+    teammates: readonly Agent[],
+    agent: Agent,
+    prompt: string,
+    createdAt: number
+  ): Message {
+    const agentMessage: Message = {
+      id: randomUUID(),
+      threadId: thread.id,
+      senderType: 'agent',
+      senderAgentId: agent.id,
+      targetAgentId: null,
+      content: '',
+      steps: [],
+      status: 'streaming',
+      usage: null,
+      createdAt,
+      completedAt: null
+    }
+    insertMessageRow(this.deps.db, agentMessage)
+    this.deps.broadcast({ kind: 'message_created', message: agentMessage })
+    void this.executeAgentTurn({ project, thread, teammates, agent, prompt, agentMessage })
+    return agentMessage
+  }
+
+  private drainNextHandoff(threadId: string): void {
+    const { thread, project } = this.resolveThreadAndProject(threadId)
+    const decision = dequeueNextHandoff(this.deps.db, {
+      threadId: thread.id,
+      autoRelay: thread.autoRelay
     })
 
-    return { userMessage, agentMessage }
+    if (decision.action === 'none') {
+      this.setThreadStatus(thread.id, 'idle')
+      return
+    }
+    if (decision.action === 'pause') {
+      this.setThreadStatus(thread.id, 'paused_guard')
+      this.deps.broadcast({
+        kind: 'handoff_updated',
+        handoff: decision.handoff,
+        guardReason: decision.guardReason
+      })
+      return
+    }
+
+    const teammates = this.deps.repository.listProjectAgents(project.id)
+    const toAgent = teammates.find((a) => a.id === decision.handoff.toAgentId)
+    const fromAgent = teammates.find((a) => a.id === decision.handoff.fromAgentId)
+    this.deps.broadcast({ kind: 'handoff_updated', handoff: decision.handoff })
+    if (!toAgent) {
+      this.setThreadStatus(thread.id, 'idle')
+      return
+    }
+    this.startStreamingAgentMessage(
+      project,
+      thread,
+      teammates,
+      toAgent,
+      buildHandoffPrompt(fromAgent?.name ?? 'Teammate', decision.handoff),
+      Date.now()
+    )
   }
 
   private async executeAgentTurn(params: {
@@ -243,17 +271,27 @@ export class ThreadTurnRunner {
   }): Promise<void> {
     const { project, thread, teammates, agent, prompt } = params
     let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
-    const cwd =
-      thread.workspaceMode === 'worktree'
-        ? threadWorkspaceDir(this.deps.paths, thread.id)
-        : projectWorkspaceDir(this.deps.paths, project.id)
+    const useWorktree = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
+    const cwd = useWorktree
+      ? threadWorkspaceDir(this.deps.paths, thread.id)
+      : projectWorkspaceDir(this.deps.paths, project.id)
+    const mountedRepoNames = useWorktree
+      ? thread.worktrees.map((wt) => wt.repoName)
+      : project.repos.map((r) => r.name)
 
     const abortController = new AbortController()
     this.activeAbortControllers.set(message.id, abortController)
+    this.setThreadStatus(thread.id, 'running')
 
     const adapter = this.adapters[agent.transport]
-    const systemContext = this.buildSystemContext(project, agent, teammates)
-    const resumeHandle = this.loadSessionHandle(thread.id, agent)
+    const systemContext = buildAgentSystemContext(
+      this.deps.memoryStore,
+      project,
+      agent,
+      teammates,
+      mountedRepoNames
+    )
+    const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
     const effectiveModel = agent.model ?? engineCli?.defaultModel ?? null
     const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
@@ -261,9 +299,7 @@ export class ThreadTurnRunner {
 
     try {
       if (engineCli && !engineCli.enabled) {
-        throw new Error(
-          `Engine "${agent.engine}" is disabled in Settings > Agents & CLIs.`
-        )
+        throw new Error(`Engine "${agent.engine}" is disabled in Settings > Agents & CLIs.`)
       }
 
       for await (const event of adapter.runTurn({
@@ -294,7 +330,7 @@ export class ThreadTurnRunner {
           event
         })
         if (event.type === 'session_init') {
-          this.saveSessionHandle(thread.id, agent, event.nativeSessionId)
+          saveAgentSessionHandle(this.deps.db, thread.id, agent, event.nativeSessionId)
         }
         message = applyUnifiedAgentEventToMessage(message, event)
       }
@@ -309,8 +345,13 @@ export class ThreadTurnRunner {
       message.completedAt = Date.now()
     } finally {
       this.activeAbortControllers.delete(message.id)
-      this.updateMessage(message)
+      updateMessageRow(this.deps.db, message)
       this.deps.broadcast({ kind: 'message_updated', message })
+      if (message.status === 'done') {
+        this.drainNextHandoff(thread.id)
+      } else {
+        this.setThreadStatus(thread.id, 'idle')
+      }
     }
   }
 }

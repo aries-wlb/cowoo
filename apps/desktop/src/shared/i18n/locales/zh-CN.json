@@ -72,6 +72,15 @@
     "loadingMessages": "正在加载会话…",
     "jumpToBottom": "跳到底部"
   },
+  "handoff": {
+    "confirmTitle": "任务交接已暂停，等待确认",
+    "queuedTitle": "异步交接排队中",
+    "approve": "批准并派发",
+    "cancel": "取消",
+    "autoRelayOn": "自动接力",
+    "autoRelayOff": "手动接力",
+    "autoRelayTooltip": "切换该会话内智能体间异步任务交接是否自动派发。"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",

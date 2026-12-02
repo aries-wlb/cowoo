@@ -1,6 +1,7 @@
 import type {
   Agent,
   EngineKind,
+  HandoffEvent,
   Message,
   MessageStep,
   Project,
@@ -115,6 +116,36 @@ export function rowToMessage(row: MessageRow): Message {
     usage: row.usage_json ? (JSON.parse(row.usage_json) as TokenUsage) : null,
     createdAt: row.created_at,
     completedAt: row.completed_at
+  }
+}
+
+export interface HandoffRow {
+  id: string
+  thread_id: string
+  source_message_id: string
+  from_agent_id: string
+  to_agent_id: string
+  pair_key: string
+  title: string
+  content: string
+  refs_json: string
+  status: HandoffEvent['status']
+  created_at: number
+}
+
+export function rowToHandoff(row: HandoffRow): HandoffEvent {
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    sourceMessageId: row.source_message_id,
+    fromAgentId: row.from_agent_id,
+    toAgentId: row.to_agent_id,
+    pairKey: row.pair_key,
+    title: row.title,
+    content: row.content,
+    refs: JSON.parse(row.refs_json) as string[],
+    status: row.status,
+    createdAt: row.created_at
   }
 }
 

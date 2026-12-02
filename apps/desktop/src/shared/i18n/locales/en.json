@@ -72,6 +72,15 @@
     "loadingMessages": "Loading conversation...",
     "jumpToBottom": "Jump to bottom"
   },
+  "handoff": {
+    "confirmTitle": "Handoff paused for confirmation",
+    "queuedTitle": "Queued async handoff",
+    "approve": "Approve & Dispatch",
+    "cancel": "Cancel",
+    "autoRelayOn": "Auto-relay",
+    "autoRelayOff": "Manual relay",
+    "autoRelayTooltip": "Toggle automatic async handoff dispatch between agents in this thread."
+  },
   "settings": {
     "title": "Settings",
     "back": "Back",

@@ -33,6 +33,12 @@ export const CreateThreadInputSchema = z.object({
 })
 export type CreateThreadInput = z.infer<typeof CreateThreadInputSchema>
 
+export const UpdateThreadInputSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  autoRelay: z.boolean().optional()
+})
+export type UpdateThreadInput = z.infer<typeof UpdateThreadInputSchema>
+
 export const ThreadAgentSessionSchema = z.object({
   threadId: z.string().min(1),
   agentId: z.string().min(1),
