@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DaemonRuntimeInfoSchema, type DaemonRuntimeInfo } from '@cowoo/shared'
 import { app } from 'electron'
+import { resolveMacDaemonPath } from './mac-daemon-path'
 
 const DAEMON_START_TIMEOUT_MS = 10_000
 
@@ -69,6 +70,7 @@ export class DaemonSupervisor {
     const child = spawn(process.execPath, [entryScript], {
       env: {
         ...process.env,
+        ...(app.isPackaged && process.platform === 'darwin' ? { PATH: await resolveMacDaemonPath() } : {}),
         ELECTRON_RUN_AS_NODE: '1'
       },
       stdio: ['ignore', 'pipe', 'pipe']
