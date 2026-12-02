@@ -6,6 +6,7 @@ import {
   type HandoffEvent,
   type WorktreeRef
 } from '@cowoo/shared'
+import { openingRequestForTitle } from '../db/thread-title.js'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import {
@@ -13,6 +14,7 @@ import {
   DeleteMemoryToolInputSchema,
   HandoffToAgentToolInputSchema,
   ReadMemoryToolInputSchema,
+  SetThreadTitleInputSchema,
   SetupThreadWorktreeToolInputSchema,
   UpdateIdentityToolInputSchema,
   WriteMemoryToolInputSchema
@@ -40,6 +42,7 @@ export interface CowooMcpToolResult {
 export interface CowooMcpExecutorDeps {
   readonly db: DatabaseSync
   readonly memoryStore: AgentMemoryStore
+  readonly onSetThreadTitle?: (caller: CowooMcpCallerContext, title: string) => boolean
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
   readonly onSetupThreadWorktree?: (input: {
@@ -82,7 +85,10 @@ export function listCowooMcpToolsForCaller(
 ): CowooMcpToolDefinition[] {
   const agent = loadAgentById(db, caller.agentId)
   const isDirect = db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(caller.threadId)
-  const tools = BASE_COWOO_MCP_TOOLS.filter(tool => !isDirect || tool.name !== COWOO_MCP_TOOL_NAMES.handoffToAgent)
+  const tools = BASE_COWOO_MCP_TOOLS.filter(tool => {
+    if (tool.name === COWOO_MCP_TOOL_NAMES.setThreadTitle) return Boolean(openingRequestForTitle(db, caller.threadId, caller.agentId))
+    return !isDirect || tool.name !== COWOO_MCP_TOOL_NAMES.handoffToAgent
+  })
   return agent?.scope === 'builtin' ? [...tools, WORKTREE_COWOO_MCP_TOOL] : tools
 }
 
@@ -104,6 +110,11 @@ export function executeCowooMcpTool(
 
   try {
     switch (toolName) {
+      case COWOO_MCP_TOOL_NAMES.setThreadTitle: {
+        const parsed = SetThreadTitleInputSchema.safeParse(rawArgs)
+        if (!parsed.success) return textResult('Provide a short title of up to 120 characters.', true)
+        return deps.onSetThreadTitle?.(caller, parsed.data.title) ? textResult('Thread title saved.') : textResult('Title unavailable or unchanged.')
+      }
       case COWOO_MCP_TOOL_NAMES.updateIdentity: {
         const parsed = UpdateIdentityToolInputSchema.safeParse(rawArgs)
         if (!parsed.success) {

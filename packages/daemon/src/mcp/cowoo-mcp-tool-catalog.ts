@@ -8,6 +8,11 @@ export interface CowooMcpToolDefinition {
 
 export const BASE_COWOO_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
   {
+    name: COWOO_MCP_TOOL_NAMES.setThreadTitle,
+    description: 'Name this task thread with a brief summary of its opening request in the user’s language.',
+    inputSchema: { type: 'object', properties: { title: { type: 'string', minLength: 1, maxLength: 120 } }, required: ['title'] }
+  },
+  {
     name: COWOO_MCP_TOOL_NAMES.updateIdentity,
     description:
       'Update your own role identity Markdown and concise one-line scope summary (synced to the Project Roster visible to teammates).',

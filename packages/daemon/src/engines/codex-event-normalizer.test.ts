@@ -13,7 +13,7 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
     const approvals = (enabled: boolean) => buildCodexLaunchArgs({ mcpSpec, autoApprovePermissions: enabled })
       .filter((arg) => arg.includes('.approval_mode='))
     expect(approvals(false)).toEqual([])
-    expect(approvals(true).toSorted()).toEqual(['delete_memory', 'handoff_to_agent', 'list_memories', 'read_memory', 'setup_thread_worktree', 'update_identity', 'write_memory']
+    expect(approvals(true).toSorted()).toEqual(['delete_memory', 'handoff_to_agent', 'list_memories', 'read_memory', 'set_thread_title', 'setup_thread_worktree', 'update_identity', 'write_memory']
       .map((tool) => `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`))
   })
 

@@ -147,7 +147,7 @@ Task threads store a `pinned` flag in SQLite (migration 4). Project thread lists
 
 SQLite enforces one direct thread per `(project_id, direct_agent_id)` with a partial unique index. `POST /api/projects/:projectId/agents/:agentId/direct-thread` verifies project membership and returns or creates that thread transactionally. Direct conversations use the project workspace policy, a fixed human-message recipient, and no MCP handoff tool. Agent avatar preferences live in `config_json.avatar` as text, an optional palette index, and an optional 128-pixel WebP thumbnail. Legacy string values supply the avatar text. Identity and memory remain agent-scoped Markdown files.
 
-New threads start unnamed. The daemon stores the first human message as a provisional title and accepts `session_title` updates from the first addressed agent. Codex supplies thread names, ACP can send `session_info_update`, and Claude provides session metadata through the SDK. SQLite records `threads.title_source` (`pending`, `prompt`, `native`, or `manual`). Explicit titles take precedence. Changes reach the sidebar and header through `thread_updated`.
+Task threads start unnamed. Cowoo instructs the first addressed agent to summarize the opening request in the user's language using `set_thread_title({ title })` during its regular turn. Only the first addressed agent may name a pending or legacy prompt-titled task thread. A native session title can also supply the summary. The first accepted title is persisted with `title_source = 'native'` and broadcast through `thread_updated`. Direct chats and manually named threads are excluded.
 
 | Transport | Initial Engines | Launch & Protocol | Session Resume | Native Auto-Memory Isolation |
 | :--- | :--- | :--- | :--- | :--- |

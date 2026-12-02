@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { openingRequestForTitle } from './thread-title.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { ENGINE_PRESETS } from '@cowoo/shared'
 import type {
@@ -248,16 +249,13 @@ export class ProjectRepository {
       AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id = threads.id AND status = 'streaming')`).run(threadId).changes)
   }
 
-  applyThreadTitle(threadId: string, candidate: string, source: 'prompt' | 'native', agentId: string): Thread | null {
-    const text = candidate.trim().replace(/\s+/gu, ' ')
-    const title = Array.from(text).slice(0, source === 'prompt' ? 72 : 120).join('')
-    if (!title) return null
-    const result = this.db.prepare(`UPDATE threads SET title = ?, title_source = ?, updated_at = ?
-      WHERE id = ? AND title_source != 'manual' AND (title_source = 'pending' OR ? = 'native')
-        AND (title != ? OR title_source != ?)
-        AND ? = (SELECT target_agent_id FROM messages WHERE thread_id = threads.id AND sender_type = 'user'
-                 ORDER BY created_at, rowid LIMIT 1)`)
-      .run(title, source, Date.now(), threadId, source, title, source, agentId)
+  applyThreadTitle(threadId: string, candidate: string, agentId: string): Thread | null {
+    const opening = openingRequestForTitle(this.db, threadId, agentId)
+    const title = Array.from(candidate.trim().replace(/\s+/gu, ' ')).slice(0, 120).join('')
+    if (!opening || !title || title === opening.trim().replace(/\s+/gu, ' ')) return null
+    const result = this.db.prepare(`UPDATE threads SET title = ?, title_source = 'native', updated_at = ?
+      WHERE id = ? AND direct_agent_id IS NULL AND title_source IN ('pending','prompt')`)
+      .run(title, Date.now(), threadId)
     return result.changes ? this.getThreadById(threadId) : null
   }
 

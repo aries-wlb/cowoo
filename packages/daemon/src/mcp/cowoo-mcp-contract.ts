@@ -26,7 +26,10 @@ export const SetupThreadWorktreeToolInputSchema = z.object({
 
 export const HandoffToAgentToolInputSchema = CreateHandoffInputSchema
 
+export const SetThreadTitleInputSchema = z.object({ title: z.string().trim().min(1).max(120) })
+
 export const COWOO_MCP_TOOL_NAMES = {
+  setThreadTitle: 'set_thread_title',
   updateIdentity: 'update_identity',
   writeMemory: 'write_memory',
   readMemory: 'read_memory',

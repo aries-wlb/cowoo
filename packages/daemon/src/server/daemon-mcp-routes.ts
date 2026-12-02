@@ -60,6 +60,12 @@ export function registerMcpRoutes(
       {
         db,
         memoryStore,
+        onSetThreadTitle: (caller, title) => {
+          if (repository.getThreadById(caller.threadId)?.projectId !== caller.projectId) return false
+          const thread = repository.applyThreadTitle(caller.threadId, title, caller.agentId)
+          if (thread) broadcast({kind:'thread_updated', thread})
+          return Boolean(thread)
+        },
         onHandoffQueued: (handoff) => {
           broadcast({ kind: 'handoff_updated', handoff })
         },

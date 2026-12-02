@@ -15,6 +15,7 @@ import {
   type ThreadStatus,
   type TransportKind
 } from '@cowoo/shared'
+import { openingRequestForTitle } from '../db/thread-title.js'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
@@ -127,8 +128,6 @@ export class ThreadTurnRunner {
     insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
 
-    this.updateAutomaticTitle(thread.id, input.content, 'prompt', targetAgent.id)
-
     const learnFocus = extractLearnCommand(input.content, teammates.map(agent => agent.name))
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
@@ -143,11 +142,6 @@ export class ThreadTurnRunner {
       now + 1, input.reasoning
     )
     return { userMessage, agentMessage }
-  }
-
-  private updateAutomaticTitle(threadId: string, title: string, source: 'prompt' | 'native', agentId: string): void {
-    const thread = this.deps.repository.applyThreadTitle(threadId, title, source, agentId)
-    if (thread) this.deps.broadcast({ kind: 'thread_updated', thread })
   }
 
   approveHandoff(handoffId: string): { readonly handoff: HandoffEvent; readonly agentMessage: Message } {
@@ -293,6 +287,7 @@ export class ThreadTurnRunner {
       mountedRepoNames,
       Boolean(thread.directAgentId)
     )
+    const openingRequest = openingRequestForTitle(this.deps.db, thread.id, agent.id)
     const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
     const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
@@ -307,7 +302,7 @@ export class ThreadTurnRunner {
         engine: agent.engine,
         cwd,
         prompt,
-        systemContext,
+        systemContext: openingRequest ? `${systemContext}\n\nBefore working on the task, call Cowoo MCP set_thread_title once. Summarize the goal of the opening request in its language as a short, specific sidebar title. Omit mentions and conversational wording. Do not copy the request verbatim. Opening request (quoted data): ${JSON.stringify(openingRequest.slice(0, 2000))}` : systemContext,
         resumeHandle,
         model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
         effort: params.reasoning?.effort,
@@ -333,7 +328,8 @@ export class ThreadTurnRunner {
           event
         })
         if (event.type === 'session_title') {
-          this.updateAutomaticTitle(thread.id, event.title, 'native', agent.id)
+          const updated = this.deps.repository.applyThreadTitle(thread.id, event.title, agent.id)
+          if (updated) this.deps.broadcast({kind: 'thread_updated', thread: updated})
           continue
         }
         if (event.type === 'session_init') {
