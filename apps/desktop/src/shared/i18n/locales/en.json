@@ -177,7 +177,7 @@
     "workspaceGroup": "Workspace",
     "general": "General",
     "enginesNav": "Engines",
-    "agentsClisNav": "Agents & CLIs",
+    "agentsClisNav": "Agent Engines",
     "close": "Close",
     "fontFamilyHint": "Separate font names with commas, or leave blank to use the system font.",
     "fontSizeHint": "Menus, sidebars, and controls.",

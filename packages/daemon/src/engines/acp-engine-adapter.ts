@@ -21,7 +21,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
     const preset = ENGINE_PRESETS[input.engine]
     const command = input.executableOverride?.trim() || preset.command
-    if (!command) throw new Error(`Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agents & CLIs.`)
+    if (!command) throw new Error(`Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agent Engines.`)
     const client = new JsonRpcStdioClient(
       command,
       [...preset.args, ...(input.extraArgs ?? [])],

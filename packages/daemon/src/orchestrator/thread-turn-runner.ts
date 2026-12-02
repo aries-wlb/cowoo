@@ -300,7 +300,7 @@ export class ThreadTurnRunner {
 
     try {
       if (engineCli && !engineCli.enabled) {
-        throw new Error(`Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agents & CLIs.`)
+        throw new Error(`Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`)
       }
 
       for await (const event of adapter.runTurn({

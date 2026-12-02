@@ -29,7 +29,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
     { id: 'general', label: t('settings.general', 'General'), icon: SlidersHorizontal },
     {
       id: 'engines',
-      label: t('settings.agentsClisNav', 'Agents & CLIs'),
+      label: t('settings.agentsClisNav', 'Agent Engines'),
       icon: Cpu,
       badge: installedCount > 0 ? String(installedCount) : undefined
     }

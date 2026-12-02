@@ -177,7 +177,7 @@
     "workspaceGroup": "工作区",
     "general": "通用",
     "enginesNav": "引擎",
-    "agentsClisNav": "智能体和命令行工具",
+    "agentsClisNav": "Agent 引擎",
     "close": "关闭",
     "fontFamilyHint": "多个字体名用逗号分隔，留空使用系统字体。",
     "fontSizeHint": "用于菜单、侧边栏和控件。",

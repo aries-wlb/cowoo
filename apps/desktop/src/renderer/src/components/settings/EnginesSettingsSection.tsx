@@ -40,7 +40,7 @@ export function EnginesSettingsSection() {
 
   return (
     <SettingsSection
-      title={t('settings.agentsClisNav', 'Agents & CLIs')}
+      title={t('settings.agentsClisNav', 'Agent Engines')}
       headerAction={
         <Button variant="secondary" size="sm" disabled={refreshing} onClick={handleRefresh}>
           <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
