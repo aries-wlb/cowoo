@@ -51,7 +51,7 @@
   --brand: oklch(0.488 0.243 264.376);
   --primary: var(--brand);
   --primary-foreground: oklch(0.985 0 0);
-  --brand-soft: oklch(from var(--brand) l c h / 0.11);
+  --brand-soft: oklch(from var(--brand) l c h / 0.075);
   --brand-text: oklch(from var(--brand) 0.44 c h);
   --background: oklch(0.995 0 0);
   --foreground: oklch(0.145 0 0);
@@ -78,7 +78,7 @@
 }
 
 :root.dark {
-  --brand-soft: oklch(from var(--brand) l c h / 0.22);
+  --brand-soft: oklch(from var(--brand) l c h / 0.16);
   --brand-text: oklch(from var(--brand) 0.75 calc(c * 0.7) h);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.96 0 0);

@@ -50,56 +50,54 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
 
   return (
     <li className="space-y-1">
-      <div className="group flex h-7 items-center gap-0.5 px-1">
+      <div className="group flex h-7 items-center gap-1 px-2">
         <button
           type="button"
           onClick={() => void toggleProject(project.id)}
           className={cn(
-            'flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left text-[13px] transition-colors',
+            'flex min-w-0 flex-1 items-center py-0.5 text-left text-[13px] transition-colors',
             isActiveProject
               ? 'font-semibold text-foreground'
               : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
           )}
         >
-          <ChevronRight
-            className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out',
-              expanded && 'rotate-90'
-            )}
-          />
           <span className="truncate">{project.name}</span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost-sidebar"
-                size="icon-sm"
-                onClick={() => openEditProject(project.id)}
-                className="size-6"
-              >
-                <Pencil className="size-3" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              {t('sidebar.editProject', 'Edit Project & Folders')}
-            </TooltipContent>
-          </Tooltip>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-sidebar"
+                  size="icon-sm"
+                  onClick={() => openEditProject(project.id)}
+                  className="size-6"
+                >
+                  <Pencil className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {t('sidebar.editProject', 'Edit Project & Folders')}
+              </TooltipContent>
+            </Tooltip>
+          </div>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost-sidebar"
-                size="icon-sm"
-                onClick={() => void createThread(project.id)}
-                className="size-6"
-              >
-                <MessageSquarePlus className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
-          </Tooltip>
+          <Button
+            variant="ghost-sidebar"
+            size="icon-sm"
+            aria-expanded={expanded}
+            aria-label={project.name}
+            onClick={() => void toggleProject(project.id)}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <ChevronRight
+              className={cn(
+                'size-3.5 shrink-0 transition-transform duration-200 ease-out',
+                expanded && 'rotate-90'
+              )}
+            />
+          </Button>
         </div>
       </div>
 
@@ -111,13 +109,28 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-2 py-1 pl-4">
+          <div className="space-y-2 py-1">
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
               activeId={activeDirectAgentId}
             />
-            <div className="px-2 pt-1 text-xs text-muted-foreground">{t('agent.tasks')}</div>
+            <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground">
+              <span>{t('agent.tasks')}</span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost-sidebar"
+                    size="icon-sm"
+                    aria-label={t('sidebar.newThread', 'New Thread')}
+                    onClick={() => void createThread(project.id)}
+                  >
+                    <MessageSquarePlus className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
+              </Tooltip>
+            </div>
             {taskThreads.length === 0 ? (
               <p className="px-2 py-1 text-xs text-muted-foreground">
                 {t('sidebar.noThreads', 'No threads yet.')}

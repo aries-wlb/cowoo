@@ -62,7 +62,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
         className={cn(
           'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
           activeSection === id
-            ? 'bg-brand-soft font-medium text-brand-text'
+            ? 'bg-brand-soft font-semibold text-brand-text'
             : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
         )}
       >

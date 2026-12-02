@@ -102,7 +102,7 @@ export function SkillsSettingsSection() {
         >
           <Tabs.Trigger
             value={GLOBAL_TAB}
-            className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground data-[state=active]:bg-brand-soft data-[state=active]:text-brand-text"
+            className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground data-[state=active]:bg-brand-soft data-[state=active]:font-semibold data-[state=active]:text-brand-text"
           >
             {t('settings.skillsGlobalTab', 'Global')}
           </Tabs.Trigger>
@@ -110,7 +110,7 @@ export function SkillsSettingsSection() {
             <Tabs.Trigger
               key={project.id}
               value={project.id}
-              className="max-w-44 shrink-0 truncate rounded-lg px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground data-[state=active]:bg-brand-soft data-[state=active]:text-brand-text"
+              className="max-w-44 shrink-0 truncate rounded-lg px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground data-[state=active]:bg-brand-soft data-[state=active]:font-semibold data-[state=active]:text-brand-text"
             >
               {project.name}
             </Tabs.Trigger>

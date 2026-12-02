@@ -38,8 +38,10 @@ export const ProjectAgentList = memo(function ProjectAgentList({
         <div
           key={agent.id}
           className={cn(
-            'group flex items-center rounded-lg',
-            activeId === agent.id ? 'bg-brand-soft text-brand-text' : 'hover:bg-sidebar-accent'
+            'group flex items-center rounded-lg pr-2',
+            activeId === agent.id
+              ? 'bg-brand-soft font-semibold text-brand-text'
+              : 'hover:bg-sidebar-accent'
           )}
         >
           <button
