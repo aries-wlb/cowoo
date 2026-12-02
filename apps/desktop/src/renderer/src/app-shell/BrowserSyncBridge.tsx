@@ -8,13 +8,16 @@ import { useWorkspaceStore } from '@/state/workspace-store'
 export function BrowserSyncBridge() {
   const daemon = useWorkspaceStore((s) => s.daemon)
   const hydrateSettings = useBrowserStore((s) => s.hydrateSettings)
+  const hydratePermissions = useBrowserStore((s) => s.hydratePermissions)
+  const upsertDownload = useBrowserStore((s) => s.upsertDownload)
   const setTabState = useBrowserStore((s) => s.setTabState)
 
   useEffect(() => {
     if (daemon) {
       void hydrateSettings(daemon)
+      void hydratePermissions(daemon)
     }
-  }, [daemon, hydrateSettings])
+  }, [daemon, hydratePermissions, hydrateSettings])
 
   useEffect(() => {
     const browserApi = window.cowooDesktop?.browser
@@ -42,12 +45,15 @@ export function BrowserSyncBridge() {
       }).catch(() => undefined)
     })
 
+    const offDownload = browserApi.onDownloadUpdated?.(upsertDownload)
+
     return () => {
       offState()
       offOpenTab()
       offHistory()
+      offDownload?.()
     }
-  }, [setTabState])
+  }, [setTabState, upsertDownload])
 
   return null
 }

@@ -1,7 +1,10 @@
 import type {
   AppUpdateState,
   BrowserDevicePreset,
+  BrowserDownloadItem,
   BrowserFindResult,
+  BrowserSettings,
+  BrowserSitePermissionRule,
   BrowserTabState,
   BrowserViewBounds,
   ClearBrowserDataInput,
@@ -48,6 +51,13 @@ export interface CowooDesktopBridge {
     startElementPicker(tabId: string): Promise<PickedBrowserElement | null>
     stopElementPicker(tabId: string): Promise<void>
     clearBrowsingData(input: ClearBrowserDataInput): Promise<void>
+    syncPolicy(payload: {
+      settings: BrowserSettings
+      rules: BrowserSitePermissionRule[]
+    }): Promise<void>
+    getDefaultDownloadDir(): Promise<string>
+    pickDownloadDir(): Promise<string | null>
+    cancelDownload(id: string): Promise<void>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null
@@ -57,6 +67,7 @@ export interface CowooDesktopBridge {
     onOpenTab(listener: (payload: { url: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
     onFindResult(listener: (result: BrowserFindResult) => void): () => void
+    onDownloadUpdated(listener: (item: BrowserDownloadItem) => void): () => void
   }
 }
 
@@ -105,6 +116,10 @@ const bridge: CowooDesktopBridge = {
     startElementPicker: (tabId) => ipcRenderer.invoke('cowoo:browser-start-element-picker', tabId),
     stopElementPicker: (tabId) => ipcRenderer.invoke('cowoo:browser-stop-element-picker', tabId),
     clearBrowsingData: (input) => ipcRenderer.invoke('cowoo:browser-clear-data', input),
+    syncPolicy: (payload) => ipcRenderer.invoke('cowoo:browser-sync-policy', payload),
+    getDefaultDownloadDir: () => ipcRenderer.invoke('cowoo:browser-get-default-download-dir'),
+    pickDownloadDir: () => ipcRenderer.invoke('cowoo:browser-pick-download-dir'),
+    cancelDownload: (id) => ipcRenderer.invoke('cowoo:browser-cancel-download', id),
     syncLayout: (payload) => ipcRenderer.invoke('cowoo:browser-sync-layout', payload),
     onTabState: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, state: BrowserTabState) => listener(state)
@@ -128,6 +143,12 @@ const bridge: CowooDesktopBridge = {
         listener(result)
       ipcRenderer.on('cowoo:browser-find-result', wrapped)
       return () => ipcRenderer.off('cowoo:browser-find-result', wrapped)
+    },
+    onDownloadUpdated: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, item: BrowserDownloadItem) =>
+        listener(item)
+      ipcRenderer.on('cowoo:browser-download-updated', wrapped)
+      return () => ipcRenderer.off('cowoo:browser-download-updated', wrapped)
     }
   }
 }

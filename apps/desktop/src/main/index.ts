@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { UiLanguageSchema, type AppUpdateState } from '@cowoo/shared'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron'
+import { BrowserPolicyController } from './browser/browser-policy-controller.js'
 import { BrowserViewManager } from './browser/browser-view-manager.js'
 import { registerBrowserIpc } from './browser/register-browser-ipc.js'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
@@ -18,6 +19,7 @@ app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
 const supervisor = new DaemonSupervisor()
 let mainWindow: BrowserWindow | null = null
 const browserViewManager = new BrowserViewManager(() => mainWindow)
+const browserPolicyController = new BrowserPolicyController(() => mainWindow)
 
 function sendToMainWindow(channel: string, payload?: unknown): void {
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow
@@ -169,10 +171,11 @@ ipcMain.handle('cowoo:reveal-in-file-manager', (_event, rawPath: unknown) => {
   shell.showItemInFolder(rawPath)
 })
 
-registerBrowserIpc(browserViewManager)
+registerBrowserIpc(browserViewManager, browserPolicyController)
 
 void app.whenReady().then(async () => {
   applyAppMenu()
+  browserPolicyController.attach(browserViewManager.getSession())
   try {
     await supervisor.ensureRunning()
   } catch (error) {

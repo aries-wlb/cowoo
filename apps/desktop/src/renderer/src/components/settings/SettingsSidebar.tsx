@@ -1,6 +1,6 @@
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
-import { Archive, ArrowLeft, Cpu, Info, Palette, Sparkles } from 'lucide-react'
+import { Archive, ArrowLeft, Cpu, Globe, Info, Palette, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
@@ -45,6 +45,10 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       icon: Sparkles
     },
     { id: 'archivedAgents', label: t('settings.archivedAgents', 'Archived Agents'), icon: Archive }
+  ]
+
+  const integrationItems: readonly NavItem[] = [
+    { id: 'browser', label: t('settings.browserNav', 'Browser'), icon: Globe }
   ]
 
   const aboutItem: NavItem = {
@@ -111,6 +115,11 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
           <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
         </div>
         {workspaceItems.map(renderNavButton)}
+
+        <div className="px-2.5 pt-4 pb-1">
+          <SectionLabel>{t('settings.integrationsGroup', 'Integrations')}</SectionLabel>
+        </div>
+        {integrationItems.map(renderNavButton)}
 
         <div className="my-3 border-t border-border" />
         {renderNavButton(aboutItem)}

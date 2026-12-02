@@ -15,6 +15,7 @@ interface BrowserOverflowMenuProps {
   onChangeZoom(next: number): void
   onSelectDevicePreset(preset: BrowserDevicePreset): void
   onCaptureScreenshot(): void
+  onOpenDownloads(): void
   onOpenHistory(): void
   onOpenClearData(): void
   onOpenSettings(): void
@@ -39,6 +40,7 @@ export function BrowserOverflowMenu({
   onChangeZoom,
   onSelectDevicePreset,
   onCaptureScreenshot,
+  onOpenDownloads,
   onOpenHistory,
   onOpenClearData,
   onOpenSettings
@@ -162,6 +164,9 @@ export function BrowserOverflowMenu({
 
         <div className="my-1 border-t border-border" />
 
+        <button type="button" className={itemClass} onClick={() => runAndClose(onOpenDownloads)}>
+          <span>{t('browser.downloads', 'Downloads')}</span>
+        </button>
         <button type="button" className={itemClass} onClick={() => runAndClose(onOpenHistory)}>
           <span>{t('browser.history', 'History')}</span>
         </button>

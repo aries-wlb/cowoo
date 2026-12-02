@@ -10,11 +10,11 @@ export function PopoverContent({
   className,
   align = 'end',
   sideOffset = 8,
+  children,
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
-      <BrowserOcclusionGuard />
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}
@@ -24,7 +24,10 @@ export function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        <BrowserOcclusionGuard />
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

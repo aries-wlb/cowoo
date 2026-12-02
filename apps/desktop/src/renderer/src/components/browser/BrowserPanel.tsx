@@ -9,6 +9,7 @@ import {
   insertScreenshotIntoComposer
 } from './browser-composer-insert'
 import { BrowserClearDataDialog } from './BrowserClearDataDialog'
+import { BrowserDownloadsDialog } from './BrowserDownloadsDialog'
 import { BrowserFindBar } from './BrowserFindBar'
 import { BrowserHistoryDialog } from './BrowserHistoryDialog'
 import { BrowserOverflowMenu } from './BrowserOverflowMenu'
@@ -29,6 +30,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   const [findOpen, setFindOpen] = useState(false)
   const [findQuery, setFindQuery] = useState('')
   const [findMatches, setFindMatches] = useState({ active: 0, total: 0 })
+  const [downloadsOpen, setDownloadsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [clearDataOpen, setClearDataOpen] = useState(false)
 
@@ -165,9 +167,14 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
             onChangeZoom={(next) => void browserApi?.setZoom(tab.tabId, next)}
             onSelectDevicePreset={(preset) => void browserApi?.setDevicePreset(tab.tabId, preset)}
             onCaptureScreenshot={() => void handleCaptureScreenshot()}
+            onOpenDownloads={() => setDownloadsOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenClearData={() => setClearDataOpen(true)}
-            onOpenSettings={() => useUiShellStore.getState().openSettings()}
+            onOpenSettings={() => {
+              const shell = useUiShellStore.getState()
+              shell.selectSettingsSection('browser')
+              shell.openSettings()
+            }}
           />
         }
       />
@@ -201,6 +208,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
         )}
       </div>
 
+      <BrowserDownloadsDialog open={downloadsOpen} onOpenChange={setDownloadsOpen} />
       <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
       <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
     </div>

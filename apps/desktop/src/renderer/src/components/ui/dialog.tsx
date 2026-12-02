@@ -34,7 +34,6 @@ export function DialogContent({
   const { t } = useTranslation()
   return (
     <DialogPrimitive.Portal>
-      <BrowserOcclusionGuard />
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
@@ -44,6 +43,7 @@ export function DialogContent({
         )}
         {...props}
       >
+        <BrowserOcclusionGuard />
         {children}
         {showClose && (
           <DialogPrimitive.Close className="absolute top-4 right-4 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

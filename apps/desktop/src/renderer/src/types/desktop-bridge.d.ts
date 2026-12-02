@@ -1,7 +1,10 @@
 import type {
   AppUpdateState,
   BrowserDevicePreset,
+  BrowserDownloadItem,
   BrowserFindResult,
+  BrowserSettings,
+  BrowserSitePermissionRule,
   BrowserTabState,
   BrowserViewBounds,
   ClearBrowserDataInput,
@@ -47,6 +50,13 @@ export interface CowooDesktopBridge {
     startElementPicker(tabId: string): Promise<PickedBrowserElement | null>
     stopElementPicker(tabId: string): Promise<void>
     clearBrowsingData(input: ClearBrowserDataInput): Promise<void>
+    syncPolicy(payload: {
+      settings: BrowserSettings
+      rules: BrowserSitePermissionRule[]
+    }): Promise<void>
+    getDefaultDownloadDir(): Promise<string>
+    pickDownloadDir(): Promise<string | null>
+    cancelDownload(id: string): Promise<void>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null
@@ -56,6 +66,7 @@ export interface CowooDesktopBridge {
     onOpenTab(listener: (payload: { url: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
     onFindResult(listener: (result: BrowserFindResult) => void): () => void
+    onDownloadUpdated(listener: (item: BrowserDownloadItem) => void): () => void
   }
 }
 

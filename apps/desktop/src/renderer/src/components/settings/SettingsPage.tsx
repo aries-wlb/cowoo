@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { ArchivedAgentsSettingsSection } from './ArchivedAgentsSettingsSection'
 import { AboutSettingsSection } from './AboutSettingsSection'
+import { BrowserSettingsSection } from './BrowserSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
@@ -54,6 +55,8 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
               <SkillsSettingsSection />
             ) : activeSection === 'archivedAgents' ? (
               <ArchivedAgentsSettingsSection />
+            ) : activeSection === 'browser' ? (
+              <BrowserSettingsSection />
             ) : (
               <AboutSettingsSection />
             )}

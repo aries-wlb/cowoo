@@ -1,10 +1,29 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { cn } from '@/lib/class-names'
-import { BrowserOcclusionGuard } from '@/state/browser-occlusion'
+import { useBrowserOcclusion } from '@/state/browser-occlusion'
 
-export const Select = SelectPrimitive.Root
+export function Select({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: ComponentProps<typeof SelectPrimitive.Root>) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false)
+  useBrowserOcclusion(open ?? internalOpen)
+  return (
+    <SelectPrimitive.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={(next) => {
+        setInternalOpen(next)
+        onOpenChange?.(next)
+      }}
+      {...props}
+    />
+  )
+}
 export const SelectValue = SelectPrimitive.Value
 
 export function SelectTrigger({
@@ -38,7 +57,6 @@ export function SelectContent({
 }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
     <SelectPrimitive.Portal>
-      <BrowserOcclusionGuard />
       <SelectPrimitive.Content
         data-slot="select-content"
         position={position}

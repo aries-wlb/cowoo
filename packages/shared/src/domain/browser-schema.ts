@@ -156,3 +156,23 @@ export const PickedBrowserElementSchema = z.object({
   screenshotDataUrl: z.string().optional()
 })
 export type PickedBrowserElement = z.infer<typeof PickedBrowserElementSchema>
+
+export const BrowserDownloadStateSchema = z.enum([
+  'progressing',
+  'completed',
+  'cancelled',
+  'interrupted'
+])
+export type BrowserDownloadState = z.infer<typeof BrowserDownloadStateSchema>
+
+export const BrowserDownloadItemSchema = z.object({
+  id: z.string().min(1),
+  filename: z.string().min(1),
+  url: z.string(),
+  savePath: z.string(),
+  receivedBytes: z.number().nonnegative(),
+  totalBytes: z.number().nonnegative(),
+  state: BrowserDownloadStateSchema,
+  startedAt: z.number().int()
+})
+export type BrowserDownloadItem = z.infer<typeof BrowserDownloadItemSchema>

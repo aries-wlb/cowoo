@@ -1,12 +1,18 @@
 import {
   BrowserDevicePresetSchema,
+  BrowserSettingsSchema,
+  BrowserSitePermissionRuleSchema,
   BrowserViewBoundsSchema,
   ClearBrowserDataInputSchema
 } from '@cowoo/shared'
 import { ipcMain } from 'electron'
+import type { BrowserPolicyController } from './browser-policy-controller.js'
 import type { BrowserViewManager } from './browser-view-manager.js'
 
-export function registerBrowserIpc(manager: BrowserViewManager): void {
+export function registerBrowserIpc(
+  manager: BrowserViewManager,
+  policy: BrowserPolicyController
+): void {
   ipcMain.handle('cowoo:browser-ensure-tab', (_event, tabId: unknown, url: unknown) => {
     if (typeof tabId !== 'string' || !tabId || typeof url !== 'string') return null
     return manager.ensureTab(tabId, url)
@@ -87,6 +93,26 @@ export function registerBrowserIpc(manager: BrowserViewManager): void {
     const parsed = ClearBrowserDataInputSchema.safeParse(rawInput)
     if (!parsed.success) return
     await manager.clearBrowsingData(parsed.data)
+  })
+
+  ipcMain.handle('cowoo:browser-sync-policy', (_event, rawPayload: unknown) => {
+    if (!rawPayload || typeof rawPayload !== 'object') return
+    const payload = rawPayload as { settings?: unknown; rules?: unknown }
+    const settings = BrowserSettingsSchema.safeParse(payload.settings)
+    if (!settings.success || !Array.isArray(payload.rules)) return
+    const rules = payload.rules
+      .map((item) => BrowserSitePermissionRuleSchema.safeParse(item))
+      .filter((res) => res.success)
+      .map((res) => res.data)
+    policy.syncPolicy(settings.data, rules)
+  })
+
+  ipcMain.handle('cowoo:browser-get-default-download-dir', () => policy.getDefaultDownloadDir())
+
+  ipcMain.handle('cowoo:browser-pick-download-dir', () => policy.pickDownloadDir())
+
+  ipcMain.handle('cowoo:browser-cancel-download', (_event, id: unknown) => {
+    if (typeof id === 'string' && id) policy.cancelDownload(id)
   })
 
   ipcMain.handle(
