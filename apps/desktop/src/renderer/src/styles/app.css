@@ -192,6 +192,52 @@ pre code {
   font-size: var(--code-size);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .fold-content {
+    overflow: clip;
+  }
+  .fold-content[data-state='open'] {
+    animation: fold-expand 160ms ease-out;
+  }
+  .fold-content[data-state='closed'] {
+    animation: fold-collapse 140ms ease-in;
+  }
+  @keyframes fold-expand {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-collapsible-content-height);
+      opacity: 1;
+    }
+  }
+  @keyframes fold-collapse {
+    from {
+      height: var(--radix-collapsible-content-height);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+  :is(main, .prose-cowoo) details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    block-size: 0;
+    opacity: 0;
+    transition:
+      block-size 160ms ease-out,
+      opacity 160ms ease-out,
+      content-visibility 160ms allow-discrete;
+  }
+  :is(main, .prose-cowoo) details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
 .workspace-file-drawer {
   width: min(var(--file-tree-width, 256px), 65%);
   opacity: 0;

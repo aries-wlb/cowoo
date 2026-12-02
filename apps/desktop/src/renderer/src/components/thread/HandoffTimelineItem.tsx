@@ -27,7 +27,7 @@ export const HandoffTimelineItem = memo(function HandoffTimelineItem({
   const { t } = useTranslation()
   const reason = useThreadHandoffsStore((s) => s.guardReasonByHandoff[handoff.id])
   const busy = useThreadHandoffsStore((s) => s.busyHandoffId === handoff.id)
-  const [expanded, setExpanded] = useState(false)
+  const [visited, setVisited] = useState(false)
   const workspace = { projectId, threadId: handoff.threadId }
   const pending = handoff.status === 'pending_confirm'
   function respond(approve: boolean) {
@@ -37,11 +37,13 @@ export const HandoffTimelineItem = memo(function HandoffTimelineItem({
   }
   return (
     <details
-      onToggle={(e) => setExpanded(e.currentTarget.open)}
+      onToggle={(e) => {
+        if (e.currentTarget.open) setVisited(true)
+      }}
       className="group/handoff my-1 py-1 text-xs text-muted-foreground"
     >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-sm focus-visible:outline-ring">
-        <ChevronRight className="size-3 shrink-0 transition-transform group-open/handoff:rotate-90" />
+        <ChevronRight className="size-3 shrink-0 motion-safe:transition-transform group-open/handoff:rotate-90" />
         <span className={pending ? 'shrink-0 text-status-working' : 'shrink-0'}>
           {t(`handoff.${statusKeys[handoff.status]}`)}
         </span>
@@ -50,7 +52,7 @@ export const HandoffTimelineItem = memo(function HandoffTimelineItem({
           {agents.get(handoff.toAgentId)?.name ?? t('agent.genericName')}
         </span>
       </summary>
-      {expanded && (
+      {visited && (
         <div className="ml-1.5 mt-2 space-y-2 border-l border-border pl-3 select-text">
           <p className="font-medium text-foreground">{handoff.title}</p>
           <HandoffContent content={handoff.content} refs={handoff.refs} workspace={workspace} />

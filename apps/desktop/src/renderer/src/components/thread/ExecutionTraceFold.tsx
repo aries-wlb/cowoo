@@ -2,6 +2,7 @@ import type { MessageStep } from '@cowoo/shared'
 import { Check, ChevronRight, Loader2, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FoldContent } from '@/components/ui/fold-content'
 import { cn } from '@/lib/class-names'
 import { buildTraceSummary, formatDuration, formatToolStepLabel } from './step-summary-formatter'
 
@@ -34,6 +35,7 @@ function ToolTraceRow({ step }: { readonly step: ToolStep }) {
         {hasOutput ? (
           <button
             type="button"
+            aria-expanded={showOutput}
             onClick={() => setShowOutput((prev) => !prev)}
             className="truncate text-left transition hover:text-foreground"
           >
@@ -44,10 +46,12 @@ function ToolTraceRow({ step }: { readonly step: ToolStep }) {
         )}
       </div>
 
-      {showOutput && step.output && (
-        <pre className="ml-5 max-h-32 overflow-auto rounded-md bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-          {step.output.slice(0, 800)}
-        </pre>
+      {step.output && (
+        <FoldContent open={showOutput}>
+          <pre className="ml-5 max-h-32 overflow-auto rounded-md bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
+            {step.output.slice(0, 800)}
+          </pre>
+        </FoldContent>
       )}
     </li>
   )
@@ -105,7 +109,7 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
           expandable && (
             <ChevronRight
               className={cn(
-                'size-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-150',
+                'size-3.5 shrink-0 text-muted-foreground/75 motion-safe:transition-transform duration-150',
                 expanded && 'rotate-90'
               )}
             />
@@ -124,33 +128,26 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
         )}
       </Header>
 
-      <div
-        className={cn(
-          'grid transition-[grid-template-rows,opacity] duration-150 ease-out',
-          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        )}
-      >
-        <div className="overflow-hidden">
-          {expanded && trace.length > 0 && (
-            <ul className="mt-1.5 ml-1.5 space-y-1.5 border-l border-border pl-3">
-              {trace.map((step, index) =>
-                step.kind === 'tool' ? (
-                  <ToolTraceRow key={step.toolCallId} step={step} />
-                ) : (
-                  step.kind === 'text' && (
-                    <li
-                      key={`text-${index}`}
-                      className="prose-cowoo select-text break-words text-[13px] text-muted-foreground"
-                    >
-                      {renderReply(step.text)}
-                    </li>
-                  )
+      <FoldContent open={expanded}>
+        {trace.length > 0 && (
+          <ul className="mt-1.5 ml-1.5 space-y-1.5 border-l border-border pl-3">
+            {trace.map((step, index) =>
+              step.kind === 'tool' ? (
+                <ToolTraceRow key={step.toolCallId} step={step} />
+              ) : (
+                step.kind === 'text' && (
+                  <li
+                    key={`text-${index}`}
+                    className="prose-cowoo select-text break-words text-[13px] text-muted-foreground"
+                  >
+                    {renderReply(step.text)}
+                  </li>
                 )
-              )}
-            </ul>
-          )}
-        </div>
-      </div>
+              )
+            )}
+          </ul>
+        )}
+      </FoldContent>
     </div>
   )
 })
