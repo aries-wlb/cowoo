@@ -1,8 +1,12 @@
 import type {
   AppUpdateState,
+  BrowserDevicePreset,
+  BrowserFindResult,
   BrowserTabState,
   BrowserViewBounds,
+  ClearBrowserDataInput,
   DaemonRuntimeInfo,
+  PickedBrowserElement,
   RecordBrowserHistoryInput,
   SupportedUiLocale,
   UiLanguage
@@ -32,6 +36,18 @@ export interface CowooDesktopBridge {
     stop(tabId: string): Promise<void>
     closeTab(tabId: string): Promise<void>
     captureSnapshot(tabId: string): Promise<string | null>
+    findInPage(
+      tabId: string,
+      text: string,
+      options?: { forward?: boolean; findNext?: boolean }
+    ): Promise<void>
+    stopFindInPage(tabId: string): Promise<void>
+    print(tabId: string): Promise<void>
+    setZoom(tabId: string, factor: number): Promise<number | null>
+    setDevicePreset(tabId: string, preset: BrowserDevicePreset): Promise<void>
+    startElementPicker(tabId: string): Promise<PickedBrowserElement | null>
+    stopElementPicker(tabId: string): Promise<void>
+    clearBrowsingData(input: ClearBrowserDataInput): Promise<void>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null
@@ -40,6 +56,7 @@ export interface CowooDesktopBridge {
     onTabState(listener: (state: BrowserTabState) => void): () => void
     onOpenTab(listener: (payload: { url: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
+    onFindResult(listener: (result: BrowserFindResult) => void): () => void
   }
 }
 
@@ -78,6 +95,16 @@ const bridge: CowooDesktopBridge = {
     stop: (tabId) => ipcRenderer.invoke('cowoo:browser-stop', tabId),
     closeTab: (tabId) => ipcRenderer.invoke('cowoo:browser-close-tab', tabId),
     captureSnapshot: (tabId) => ipcRenderer.invoke('cowoo:browser-capture-snapshot', tabId),
+    findInPage: (tabId, text, options) =>
+      ipcRenderer.invoke('cowoo:browser-find-in-page', tabId, text, options),
+    stopFindInPage: (tabId) => ipcRenderer.invoke('cowoo:browser-stop-find-in-page', tabId),
+    print: (tabId) => ipcRenderer.invoke('cowoo:browser-print', tabId),
+    setZoom: (tabId, factor) => ipcRenderer.invoke('cowoo:browser-set-zoom', tabId, factor),
+    setDevicePreset: (tabId, preset) =>
+      ipcRenderer.invoke('cowoo:browser-set-device-preset', tabId, preset),
+    startElementPicker: (tabId) => ipcRenderer.invoke('cowoo:browser-start-element-picker', tabId),
+    stopElementPicker: (tabId) => ipcRenderer.invoke('cowoo:browser-stop-element-picker', tabId),
+    clearBrowsingData: (input) => ipcRenderer.invoke('cowoo:browser-clear-data', input),
     syncLayout: (payload) => ipcRenderer.invoke('cowoo:browser-sync-layout', payload),
     onTabState: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, state: BrowserTabState) => listener(state)
@@ -95,6 +122,12 @@ const bridge: CowooDesktopBridge = {
         listener(payload)
       ipcRenderer.on('cowoo:browser-history-visit', wrapped)
       return () => ipcRenderer.off('cowoo:browser-history-visit', wrapped)
+    },
+    onFindResult: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, result: BrowserFindResult) =>
+        listener(result)
+      ipcRenderer.on('cowoo:browser-find-result', wrapped)
+      return () => ipcRenderer.off('cowoo:browser-find-result', wrapped)
     }
   }
 }

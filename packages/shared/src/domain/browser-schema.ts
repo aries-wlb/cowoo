@@ -98,6 +98,9 @@ export const BrowserViewBoundsSchema = z.object({
 })
 export type BrowserViewBounds = z.infer<typeof BrowserViewBoundsSchema>
 
+export const BrowserDevicePresetSchema = z.enum(['desktop', 'mobile', 'tablet'])
+export type BrowserDevicePreset = z.infer<typeof BrowserDevicePresetSchema>
+
 export const BrowserTabStateSchema = z.object({
   tabId: z.string().min(1),
   url: z.string(),
@@ -107,6 +110,49 @@ export const BrowserTabStateSchema = z.object({
   canGoBack: z.boolean(),
   canGoForward: z.boolean(),
   isSecure: z.boolean(),
-  zoomFactor: z.number().positive()
+  zoomFactor: z.number().positive(),
+  devicePreset: BrowserDevicePresetSchema.default('desktop')
 })
 export type BrowserTabState = z.infer<typeof BrowserTabStateSchema>
+
+export const BrowserFindResultSchema = z.object({
+  tabId: z.string().min(1),
+  activeMatchOrdinal: z.number().int().nonnegative(),
+  matches: z.number().int().nonnegative(),
+  finalUpdate: z.boolean()
+})
+export type BrowserFindResult = z.infer<typeof BrowserFindResultSchema>
+
+export const ClearBrowserDataInputSchema = z.object({
+  history: z.boolean().default(false),
+  cookies: z.boolean().default(false),
+  cache: z.boolean().default(false),
+  storage: z.boolean().default(false)
+})
+export type ClearBrowserDataInput = z.infer<typeof ClearBrowserDataInputSchema>
+
+export const PickedBrowserElementSchema = z.object({
+  tabId: z.string().min(1),
+  pageUrl: z.string(),
+  pageTitle: z.string(),
+  selector: z.string(),
+  tagName: z.string(),
+  textSnippet: z.string(),
+  outerHtmlSnippet: z.string(),
+  boundingRect: z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number()
+  }),
+  computedStyles: z.record(z.string(), z.string()),
+  sourceHint: z
+    .object({
+      filePath: z.string(),
+      line: z.number().int().optional(),
+      componentName: z.string().optional()
+    })
+    .optional(),
+  screenshotDataUrl: z.string().optional()
+})
+export type PickedBrowserElement = z.infer<typeof PickedBrowserElementSchema>

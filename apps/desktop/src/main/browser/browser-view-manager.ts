@@ -1,10 +1,15 @@
 import {
   formatBrowserDisplayHost,
   normalizeBrowserUrl,
+  type BrowserDevicePreset,
   type BrowserTabState,
-  type BrowserViewBounds
+  type BrowserViewBounds,
+  type ClearBrowserDataInput,
+  type PickedBrowserElement
 } from '@cowoo/shared'
 import { type BrowserWindow, session, WebContentsView } from 'electron'
+import { applyDevicePreset, clearBrowserSessionData } from './browser-session-actions.js'
+import { runElementPickerOnView, stopElementPickerOnView } from './element-picker-controller.js'
 
 export const BROWSER_PARTITION = 'persist:cowoo-browser'
 
@@ -64,7 +69,8 @@ export class BrowserViewManager {
         canGoBack: false,
         canGoForward: false,
         isSecure: initialHost.isSecure,
-        zoomFactor: 1
+        zoomFactor: 1,
+        devicePreset: 'desktop'
       }
     }
 
@@ -92,32 +98,92 @@ export class BrowserViewManager {
     return entry.state
   }
 
-  goBack(tabId: string): void {
+  private activeWebContents(tabId: string): Electron.WebContents | null {
     const wc = this.tabs.get(tabId)?.view.webContents
-    if (wc && !wc.isDestroyed() && wc.navigationHistory.canGoBack()) {
-      wc.navigationHistory.goBack()
-    }
+    return wc && !wc.isDestroyed() ? wc : null
+  }
+
+  goBack(tabId: string): void {
+    const wc = this.activeWebContents(tabId)
+    if (wc?.navigationHistory.canGoBack()) wc.navigationHistory.goBack()
   }
 
   goForward(tabId: string): void {
-    const wc = this.tabs.get(tabId)?.view.webContents
-    if (wc && !wc.isDestroyed() && wc.navigationHistory.canGoForward()) {
-      wc.navigationHistory.goForward()
-    }
+    const wc = this.activeWebContents(tabId)
+    if (wc?.navigationHistory.canGoForward()) wc.navigationHistory.goForward()
   }
 
   reload(tabId: string): void {
-    const wc = this.tabs.get(tabId)?.view.webContents
-    if (wc && !wc.isDestroyed()) {
-      wc.reload()
-    }
+    this.activeWebContents(tabId)?.reload()
   }
 
   stop(tabId: string): void {
-    const wc = this.tabs.get(tabId)?.view.webContents
-    if (wc && !wc.isDestroyed()) {
-      wc.stop()
+    this.activeWebContents(tabId)?.stop()
+  }
+
+  findInPage(
+    tabId: string,
+    text: string,
+    options?: { forward?: boolean; findNext?: boolean }
+  ): void {
+    const wc = this.activeWebContents(tabId)
+    if (!wc) return
+    const query = text.trim()
+    if (!query) {
+      wc.stopFindInPage('clearSelection')
+      this.sendToRenderer('cowoo:browser-find-result', {
+        tabId,
+        activeMatchOrdinal: 0,
+        matches: 0,
+        finalUpdate: true
+      })
+      return
     }
+    wc.findInPage(query, {
+      forward: options?.forward ?? true,
+      findNext: options?.findNext ?? false
+    })
+  }
+
+  stopFindInPage(tabId: string): void {
+    this.activeWebContents(tabId)?.stopFindInPage('clearSelection')
+  }
+
+  print(tabId: string): void {
+    this.activeWebContents(tabId)?.print({})
+  }
+
+  setZoomFactor(tabId: string, rawFactor: number): number | null {
+    const entry = this.tabs.get(tabId)
+    if (!entry || entry.view.webContents.isDestroyed()) return null
+    const clamped = Math.min(3, Math.max(0.25, Math.round(rawFactor * 100) / 100))
+    entry.view.webContents.setZoomFactor(clamped)
+    entry.state = { ...entry.state, zoomFactor: clamped }
+    this.emitTabState(entry.state)
+    return clamped
+  }
+
+  setDevicePreset(tabId: string, preset: BrowserDevicePreset): void {
+    const entry = this.tabs.get(tabId)
+    if (!entry || entry.view.webContents.isDestroyed()) return
+    applyDevicePreset(entry.view.webContents, preset)
+    entry.state = { ...entry.state, devicePreset: preset }
+    this.emitTabState(entry.state)
+  }
+
+  startElementPicker(tabId: string): Promise<PickedBrowserElement | null> {
+    const view = this.tabs.get(tabId)?.view
+    if (!view) return Promise.resolve(null)
+    return runElementPickerOnView(tabId, view)
+  }
+
+  stopElementPicker(tabId: string): void {
+    const view = this.tabs.get(tabId)?.view
+    if (view) stopElementPickerOnView(view)
+  }
+
+  clearBrowsingData(input: ClearBrowserDataInput): Promise<void> {
+    return clearBrowserSessionData(this.getSession(), input)
   }
 
   async captureSnapshot(tabId: string): Promise<string | null> {
@@ -268,6 +334,15 @@ export class BrowserViewManager {
     webContents.on('did-fail-load', (_event, errorCode, _desc, _url, isMainFrame) => {
       if (!isMainFrame || errorCode === -3) return
       syncNavigationState({ isLoading: false })
+    })
+
+    webContents.on('found-in-page', (_event, result) => {
+      this.sendToRenderer('cowoo:browser-find-result', {
+        tabId: entry.tabId,
+        activeMatchOrdinal: result.activeMatchOrdinal,
+        matches: result.matches,
+        finalUpdate: result.finalUpdate
+      })
     })
 
     // Re-apply layout if this tab became active before its view was created.

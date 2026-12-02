@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/class-names'
+import { BrowserOcclusionGuard } from '@/state/browser-occlusion'
 
 export const Popover = PopoverPrimitive.Root
 export const PopoverTrigger = PopoverPrimitive.Trigger
@@ -13,6 +14,7 @@ export function PopoverContent({
 }: ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
+      <BrowserOcclusionGuard />
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

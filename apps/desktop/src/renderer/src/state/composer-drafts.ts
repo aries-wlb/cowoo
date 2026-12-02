@@ -25,6 +25,10 @@ function storedDraft(key: string): string {
   }
 }
 
+export function readComposerDraft(key: string): string {
+  return useDraftCache.getState()[key] ?? storedDraft(key)
+}
+
 export function useComposerDraft(key: string): string {
   return useDraftCache((state) => state[key] ?? storedDraft(key))
 }

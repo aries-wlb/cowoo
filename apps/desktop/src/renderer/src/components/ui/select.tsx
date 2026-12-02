@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/class-names'
+import { BrowserOcclusionGuard } from '@/state/browser-occlusion'
 
 export const Select = SelectPrimitive.Root
 export const SelectValue = SelectPrimitive.Value
@@ -37,6 +38,7 @@ export function SelectContent({
 }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
     <SelectPrimitive.Portal>
+      <BrowserOcclusionGuard />
       <SelectPrimitive.Content
         data-slot="select-content"
         position={position}

@@ -1,4 +1,8 @@
-import { BrowserViewBoundsSchema } from '@cowoo/shared'
+import {
+  BrowserDevicePresetSchema,
+  BrowserViewBoundsSchema,
+  ClearBrowserDataInputSchema
+} from '@cowoo/shared'
 import { ipcMain } from 'electron'
 import type { BrowserViewManager } from './browser-view-manager.js'
 
@@ -36,6 +40,53 @@ export function registerBrowserIpc(manager: BrowserViewManager): void {
   ipcMain.handle('cowoo:browser-capture-snapshot', (_event, tabId: unknown) => {
     if (typeof tabId !== 'string' || !tabId) return null
     return manager.captureSnapshot(tabId)
+  })
+
+  ipcMain.handle(
+    'cowoo:browser-find-in-page',
+    (
+      _event,
+      tabId: unknown,
+      text: unknown,
+      options?: { forward?: boolean; findNext?: boolean }
+    ) => {
+      if (typeof tabId !== 'string' || !tabId || typeof text !== 'string') return
+      manager.findInPage(tabId, text, options)
+    }
+  )
+
+  ipcMain.handle('cowoo:browser-stop-find-in-page', (_event, tabId: unknown) => {
+    if (typeof tabId === 'string' && tabId) manager.stopFindInPage(tabId)
+  })
+
+  ipcMain.handle('cowoo:browser-print', (_event, tabId: unknown) => {
+    if (typeof tabId === 'string' && tabId) manager.print(tabId)
+  })
+
+  ipcMain.handle('cowoo:browser-set-zoom', (_event, tabId: unknown, factor: unknown) => {
+    if (typeof tabId !== 'string' || !tabId || typeof factor !== 'number') return null
+    return manager.setZoomFactor(tabId, factor)
+  })
+
+  ipcMain.handle('cowoo:browser-set-device-preset', (_event, tabId: unknown, preset: unknown) => {
+    if (typeof tabId !== 'string' || !tabId) return
+    const parsed = BrowserDevicePresetSchema.safeParse(preset)
+    if (parsed.success) manager.setDevicePreset(tabId, parsed.data)
+  })
+
+  ipcMain.handle('cowoo:browser-start-element-picker', (_event, tabId: unknown) => {
+    if (typeof tabId !== 'string' || !tabId) return null
+    return manager.startElementPicker(tabId)
+  })
+
+  ipcMain.handle('cowoo:browser-stop-element-picker', (_event, tabId: unknown) => {
+    if (typeof tabId === 'string' && tabId) manager.stopElementPicker(tabId)
+  })
+
+  ipcMain.handle('cowoo:browser-clear-data', async (_event, rawInput: unknown) => {
+    const parsed = ClearBrowserDataInputSchema.safeParse(rawInput)
+    if (!parsed.success) return
+    await manager.clearBrowsingData(parsed.data)
   })
 
   ipcMain.handle(

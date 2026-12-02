@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useIsBrowserOccluded } from '@/state/browser-occlusion'
 import { useBrowserStore } from '@/state/browser-store'
+import { useUiShellStore } from '@/state/ui-shell-store'
 import type { WorkspaceBrowserTab } from '@/state/workspace-tool-tabs'
+import {
+  insertPickedElementIntoComposer,
+  insertScreenshotIntoComposer
+} from './browser-composer-insert'
+import { BrowserClearDataDialog } from './BrowserClearDataDialog'
+import { BrowserFindBar } from './BrowserFindBar'
+import { BrowserHistoryDialog } from './BrowserHistoryDialog'
+import { BrowserOverflowMenu } from './BrowserOverflowMenu'
 import { BrowserToolbar } from './BrowserToolbar'
 
 interface BrowserPanelProps {
@@ -14,22 +24,42 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null)
+  const [pickingElement, setPickingElement] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [findOpen, setFindOpen] = useState(false)
+  const [findQuery, setFindQuery] = useState('')
+  const [findMatches, setFindMatches] = useState({ active: 0, total: 0 })
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [clearDataOpen, setClearDataOpen] = useState(false)
+
   const liveState = useBrowserStore((s) => s.tabStates[tab.tabId])
+  const globalOccluded = useIsBrowserOccluded()
   const browserApi = window.cowooDesktop?.browser
+  const effectiveOccluded = occluded || globalOccluded
 
   const currentUrl = liveState?.url ?? tab.url
   const isLoading = liveState?.isLoading ?? false
   const canGoBack = liveState?.canGoBack ?? false
   const canGoForward = liveState?.canGoForward ?? false
+  const zoomFactor = liveState?.zoomFactor ?? 1
+  const devicePreset = liveState?.devicePreset ?? 'desktop'
 
   useEffect(() => {
     if (!browserApi) return
     void browserApi.ensureTab(tab.tabId, tab.url)
   }, [browserApi, tab.tabId, tab.url])
 
-  const syncBounds = useCallback(() => {
+  useEffect(() => {
     if (!browserApi) return
-    if (!active) return
+    return browserApi.onFindResult((result) => {
+      if (result.tabId === tab.tabId) {
+        setFindMatches({ active: result.activeMatchOrdinal, total: result.matches })
+      }
+    })
+  }, [browserApi, tab.tabId])
+
+  const syncBounds = useCallback(() => {
+    if (!browserApi || !active) return
     const rect = viewportRef.current?.getBoundingClientRect()
     if (!rect || rect.width < 1 || rect.height < 1) {
       void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
@@ -38,13 +68,21 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
     void browserApi.syncLayout({
       activeTabId: tab.tabId,
       bounds: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
-      occluded
+      occluded: effectiveOccluded
     })
-  }, [active, browserApi, occluded, tab.tabId])
+  }, [active, browserApi, effectiveOccluded, tab.tabId])
 
+  // Detach the native view only when this tab is deactivated or unmounted.
   useEffect(() => {
     if (!browserApi || !active) return
-    if (occluded) {
+    return () => {
+      void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
+    }
+  }, [active, browserApi])
+
+  useLayoutEffect(() => {
+    if (!browserApi || !active) return
+    if (effectiveOccluded) {
       let cancelled = false
       void browserApi.captureSnapshot(tab.tabId).then((dataUrl) => {
         if (!cancelled) setSnapshotUrl(dataUrl)
@@ -66,9 +104,41 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
     return () => {
       observer?.disconnect()
       window.removeEventListener('resize', syncBounds)
-      void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
     }
-  }, [active, browserApi, occluded, syncBounds, tab.tabId])
+  }, [active, browserApi, effectiveOccluded, syncBounds, tab.tabId])
+
+  async function handleTogglePickElement() {
+    if (!browserApi) return
+    if (pickingElement) {
+      setPickingElement(false)
+      await browserApi.stopElementPicker(tab.tabId)
+      return
+    }
+    setPickingElement(true)
+    try {
+      const picked = await browserApi.startElementPicker(tab.tabId)
+      if (picked) {
+        insertPickedElementIntoComposer(picked)
+      }
+    } finally {
+      setPickingElement(false)
+    }
+  }
+
+  async function handleCaptureScreenshot() {
+    if (!browserApi) return
+    const dataUrl = await browserApi.captureSnapshot(tab.tabId)
+    if (dataUrl) {
+      insertScreenshotIntoComposer(dataUrl, currentUrl)
+    }
+  }
+
+  function handleCloseFind() {
+    setFindOpen(false)
+    setFindQuery('')
+    setFindMatches({ active: 0, total: 0 })
+    void browserApi?.stopFindInPage(tab.tabId)
+  }
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-background">
@@ -77,14 +147,47 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
         isLoading={isLoading}
         canGoBack={canGoBack}
         canGoForward={canGoForward}
+        pickingElement={pickingElement}
         onNavigate={(nextUrl) => void browserApi?.navigate(tab.tabId, nextUrl)}
         onBack={() => void browserApi?.goBack(tab.tabId)}
         onForward={() => void browserApi?.goForward(tab.tabId)}
         onReload={() => void browserApi?.reload(tab.tabId)}
         onStop={() => void browserApi?.stop(tab.tabId)}
+        onTogglePickElement={() => void handleTogglePickElement()}
+        overflowMenu={
+          <BrowserOverflowMenu
+            open={menuOpen}
+            zoomFactor={zoomFactor}
+            devicePreset={devicePreset}
+            onOpenChange={setMenuOpen}
+            onFindInPage={() => setFindOpen(true)}
+            onPrint={() => void browserApi?.print(tab.tabId)}
+            onChangeZoom={(next) => void browserApi?.setZoom(tab.tabId, next)}
+            onSelectDevicePreset={(preset) => void browserApi?.setDevicePreset(tab.tabId, preset)}
+            onCaptureScreenshot={() => void handleCaptureScreenshot()}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenClearData={() => setClearDataOpen(true)}
+            onOpenSettings={() => useUiShellStore.getState().openSettings()}
+          />
+        }
       />
+      {findOpen && (
+        <BrowserFindBar
+          query={findQuery}
+          activeMatch={findMatches.active}
+          totalMatches={findMatches.total}
+          onChangeQuery={(next) => {
+            setFindQuery(next)
+            void browserApi?.findInPage(tab.tabId, next, { forward: true, findNext: false })
+          }}
+          onFindNext={(forward) => {
+            void browserApi?.findInPage(tab.tabId, findQuery, { forward, findNext: true })
+          }}
+          onClose={handleCloseFind}
+        />
+      )}
       <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-hidden bg-background">
-        {occluded && snapshotUrl && (
+        {effectiveOccluded && snapshotUrl && (
           <img
             src={snapshotUrl}
             alt=""
@@ -97,6 +200,9 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
           </div>
         )}
       </div>
+
+      <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
+      <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
     </div>
   )
 }

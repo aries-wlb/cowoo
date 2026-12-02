@@ -1,8 +1,12 @@
 import type {
   AppUpdateState,
+  BrowserDevicePreset,
+  BrowserFindResult,
   BrowserTabState,
   BrowserViewBounds,
+  ClearBrowserDataInput,
   DaemonRuntimeInfo,
+  PickedBrowserElement,
   RecordBrowserHistoryInput,
   SupportedUiLocale,
   UiLanguage
@@ -31,6 +35,18 @@ export interface CowooDesktopBridge {
     stop(tabId: string): Promise<void>
     closeTab(tabId: string): Promise<void>
     captureSnapshot(tabId: string): Promise<string | null>
+    findInPage(
+      tabId: string,
+      text: string,
+      options?: { forward?: boolean; findNext?: boolean }
+    ): Promise<void>
+    stopFindInPage(tabId: string): Promise<void>
+    print(tabId: string): Promise<void>
+    setZoom(tabId: string, factor: number): Promise<number | null>
+    setDevicePreset(tabId: string, preset: BrowserDevicePreset): Promise<void>
+    startElementPicker(tabId: string): Promise<PickedBrowserElement | null>
+    stopElementPicker(tabId: string): Promise<void>
+    clearBrowsingData(input: ClearBrowserDataInput): Promise<void>
     syncLayout(payload: {
       activeTabId: string | null
       bounds: BrowserViewBounds | null
@@ -39,6 +55,7 @@ export interface CowooDesktopBridge {
     onTabState(listener: (state: BrowserTabState) => void): () => void
     onOpenTab(listener: (payload: { url: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
+    onFindResult(listener: (result: BrowserFindResult) => void): () => void
   }
 }
 

@@ -3,13 +3,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Ellipsis,
   Lock,
   RotateCw,
   SquareDashedMousePointer,
   X
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -19,11 +18,14 @@ interface BrowserToolbarProps {
   readonly isLoading: boolean
   readonly canGoBack: boolean
   readonly canGoForward: boolean
+  readonly pickingElement: boolean
+  readonly overflowMenu: ReactNode
   onNavigate(url: string): void
   onBack(): void
   onForward(): void
   onReload(): void
   onStop(): void
+  onTogglePickElement(): void
 }
 
 export function BrowserToolbar({
@@ -31,11 +33,14 @@ export function BrowserToolbar({
   isLoading,
   canGoBack,
   canGoForward,
+  pickingElement,
+  overflowMenu,
   onNavigate,
   onBack,
   onForward,
   onReload,
-  onStop
+  onStop,
+  onTogglePickElement
 }: BrowserToolbarProps) {
   const { t } = useTranslation()
   const [focused, setFocused] = useState(false)
@@ -113,10 +118,16 @@ export function BrowserToolbar({
         type="button"
         variant="ghost"
         size="icon-sm"
-        disabled
+        aria-pressed={pickingElement}
         aria-label={t('browser.pickElement', 'Select element')}
         title={t('browser.pickElement', 'Select element')}
-        className="size-7 shrink-0 rounded-full border border-border bg-muted/35"
+        onClick={onTogglePickElement}
+        className={cn(
+          'size-7 shrink-0 rounded-full border',
+          pickingElement
+            ? 'border-brand-text/40 bg-brand-soft text-brand-text'
+            : 'border-border bg-muted/35'
+        )}
       >
         <SquareDashedMousePointer className="size-3.5" />
       </Button>
@@ -175,17 +186,7 @@ export function BrowserToolbar({
         )}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        disabled
-        aria-label={t('browser.moreActions', 'More actions')}
-        title={t('browser.moreActions', 'More actions')}
-        className="size-7 shrink-0 rounded-full border border-border bg-muted/35"
-      >
-        <Ellipsis className="size-3.5" />
-      </Button>
+      {overflowMenu}
     </div>
   )
 }

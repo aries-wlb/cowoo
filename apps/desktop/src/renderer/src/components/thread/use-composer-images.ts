@@ -58,6 +58,49 @@ export function extractImageFilesFromClipboard(data: DataTransfer | null): File[
   return Array.from(data.files ?? []).filter((file) => file.type.startsWith('image/'))
 }
 
+export function appendComposerImageFiles(
+  draftKey: string,
+  incoming: readonly File[],
+  onError?: (message: string) => void
+): void {
+  if (incoming.length === 0) return
+  const current = useDraftImagesStore.getState()[draftKey] ?? []
+  const accepted: PendingComposerImage[] = []
+  const remaining = Math.max(0, MAX_IMAGES_PER_MESSAGE - current.length)
+
+  for (const file of incoming) {
+    if (accepted.length >= remaining) {
+      onError?.(`You can attach up to ${MAX_IMAGES_PER_MESSAGE} images per message.`)
+      break
+    }
+    const mimeType = normalizeMime(file)
+    if (!mimeType) {
+      onError?.('Only PNG, JPEG, WebP, and GIF images are supported.')
+      continue
+    }
+    if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+      onError?.('Images must be smaller than 8 MB.')
+      continue
+    }
+    accepted.push({
+      localId: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+      name: file.name || `pasted-image.${mimeType.split('/')[1] ?? 'png'}`,
+      mimeType,
+      size: file.size
+    })
+  }
+
+  if (accepted.length > 0) {
+    onError?.('')
+    dirtyKeys.add(draftKey)
+    const next = [...(useDraftImagesStore.getState()[draftKey] ?? []), ...accepted]
+    useDraftImagesStore.setState({ [draftKey]: next })
+    void writeStoredDraftImages(draftKey, toStoredItems(next))
+  }
+}
+
 export function useComposerImages(draftKey: string, onError: (message: string) => void) {
   const images = useDraftImagesStore((state) => state[draftKey] ?? EMPTY_IMAGES)
 
@@ -82,42 +125,7 @@ export function useComposerImages(draftKey: string, onError: (message: string) =
 
   const addFiles = useCallback(
     (incoming: readonly File[]) => {
-      if (incoming.length === 0) return
-      const current = useDraftImagesStore.getState()[draftKey] ?? []
-      const accepted: PendingComposerImage[] = []
-      const remaining = Math.max(0, MAX_IMAGES_PER_MESSAGE - current.length)
-
-      for (const file of incoming) {
-        if (accepted.length >= remaining) {
-          onError(`You can attach up to ${MAX_IMAGES_PER_MESSAGE} images per message.`)
-          break
-        }
-        const mimeType = normalizeMime(file)
-        if (!mimeType) {
-          onError('Only PNG, JPEG, WebP, and GIF images are supported.')
-          continue
-        }
-        if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
-          onError('Images must be smaller than 8 MB.')
-          continue
-        }
-        accepted.push({
-          localId: crypto.randomUUID(),
-          file,
-          previewUrl: URL.createObjectURL(file),
-          name: file.name || `pasted-image.${mimeType.split('/')[1] ?? 'png'}`,
-          mimeType,
-          size: file.size
-        })
-      }
-
-      if (accepted.length > 0) {
-        onError('')
-        dirtyKeys.add(draftKey)
-        const next = [...(useDraftImagesStore.getState()[draftKey] ?? []), ...accepted]
-        useDraftImagesStore.setState({ [draftKey]: next })
-        void writeStoredDraftImages(draftKey, toStoredItems(next))
-      }
+      appendComposerImageFiles(draftKey, incoming, onError)
     },
     [draftKey, onError]
   )
