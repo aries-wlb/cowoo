@@ -129,7 +129,7 @@ export class ThreadTurnRunner {
 
     this.updateAutomaticTitle(thread.id, input.content, 'prompt', targetAgent.id)
 
-    const learnFocus = extractLearnCommand(input.content)
+    const learnFocus = extractLearnCommand(input.content, teammates.map(agent => agent.name))
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
       : input.content

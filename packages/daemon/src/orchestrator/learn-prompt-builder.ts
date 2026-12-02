@@ -1,3 +1,5 @@
+import { agentMentionPattern } from '@cowoo/shared'
+
 export function buildLearnPrompt(agentName: string, userDirection: string): string {
   const focus = userDirection.trim()
   return [
@@ -12,9 +14,9 @@ export function buildLearnPrompt(agentName: string, userDirection: string): stri
   ].join('\n')
 }
 
-export function extractLearnCommand(content: string): string | null {
-  // Support "/learn ..." as well as "@Agent /learn ..." or "please @Agent /learn ...".
-  const strippedMentions = content.replace(/(?:^|\s)@[A-Za-z0-9_-]+(?=\s|$)/g, ' ').trim()
+export function extractLearnCommand(content: string, agentNames: string[]): string | null {
+  const pattern = agentMentionPattern(agentNames)
+  const strippedMentions = (pattern ? content.replace(new RegExp(`${pattern.source}[,，]?`, pattern.flags), ' ') : content).trim()
   const match = strippedMentions.match(/^\/learn(?:\s+([\s\S]+))?$/i)
   if (!match) {
     return null

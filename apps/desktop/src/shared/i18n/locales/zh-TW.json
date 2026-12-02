@@ -225,6 +225,7 @@
     "teal": "青色"
   },
   "agent": {
+    "nameFormat": "名稱限 1–40 個字元，可使用英文字母、數字、空格、連字號及底線。",
     "uploadAvatar": "上傳頭像圖片",
     "useTextAvatar": "使用文字頭像",
     "avatarText": "頭像文字",

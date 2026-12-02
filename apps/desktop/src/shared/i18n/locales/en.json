@@ -225,6 +225,7 @@
     "teal": "Teal"
   },
   "agent": {
+    "nameFormat": "Use 1–40 letters (A–Z), digits, spaces, hyphens or underscores.",
     "uploadAvatar": "Upload avatar image",
     "useTextAvatar": "Use text avatar",
     "avatarText": "Avatar text",

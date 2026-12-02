@@ -49,7 +49,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const [fallbackAgentId, setFallbackAgentId] = useState<string | null>(null)
 
-  const activeMentionRange = useMemo(() => detectActiveMentionQuery(draft, caret), [draft, caret])
+  const activeMentionRange = useMemo(() => detectActiveMentionQuery(draft, caret, agents), [draft, caret, agents])
   const isDismissed = activeMentionRange !== null && dismissedAtStart === activeMentionRange.start
   const pickerOpen =
     !directAgent && (manualPickerOpen || (activeMentionRange !== null && !isDismissed))
@@ -91,7 +91,7 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const handleSelectMention = useLatestCallback((agent: Agent) => {
     const range = activeMentionRange ?? { start: caret, end: caret }
-    const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range)
+    const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range, agents)
     setDraft(nextText)
     setCaret(nextCaret)
     setFallbackAgentId(agent.id)

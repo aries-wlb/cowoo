@@ -28,6 +28,19 @@ describe('composer-mention-parser', () => {
     expect(findMentionedAgent('no mentions here', AGENTS)).toBeNull()
   })
 
+  it('prefers the full multiword name over an agent sharing its first word', () => {
+    const agents = [{ ...AGENTS[0]!, name: 'Skill' }, { ...AGENTS[1]!, name: 'Skill Expert' }]
+    expect(detectActiveMentionQuery('@Skill Ex', 9, agents)?.query).toBe('Skill Ex')
+    for (const roster of [agents, agents.toReversed()]) {
+      expect(findMentionedAgent('ask @skill expert, please', roster)?.id).toBe(agents[1]!.id)
+      expect(findMentionedAgent('@Skill please check', roster)?.id).toBe(agents[0]!.id)
+      const picked = insertAgentMention('@sk', 'Skill', { start: 0, end: 3 }, roster)
+      expect(picked.nextText).toBe('@Skill, ')
+      expect(findMentionedAgent(`${picked.nextText}Expert mode`, roster)?.id).toBe(agents[0]!.id)
+    }
+    expect(detectActiveMentionQuery('@Skill Expert ', 14, agents)).toBeNull()
+  })
+
   it('inserts @AgentName cleanly replacing active query', () => {
     expect(insertAgentMention('hello @f', 'FE', { start: 6, end: 8 })).toEqual({
       nextText: 'hello @FE ',

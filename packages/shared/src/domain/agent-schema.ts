@@ -74,7 +74,7 @@ export const CreateAgentInputSchema = z.object({
     .trim()
     .min(1)
     .max(40)
-    .regex(/^[A-Za-z0-9_-]+$/, 'Agent name may only contain letters, digits, hyphens, and underscores'),
+    .regex(/^[A-Za-z0-9_ -]+$/, 'Agent name may only contain letters, digits, spaces, hyphens, and underscores'),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().default(null),
   avatar: z.union([z.string().trim().max(16), AvatarAppearanceSchema]).optional(),

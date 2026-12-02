@@ -1,4 +1,4 @@
-import type { EngineKind } from '@cowoo/shared'
+import { CreateAgentInputSchema, type EngineKind } from '@cowoo/shared'
 import { useAgentProfile } from './use-agent-profile'
 import { useTranslation } from 'react-i18next'
 import { useId, useState } from 'react'
@@ -28,6 +28,7 @@ export function AgentProfilePanel({
   const { t } = useTranslation()
   const formId = useId()
   const [documentTab, setDocumentTab] = useState('identity')
+  const [nameTouched, setNameTouched] = useState(false)
   const [uploading, setUploading] = useState(false)
   const {
     original,
@@ -55,14 +56,22 @@ export function AgentProfilePanel({
     save,
     appendExcerpt
   } = useAgentProfile(projectId, agentId, excerpt)
+  const validName = CreateAgentInputSchema.shape.name.safeParse(name).success
+  const showNameError = nameTouched && !validName
   const label = agentId
     ? t('agent.configureNamed', { name: original?.name ?? name })
     : t('agent.createTitle')
   return (
     <form
+      noValidate
       className="flex min-h-full flex-col"
       onSubmit={(e) => {
         e.preventDefault()
+        if (!validName) {
+          setNameTouched(true)
+          document.getElementById(`${formId}-name`)?.focus()
+          return
+        }
         if (!uploading) void save()
       }}
     >
@@ -81,10 +90,18 @@ export function AgentProfilePanel({
             id={`${formId}-name`}
             required
             maxLength={40}
-            pattern="[A-Za-z0-9_\-]+"
+            aria-invalid={showNameError}
+            aria-describedby={showNameError ? `${formId}-name-error` : undefined}
+            className="aria-invalid:border-destructive"
+            onBlur={() => setNameTouched(true)}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+          {showNameError && (
+            <p id={`${formId}-name-error`} className="text-xs text-destructive">
+              {t('agent.nameFormat')}
+            </p>
+          )}
         </FormField>
         <FormField label={t('agent.engineLabel')}>
           <Select
@@ -167,10 +184,7 @@ export function AgentProfilePanel({
         <Button type="button" variant="ghost" onClick={close}>
           {t('common.cancel')}
         </Button>
-        <Button
-          type="submit"
-          disabled={!ready || saving || uploading || !name.trim() || !selectedEngine}
-        >
+        <Button type="submit" disabled={!ready || saving || uploading || !selectedEngine}>
           {agentId ? t('common.save') : t('agent.createOnly')}
         </Button>
       </footer>

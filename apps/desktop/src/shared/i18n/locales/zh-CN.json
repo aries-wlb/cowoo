@@ -225,6 +225,7 @@
     "teal": "青色"
   },
   "agent": {
+    "nameFormat": "名称限 1–40 个字符，可使用英文字母、数字、空格、短横线和下划线。",
     "uploadAvatar": "上传头像图片",
     "useTextAvatar": "使用文字头像",
     "avatarText": "头像文字",

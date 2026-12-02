@@ -1,4 +1,4 @@
-import type { Agent } from '@cowoo/shared'
+import { agentMentionPattern, type Agent } from '@cowoo/shared'
 
 export interface ActiveMentionRange {
   readonly start: number
@@ -7,14 +7,23 @@ export interface ActiveMentionRange {
 }
 
 /** Detects an active "@query" token immediately before the caret anywhere in the input. */
-export function detectActiveMentionQuery(text: string, caret: number): ActiveMentionRange | null {
+export function detectActiveMentionQuery(
+  text: string,
+  caret: number,
+  agents: readonly Agent[] = []
+): ActiveMentionRange | null {
   const safeCaret = Math.max(0, Math.min(caret, text.length))
   const beforeCaret = text.slice(0, safeCaret)
-  const match = beforeCaret.match(/(?:^|[\s(\uff08])@([A-Za-z0-9_-]*)$/)
+  const match = beforeCaret.match(/(?:^|[\s(\uff08])@([A-Za-z0-9_ -]*)$/)
   if (!match) {
     return null
   }
   const query = match[1] ?? ''
+  if (
+    query.includes(' ') &&
+    !agents.some((agent) => agent.name.toLowerCase().startsWith(query.toLowerCase()))
+  )
+    return null
   const atIndex = safeCaret - query.length - 1
   if (atIndex < 0 || text[atIndex] !== '@') {
     return null
@@ -27,33 +36,26 @@ export function findMentionedAgent(text: string, agents: readonly Agent[]): Agen
   if (!text || agents.length === 0) {
     return null
   }
-  const byLowerName = new Map(agents.map((agent) => [agent.name.toLowerCase(), agent]))
-  const regex = /(?:^|[\s(\uff08])@([A-Za-z0-9_-]+)(?=\s|$|[.,!?;:)\u3002\uff0c\uff01\uff1f\uff09])/g
-  let match: RegExpExecArray | null = regex.exec(text)
-  while (match) {
-    const candidate = match[1]?.toLowerCase()
-    if (candidate) {
-      const found = byLowerName.get(candidate)
-      if (found) {
-        return found
-      }
-    }
-    match = regex.exec(text)
-  }
-  return null
+  const pattern = agentMentionPattern(agents.map((agent) => agent.name))
+  const name = pattern?.exec(text)?.[1]?.toLowerCase()
+  return agents.find((agent) => agent.name.toLowerCase() === name) ?? null
 }
 
 /** Replaces the active @query span (or inserts at caret) with "@AgentName ". */
 export function insertAgentMention(
   text: string,
   agentName: string,
-  range: { readonly start: number; readonly end: number }
+  range: { readonly start: number; readonly end: number },
+  agents: readonly Agent[] = []
 ): { readonly nextText: string; readonly nextCaret: number } {
   const prefix = text.slice(0, range.start)
   const suffix = text.slice(range.end)
   const needsLeadingSpace = prefix.length > 0 && !/[\s(\uff08]$/.test(prefix)
   const needsTrailingSpace = suffix.length === 0 || !/^\s/.test(suffix)
-  const insertion = `${needsLeadingSpace ? ' ' : ''}@${agentName}${needsTrailingSpace ? ' ' : ''}`
+  // End the selected name before prose can extend it into another roster entry.
+  const prefixName = `${agentName.toLowerCase()} `
+  const delimiter = agents.some(agent => agent.name.toLowerCase().startsWith(prefixName)) ? ',' : ''
+  const insertion = `${needsLeadingSpace ? ' ' : ''}@${agentName}${delimiter}${needsTrailingSpace ? ' ' : ''}`
   const nextText = `${prefix}${insertion}${suffix}`
   const nextCaret = prefix.length + insertion.length
   return { nextText, nextCaret }

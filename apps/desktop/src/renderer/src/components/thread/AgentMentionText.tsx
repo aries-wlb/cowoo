@@ -1,4 +1,4 @@
-import type { Agent } from '@cowoo/shared'
+import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { Children, type ReactNode } from 'react'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
@@ -29,19 +29,16 @@ export function renderTextWithMentions(
   text: string,
   agentsByLowerName: ReadonlyMap<string, Agent>
 ): ReactNode {
-  const parts = text.split(/(@[A-Za-z0-9_-]+)/g)
-  if (parts.length === 1) {
-    return text
+  const pattern = agentMentionPattern(agentsByLowerName.keys())
+  if (!pattern) return text
+  const parts: ReactNode[] = []
+  let end = 0
+  for (const match of text.matchAll(pattern)) {
+    const agent = agentsByLowerName.get(match[1]!.toLowerCase())!
+    parts.push(text.slice(end, match.index), <AgentMentionLink key={match.index} agent={agent} label={match[0]} />)
+    end = match.index + match[0].length
   }
-  return parts.map((part, index) => {
-    if (part.startsWith('@')) {
-      const matched = agentsByLowerName.get(part.slice(1).toLowerCase())
-      if (matched) {
-        return <AgentMentionLink key={index} agent={matched} label={part} />
-      }
-    }
-    return part
-  })
+  return parts.length ? [...parts, text.slice(end)] : text
 }
 
 export function decorateChildrenWithMentions(
