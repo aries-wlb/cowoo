@@ -5,3 +5,8 @@ export function agentMentionPattern(names: Iterable<string>): RegExp | null {
   if (!alternatives.length) return null
   return new RegExp(`(?<![^\\s(（])@(${alternatives.join('|')})(?=\\s|$|[.,!?;:)。，！？）])`, 'gi')
 }
+
+export function containsAgentMention(text: string, agentName: string): boolean {
+  const pattern = agentMentionPattern([agentName])
+  return pattern ? pattern.test(text) : false
+}

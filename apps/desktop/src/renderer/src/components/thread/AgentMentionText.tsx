@@ -27,9 +27,13 @@ export function AgentMentionLink({
 
 export function renderTextWithMentions(
   text: string,
-  agentsByLowerName: ReadonlyMap<string, Agent>
+  agentsByLowerName: ReadonlyMap<string, Agent>,
+  precompiledPattern?: RegExp | null
 ): ReactNode {
-  const pattern = agentMentionPattern(agentsByLowerName.keys())
+  const pattern =
+    precompiledPattern !== undefined
+      ? precompiledPattern
+      : agentMentionPattern(agentsByLowerName.keys())
   if (!pattern) return text
   const parts: ReactNode[] = []
   let end = 0
@@ -43,9 +47,12 @@ export function renderTextWithMentions(
 
 export function decorateChildrenWithMentions(
   children: ReactNode,
-  agentsByLowerName: ReadonlyMap<string, Agent>
+  agentsByLowerName: ReadonlyMap<string, Agent>,
+  precompiledPattern?: RegExp | null
 ): ReactNode {
   return Children.map(children, (child) =>
-    typeof child === 'string' ? renderTextWithMentions(child, agentsByLowerName) : child
+    typeof child === 'string'
+      ? renderTextWithMentions(child, agentsByLowerName, precompiledPattern)
+      : child
   )
 }

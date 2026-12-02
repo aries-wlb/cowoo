@@ -1,4 +1,4 @@
-import type { Agent, Message } from '@cowoo/shared'
+import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
 import { Loader2 } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,30 +19,32 @@ interface MessageItemProps {
   readonly message: Message
   readonly agentsById: ReadonlyMap<string, Agent>
   readonly agentsByLowerName: ReadonlyMap<string, Agent>
+  readonly mentionPattern: RegExp | null
 }
 
 export const MessageItem = memo(function MessageItem({
   message,
   agentsById,
-  agentsByLowerName
+  agentsByLowerName,
+  mentionPattern
 }: MessageItemProps) {
   const { t } = useTranslation()
 
   const markdownComponents = useMemo<Components>(
     () => ({
-      p: ({ children }) => <p>{decorateChildrenWithMentions(children, agentsByLowerName)}</p>,
-      li: ({ children }) => <li>{decorateChildrenWithMentions(children, agentsByLowerName)}</li>
+      p: ({ children }) => (
+        <p>{decorateChildrenWithMentions(children, agentsByLowerName, mentionPattern)}</p>
+      ),
+      li: ({ children }) => (
+        <li>{decorateChildrenWithMentions(children, agentsByLowerName, mentionPattern)}</li>
+      )
     }),
-    [agentsByLowerName]
+    [agentsByLowerName, mentionPattern]
   )
 
   if (message.senderType === 'user') {
     const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
-    const hasInlineTarget =
-      target !== undefined &&
-      new RegExp(`(^|[\\s(\\uff08])@${target.name}(?=\\s|$|[.,!?;:)\\u3002\\uff0c])`, 'i').test(
-        message.content
-      )
+    const hasInlineTarget = target !== undefined && containsAgentMention(message.content, target.name)
 
     return (
       <div className="flex justify-end py-2">
@@ -53,7 +55,7 @@ export const MessageItem = memo(function MessageItem({
             </span>
           )}
           <span className="select-text whitespace-pre-wrap">
-            {renderTextWithMentions(message.content, agentsByLowerName)}
+            {renderTextWithMentions(message.content, agentsByLowerName, mentionPattern)}
           </span>
         </div>
       </div>

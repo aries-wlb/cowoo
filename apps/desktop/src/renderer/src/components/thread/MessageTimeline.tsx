@@ -1,4 +1,4 @@
-import type { Agent } from '@cowoo/shared'
+import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { DirectMessageActions } from './DirectMessageActions'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -16,6 +16,17 @@ interface MessageTimelineProps {
   readonly directAgent?: Agent
   readonly projectId: string | null
   readonly threadId: string | null
+}
+
+function DirectChatEmptyPlaceholder({ agent }: { readonly agent: Agent }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col items-center gap-2 py-16">
+      <AgentAvatar agent={agent} size="lg" />
+      <h2 className="font-semibold">{agent.name}</h2>
+      <span className="text-sm text-muted-foreground">{t('agent.directChat')}</span>
+    </div>
+  )
 }
 
 function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
@@ -71,6 +82,10 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   const agentsByLowerName = useMemo(
     () => new Map(agents.map((agent) => [agent.name.toLowerCase(), agent])),
     [agents]
+  )
+  const mentionPattern = useMemo(
+    () => agentMentionPattern(agentsByLowerName.keys()),
+    [agentsByLowerName]
   )
 
   const virtualizer = useVirtualizer({
@@ -129,7 +144,11 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
               <span>{t('workspace.loadingMessages', 'Loading conversation...')}</span>
             </div>
           ) : messages.length === 0 ? (
-            directAgent ? <div className="flex flex-col items-center gap-2 py-16"><AgentAvatar agent={directAgent} size="lg"/><h2 className="font-semibold">{directAgent.name}</h2><span className="text-sm text-muted-foreground">{t('agent.directChat')}</span></div> : <EmptyThreadPlaceholder heading={heading} />
+            directAgent ? (
+              <DirectChatEmptyPlaceholder agent={directAgent} />
+            ) : (
+              <EmptyThreadPlaceholder heading={heading} />
+            )
           ) : (
             <div
               style={{ height: `${virtualizer.getTotalSize()}px` }}
@@ -155,8 +174,15 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                       message={message}
                       agentsById={agentsById}
                       agentsByLowerName={agentsByLowerName}
+                      mentionPattern={mentionPattern}
                     />
-                    {directAgent && projectId && message.content && message.status === 'done' && <DirectMessageActions projectId={projectId} agent={directAgent} content={message.content} />}
+                    {directAgent && projectId && message.content && message.status === 'done' && (
+                      <DirectMessageActions
+                        projectId={projectId}
+                        agent={directAgent}
+                        content={message.content}
+                      />
+                    )}
                   </div>
                 )
               })}

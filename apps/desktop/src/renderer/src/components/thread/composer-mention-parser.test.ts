@@ -1,3 +1,4 @@
+import { containsAgentMention } from '@cowoo/shared'
 import { describe, expect, it } from 'vitest'
 import {
   detectActiveMentionQuery,
@@ -39,6 +40,8 @@ describe('composer-mention-parser', () => {
       expect(findMentionedAgent(`${picked.nextText}Expert mode`, roster)?.id).toBe(agents[0]!.id)
     }
     expect(detectActiveMentionQuery('@Skill Expert ', 14, agents)).toBeNull()
+    expect(containsAgentMention('ask @C++ Hero for help', 'C++ Hero')).toBe(true)
+    expect(containsAgentMention('email a@C++ Hero.com', 'C++ Hero')).toBe(false)
   })
 
   it('inserts @AgentName cleanly replacing active query', () => {
