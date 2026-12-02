@@ -2,6 +2,15 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.8.2] - 2026-12-03
+
+Changes since `v0.8.1`:
+
+### Features
+
+- **desktop:** open manager chat after project creation (9280609)
+- provision project managers and support agent creation (a9acf59)
+
 ## [v0.8.1] - 2026-12-02
 
 Changes since `v0.8.0`:
