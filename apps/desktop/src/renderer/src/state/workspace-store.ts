@@ -28,7 +28,6 @@ export interface WorkspaceState {
   activeProjectId: string | null
   agentsByProject: Record<string, Agent[]>
   threadsByProject: Record<string, Thread[]>
-  taskDraft: { threadId: string; text: string } | null
   pendingDirectAgentId: string | null
   openDirectChat(projectId: string, agentId: string): void
   ensureDirectThread(projectId: string, agentId: string): Promise<Thread>
@@ -62,7 +61,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
   activeProjectId: null,
   agentsByProject: {},
   threadsByProject: {},
-  taskDraft: null,
   pendingDirectAgentId: null,
   activeThreadId: null,
 

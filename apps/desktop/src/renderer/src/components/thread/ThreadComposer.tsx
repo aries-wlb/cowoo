@@ -3,6 +3,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
+import { composerDraftKey, useComposerDraft, writeComposerDraft, clearSentDraft } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ComposerActionBar } from './ComposerActionBar'
@@ -33,16 +34,10 @@ export const ThreadComposer = memo(function ThreadComposer({
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
 
-  const [draft, setDraft] = useState(() => {
-    const initial = useWorkspaceStore.getState().taskDraft
-    return initial?.threadId === threadId ? initial.text : ''
-  })
+  const draftKey = composerDraftKey(projectId, threadId, directAgent?.id)
+  const draft = useComposerDraft(draftKey)
   const [sendError, setSendError] = useState('')
   const opening = useRef(false)
-  useLayoutEffect(() => {
-    if (useWorkspaceStore.getState().taskDraft?.threadId === threadId)
-      useWorkspaceStore.setState({ taskDraft: null })
-  }, [threadId])
   const [caret, setCaret] = useState(0)
   const [manualPickerOpen, setManualPickerOpen] = useState(false)
   const [dismissedAtStart, setDismissedAtStart] = useState<number | null>(null)
@@ -92,7 +87,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const handleSelectMention = useLatestCallback((agent: Agent) => {
     const range = activeMentionRange ?? { start: caret, end: caret }
     const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range, agents)
-    setDraft(nextText)
+    writeComposerDraft(draftKey, nextText)
     setCaret(nextCaret)
     setFallbackAgentId(agent.id)
     setManualPickerOpen(false)
@@ -123,7 +118,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       setManualPickerOpen(false)
       setDismissedAtStart(null)
       await useThreadMessagesStore.getState().sendMessage(daemon, id, activeTarget.id, trimmed)
-      if (!useThreadMessagesStore.getState().errorByThread[id]) setDraft('')
+      if (!useThreadMessagesStore.getState().errorByThread[id]) clearSentDraft(draftKey, draft)
     } catch (error) {
       setSendError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -206,7 +201,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             value={draft}
             disabled={isSending || !activeTarget}
             onChange={(event) => {
-              setDraft(event.target.value)
+              writeComposerDraft(draftKey, event.target.value)
               setCaret(event.target.selectionStart ?? event.target.value.length)
               setActiveMentionIndex(0)
               setDismissedAtStart(null)

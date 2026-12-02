@@ -1,5 +1,6 @@
 import type { Thread } from '@cowoo/shared'
 import type { StateCreator } from 'zustand'
+import { composerDraftKey, writeComposerDraft } from './composer-drafts'
 import { daemonFetch } from '@/lib/daemon-client'
 import type { WorkspaceState } from './workspace-store'
 
@@ -49,9 +50,9 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
         body: JSON.stringify({ title })
       }
     )
+    if (draft) writeComposerDraft(composerDraftKey(projectId, thread.id), draft)
     set((state) => ({
       activeProjectId: projectId,
-      taskDraft: draft ? { threadId: thread.id, text: draft } : null,
       activeThreadId: thread.id,
       pendingDirectAgentId: null,
       expandedProjectIds: new Set([...state.expandedProjectIds, projectId]),

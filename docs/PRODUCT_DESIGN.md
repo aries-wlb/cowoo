@@ -140,7 +140,7 @@ Each agent turn in the Thread renders in three structured parts:
 Cowoo stays visually calm and focused with a three-region desktop layout:
 * **Left Sidebar**: Each project lists its agents and task threads separately. Clicking an agent opens the project-specific direct conversation. The first send creates its thread. Direct chats have a fixed recipient and do not relay handoffs.
 * **Right Sidebar**: Agent creation and configuration share a form for avatar, name, engine, model, identity, and memory. The sidebar home lists the current project's agents. Agent editors and per-thread Git changes open in separate tabs. Switching tabs or collapsing the sidebar preserves open drafts. A direct message can become an editable project task draft or be appended to identity or memory with explicit confirmation.
-* **Center Main Pane**: Minimalist group-chat Thread with workspace mode badge (`Local` / `Worktree`), auto-collapsing execution blocks, and a bottom composer supporting `@` mentions and `/learn`.
+* **Center Main Pane**: Minimalist group-chat Thread with workspace mode badge (`Local` / `Worktree`), auto-collapsing execution blocks, and a bottom composer supporting `@` mentions and `/learn`. Unsent text is stored locally per thread. A direct chat uses its project and agent as its draft key even before its first message.
 * **Right Collapsible Drawer (Hidden by Default)**: On-demand repository-grouped Git Diff summary and pending permission approvals for the active Thread.
 
 ---
