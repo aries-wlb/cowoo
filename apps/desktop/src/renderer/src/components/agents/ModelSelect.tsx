@@ -50,7 +50,10 @@ export const ModelSelect = memo(function ModelSelect({
       >
         <SelectItem value={DEFAULT_MODEL_VALUE}>
           {catalog?.defaultModel
-            ? `Default (${catalog.defaultModel})`
+            ? t('agent.defaultModelNamed', {
+                model: catalog.defaultModel,
+                defaultValue: 'Default ({{model}})'
+              })
             : t('agent.defaultModel', 'Engine Default')}
         </SelectItem>
         {models.map((item) => (

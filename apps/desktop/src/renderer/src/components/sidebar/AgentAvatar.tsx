@@ -1,5 +1,6 @@
 import { readAvatarAppearance, type Agent } from '@cowoo/shared'
 import { Sparkles } from 'lucide-react'
+import { memo } from 'react'
 import { cn } from '@/lib/class-names'
 
 export const AVATAR_TONES = [
@@ -38,7 +39,11 @@ interface AgentAvatarProps {
   readonly className?: string
 }
 
-export function AgentAvatar({ agent, size = 'md', className }: AgentAvatarProps) {
+export const AgentAvatar = memo(function AgentAvatar({
+  agent,
+  size = 'md',
+  className
+}: AgentAvatarProps) {
   const isBuiltin = agent.scope === 'builtin'
   const avatar = readAvatarAppearance(agent.config?.avatar)
   const defaultTone = isBuiltin ? 0 : (hashString(agent.name) % (AVATAR_TONES.length - 1)) + 1
@@ -65,4 +70,4 @@ export function AgentAvatar({ agent, size = 'md', className }: AgentAvatarProps)
       )}
     </span>
   )
-}
+})

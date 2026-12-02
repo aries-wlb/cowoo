@@ -258,6 +258,7 @@
     "engineLabel": "Coding Engine",
     "modelLabel": "Model",
     "defaultModel": "Engine Default",
+    "defaultModelNamed": "Default ({{model}})",
     "createOnly": "Create Agent",
     "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
     "scopeSummary": "Roster Scope Summary",

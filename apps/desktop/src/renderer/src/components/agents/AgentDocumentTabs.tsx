@@ -67,11 +67,18 @@ export function AgentDocumentTabs({
           value={memory}
           onChange={(e) => setMemory(e.target.value)}
         />
-        {topics?.map((topic) => (
-          <span key={topic} className="text-xs text-muted-foreground">
-            {topic}.md{' '}
-          </span>
-        ))}
+        {topics && topics.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 border-t border-border bg-muted/30 px-3 py-1.5">
+            {topics.map((topic) => (
+              <span
+                key={topic}
+                className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+              >
+                {topic}.md
+              </span>
+            ))}
+          </div>
+        )}
       </Tabs.Content>
     </Tabs.Root>
   )

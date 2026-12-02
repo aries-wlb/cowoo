@@ -1,5 +1,6 @@
 import type { Agent } from '@cowoo/shared'
 import { Plus, Settings2 } from 'lucide-react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -7,7 +8,7 @@ import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { AgentAvatar } from './AgentAvatar'
 
-export function ProjectAgentList({
+export const ProjectAgentList = memo(function ProjectAgentList({
   agents,
   projectId,
   activeId
@@ -64,4 +65,4 @@ export function ProjectAgentList({
       ))}
     </div>
   )
-}
+})

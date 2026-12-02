@@ -1,6 +1,6 @@
 import type { Project } from '@cowoo/shared'
 import { ChevronRight, MessageSquare, MessageSquarePlus, Pencil } from 'lucide-react'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -33,7 +33,17 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const pendingDirectAgentId = useWorkspaceStore((s) =>
     s.activeProjectId === project.id ? s.pendingDirectAgentId : null
   )
-  const taskThreads = projectThreads.filter((thread) => !thread.directAgentId)
+  const taskThreads = useMemo(
+    () => projectThreads.filter((thread) => !thread.directAgentId),
+    [projectThreads]
+  )
+  const activeDirectAgentId = useMemo(
+    () =>
+      pendingDirectAgentId ??
+      projectThreads.find((thread) => thread.id === activeThreadId)?.directAgentId ??
+      null,
+    [pendingDirectAgentId, projectThreads, activeThreadId]
+  )
 
   return (
     <li className="space-y-1">
@@ -102,10 +112,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
-              activeId={
-                pendingDirectAgentId ??
-                projectThreads.find((thread) => thread.id === activeThreadId)?.directAgentId
-              }
+              activeId={activeDirectAgentId}
             />
             <div className="px-2 pt-1 text-xs text-muted-foreground">{t('agent.tasks')}</div>
             {taskThreads.length === 0 ? (

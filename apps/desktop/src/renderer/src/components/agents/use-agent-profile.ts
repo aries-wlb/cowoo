@@ -31,6 +31,7 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
   )
   const [identity, setIdentity] = useState('')
   const [memory, setMemory] = useState('')
+  const [topics, setTopics] = useState<string[]>([])
   const [scope, setScope] = useState('')
   const [ready, setReady] = useState(!agentId)
   const [saving, setSaving] = useState(false)
@@ -50,6 +51,7 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
         setModel(data.agent.model)
         setIdentity(data.identityMd)
         setMemory(data.memoryIndexMd)
+        setTopics(data.topics)
         setScope(data.agent.scopeSummary)
         setReady(true)
       })
@@ -92,6 +94,7 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
           body: JSON.stringify(patch)
         })
         baseline.current = data
+        setTopics(data.topics)
         workspace.upsertAgent(data.agent)
       }
       if (!agent.projectId) await workspace.loadProjectChildren(projectId)
@@ -125,12 +128,12 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
     setIdentity,
     memory,
     setMemory,
+    topics,
     scope,
     setScope,
     ready,
     saving,
     error,
-    baseline,
     close,
     save,
     appendExcerpt

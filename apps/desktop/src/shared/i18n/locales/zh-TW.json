@@ -258,6 +258,7 @@
     "engineLabel": "程式開發引擎",
     "modelLabel": "模型",
     "defaultModel": "引擎預設值",
+    "defaultModelNamed": "預設 ({{model}})",
     "createOnly": "建立代理程式",
     "inspectorSubtitle": "查看或編輯此角色的身分與 Markdown 記憶。",
     "scopeSummary": "角色職責摘要",

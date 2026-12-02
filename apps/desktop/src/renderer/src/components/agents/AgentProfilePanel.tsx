@@ -46,12 +46,12 @@ export function AgentProfilePanel({
     setIdentity,
     memory,
     setMemory,
+    topics,
     scope,
     setScope,
     ready,
     saving,
     error,
-    baseline,
     close,
     save,
     appendExcerpt
@@ -172,7 +172,7 @@ export function AgentProfilePanel({
           setIdentity={setIdentity}
           memory={memory}
           setMemory={setMemory}
-          topics={baseline.current?.topics}
+          topics={topics}
         />
       </fieldset>
       {error && (
