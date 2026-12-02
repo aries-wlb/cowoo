@@ -2,6 +2,21 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.8.1] - 2026-12-02
+
+Changes since `v0.8.0`:
+
+### Features
+
+- **desktop:** append @agent mention to composer when clicking empty thread chips (55aec1b)
+- **desktop:** replace empty thread engine probe with welcome placeholder (19c46c8)
+
+### Bug Fixes
+
+- **ci:** create GitHub Release with changelog notes before electron-builder upload (c91ca8a)
+- **ci:** patch release body via gh api to avoid 422 tag_name conflict (fba2630)
+- **desktop:** disable DevTools and reload menu items in packaged builds (5913a29)
+
 ## [v0.8.0] - 2026-12-02
 
 Changes since `v0.7.0`:
