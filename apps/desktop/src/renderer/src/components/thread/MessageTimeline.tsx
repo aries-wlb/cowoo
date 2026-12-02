@@ -1,59 +1,21 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
-import { AgentContactPopover } from './AgentContactPopover'
-import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { MessageActionBar } from './MessageActionBar'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { EMPTY_HANDOFFS, useThreadHandoffsStore } from '@/state/thread-handoffs-store'
+import { DirectChatEmptyPlaceholder, EmptyThreadPlaceholder } from './EmptyThreadPlaceholder'
 import { HandoffTimelineItem } from './HandoffTimelineItem'
-import { EngineProbeCard } from './EngineProbeCard'
 import { MessageItem } from './MessageItem'
 
 interface MessageTimelineProps {
   readonly directAgent?: Agent
   readonly projectId: string | null
   readonly threadId: string | null
-}
-
-function DirectChatEmptyPlaceholder({ agent }: { readonly agent: Agent }) {
-  const { t } = useTranslation()
-  return (
-    <div className="flex flex-col items-center gap-2 py-16">
-      <AgentContactPopover agent={agent}>
-        <button type="button" aria-label={agent.name}>
-          <AgentAvatar agent={agent} size="lg" />
-        </button>
-      </AgentContactPopover>
-      <h2 className="font-semibold">{agent.name}</h2>
-      <span className="text-sm text-muted-foreground">{t('agent.directChat')}</span>
-    </div>
-  )
-}
-
-function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
-  const { t } = useTranslation()
-  const engines = useEngineSettingsStore((s) => s.engines)
-
-  return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">{heading}</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t(
-            'app.tagline',
-            'A local multi-agents collaborative development environment for AI-native developers.'
-          )}
-        </p>
-      </div>
-      <EngineProbeCard engines={engines} />
-    </div>
-  )
 }
 
 export function MessageTimeline({ projectId, threadId, directAgent }: MessageTimelineProps) {
@@ -160,7 +122,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
             directAgent ? (
               <DirectChatEmptyPlaceholder agent={directAgent} />
             ) : (
-              <EmptyThreadPlaceholder heading={heading} />
+              <EmptyThreadPlaceholder heading={heading} agents={agents} />
             )
           ) : (
             <div style={{ height: `${virtualizer.getTotalSize()}px` }} className="relative w-full">

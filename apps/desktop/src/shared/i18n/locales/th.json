@@ -142,7 +142,8 @@
     "steer": "ชี้นำ",
     "copyMarkdown": "คัดลอก Markdown",
     "copiedMarkdown": "คัดลอกแล้ว",
-    "branchFromMessage": "แตกแขนงเป็นเธรดใหม่จากข้อความนี้"
+    "branchFromMessage": "แตกแขนงเป็นเธรดใหม่จากข้อความนี้",
+    "emptyThreadHint": "กล่าวถึง @agent เพื่อเริ่มทำงานร่วมกัน หรืออ้างอิงไฟล์และแท็บเบราว์เซอร์ด้วย @"
   },
   "handoff": {
     "confirmTitle": "พักการส่งต่องานไว้เพื่อรอการยืนยัน",

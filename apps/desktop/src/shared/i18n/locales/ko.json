@@ -142,7 +142,8 @@
     "steer": "안내",
     "copyMarkdown": "Markdown 복사",
     "copiedMarkdown": "복사됨",
-    "branchFromMessage": "이 메시지에서 새 스레드로 분기"
+    "branchFromMessage": "이 메시지에서 새 스레드로 분기",
+    "emptyThreadHint": "@agent를 멘션해 협업을 시작하거나 @로 파일 및 브라우저 탭을 참조하세요."
   },
   "handoff": {
     "confirmTitle": "확인을 위해 인계를 일시 중지했습니다",

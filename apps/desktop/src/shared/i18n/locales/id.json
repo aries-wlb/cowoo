@@ -142,7 +142,8 @@
     "steer": "Arahkan",
     "copyMarkdown": "Salin Markdown",
     "copiedMarkdown": "Disalin",
-    "branchFromMessage": "Buat cabang ke thread baru"
+    "branchFromMessage": "Buat cabang ke thread baru",
+    "emptyThreadHint": "Sebut @agent untuk mulai berkolaborasi, atau referensikan file dan tab browser dengan @."
   },
   "handoff": {
     "confirmTitle": "Penyerahan tugas dijeda untuk konfirmasi",

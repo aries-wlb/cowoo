@@ -142,7 +142,8 @@
     "steer": "引导",
     "copyMarkdown": "复制 Markdown",
     "copiedMarkdown": "已复制",
-    "branchFromMessage": "从此消息创建分支"
+    "branchFromMessage": "从此消息创建分支",
+    "emptyThreadHint": "输入 @ 提及智能体开始协作，也可引用工作区文件或浏览器标签页。"
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",

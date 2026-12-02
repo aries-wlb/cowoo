@@ -142,7 +142,8 @@
     "steer": "ガイド",
     "copyMarkdown": "Markdown をコピー",
     "copiedMarkdown": "コピーしました",
-    "branchFromMessage": "このメッセージから新しいスレッドに分岐"
+    "branchFromMessage": "このメッセージから新しいスレッドに分岐",
+    "emptyThreadHint": "@agent をメンションして協働を開始するか、@ でファイルやブラウザタブを参照してください。"
   },
   "handoff": {
     "confirmTitle": "確認のため引き継ぎを一時停止しました",
