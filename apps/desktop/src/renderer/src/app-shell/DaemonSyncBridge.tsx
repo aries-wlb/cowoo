@@ -2,6 +2,7 @@ import type { DaemonWsEvent } from '@cowoo/shared'
 import { useCallback, useEffect } from 'react'
 import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
+import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
@@ -14,6 +15,8 @@ export function DaemonSyncBridge() {
   const updateThreadStatus = useWorkspaceStore((s) => s.updateThreadStatus)
   const applyDaemonEventsBatch = useThreadMessagesStore((s) => s.applyDaemonEventsBatch)
   const applyHandoffUpdated = useThreadHandoffsStore((s) => s.applyHandoffUpdated)
+  const addInteraction = useThreadInteractionsStore((s) => s.addInteraction)
+  const removeInteraction = useThreadInteractionsStore((s) => s.removeInteraction)
 
   useEffect(() => {
     void bootstrap()
@@ -31,10 +34,22 @@ export function DaemonSyncBridge() {
           updateThreadStatus(event.threadId, event.status)
         } else if (event.kind === 'handoff_updated') {
           applyHandoffUpdated(event.handoff, event.guardReason)
+        } else if (event.kind === 'interaction_requested') {
+          addInteraction(event.interaction)
+        } else if (event.kind === 'interaction_resolved') {
+          removeInteraction(event.threadId, event.requestId)
         }
       }
     },
-    [applyDaemonEventsBatch, applyHandoffUpdated, updateThreadStatus, upsertAgent, upsertThread]
+    [
+      addInteraction,
+      applyDaemonEventsBatch,
+      applyHandoffUpdated,
+      removeInteraction,
+      updateThreadStatus,
+      upsertAgent,
+      upsertThread
+    ]
   )
 
   useDaemonWebSocket(daemon, handleEventsBatch)

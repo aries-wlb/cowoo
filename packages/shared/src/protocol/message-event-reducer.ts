@@ -69,6 +69,7 @@ export function applyUnifiedAgentEventToMessage(
 
     case 'session_init':
     case 'permission_request':
+    case 'ask_user_request':
       return message
   }
 }

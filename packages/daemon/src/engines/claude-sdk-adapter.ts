@@ -1,10 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { UnifiedAgentEvent } from '@cowoo/shared'
+import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
+import { AsyncEventChannel } from './async-event-channel.js'
 import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { probeInstalledEngines } from './engine-cli-probe.js'
+import {
+  STANDARD_APPROVAL_OPTIONS,
+  buildClaudeAskUserAnswers,
+  formatClaudeApprovalTitle,
+  parseClaudeAskUserQuestions
+} from './engine-interaction-normalizer.js'
 
 export function buildClaudeIsolationEnv(
   baseEnv: NodeJS.ProcessEnv = process.env,
@@ -85,7 +92,6 @@ export function normalizeClaudeSdkMessage(
         events.push({ type: 'message_delta', text: block['text'] })
       }
     }
-    // Reset per-assistant-message delta tracker for multi-turn tool loops.
     state.sawStreamTextDelta = false
     return events
   }
@@ -134,9 +140,10 @@ export function normalizeClaudeSdkMessage(
       events.push({ type: 'error', message: errorText, recoverable: false })
       return events
     }
-    const usage = typeof raw['usage'] === 'object' && raw['usage'] !== null
-      ? (raw['usage'] as Record<string, unknown>)
-      : undefined
+    const usage =
+      typeof raw['usage'] === 'object' && raw['usage'] !== null
+        ? (raw['usage'] as Record<string, unknown>)
+        : undefined
     events.push({
       type: 'turn_complete',
       usage: {
@@ -154,23 +161,19 @@ export function normalizeClaudeSdkMessage(
   return events
 }
 
-interface PendingPermission {
-  resolve(approved: boolean): void
+interface PendingInteractionWaiter {
+  resolve(response: InteractionResponseInput): void
 }
 
 export class ClaudeSdkAdapter implements AgentEngineAdapter {
   readonly transport = 'claude-sdk' as const
-  private readonly pendingPermissions = new Map<string, PendingPermission>()
+  private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
   private cachedExecutablePath: string | null = null
 
   private async resolveClaudeExecutable(overridePath?: string): Promise<string> {
     const trimmed = overridePath?.trim()
-    if (trimmed) {
-      return trimmed
-    }
-    if (this.cachedExecutablePath) {
-      return this.cachedExecutablePath
-    }
+    if (trimmed) return trimmed
+    if (this.cachedExecutablePath) return this.cachedExecutablePath
     const probes = await probeInstalledEngines()
     const claude = probes.find((probe) => probe.engine === 'claude')
     if (!claude?.available || !claude.executablePath) {
@@ -180,25 +183,40 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
     return claude.executablePath
   }
 
+  private waitForInteraction(
+    requestId: string,
+    signal: AbortSignal,
+    fallback: InteractionResponseInput
+  ): Promise<InteractionResponseInput> {
+    return new Promise<InteractionResponseInput>((resolveDecision) => {
+      const onAbort = () => {
+        this.pendingInteractions.delete(requestId)
+        resolveDecision(fallback)
+      }
+      this.pendingInteractions.set(requestId, {
+        resolve: (res) => {
+          signal.removeEventListener('abort', onAbort)
+          resolveDecision(res)
+        }
+      })
+      if (signal.aborted) {
+        onAbort()
+      } else {
+        signal.addEventListener('abort', onAbort, { once: true })
+      }
+    })
+  }
+
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const executablePath = await this.resolveClaudeExecutable(input.executableOverride)
     const { query } = await import('@anthropic-ai/claude-agent-sdk')
+    const channel = new AsyncEventChannel<UnifiedAgentEvent>()
+    const sessionAllowedTools = new Set<string>()
 
     const abortController = new AbortController()
     const onAbort = () => abortController.abort(input.signal.reason)
-    if (input.signal.aborted) {
-      abortController.abort(input.signal.reason)
-    } else {
-      input.signal.addEventListener('abort', onAbort, { once: true })
-    }
-
-    const queuedPermissionEvents: UnifiedAgentEvent[] = []
-    let wakeQueue: (() => void) | null = null
-    const pushPermissionEvent = (event: UnifiedAgentEvent) => {
-      queuedPermissionEvents.push(event)
-      wakeQueue?.()
-      wakeQueue = null
-    }
+    if (input.signal.aborted) abortController.abort(input.signal.reason)
+    else input.signal.addEventListener('abort', onAbort, { once: true })
 
     const mcpServers: Options['mcpServers'] = input.mcpServer
       ? (() => {
@@ -216,16 +234,16 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
     const extraArgsRecord = input.extraArgs ? toSdkExtraArgsRecord(input.extraArgs) : {}
 
+    // Always route through canUseTool so AskUserQuestion is forwarded even when autoApprove is enabled.
     const options: Options = {
       pathToClaudeCodeExecutable: executablePath,
       cwd: input.cwd,
       env: buildClaudeIsolationEnv(process.env, input.env),
       includePartialMessages: true,
       abortController,
-      // Explicitly retain argv delivery for compatibility with user-installed Claude CLI releases.
       mcpServersDelivery: 'argv',
-      // Include 'user' so ~/.claude/settings.json (e.g. magpie proxy env & models) is honored.
       settingSources: ['user', 'project', 'local'],
+      permissionMode: 'default',
       ...(Object.keys(extraArgsRecord).length > 0 ? { extraArgs: extraArgsRecord } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(input.resumeHandle?.nativeSessionId ? { resume: input.resumeHandle.nativeSessionId } : {}),
@@ -240,104 +258,94 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           }
         : {}),
       ...(mcpServers ? { mcpServers } : {}),
-      ...(input.autoApprovePermissions
-        ? {
-            permissionMode: 'bypassPermissions' as const,
-            allowDangerouslySkipPermissions: true
+      canUseTool: async (toolName, toolInput) => {
+        if (toolName === 'AskUserQuestion') {
+          const questions = parseClaudeAskUserQuestions(toolInput)
+          if (questions.length === 0) {
+            return { behavior: 'allow', updatedInput: toolInput }
           }
-        : {
-            permissionMode: 'default' as const,
-            canUseTool: async (toolName, toolInput) => {
-              // Cowoo's own sandboxed MCP tools never require manual confirmation prompts.
-              if (toolName.startsWith('mcp__cowoo__')) {
-                return { behavior: 'allow', updatedInput: toolInput }
-              }
-              const requestId = randomUUID()
-              pushPermissionEvent({
-                type: 'permission_request',
-                requestId,
-                action: toolName,
-                detail: toolInput
-              })
-              const approved = await new Promise<boolean>((resolveDecision) => {
-                this.pendingPermissions.set(requestId, { resolve: resolveDecision })
-                input.signal.addEventListener(
-                  'abort',
-                  () => {
-                    this.pendingPermissions.delete(requestId)
-                    resolveDecision(false)
-                  },
-                  { once: true }
-                )
-              })
-              return approved
-                ? { behavior: 'allow', updatedInput: toolInput }
-                : { behavior: 'deny', message: 'User denied tool execution.' }
-            }
+          const requestId = randomUUID()
+          channel.push({ type: 'ask_user_request', requestId, questions })
+          const response = await this.waitForInteraction(requestId, input.signal, {
+            kind: 'ask_user',
+            cancelled: true,
+            answers: {}
           })
+          if (response.kind !== 'ask_user' || response.cancelled) {
+            return { behavior: 'deny', message: 'User dismissed the question.' }
+          }
+          const answers = buildClaudeAskUserAnswers(questions, response)
+          return { behavior: 'allow', updatedInput: { ...toolInput, answers } }
+        }
+
+        if (
+          toolName.startsWith('mcp__cowoo__') ||
+          input.autoApprovePermissions ||
+          sessionAllowedTools.has(toolName)
+        ) {
+          return { behavior: 'allow', updatedInput: toolInput }
+        }
+
+        const requestId = randomUUID()
+        channel.push({
+          type: 'permission_request',
+          requestId,
+          action: toolName,
+          title: formatClaudeApprovalTitle(toolName, toolInput),
+          detail: toolInput,
+          options: [...STANDARD_APPROVAL_OPTIONS]
+        })
+        const response = await this.waitForInteraction(requestId, input.signal, {
+          kind: 'approval',
+          decision: 'deny'
+        })
+        if (response.kind === 'approval' && response.decision === 'allow_session') {
+          sessionAllowedTools.add(toolName)
+          return { behavior: 'allow', updatedInput: toolInput }
+        }
+        if (response.kind === 'approval' && response.decision === 'allow_once') {
+          return { behavior: 'allow', updatedInput: toolInput }
+        }
+        return { behavior: 'deny', message: 'User denied tool execution.' }
+      }
     }
 
     const sdkStream = query({ prompt: input.prompt, options })
-    const iterator = sdkStream[Symbol.asyncIterator]()
     const state = createClaudeNormalizerState()
 
-    try {
-      while (true) {
-        while (queuedPermissionEvents.length > 0) {
-          yield queuedPermissionEvents.shift()!
-        }
-
-        const nextPromise = iterator.next()
-        const permissionSignal = new Promise<'permission'>((resolveSignal) => {
-          wakeQueue = () => resolveSignal('permission')
-        })
-
-        const race = await Promise.race([
-          nextPromise.then((res) => ({ kind: 'sdk' as const, res })),
-          permissionSignal.then(() => ({ kind: 'permission' as const }))
-        ])
-        wakeQueue = null
-
-        if (race.kind === 'permission') {
-          while (queuedPermissionEvents.length > 0) {
-            yield queuedPermissionEvents.shift()!
+    const pump = (async () => {
+      try {
+        for await (const sdkMsg of sdkStream) {
+          for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
+            channel.push(evt)
           }
-          const settled = await nextPromise
-          if (settled.done) {
-            break
-          }
-          for (const evt of normalizeClaudeSdkMessage(settled.value, state)) {
-            yield evt
-          }
-          continue
         }
-
-        if (race.res.done) {
-          break
+      } catch (error) {
+        if (!input.signal.aborted) {
+          channel.push({
+            type: 'error',
+            message: error instanceof Error ? error.message : String(error),
+            recoverable: false
+          })
         }
-        for (const evt of normalizeClaudeSdkMessage(race.res.value, state)) {
-          yield evt
-        }
+      } finally {
+        input.signal.removeEventListener('abort', onAbort)
+        sdkStream.close()
+        channel.close()
       }
-    } catch (error) {
-      if (!input.signal.aborted) {
-        yield {
-          type: 'error',
-          message: error instanceof Error ? error.message : String(error),
-          recoverable: false
-        }
-      }
-    } finally {
-      input.signal.removeEventListener('abort', onAbort)
-      sdkStream.close()
+    })()
+
+    for await (const event of channel) {
+      yield event
     }
+    await pump
   }
 
-  async respondPermission(requestId: string, approved: boolean): Promise<void> {
-    const pending = this.pendingPermissions.get(requestId)
+  async respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
+    const pending = this.pendingInteractions.get(requestId)
     if (pending) {
-      this.pendingPermissions.delete(requestId)
-      pending.resolve(approved)
+      this.pendingInteractions.delete(requestId)
+      pending.resolve(response)
     }
   }
 }

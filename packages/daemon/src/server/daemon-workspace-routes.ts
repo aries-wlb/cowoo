@@ -2,6 +2,7 @@ import {
   CreateAgentInputSchema,
   CreateProjectInputSchema,
   CreateThreadInputSchema,
+  InteractionResponseInputSchema,
   SendMessageInputSchema,
   SetupThreadWorktreeInputSchema,
   UpdateAgentInputSchema,
@@ -226,6 +227,25 @@ export function registerWorkspaceRoutes(
       return c.json({ error: 'Project not found' }, 404)
     }
     return c.json(collectThreadGitDiff(project, thread))
+  })
+
+  app.get('/api/threads/:threadId/interactions', (c) => {
+    return c.json({ interactions: turnRunner.listThreadInteractions(c.req.param('threadId')) })
+  })
+
+  app.post('/api/interactions/:requestId/respond', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = InteractionResponseInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    try {
+      await turnRunner.respondToInteraction(c.req.param('requestId'), parsed.data)
+      return c.json({ ok: true })
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 404)
+    }
   })
 
   app.get('/api/threads/:threadId/handoffs', (c) => {

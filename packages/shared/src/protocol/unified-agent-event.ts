@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ApprovalOptionSchema, AskUserQuestionSchema } from '../domain/interaction-schema.js'
 import { TokenUsageSchema } from '../domain/message-schema.js'
 
 export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
@@ -30,7 +31,14 @@ export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
     type: z.literal('permission_request'),
     requestId: z.string().min(1),
     action: z.string().min(1),
-    detail: z.unknown()
+    title: z.string().optional(),
+    detail: z.unknown(),
+    options: z.array(ApprovalOptionSchema).optional()
+  }),
+  z.object({
+    type: z.literal('ask_user_request'),
+    requestId: z.string().min(1),
+    questions: z.array(AskUserQuestionSchema).min(1)
   }),
   z.object({
     type: z.literal('turn_complete'),

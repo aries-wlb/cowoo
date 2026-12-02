@@ -1,4 +1,9 @@
-import type { EngineKind, TransportKind, UnifiedAgentEvent } from '@cowoo/shared'
+import type {
+  EngineKind,
+  InteractionResponseInput,
+  TransportKind,
+  UnifiedAgentEvent
+} from '@cowoo/shared'
 
 export interface SessionHandle {
   readonly transport: TransportKind
@@ -32,5 +37,5 @@ export interface AgentTurnInput {
 export interface AgentEngineAdapter {
   readonly transport: TransportKind
   runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent>
-  respondPermission(requestId: string, approved: boolean): Promise<void>
+  respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void>
 }

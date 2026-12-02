@@ -1,10 +1,18 @@
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import type { UnifiedAgentEvent } from '@cowoo/shared'
+import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
+import {
+  STANDARD_APPROVAL_OPTIONS,
+  buildCodexUserInputResponse,
+  formatCodexApprovalTitle,
+  mapCodexApprovalDecision,
+  parseCodexUserInputQuestions
+} from './engine-interaction-normalizer.js'
 import { JsonRpcStdioClient } from './jsonrpc-stdio-client.js'
 
 function formatTomlString(value: string): string {
@@ -39,8 +47,37 @@ export function buildCodexLaunchArgs(options: {
   return args
 }
 
+interface PendingInteractionWaiter {
+  resolve(response: InteractionResponseInput): void
+}
+
 export class CodexAppServerAdapter implements AgentEngineAdapter {
   readonly transport = 'codex-app-server' as const
+  private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
+
+  private waitForInteraction(
+    requestId: string,
+    signal: AbortSignal,
+    fallback: InteractionResponseInput
+  ): Promise<InteractionResponseInput> {
+    return new Promise<InteractionResponseInput>((resolveDecision) => {
+      const onAbort = () => {
+        this.pendingInteractions.delete(requestId)
+        resolveDecision(fallback)
+      }
+      this.pendingInteractions.set(requestId, {
+        resolve: (res) => {
+          signal.removeEventListener('abort', onAbort)
+          resolveDecision(res)
+        }
+      })
+      if (signal.aborted) {
+        onAbort()
+      } else {
+        signal.addEventListener('abort', onAbort, { once: true })
+      }
+    })
+  }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
@@ -70,10 +107,42 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             }
           }
         },
-        onRequest: async (method) => {
-          if (method.includes('Approval') || method.includes('approval')) {
-            return { decision: input.autoApprovePermissions ? 'accept' : 'decline' }
+        onRequest: async (method, params) => {
+          if (method === 'item/tool/requestUserInput') {
+            const questions = parseCodexUserInputQuestions(params)
+            if (questions.length === 0) {
+              return { answers: {} }
+            }
+            const requestId = randomUUID()
+            channel.push({ type: 'ask_user_request', requestId, questions })
+            const response = await this.waitForInteraction(requestId, input.signal, {
+              kind: 'ask_user',
+              cancelled: true,
+              answers: {}
+            })
+            return buildCodexUserInputResponse(questions, response)
           }
+
+          if (method.includes('Approval') || method.includes('approval')) {
+            if (input.autoApprovePermissions) {
+              return { decision: 'accept' }
+            }
+            const requestId = randomUUID()
+            channel.push({
+              type: 'permission_request',
+              requestId,
+              action: method,
+              title: formatCodexApprovalTitle(method, params),
+              detail: params,
+              options: [...STANDARD_APPROVAL_OPTIONS]
+            })
+            const response = await this.waitForInteraction(requestId, input.signal, {
+              kind: 'approval',
+              decision: 'deny'
+            })
+            return { decision: mapCodexApprovalDecision(response) }
+          }
+
           return {}
         }
       }
@@ -118,6 +187,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             'thread/start',
             {
               cwd: input.cwd,
+              approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request',
               ...(input.model ? { model: input.model } : {}),
               ...(input.systemContext.trim().length > 0
                 ? { developerInstructions: input.systemContext }
@@ -164,7 +234,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     await runProtocol
   }
 
-  async respondPermission(_requestId: string, _approved: boolean): Promise<void> {
-    return
+  async respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
+    const pending = this.pendingInteractions.get(requestId)
+    if (pending) {
+      this.pendingInteractions.delete(requestId)
+      pending.resolve(response)
+    }
   }
 }

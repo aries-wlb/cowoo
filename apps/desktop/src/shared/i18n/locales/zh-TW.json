@@ -109,6 +109,24 @@
     "truncatedNotice": "差異內容超過 64 KB，已截斷以保持介面流暢。",
     "emptyPatch": "此檔案沒有可顯示的文字差異。"
   },
+  "interaction": {
+    "pendingQueue": "{{count}} 項待處理",
+    "approvalTitle": "請求執行權限",
+    "allowOnce": "允許本次",
+    "allowSession": "本次工作階段允許",
+    "deny": "拒絕",
+    "showDetails": "查看詳情",
+    "hideDetails": "收合詳情",
+    "askUserTitle": "代理程式向你提問",
+    "questionProgress": "{{current}} / {{total}}",
+    "otherPlaceholder": "或輸入自訂回答…",
+    "answerPlaceholder": "請輸入你的回答…",
+    "dismiss": "略過",
+    "prevQuestion": "上一題",
+    "nextQuestion": "下一題",
+    "submitAll": "送出全部 ({{answered}}/{{total}})",
+    "submitAnswer": "送出回答"
+  },
   "settings": {
     "title": "設定",
     "back": "返回",

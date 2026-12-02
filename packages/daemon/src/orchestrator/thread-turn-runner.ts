@@ -1,11 +1,12 @@
-import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   applyUnifiedAgentEventToMessage,
   type Agent,
   type DaemonWsEvent,
   type HandoffEvent,
+  type InteractionResponseInput,
   type Message,
+  type PendingInteraction,
   type Project,
   type Thread,
   type ThreadStatus,
@@ -29,7 +30,13 @@ import {
 } from './handoff-dispatcher.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
 import {
+  PendingInteractionRegistry,
+  eventToPendingInteraction
+} from './pending-interaction-registry.js'
+import {
   buildAgentSystemContext,
+  createStreamingAgentMessage,
+  createUserMessage,
   insertMessageRow,
   listThreadMessagesFromDb,
   loadAgentSessionHandle,
@@ -56,6 +63,7 @@ export class ThreadTurnRunner {
     acp: new AcpEngineAdapter()
   }
   private readonly activeAbortControllers = new Map<string, AbortController>()
+  private readonly interactionRegistry = new PendingInteractionRegistry()
 
   constructor(private readonly deps: ThreadTurnRunnerDeps) {
     reconcileOrphanedStreamingMessages(this.deps.db)
@@ -67,6 +75,23 @@ export class ThreadTurnRunner {
 
   listThreadHandoffs(threadId: string): HandoffEvent[] {
     return listThreadHandoffs(this.deps.db, threadId)
+  }
+
+  listThreadInteractions(threadId: string): PendingInteraction[] {
+    return this.interactionRegistry.listForThread(threadId)
+  }
+
+  async respondToInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
+    const entry = this.interactionRegistry.take(requestId)
+    if (!entry) {
+      throw new Error(`Interaction request not found or already resolved: ${requestId}`)
+    }
+    this.deps.broadcast({
+      kind: 'interaction_resolved',
+      threadId: entry.interaction.threadId,
+      requestId
+    })
+    await this.adapters[entry.transport].respondInteraction(requestId, response)
   }
 
   private setThreadStatus(threadId: string, status: ThreadStatus): void {
@@ -99,19 +124,7 @@ export class ThreadTurnRunner {
     }
 
     const now = Date.now()
-    const userMessage: Message = {
-      id: randomUUID(),
-      threadId: thread.id,
-      senderType: 'user',
-      senderAgentId: null,
-      targetAgentId: targetAgent.id,
-      content: input.content,
-      steps: [],
-      status: 'done',
-      usage: null,
-      createdAt: now,
-      completedAt: now
-    }
+    const userMessage = createUserMessage(thread.id, targetAgent.id, input.content, now)
     insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
 
@@ -149,19 +162,12 @@ export class ThreadTurnRunner {
 
     // Record human intervention so the consecutive-handoff sliding-window guard resets cleanly.
     const now = Date.now()
-    const approvalMsg: Message = {
-      id: randomUUID(),
-      threadId: thread.id,
-      senderType: 'user',
-      senderAgentId: null,
-      targetAgentId: toAgent.id,
-      content: `Approved handoff to @${toAgent.name}: ${existing.title}`,
-      steps: [],
-      status: 'done',
-      usage: null,
-      createdAt: now,
-      completedAt: now
-    }
+    const approvalMsg = createUserMessage(
+      thread.id,
+      toAgent.id,
+      `Approved handoff to @${toAgent.name}: ${existing.title}`,
+      now
+    )
     insertMessageRow(this.deps.db, approvalMsg)
     this.deps.broadcast({ kind: 'message_created', message: approvalMsg })
 
@@ -203,19 +209,7 @@ export class ThreadTurnRunner {
     prompt: string,
     createdAt: number
   ): Message {
-    const agentMessage: Message = {
-      id: randomUUID(),
-      threadId: thread.id,
-      senderType: 'agent',
-      senderAgentId: agent.id,
-      targetAgentId: null,
-      content: '',
-      steps: [],
-      status: 'streaming',
-      usage: null,
-      createdAt,
-      completedAt: null
-    }
+    const agentMessage = createStreamingAgentMessage(thread.id, agent.id, createdAt)
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
     void this.executeAgentTurn({ project, thread, teammates, agent, prompt, agentMessage })
@@ -332,6 +326,15 @@ export class ThreadTurnRunner {
         if (event.type === 'session_init') {
           saveAgentSessionHandle(this.deps.db, thread.id, agent, event.nativeSessionId)
         }
+        const pendingInteraction = eventToPendingInteraction(event, {
+          threadId: thread.id,
+          messageId: message.id,
+          agentId: agent.id
+        })
+        if (pendingInteraction) {
+          this.interactionRegistry.register(pendingInteraction, agent.transport)
+          this.deps.broadcast({ kind: 'interaction_requested', interaction: pendingInteraction })
+        }
         message = applyUnifiedAgentEventToMessage(message, event)
       }
 
@@ -345,6 +348,13 @@ export class ThreadTurnRunner {
       message.completedAt = Date.now()
     } finally {
       this.activeAbortControllers.delete(message.id)
+      for (const stale of this.interactionRegistry.clearForMessage(message.id)) {
+        this.deps.broadcast({
+          kind: 'interaction_resolved',
+          threadId: stale.threadId,
+          requestId: stale.requestId
+        })
+      }
       updateMessageRow(this.deps.db, message)
       this.deps.broadcast({ kind: 'message_updated', message })
       if (message.status === 'done') {

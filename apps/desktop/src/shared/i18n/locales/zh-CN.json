@@ -109,6 +109,24 @@
     "truncatedNotice": "差异内容超过 64 KB，已截断以保持界面流畅。",
     "emptyPatch": "此文件没有可展示的文本差异。"
   },
+  "interaction": {
+    "pendingQueue": "{{count}} 项待处理",
+    "approvalTitle": "请求执行权限",
+    "allowOnce": "允许本次",
+    "allowSession": "本次会话允许",
+    "deny": "拒绝",
+    "showDetails": "查看详情",
+    "hideDetails": "收起详情",
+    "askUserTitle": "智能体向你提问",
+    "questionProgress": "{{current}} / {{total}}",
+    "otherPlaceholder": "或输入自定义回答…",
+    "answerPlaceholder": "请输入你的回答…",
+    "dismiss": "跳过",
+    "prevQuestion": "上一题",
+    "nextQuestion": "下一题",
+    "submitAll": "提交全部 ({{answered}}/{{total}})",
+    "submitAnswer": "提交回答"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",

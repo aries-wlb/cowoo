@@ -1,8 +1,50 @@
+import { randomUUID } from 'node:crypto'
 import type { Agent, Message, Project, TransportKind } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import type { SessionHandle } from '../engines/engine-adapter-contract.js'
 import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
+
+export function createUserMessage(
+  threadId: string,
+  targetAgentId: string,
+  content: string,
+  now: number = Date.now()
+): Message {
+  return {
+    id: randomUUID(),
+    threadId,
+    senderType: 'user',
+    senderAgentId: null,
+    targetAgentId,
+    content,
+    steps: [],
+    status: 'done',
+    usage: null,
+    createdAt: now,
+    completedAt: now
+  }
+}
+
+export function createStreamingAgentMessage(
+  threadId: string,
+  agentId: string,
+  createdAt: number = Date.now()
+): Message {
+  return {
+    id: randomUUID(),
+    threadId,
+    senderType: 'agent',
+    senderAgentId: agentId,
+    targetAgentId: null,
+    content: '',
+    steps: [],
+    status: 'streaming',
+    usage: null,
+    createdAt,
+    completedAt: null
+  }
+}
 
 export function listThreadMessagesFromDb(db: DatabaseSync, threadId: string): Message[] {
   const rows = db

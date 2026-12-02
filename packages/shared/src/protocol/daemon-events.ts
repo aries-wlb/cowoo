@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AgentSchema } from '../domain/agent-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
+import { PendingInteractionSchema } from '../domain/interaction-schema.js'
 import { MessageSchema } from '../domain/message-schema.js'
 import { ThreadSchema, ThreadStatusSchema } from '../domain/thread-schema.js'
 import { UnifiedAgentEventSchema } from './unified-agent-event.js'
@@ -51,6 +52,15 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('thread_status_changed'),
     threadId: z.string(),
     status: ThreadStatusSchema
+  }),
+  z.object({
+    kind: z.literal('interaction_requested'),
+    interaction: PendingInteractionSchema
+  }),
+  z.object({
+    kind: z.literal('interaction_resolved'),
+    threadId: z.string(),
+    requestId: z.string()
   })
 ])
 export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>

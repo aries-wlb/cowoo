@@ -109,6 +109,24 @@
     "truncatedNotice": "Large diff truncated at 64 KB for responsiveness.",
     "emptyPatch": "No textual diff available for this file."
   },
+  "interaction": {
+    "pendingQueue": "{{count}} pending",
+    "approvalTitle": "Permission requested",
+    "allowOnce": "Allow once",
+    "allowSession": "Allow for session",
+    "deny": "Deny",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "askUserTitle": "Question from agent",
+    "questionProgress": "{{current}} / {{total}}",
+    "otherPlaceholder": "Or type a custom answer...",
+    "answerPlaceholder": "Type your answer...",
+    "dismiss": "Dismiss",
+    "prevQuestion": "Prev",
+    "nextQuestion": "Next",
+    "submitAll": "Submit ({{answered}}/{{total}})",
+    "submitAnswer": "Submit"
+  },
   "settings": {
     "title": "Settings",
     "back": "Back",

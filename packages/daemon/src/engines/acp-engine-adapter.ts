@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import type { UnifiedAgentEvent } from '@cowoo/shared'
+import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
+import {
+  parseAcpApprovalOptions,
+  selectAcpPermissionResponse
+} from './engine-interaction-normalizer.js'
 import { JsonRpcStdioClient } from './jsonrpc-stdio-client.js'
 
 export interface AcpDialectSpec {
@@ -22,31 +26,39 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialectSpec = {
   }
 }
 
-interface PendingPermission {
-  resolve(approved: boolean): void
-}
-
-function selectAcpPermissionOption(params: unknown, approved: boolean): Record<string, unknown> {
-  const options =
-    typeof params === 'object' && params !== null && Array.isArray((params as Record<string, unknown>)['options'])
-      ? ((params as Record<string, unknown>)['options'] as Array<Record<string, unknown>>)
-      : []
-
-  const preferredKinds = approved ? ['allow_once', 'allow_always'] : ['reject_once', 'reject_always']
-  const chosen = options.find(
-    (opt) => typeof opt['kind'] === 'string' && preferredKinds.includes(opt['kind'])
-  )
-  if (chosen && typeof chosen['optionId'] === 'string') {
-    return { outcome: { outcome: 'selected', optionId: chosen['optionId'] } }
-  }
-  return { outcome: { outcome: 'cancelled' } }
+interface PendingInteractionWaiter {
+  resolve(response: InteractionResponseInput): void
 }
 
 export class AcpEngineAdapter implements AgentEngineAdapter {
   readonly transport = 'acp' as const
-  private readonly pendingPermissions = new Map<string, PendingPermission>()
+  private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
 
   constructor(readonly dialect: AcpDialectSpec = ANTIGRAVITY_ACP_DIALECT) {}
+
+  private waitForInteraction(
+    requestId: string,
+    signal: AbortSignal,
+    fallback: InteractionResponseInput
+  ): Promise<InteractionResponseInput> {
+    return new Promise<InteractionResponseInput>((resolveDecision) => {
+      const onAbort = () => {
+        this.pendingInteractions.delete(requestId)
+        resolveDecision(fallback)
+      }
+      this.pendingInteractions.set(requestId, {
+        resolve: (res) => {
+          signal.removeEventListener('abort', onAbort)
+          resolveDecision(res)
+        }
+      })
+      if (signal.aborted) {
+        onAbort()
+      } else {
+        signal.addEventListener('abort', onAbort, { once: true })
+      }
+    })
+  }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
@@ -72,33 +84,36 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             return {}
           }
           if (input.autoApprovePermissions) {
-            return selectAcpPermissionOption(params, true)
+            return selectAcpPermissionResponse(params, {
+              kind: 'approval',
+              decision: 'allow_once'
+            })
           }
           const requestId = randomUUID()
           const detail =
             typeof params === 'object' && params !== null
               ? ((params as Record<string, unknown>)['toolCall'] ?? params)
               : params
-          const action =
+          const title =
             typeof detail === 'object' &&
             detail !== null &&
             typeof (detail as Record<string, unknown>)['title'] === 'string'
               ? ((detail as Record<string, unknown>)['title'] as string)
               : 'Tool permission'
 
-          push({ type: 'permission_request', requestId, action, detail })
-          const approved = await new Promise<boolean>((resolveDecision) => {
-            this.pendingPermissions.set(requestId, { resolve: resolveDecision })
-            input.signal.addEventListener(
-              'abort',
-              () => {
-                this.pendingPermissions.delete(requestId)
-                resolveDecision(false)
-              },
-              { once: true }
-            )
+          push({
+            type: 'permission_request',
+            requestId,
+            action: title,
+            title,
+            detail,
+            options: parseAcpApprovalOptions(params)
           })
-          return selectAcpPermissionOption(params, approved)
+          const response = await this.waitForInteraction(requestId, input.signal, {
+            kind: 'approval',
+            decision: 'deny'
+          })
+          return selectAcpPermissionResponse(params, response)
         }
       }
     )
@@ -203,11 +218,11 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
     await runProtocol
   }
 
-  async respondPermission(requestId: string, approved: boolean): Promise<void> {
-    const pending = this.pendingPermissions.get(requestId)
+  async respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
+    const pending = this.pendingInteractions.get(requestId)
     if (pending) {
-      this.pendingPermissions.delete(requestId)
-      pending.resolve(approved)
+      this.pendingInteractions.delete(requestId)
+      pending.resolve(response)
     }
   }
 }
