@@ -2,7 +2,6 @@ import { handoffConfirmation } from '../prompts/handoff-prompt.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { buildAgentPairKey, type Agent, type HandoffEvent, type WorktreeRef } from '@cowoo/shared'
-import { openingRequestForTitle } from '../db/thread-title.js'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import {
@@ -89,10 +88,16 @@ export function listCowooMcpToolsForCaller(
   const isDirect = db
     .prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL')
     .get(caller.threadId)
+  // Keep task-thread MCP tool schemas stable across turns so KV prompt caches stay intact.
   const tools = BASE_COWOO_MCP_TOOLS.filter((tool) => {
-    if (tool.name === COWOO_MCP_TOOL_NAMES.setThreadTitle)
-      return Boolean(openingRequestForTitle(db, caller.threadId, caller.agentId))
-    return !isDirect || tool.name !== COWOO_MCP_TOOL_NAMES.handoffToAgent
+    if (
+      isDirect &&
+      (tool.name === COWOO_MCP_TOOL_NAMES.handoffToAgent ||
+        tool.name === COWOO_MCP_TOOL_NAMES.setThreadTitle)
+    ) {
+      return false
+    }
+    return true
   })
   return agent?.scope === 'builtin' ? [...tools, WORKTREE_COWOO_MCP_TOOL] : tools
 }

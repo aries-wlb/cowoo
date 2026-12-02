@@ -13,10 +13,7 @@ import type {
   AgentTurnInput
 } from '../engines/engine-adapter-contract.js'
 import { projectWorkspaceDir, threadWorkspaceDir } from '../paths/cowoo-paths.js'
-import {
-  appendThreadTitlePrompt,
-  buildAgentSystemContext
-} from '../prompts/agent-system-context.js'
+import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 export interface ThreadTurnRequest {
@@ -26,6 +23,7 @@ export interface ThreadTurnRequest {
   readonly agent: Agent
   readonly prompt: string
   readonly appendThreadTitlePrompt?: boolean
+  readonly otherMentionedAgents?: readonly string[]
   readonly images?: readonly AgentTurnImageAttachment[]
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
@@ -45,10 +43,11 @@ export function buildThreadTurnInput(
     : project.repos.map((r) => r.name)
 
   const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
-  const prompt =
-    params.appendThreadTitlePrompt && openingRequest
-      ? appendThreadTitlePrompt(params.prompt)
-      : params.prompt
+  const prompt = appendTurnSystemNotes(params.prompt, {
+    agentName: agent.name,
+    includeThreadTitle: Boolean(params.appendThreadTitlePrompt && openingRequest),
+    otherMentionedAgents: params.otherMentionedAgents
+  })
 
   const systemContext = buildAgentSystemContext(
     deps.memoryStore,
@@ -56,8 +55,7 @@ export function buildThreadTurnInput(
     agent,
     teammates,
     mountedRepoNames,
-    Boolean(thread.directAgentId),
-    openingRequest
+    Boolean(thread.directAgentId)
   )
   const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent)
   const engineCli = deps.engineSettingsStore?.get(agent.engine)

@@ -93,12 +93,14 @@ describe('buildThreadTurnInput thread title prompt', () => {
           agent: agentA,
           prompt: userMsg.content,
           appendThreadTitlePrompt: true,
+          otherMentionedAgents: ['BE'],
           agentMessage: msgA
         },
         signal
       )
       expect(turnA.prompt).toContain(userMsg.content)
       expect(turnA.prompt).toContain('set_thread_title')
+      expect(turnA.prompt).toContain('also addresses "BE"')
 
       const turnB = buildThreadTurnInput(
         deps,
@@ -109,11 +111,13 @@ describe('buildThreadTurnInput thread title prompt', () => {
           agent: agentB,
           prompt: userMsg.content,
           appendThreadTitlePrompt: false,
+          otherMentionedAgents: ['FE'],
           agentMessage: msgB
         },
         signal
       )
-      expect(turnB.prompt).toBe(userMsg.content)
+      expect(turnB.prompt).toContain(userMsg.content)
+      expect(turnB.prompt).toContain('also addresses "FE"')
       expect(turnB.prompt).not.toContain('set_thread_title')
 
       const followUp = buildThreadTurnInput(

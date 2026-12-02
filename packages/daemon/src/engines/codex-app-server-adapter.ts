@@ -195,10 +195,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
               'thread/resume',
               {
                 threadId,
-                approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request',
-                ...(input.systemContext.trim()
-                  ? { developerInstructions: input.systemContext }
-                  : {})
+                approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request'
               },
               input.signal
             )) as {

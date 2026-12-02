@@ -259,6 +259,10 @@ export class ThreadTurnRunner {
         agent,
         prompt: learnFocus ? buildLearnPrompt(agent.name, learnFocus) : input.content,
         appendThreadTitlePrompt: isFirstUserMessage && idx === 0,
+        otherMentionedAgents:
+          recipients.length > 1
+            ? recipients.filter((r) => r.id !== agent.id).map((r) => r.name)
+            : undefined,
         createdAt: now + 1 + idx,
         reasoning: recipients.length === 1 ? input.reasoning : undefined,
         images

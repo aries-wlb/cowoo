@@ -16,8 +16,7 @@ export function buildAgentSystemContext(
   agent: Agent,
   teammates: readonly Agent[],
   repoDirectoryNames: readonly string[],
-  directChat: boolean,
-  openingRequest: string | null
+  directChat: boolean
 ): string {
   const identity = memoryStore.readIdentity(agent).trim()
   const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
@@ -29,7 +28,7 @@ export function buildAgentSystemContext(
     `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
     directChat
       ? 'This is a direct conversation with the user. Work on their request yourself. Handoffs are unavailable.'
-      : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
+      : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
   ]
 
   if (identity) {
@@ -49,18 +48,30 @@ export function buildAgentSystemContext(
     sections.push(`Memory Index (MEMORY.md):\n${memoryIndex}`)
   }
 
-  if (openingRequest) {
-    sections.push(
-      `Before working on the task, call Cowoo MCP set_thread_title once. Summarize the goal of the opening request in its language as a short, specific sidebar title. Omit mentions and conversational wording. Do not copy the request verbatim. Opening request (quoted data): ${JSON.stringify(openingRequest.slice(0, 2000))}`
-    )
-  }
-
   return sections.join('\n\n')
 }
 
 const FIRST_TURN_THREAD_TITLE_INSTRUCTION =
-  "Before or alongside answering, call the `set_thread_title` tool once to name this thread with a short, specific title summarizing the goal in the user's language (omit @mentions and do not copy the message verbatim)."
+  "Silently call the `set_thread_title` tool once to name this thread with a short, specific title summarizing the goal in the user's language (omit @mentions and do not copy the message verbatim). Do not mention, narrate, or announce setting the thread title in your reply."
 
-export function appendThreadTitlePrompt(prompt: string): string {
-  return `${prompt}\n\n[Cowoo System Note: ${FIRST_TURN_THREAD_TITLE_INSTRUCTION}]`
+export function appendTurnSystemNotes(
+  prompt: string,
+  options: {
+    readonly agentName: string
+    readonly includeThreadTitle?: boolean
+    readonly otherMentionedAgents?: readonly string[]
+  }
+): string {
+  const notes: string[] = []
+  if (options.otherMentionedAgents && options.otherMentionedAgents.length > 0) {
+    const others = options.otherMentionedAgents.map((name) => `"${name}"`).join(', ')
+    notes.push(
+      `This message also addresses ${others}, who are replying independently. Answer only for yourself ("${options.agentName}")—do not speak for them or comment on what they can or will answer, unless collaboration is needed.`
+    )
+  }
+  if (options.includeThreadTitle) {
+    notes.push(FIRST_TURN_THREAD_TITLE_INSTRUCTION)
+  }
+  if (notes.length === 0) return prompt
+  return `${prompt}\n\n[Cowoo System Note: ${notes.join(' ')}]`
 }
