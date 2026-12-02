@@ -256,6 +256,8 @@ export class ProjectRepository {
         'UPDATE threads SET workspace_mode = ?, worktrees_json = ?, updated_at = ? WHERE id = ?'
       )
       .run(workspaceMode, JSON.stringify(worktrees), Date.now(), threadId)
+    // Reset cached engine sessions so subsequent turns bind to the updated workspace cwd.
+    this.db.prepare('DELETE FROM thread_agent_sessions WHERE thread_id = ?').run(threadId)
     return this.getThreadById(threadId)
   }
 

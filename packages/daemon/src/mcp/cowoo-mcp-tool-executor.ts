@@ -3,7 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   buildAgentPairKey,
   type Agent,
-  type HandoffEvent
+  type HandoffEvent,
+  type WorktreeRef
 } from '@cowoo/shared'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
@@ -41,6 +42,12 @@ export interface CowooMcpExecutorDeps {
   readonly memoryStore: AgentMemoryStore
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
+  readonly onSetupThreadWorktree?: (input: {
+    readonly projectId: string
+    readonly threadId: string
+    readonly repos: readonly string[]
+    readonly branchName?: string
+  }) => WorktreeRef[]
 }
 
 function loadAgentById(db: DatabaseSync, agentId: string): Agent | null {
@@ -224,9 +231,21 @@ export function executeCowooMcpTool(
         if (!parsed.success) {
           return textResult(`Invalid arguments: ${parsed.error.message}`, true)
         }
-        return textResult(
-          `Worktree request validated for repos [${parsed.data.repos.join(', ')}] (git worktree execution lands in Stage C).`
-        )
+        if (!deps.onSetupThreadWorktree) {
+          return textResult(
+            `Worktree request validated for repos [${parsed.data.repos.join(', ')}].`
+          )
+        }
+        const worktrees = deps.onSetupThreadWorktree({
+          projectId: caller.projectId,
+          threadId: caller.threadId,
+          repos: parsed.data.repos,
+          branchName: parsed.data.branch_name
+        })
+        const summary = worktrees
+          .map((wt) => `- ./${wt.repoName} (branch ${wt.branch}) -> ${wt.path}`)
+          .join('\n')
+        return textResult(`Provisioned isolated thread worktrees:\n${summary}`)
       }
 
       default:

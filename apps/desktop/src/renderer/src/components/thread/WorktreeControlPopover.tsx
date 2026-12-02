@@ -1,0 +1,203 @@
+import type { Project, Thread } from '@cowoo/shared'
+import { GitBranch, Loader2, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { cn } from '@/lib/class-names'
+import { daemonFetch } from '@/lib/daemon-client'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { WorktreeRepoSelector } from './WorktreeRepoSelector'
+
+interface WorktreeControlPopoverProps {
+  readonly project: Project | null
+  readonly thread: Thread
+}
+
+export function WorktreeControlPopover({ project, thread }: WorktreeControlPopoverProps) {
+  const { t } = useTranslation()
+  const daemon = useWorkspaceStore((s) => s.daemon)
+  const upsertThread = useWorkspaceStore((s) => s.upsertThread)
+
+  const [open, setOpen] = useState(false)
+  const [selectedRepos, setSelectedRepos] = useState<string[]>([])
+  const [branchName, setBranchName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const repos = project?.repos ?? []
+  const hasGitRepos = repos.some((repo) => repo.isGit)
+  const isIsolated = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
+
+  useEffect(() => {
+    if (!open || !project) {
+      return
+    }
+    const defaults =
+      thread.worktrees.length > 0
+        ? thread.worktrees.map((wt) => wt.repoName)
+        : project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
+    setSelectedRepos(defaults)
+    setBranchName(thread.worktrees[0]?.branch ?? '')
+    setError(null)
+  }, [open, project, thread.id, thread.worktrees])
+
+  const toggleRepo = (name: string) => {
+    setSelectedRepos((prev) =>
+      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+    )
+  }
+
+  const handleProvision = async () => {
+    if (!daemon || selectedRepos.length === 0) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const payload: { repos: string[]; branchName?: string } = { repos: selectedRepos }
+      if (branchName.trim()) {
+        payload.branchName = branchName.trim()
+      }
+      const { thread: updated } = await daemonFetch<{ thread: Thread }>(
+        daemon,
+        `/api/threads/${thread.id}/worktrees`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      )
+      upsertThread(updated)
+      setOpen(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleRemove = async () => {
+    if (!daemon) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const { thread: updated } = await daemonFetch<{ thread: Thread }>(
+        daemon,
+        `/api/threads/${thread.id}/worktrees`,
+        { method: 'DELETE' }
+      )
+      upsertThread(updated)
+      setOpen(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const triggerLabel = isIsolated
+    ? t('worktree.modeWorktreeCount', {
+        count: thread.worktrees.length,
+        defaultValue: 'worktree ({{count}})'
+      })
+    : thread.workspaceMode === 'worktree'
+      ? t('worktree.modeWorktreePending', 'worktree (0)')
+      : t('worktree.modeLocal', 'local')
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
+            isIsolated
+              ? 'border-brand/30 bg-brand-soft text-brand hover:bg-brand-soft/80'
+              : 'border-border bg-secondary text-foreground hover:bg-accent'
+          )}
+        >
+          <GitBranch className="size-3" />
+          <span>{triggerLabel}</span>
+        </button>
+      </PopoverTrigger>
+
+      <PopoverContent align="end" className="w-80 space-y-4">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold text-foreground">
+              {t('worktree.title', 'Thread Workspace Isolation')}
+            </h3>
+            <Badge variant={isIsolated ? 'brand' : 'neutral'}>
+              {isIsolated ? t('project.modeWorktree', 'Worktree') : t('project.modeLocal', 'Local')}
+            </Badge>
+          </div>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            {t(
+              'worktree.description',
+              'Isolate selected Git repositories in per-thread worktrees. Untouched repos are never mounted writable.'
+            )}
+          </p>
+        </div>
+
+        <WorktreeRepoSelector
+          repos={repos}
+          activeWorktrees={thread.worktrees}
+          selectedRepos={selectedRepos}
+          busy={busy}
+          onToggleRepo={toggleRepo}
+        />
+
+        {hasGitRepos && (
+          <FormField
+            htmlFor="worktree-branch-slug"
+            label={t('worktree.branchLabel', 'Branch Name (Optional)')}
+          >
+            <Input
+              id="worktree-branch-slug"
+              value={branchName}
+              onChange={(event) => setBranchName(event.target.value)}
+              placeholder={t('worktree.branchPlaceholder', 'cowoo/feature-slug')}
+              disabled={busy}
+            />
+          </FormField>
+        )}
+
+        {error && (
+          <p className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-[12px] text-destructive">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-2">
+          {hasGitRepos && (
+            <Button
+              size="sm"
+              onClick={() => void handleProvision()}
+              disabled={busy || selectedRepos.length === 0}
+              className="w-full"
+            >
+              {busy && <Loader2 className="size-3.5 animate-spin" />}
+              {isIsolated
+                ? t('worktree.updateButton', 'Update Worktrees')
+                : t('worktree.provisionButton', 'Provision Worktrees')}
+            </Button>
+          )}
+          {thread.workspaceMode === 'worktree' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleRemove()}
+              disabled={busy}
+              className="w-full text-muted-foreground hover:text-destructive"
+            >
+              <Trash2 className="size-3.5" />
+              {t('worktree.switchToLocal', 'Switch to Local & Remove Worktrees')}
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}

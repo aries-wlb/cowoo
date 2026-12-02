@@ -81,6 +81,23 @@
     "autoRelayOff": "Manual relay",
     "autoRelayTooltip": "Toggle automatic async handoff dispatch between agents in this thread."
   },
+  "worktree": {
+    "title": "Thread Workspace Isolation",
+    "description": "Isolate selected Git repositories in per-thread worktrees. Untouched repos are never mounted writable.",
+    "modeLocal": "local",
+    "modeWorktreeCount": "worktree ({{count}})",
+    "modeWorktreePending": "worktree (0)",
+    "activeMounts": "Active Worktrees",
+    "selectRepos": "Git Repositories",
+    "noGitRepos": "This project has no Git repositories to isolate.",
+    "mounted": "Mounted",
+    "folderOnly": "Folder",
+    "branchLabel": "Branch Name (Optional)",
+    "branchPlaceholder": "cowoo/feature-slug",
+    "provisionButton": "Provision Worktrees",
+    "updateButton": "Update Worktrees",
+    "switchToLocal": "Switch to Local & Remove Worktrees"
+  },
   "settings": {
     "title": "Settings",
     "back": "Back",

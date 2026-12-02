@@ -81,6 +81,23 @@
     "autoRelayOff": "手动接力",
     "autoRelayTooltip": "切换该会话内智能体间异步任务交接是否自动派发。"
   },
+  "worktree": {
+    "title": "会话工作区隔离",
+    "description": "将所选 Git 仓库隔离到独立的会话工作树中；未选中的仓库绝不会以可写方式挂载。",
+    "modeLocal": "本地",
+    "modeWorktreeCount": "工作树 ({{count}})",
+    "modeWorktreePending": "工作树 (0)",
+    "activeMounts": "已挂载的工作树",
+    "selectRepos": "Git 仓库",
+    "noGitRepos": "当前项目没有可隔离的 Git 仓库。",
+    "mounted": "已挂载",
+    "folderOnly": "普通目录",
+    "branchLabel": "分支名称（可选）",
+    "branchPlaceholder": "cowoo/feature-slug",
+    "provisionButton": "创建工作树",
+    "updateButton": "更新工作树",
+    "switchToLocal": "切回本地并移除工作树"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",

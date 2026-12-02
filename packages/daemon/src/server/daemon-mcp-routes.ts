@@ -9,6 +9,8 @@ import {
   type CowooMcpCallerContext
 } from '../mcp/cowoo-mcp-tool-executor.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import type { CowooPaths } from '../paths/cowoo-paths.js'
+import { provisionThreadWorktrees } from '../workspace/thread-worktree-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
 const McpCallerSchema = z.object({
@@ -28,12 +30,13 @@ export function registerMcpRoutes(
   app: Hono,
   deps: {
     readonly db: DatabaseSync
+    readonly paths: CowooPaths
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { db, repository, memoryStore, broadcast } = deps
+  const { db, paths, repository, memoryStore, broadcast } = deps
 
   app.post('/api/mcp/tools', async (c) => {
     const body = await readJsonBody<{ caller?: unknown }>(c)
@@ -65,6 +68,19 @@ export function registerMcpRoutes(
           if (updatedAgent) {
             broadcast({ kind: 'agent_updated', agent: updatedAgent })
           }
+        },
+        onSetupThreadWorktree: ({ projectId, threadId, repos, branchName }) => {
+          const project = repository.getProjectById(projectId)
+          const thread = repository.getThreadById(threadId)
+          if (!project || !thread) {
+            throw new Error('Project or thread not found for worktree provisioning.')
+          }
+          const worktrees = provisionThreadWorktrees(paths, project, thread, { repos, branchName })
+          const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
+          if (updated) {
+            broadcast({ kind: 'thread_updated', thread: updated })
+          }
+          return worktrees
         }
       },
       parsed.data.caller,

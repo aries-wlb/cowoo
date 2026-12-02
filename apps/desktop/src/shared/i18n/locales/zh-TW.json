@@ -81,6 +81,23 @@
     "autoRelayOff": "手動接力",
     "autoRelayTooltip": "切換此對話內代理程式間非同步任務交接是否自動派發。"
   },
+  "worktree": {
+    "title": "對話工作區隔離",
+    "description": "將所選 Git 儲存庫隔離至獨立的對話工作樹中；未選中的儲存庫絕不會以可寫方式掛載。",
+    "modeLocal": "本機",
+    "modeWorktreeCount": "工作樹 ({{count}})",
+    "modeWorktreePending": "工作樹 (0)",
+    "activeMounts": "已掛載的工作樹",
+    "selectRepos": "Git 儲存庫",
+    "noGitRepos": "目前專案沒有可隔離的 Git 儲存庫。",
+    "mounted": "已掛載",
+    "folderOnly": "一般資料夾",
+    "branchLabel": "分支名稱（選填）",
+    "branchPlaceholder": "cowoo/feature-slug",
+    "provisionButton": "建立工作樹",
+    "updateButton": "更新工作樹",
+    "switchToLocal": "切回本機並移除工作樹"
+  },
   "settings": {
     "title": "設定",
     "back": "返回",

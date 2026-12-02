@@ -39,6 +39,12 @@ export const UpdateThreadInputSchema = z.object({
 })
 export type UpdateThreadInput = z.infer<typeof UpdateThreadInputSchema>
 
+export const SetupThreadWorktreeInputSchema = z.object({
+  repos: z.array(z.string().trim().min(1)).min(1),
+  branchName: z.string().trim().min(1).max(120).optional()
+})
+export type SetupThreadWorktreeInput = z.infer<typeof SetupThreadWorktreeInputSchema>
+
 export const ThreadAgentSessionSchema = z.object({
   threadId: z.string().min(1),
   agentId: z.string().min(1),

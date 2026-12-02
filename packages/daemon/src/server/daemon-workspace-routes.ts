@@ -3,6 +3,7 @@ import {
   CreateProjectInputSchema,
   CreateThreadInputSchema,
   SendMessageInputSchema,
+  SetupThreadWorktreeInputSchema,
   UpdateAgentInputSchema,
   UpdateThreadInputSchema,
   type DaemonWsEvent
@@ -12,6 +13,11 @@ import { z } from 'zod'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
+import type { CowooPaths } from '../paths/cowoo-paths.js'
+import {
+  provisionThreadWorktrees,
+  removeThreadWorktrees
+} from '../workspace/thread-worktree-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
 const UpdateAgentMemoryBodySchema = z.object({
@@ -23,13 +29,14 @@ const UpdateAgentMemoryBodySchema = z.object({
 export function registerWorkspaceRoutes(
   app: Hono,
   deps: {
+    readonly paths: CowooPaths
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
     readonly turnRunner: ThreadTurnRunner
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { repository, memoryStore, turnRunner, broadcast } = deps
+  const { paths, repository, memoryStore, turnRunner, broadcast } = deps
 
   app.get('/api/projects', (c) => {
     return c.json({ projects: repository.listProjects() })
@@ -156,6 +163,56 @@ export function registerWorkspaceRoutes(
     }
     broadcast({ kind: 'thread_updated', thread: updated })
     return c.json({ thread: updated })
+  })
+
+  app.post('/api/threads/:threadId/worktrees', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = SetupThreadWorktreeInputSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    const thread = repository.getThreadById(c.req.param('threadId'))
+    if (!thread) {
+      return c.json({ error: 'Thread not found' }, 404)
+    }
+    const project = repository.getProjectById(thread.projectId)
+    if (!project) {
+      return c.json({ error: 'Project not found' }, 404)
+    }
+    try {
+      const worktrees = provisionThreadWorktrees(paths, project, thread, parsed.data)
+      const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
+      if (!updated) {
+        return c.json({ error: 'Thread not found' }, 404)
+      }
+      broadcast({ kind: 'thread_updated', thread: updated })
+      return c.json({ thread: updated })
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.delete('/api/threads/:threadId/worktrees', (c) => {
+    const thread = repository.getThreadById(c.req.param('threadId'))
+    if (!thread) {
+      return c.json({ error: 'Thread not found' }, 404)
+    }
+    const project = repository.getProjectById(thread.projectId)
+    if (!project) {
+      return c.json({ error: 'Project not found' }, 404)
+    }
+    try {
+      removeThreadWorktrees(paths, project, thread)
+      const updated = repository.updateThreadWorktrees(thread.id, 'local', [])
+      if (!updated) {
+        return c.json({ error: 'Thread not found' }, 404)
+      }
+      broadcast({ kind: 'thread_updated', thread: updated })
+      return c.json({ thread: updated })
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
   })
 
   app.get('/api/threads/:threadId/handoffs', (c) => {
