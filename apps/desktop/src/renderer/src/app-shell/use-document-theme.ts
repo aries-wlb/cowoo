@@ -47,6 +47,7 @@ export function useDocumentTheme() {
 
   useLayoutEffect(() => {
     const style = document.documentElement.style
+    document.documentElement.classList.toggle('mac-window', isMac)
     const family = font.trim()
     style.setProperty(
       '--ui-font',

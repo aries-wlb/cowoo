@@ -18,7 +18,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
       aria-hidden={!open}
       style={{ width: open ? width : 0 }}
       className={cn(
-        'relative flex shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
+        'workspace-sidebar relative flex shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground',
         open ? 'border-r border-border opacity-100' : 'pointer-events-none border-r-0 opacity-0',
         !isResizing && 'transition-[width,opacity] duration-200 ease-out'
       )}

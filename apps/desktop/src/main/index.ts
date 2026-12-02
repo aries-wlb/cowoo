@@ -76,6 +76,8 @@ function createMainWindow(): BrowserWindow {
     ...(process.platform === 'linux' ? { frame: false } : {}),
     ...(process.platform === 'darwin'
       ? {
+          backgroundColor: '#00000000',
+          vibrancy: 'sidebar',
           trafficLightPosition: {
             x: TRAFFIC_LIGHT_X,
             y: Math.round(TITLEBAR_HEIGHT / 2 - TRAFFIC_LIGHT_RADIUS)

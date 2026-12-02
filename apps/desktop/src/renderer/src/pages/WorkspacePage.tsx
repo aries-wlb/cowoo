@@ -15,7 +15,7 @@ export function WorkspacePage() {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <div className="flex h-screen w-screen overflow-hidden text-foreground">
       <WorkspaceSidebar open={sidebarOpen} />
       <ThreadWorkspace />
       <WorkspaceRightSidebar />

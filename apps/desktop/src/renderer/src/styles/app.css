@@ -136,6 +136,16 @@ body,
 /* Never override font-size on html so Tailwind rem scale stays at standard 1rem = 16px. */
 body {
   font-size: calc(14px * var(--ui-type-scale));
+@media (prefers-reduced-transparency: no-preference) {
+  html.mac-window, .mac-window body, .mac-window #root {
+    background-color: transparent;
+  }
+
+  .mac-window .workspace-sidebar {
+    background-color: color-mix(in srgb, var(--sidebar) 65%, transparent);
+  }
+}
+
   line-height: 1.5;
   user-select: none;
 }
