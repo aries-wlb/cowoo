@@ -48,10 +48,11 @@ const updater = new AppUpdaterController({
 
 function applyAppMenu(): void {
   registerAppMenu({
+    onOpenAbout: () => sendToMainWindow('cowoo:open-settings', 'about'),
     onOpenSettings: () => sendToMainWindow('cowoo:open-settings'),
     onToggleSidebar: () => sendToMainWindow('cowoo:toggle-sidebar'),
     onCheckForUpdates: () => {
-      sendToMainWindow('cowoo:open-settings')
+      sendToMainWindow('cowoo:open-settings', 'about')
       void updater.checkForUpdates()
     }
   })

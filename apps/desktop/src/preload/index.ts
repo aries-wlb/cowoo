@@ -31,7 +31,7 @@ export interface CowooDesktopBridge {
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
   revealInFileManager(path: string): Promise<void>
-  onOpenSettings(listener: () => void): () => void
+  onOpenSettings(listener: (section?: string) => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
   browser: {
@@ -93,7 +93,8 @@ const bridge: CowooDesktopBridge = {
   openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),
   revealInFileManager: (path) => ipcRenderer.invoke('cowoo:reveal-in-file-manager', path),
   onOpenSettings: (listener) => {
-    const wrapped = () => listener()
+    const wrapped = (_event: Electron.IpcRendererEvent, section?: unknown) =>
+      listener(typeof section === 'string' ? section : undefined)
     ipcRenderer.on('cowoo:open-settings', wrapped)
     return () => ipcRenderer.off('cowoo:open-settings', wrapped)
   },

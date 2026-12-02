@@ -30,7 +30,7 @@ export interface CowooDesktopBridge {
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
   revealInFileManager(path: string): Promise<void>
-  onOpenSettings(listener: () => void): () => void
+  onOpenSettings(listener: (section?: string) => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
   browser: {

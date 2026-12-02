@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 
+import type { SettingsSectionId } from '@/state/ui-shell-store'
+
 interface DesktopMenuEventHandlers {
-  onOpenSettings(): void
+  onOpenSettings(section?: SettingsSectionId): void
   onToggleSidebar(): void
 }
 
@@ -13,7 +15,9 @@ export function useDesktopMenuEvents(handlers: DesktopMenuEventHandlers): void {
     if (!bridge) {
       return
     }
-    const offSettings = bridge.onOpenSettings(onOpenSettings)
+    const offSettings = bridge.onOpenSettings((section) =>
+      onOpenSettings(section as SettingsSectionId | undefined)
+    )
     const offSidebar = bridge.onToggleSidebar(onToggleSidebar)
     return () => {
       offSettings()

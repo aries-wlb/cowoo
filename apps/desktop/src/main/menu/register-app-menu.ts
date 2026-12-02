@@ -2,6 +2,7 @@ import { Menu, app, type MenuItemConstructorOptions } from 'electron'
 import { translateMain } from '../i18n/main-i18n.js'
 
 export interface AppMenuHandlers {
+  onOpenAbout(): void
   onOpenSettings(): void
   onToggleSidebar(): void
   onCheckForUpdates(): void
@@ -11,7 +12,10 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
   const isMac = process.platform === 'darwin'
 
   const appSubmenu: MenuItemConstructorOptions[] = [
-    { role: 'about', label: translateMain('menu.about', 'About Cowoo') },
+    {
+      label: translateMain('menu.about', 'About Cowoo'),
+      click: () => handlers.onOpenAbout()
+    },
     {
       label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
       click: () => handlers.onCheckForUpdates()

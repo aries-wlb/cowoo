@@ -293,7 +293,9 @@
     "languageIndonesian": "Bahasa Indonesia",
     "languageThai": "ไทย",
     "integrationsGroup": "Integrasi",
-    "browserNav": "Browser"
+    "browserNav": "Browser",
+    "aboutVersion": "Versi",
+    "aboutCurrentVersion": "Versi Saat Ini"
   },
   "updates": {
     "groupTitle": "Pembaruan",

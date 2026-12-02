@@ -293,7 +293,9 @@
     "languageIndonesian": "Bahasa Indonesia",
     "languageThai": "ไทย",
     "integrationsGroup": "การเชื่อมต่อ",
-    "browserNav": "เบราว์เซอร์"
+    "browserNav": "เบราว์เซอร์",
+    "aboutVersion": "เวอร์ชัน",
+    "aboutCurrentVersion": "เวอร์ชันปัจจุบัน"
   },
   "updates": {
     "groupTitle": "การอัปเดต",

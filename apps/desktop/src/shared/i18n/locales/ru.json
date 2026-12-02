@@ -295,7 +295,9 @@
     "languageIndonesian": "Bahasa Indonesia",
     "languageThai": "ไทย",
     "integrationsGroup": "Интеграции",
-    "browserNav": "Браузер"
+    "browserNav": "Браузер",
+    "aboutVersion": "Версия",
+    "aboutCurrentVersion": "Текущая версия"
   },
   "updates": {
     "groupTitle": "Обновления",
