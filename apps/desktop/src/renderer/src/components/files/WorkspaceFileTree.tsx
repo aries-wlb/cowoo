@@ -1,8 +1,9 @@
 import { FoldContent } from '@/components/ui/fold-content'
-import { ChevronRight, FileText, Folder } from 'lucide-react'
+import { ChevronRight, Folder } from 'lucide-react'
 import type { WorkspaceDirectory, WorkspaceFileEntry } from '@cowoo/shared'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceFileRequest, type BrowserWorkspace } from './use-workspace-file-request'
 
@@ -30,12 +31,14 @@ export function WorkspaceFileTree({
   if (expandRoot && entries.length === 1 && entries[0]?.directory) {
     return <WorkspaceFileTree {...workspace} path={entries[0].path} selected={selected} />
   }
+  const filesOnly = entries.every((entry) => !entry.directory)
   return (
     <ul>
       {entries.map((entry) => (
         <FileTreeRow
           key={entry.path}
           entry={entry}
+          filesOnly={filesOnly}
           initiallyExpanded={expandRoot || !!selected?.startsWith(`${entry.path}/`)}
           projectId={workspace.projectId}
           threadId={workspace.threadId}
@@ -50,12 +53,14 @@ export function WorkspaceFileTree({
 
 const FileTreeRow = memo(function FileTreeRow({
   entry,
+  filesOnly,
   initiallyExpanded,
   projectId,
   threadId,
   selected
 }: {
   entry: WorkspaceFileEntry
+  filesOnly: boolean
   initiallyExpanded: boolean
   projectId: string
   threadId: string | null
@@ -69,7 +74,7 @@ const FileTreeRow = memo(function FileTreeRow({
         aria-expanded={entry.directory ? expanded : undefined}
         aria-current={selected === entry.path || undefined}
         title={entry.name}
-        className="flex h-7 w-full items-center gap-1 rounded-md px-1.5 text-left text-xs hover:bg-accent aria-current:bg-accent aria-current:font-medium"
+        className="grid h-7 w-full grid-cols-[0.75rem_0.875rem_minmax(0,1fr)] items-center gap-1 rounded-md px-1.5 text-left text-xs hover:bg-accent aria-current:bg-accent aria-current:font-medium"
         onClick={(event) =>
           entry.directory
             ? setExpanded(!expanded)
@@ -83,17 +88,17 @@ const FileTreeRow = memo(function FileTreeRow({
               })
         }
       >
-        {entry.directory ? (
+        {entry.directory && (
           <>
             <ChevronRight
               className={`size-3 shrink-0 motion-safe:transition-transform ${expanded ? 'rotate-90' : ''}`}
             />
             <Folder className="size-3.5 shrink-0" />
           </>
-        ) : (
-          <FileText className="ml-4 size-3.5 shrink-0" />
         )}
-        <span className="truncate">{entry.name}</span>
+        <span className={cn('truncate', filesOnly ? 'col-span-2 col-start-2' : 'col-start-3')}>
+          {entry.name}
+        </span>
       </button>
       {entry.directory && (
         <FoldContent open={expanded}>
