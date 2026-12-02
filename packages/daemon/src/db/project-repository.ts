@@ -248,7 +248,7 @@ export class ProjectRepository {
   }
 
   private createDirectThread(projectId: string, agent: Agent): Thread {
-    const thread = this.createThread({ projectId, title: agent.name, autoRelay: false })
+    const thread = this.createThread({ projectId, title: agent.name })
     this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agent.id, thread.id)
     return { ...thread, directAgentId: agent.id }
   }
@@ -285,14 +285,12 @@ export class ProjectRepository {
       return null
     }
     const nextTitle = patch.title ?? existing.title
-    const nextAutoRelay = existing.directAgentId ? false : (patch.autoRelay ?? existing.autoRelay)
     this.db
       .prepare(`UPDATE threads SET title = ?, title_source = CASE WHEN ? THEN 'manual' ELSE title_source END,
-        auto_relay = ?, pinned = ?, updated_at = ? WHERE id = ?`)
+        pinned = ?, updated_at = ? WHERE id = ?`)
       .run(
         nextTitle,
         patch.title !== undefined ? 1 : 0,
-        nextAutoRelay ? 1 : 0,
         (patch.pinned ?? existing.pinned) ? 1 : 0,
         Date.now(),
         threadId
@@ -349,8 +347,8 @@ export class ProjectRepository {
     const title = input.title ?? 'New Thread'
     this.db
       .prepare(
-        `INSERT INTO threads (id, project_id, title, title_source, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, '[]', ?, 'idle', ?, ?)`
+        `INSERT INTO threads (id, project_id, title, title_source, workspace_mode, worktrees_json, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, '[]', 'idle', ?, ?)`
       )
       .run(
         id,
@@ -358,7 +356,6 @@ export class ProjectRepository {
         title,
         input.title === undefined ? 'pending' : 'manual',
         workspaceMode,
-        input.autoRelay ? 1 : 0,
         now,
         now
       )
@@ -370,7 +367,6 @@ export class ProjectRepository {
       workspaceMode,
       worktrees: [],
       pinned: false,
-      autoRelay: input.autoRelay,
       status: 'idle',
       createdAt: now,
       updatedAt: now

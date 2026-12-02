@@ -131,7 +131,7 @@ Each agent turn in the Thread renders in three structured parts:
   3. **External Thread Notes**: For large specs, API contracts, or QA reports, write Markdown into `~/.cowoo/threads/{thread_id}/notes/` (outside user Git repos) and reference it via `refs`.
 
 ### 5.4 Automatic Relay & Sliding-Window Consecutive Handoff Guard
-* **Auto Relay** is enabled by default per Thread, with an inline toggle to require manual approval before dispatching handoffs.
+* **Async Relay** automatically dispatches queued handoffs after a successful turn in a task thread.
 * **Sliding-Window Guard** (evaluated per unordered agent pair `(A, B)` since the most recent human message):
   * `1 minute`: max **4** consecutive handoffs
   * `10 minutes`: max **8** consecutive handoffs

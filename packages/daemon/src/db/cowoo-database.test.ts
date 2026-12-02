@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CowooDatabase } from './cowoo-database.js'
 
@@ -31,7 +34,7 @@ describe('CowooDatabase', () => {
         .run(now, now)
       cowooDb.db
         .prepare(
-          "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at) VALUES ('t1', 'p1', 'Feature', 'local', '[]', 1, 'idle', ?, ?)"
+          "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, status, created_at, updated_at) VALUES ('t1', 'p1', 'Feature', 'local', '[]', 'idle', ?, ?)"
         )
         .run(now, now)
       cowooDb.db
@@ -52,6 +55,51 @@ describe('CowooDatabase', () => {
       expect(remainingMessages.count).toBe(0)
     } finally {
       cowooDb.close()
+    }
+  })
+
+  it('requeues legacy manual handoffs and preserves pauses in automatic threads', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'cowoo-relay-migration-'))
+    const path = join(directory, 'cowoo.db')
+    try {
+      const legacy = new CowooDatabase(path)
+      try {
+        legacy.db.exec(`
+          ALTER TABLE threads ADD COLUMN auto_relay INTEGER NOT NULL DEFAULT 1;
+          DELETE FROM schema_migrations WHERE version = 7;
+          INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1);
+          INSERT INTO threads (id, project_id, title, status, auto_relay, created_at, updated_at)
+          VALUES ('manual', 'p', 'Manual', 'paused_guard', 0, 1, 1),
+                 ('guarded', 'p', 'Guarded', 'paused_guard', 1, 1, 1);
+          INSERT INTO messages (id, thread_id, sender_type, created_at)
+          VALUES ('m1', 'manual', 'agent', 1), ('m2', 'guarded', 'agent', 1);
+          INSERT INTO handoff_events
+            (id, thread_id, source_message_id, from_agent_id, to_agent_id, pair_key, title, content, refs_json, status, created_at)
+          VALUES ('h1', 'manual', 'm1', 'a', 'b', 'a:b', 'Task', 'Work', '[]', 'pending_confirm', 1),
+                 ('h2', 'guarded', 'm2', 'a', 'b', 'a:b', 'Task', 'Work', '[]', 'pending_confirm', 1);
+        `)
+      } finally {
+        legacy.close()
+      }
+
+      const migrated = new CowooDatabase(path)
+      try {
+        expect(migrated.db.prepare('SELECT status FROM handoff_events ORDER BY id').all()).toEqual([
+          { status: 'queued' },
+          { status: 'pending_confirm' }
+        ])
+        expect(migrated.db.prepare('SELECT status FROM threads ORDER BY id').all()).toEqual([
+          { status: 'paused_guard' },
+          { status: 'idle' }
+        ])
+        expect(migrated.db.prepare('PRAGMA table_info(threads)').all()).not.toContainEqual(
+          expect.objectContaining({ name: 'auto_relay' })
+        )
+      } finally {
+        migrated.close()
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
     }
   })
 })

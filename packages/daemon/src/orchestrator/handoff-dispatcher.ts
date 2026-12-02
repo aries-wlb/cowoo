@@ -35,7 +35,6 @@ export function dequeueNextHandoff(
   db: DatabaseSync,
   input: {
     readonly threadId: string
-    readonly autoRelay: boolean
     readonly nowMs?: number
   }
 ): HandoffDequeueDecision {
@@ -53,18 +52,6 @@ export function dequeueNextHandoff(
   }
 
   const next = rowToHandoff(nextRow)
-  if (!input.autoRelay) {
-    const paused = setHandoffStatus(db, next.id, 'pending_confirm') ?? {
-      ...next,
-      status: 'pending_confirm' as const
-    }
-    return {
-      action: 'pause',
-      handoff: paused,
-      guardReason: 'Auto-relay is disabled for this thread. Approve to dispatch.'
-    }
-  }
-
   const guard = evaluateConsecutiveHandoffGuard(db, {
     threadId: input.threadId,
     fromAgentId: next.fromAgentId,

@@ -12,7 +12,7 @@ function seedThread(cowooDb: CowooDatabase): void {
     .run(now, now)
   cowooDb.db
     .prepare(
-      "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at) VALUES ('t1', 'p1', 'Bugfix', 'local', '[]', 1, 'running', ?, ?)"
+      "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, status, created_at, updated_at) VALUES ('t1', 'p1', 'Bugfix', 'local', '[]', 'running', ?, ?)"
     )
     .run(now, now)
 }

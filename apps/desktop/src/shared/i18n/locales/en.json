@@ -143,10 +143,7 @@
     "cancelledTitle": "Handoff cancelled",
     "queuedTitle": "Handoff queued",
     "approve": "Approve & Dispatch",
-    "cancel": "Cancel",
-    "autoRelayOn": "Auto-relay",
-    "autoRelayOff": "Manual relay",
-    "autoRelayTooltip": "Toggle automatic async handoff dispatch between agents in this thread."
+    "cancel": "Cancel"
   },
   "worktree": {
     "title": "Thread Workspace Isolation",

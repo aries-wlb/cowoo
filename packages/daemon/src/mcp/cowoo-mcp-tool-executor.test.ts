@@ -58,7 +58,7 @@ function createFixture() {
     config: {}
   })
   const builtin = repo.listProjectAgents(project.id).find((a) => a.scope === 'builtin')!
-  const thread = repo.createThread({ projectId: project.id, title: 'T1', autoRelay: true })
+  const thread = repo.createThread({ projectId: project.id, title: 'T1' })
   const msgId = 'msg-source-1'
   cowooDb.db
     .prepare(

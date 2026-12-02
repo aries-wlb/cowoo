@@ -151,6 +151,19 @@ export class CowooDatabase {
       this.db.exec('ALTER TABLE agents ADD COLUMN archived_at INTEGER')
       this.db.prepare('INSERT INTO schema_migrations VALUES (5, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 7').get()) return
+      this.db.exec(`
+        UPDATE handoff_events SET status = 'queued'
+        WHERE status = 'pending_confirm' AND thread_id IN (
+          SELECT id FROM threads WHERE auto_relay = 0 AND direct_agent_id IS NULL
+        );
+        UPDATE threads SET status = 'idle'
+        WHERE status = 'paused_guard' AND auto_relay = 0 AND direct_agent_id IS NULL;
+        ALTER TABLE threads DROP COLUMN auto_relay;
+      `)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (7, ?)').run(Date.now())
+    })
   }
 
   close(): void {

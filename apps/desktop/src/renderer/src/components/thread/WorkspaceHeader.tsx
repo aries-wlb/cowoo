@@ -1,5 +1,5 @@
 import type { Agent } from '@cowoo/shared'
-import { Settings2, ChevronRight, FileDiff, PanelLeft, PanelRightOpen, Repeat } from 'lucide-react'
+import { Settings2, ChevronRight, FileDiff, PanelLeft, PanelRightOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AgentContactPopover } from './AgentContactPopover'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
@@ -26,7 +26,6 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
   const rightLabel = t(rightOpen ? 'sidebar.collapseRight' : 'sidebar.expandRight')
   const diffDrawerOpen = useUiShellStore((s) => s.activeToolTab === `changes/${threadId}`)
   const openTool = useUiShellStore((s) => s.openTool)
-  const updateThread = useWorkspaceStore((s) => s.updateThread)
 
   const project = useWorkspaceStore(
     (s) => (projectId ? s.projects.find((p) => p.id === projectId) : undefined) ?? null
@@ -107,36 +106,6 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
         )}
         {thread && (
           <>
-            {!directAgent && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => void updateThread(thread.id, { autoRelay: !thread.autoRelay })}
-                    className={cn(
-                      'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
-                      thread.autoRelay
-                        ? 'border-border bg-secondary text-foreground hover:bg-accent'
-                        : 'border-border/60 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
-                    )}
-                  >
-                    <Repeat className="size-3" />
-                    <span>
-                      {thread.autoRelay
-                        ? t('handoff.autoRelayOn', 'Auto-relay')
-                        : t('handoff.autoRelayOff', 'Manual relay')}
-                    </span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  {t(
-                    'handoff.autoRelayTooltip',
-                    'Toggle automatic async handoff dispatch between agents in this thread.'
-                  )}
-                </TooltipContent>
-              </Tooltip>
-            )}
-
             <WorktreeControlPopover project={project} thread={thread} />
 
             <Tooltip>

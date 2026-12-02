@@ -143,10 +143,7 @@
     "cancelledTitle": "交接已取消",
     "queuedTitle": "交接排队中",
     "approve": "批准并派发",
-    "cancel": "取消",
-    "autoRelayOn": "自动接力",
-    "autoRelayOff": "手动接力",
-    "autoRelayTooltip": "切换该会话内智能体间异步任务交接是否自动派发。"
+    "cancel": "取消"
   },
   "worktree": {
     "title": "会话工作区隔离",

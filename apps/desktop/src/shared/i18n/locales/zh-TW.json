@@ -143,10 +143,7 @@
     "cancelledTitle": "交接已取消",
     "queuedTitle": "交接排隊中",
     "approve": "核准並派發",
-    "cancel": "取消",
-    "autoRelayOn": "自動接力",
-    "autoRelayOff": "手動接力",
-    "autoRelayTooltip": "切換此對話內代理程式間非同步任務交接是否自動派發。"
+    "cancel": "取消"
   },
   "worktree": {
     "title": "對話工作區隔離",

@@ -174,7 +174,7 @@ export class ThreadTurnRunner {
     if (!existing) {
       throw new Error(`Handoff not found: ${handoffId}`)
     }
-    if (existing.status !== 'pending_confirm' && existing.status !== 'queued') {
+    if (existing.status !== 'pending_confirm') {
       throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
     }
     const { thread, project } = this.resolveThreadAndProject(existing.threadId)
@@ -217,6 +217,9 @@ export class ThreadTurnRunner {
     if (!existing) {
       throw new Error(`Handoff not found: ${handoffId}`)
     }
+    if (existing.status !== 'pending_confirm') {
+      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
+    }
     const cancelled = setHandoffStatus(this.deps.db, existing.id, 'cancelled') ?? {
       ...existing,
       status: 'cancelled' as const
@@ -252,10 +255,11 @@ export class ThreadTurnRunner {
 
   private drainNextHandoff(threadId: string): void {
     const { thread, project } = this.resolveThreadAndProject(threadId)
-    const decision = dequeueNextHandoff(this.deps.db, {
-      threadId: thread.id,
-      autoRelay: thread.autoRelay
-    })
+    if (thread.directAgentId) {
+      this.setThreadStatus(thread.id, 'idle')
+      return
+    }
+    const decision = dequeueNextHandoff(this.deps.db, { threadId: thread.id })
 
     if (decision.action === 'none') {
       this.setThreadStatus(thread.id, 'idle')

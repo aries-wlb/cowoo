@@ -20,7 +20,6 @@ export const ThreadSchema = z.object({
   pinned: z.boolean().default(false),
   workspaceMode: WorkspaceModeSchema,
   worktrees: z.array(WorktreeRefSchema),
-  autoRelay: z.boolean(),
   status: ThreadStatusSchema,
   createdAt: z.number().int(),
   updatedAt: z.number().int()
@@ -30,15 +29,13 @@ export type Thread = z.infer<typeof ThreadSchema>
 export const CreateThreadInputSchema = z.object({
   projectId: z.string().min(1),
   title: z.string().trim().min(1).max(120).optional(),
-  workspaceMode: WorkspaceModeSchema.optional(),
-  autoRelay: z.boolean().default(true)
+  workspaceMode: WorkspaceModeSchema.optional()
 })
 export type CreateThreadInput = z.infer<typeof CreateThreadInputSchema>
 
 export const UpdateThreadInputSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
-  pinned: z.boolean().optional(),
-  autoRelay: z.boolean().optional()
+  pinned: z.boolean().optional()
 })
 export type UpdateThreadInput = z.infer<typeof UpdateThreadInputSchema>
 

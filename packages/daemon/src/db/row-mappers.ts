@@ -45,7 +45,6 @@ export interface ThreadRow {
   workspace_mode: WorkspaceMode
   worktrees_json: string
   pinned: number
-  auto_relay: number
   status: Thread['status']
   created_at: number
   updated_at: number
@@ -102,7 +101,6 @@ export function rowToThread(row: ThreadRow): Thread {
     workspaceMode: row.workspace_mode,
     worktrees: JSON.parse(row.worktrees_json) as Thread['worktrees'],
     pinned: row.pinned === 1,
-    autoRelay: row.auto_relay === 1,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at

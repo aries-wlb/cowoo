@@ -264,7 +264,6 @@ CREATE TABLE threads (
   title_source    TEXT NOT NULL DEFAULT 'manual',
   workspace_mode  TEXT NOT NULL DEFAULT 'local',
   worktrees_json  TEXT NOT NULL DEFAULT '[]',
-  auto_relay      INTEGER NOT NULL DEFAULT 1,
   status          TEXT NOT NULL DEFAULT 'idle',
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL
@@ -319,11 +318,11 @@ CREATE INDEX idx_handoff_guard ON handoff_events(thread_id, pair_key, created_at
 ### 6.1 Async Relay Lifecycle
 1. Agent A calls MCP `handoff_to_agent(to: B, title, content, refs)`.
 2. Daemon persists a `queued` row in `handoff_events` and returns immediate acknowledgment so Agent A finishes its turn cleanly.
-3. Once Agent A completes, the Thread Orchestrator dequeues the next handoff:
-   * If `auto_relay === false`, transition to `pending_confirm` and prompt the user.
-   * If `auto_relay === true`, evaluate the sliding-window consecutive guard:
-     * **Allowed**: mark `dispatched`, assemble prompt from `content` + `refs`, and wake Agent B (resuming its `(thread_id, B)` session if present).
-     * **Blocked**: mark `pending_confirm`, set Thread status to `paused_guard`, and emit a WebSocket guard event to the UI.
+3. Once Agent A completes successfully in a task thread, the Thread Orchestrator dequeues the next handoff and evaluates the sliding-window consecutive guard:
+   * **Allowed**: mark `dispatched`, assemble the prompt from `content` and `refs`, and wake Agent B, resuming its `(thread_id, B)` session if present.
+   * **Blocked**: mark `pending_confirm`, set Thread status to `paused_guard`, and emit a WebSocket guard event to the UI.
+
+Migration 7 removes the per-thread relay mode. It returns waiting handoffs in legacy manual-mode task threads to the queue for the next successful turn. Handoffs awaiting confirmation in automatic-mode threads remain paused.
 
 ### 6.2 Sliding-Window Consecutive Guard
 For any unordered pair `pair_key = min(A, B) + ':' + max(A, B)` within a Thread:

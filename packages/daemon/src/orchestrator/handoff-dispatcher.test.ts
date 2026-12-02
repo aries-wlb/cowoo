@@ -13,7 +13,7 @@ function seedThread(db: CowooDatabase): void {
     .run(now, now)
   db.db
     .prepare(
-      "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at) VALUES ('t1', 'p1', 'General', 'local', '[]', 1, 'idle', ?, ?)"
+      "INSERT INTO threads (id, project_id, title, workspace_mode, worktrees_json, status, created_at, updated_at) VALUES ('t1', 'p1', 'General', 'local', '[]', 'idle', ?, ?)"
     )
     .run(now, now)
   db.db
@@ -41,7 +41,7 @@ function insertHandoff(
 }
 
 describe('handoff-dispatcher', () => {
-  it('dispatches queued handoffs automatically when autoRelay is true and under rate limit', () => {
+  it('dispatches queued handoffs automatically when under the rate limit', () => {
     const db = new CowooDatabase(':memory:')
     try {
       seedThread(db)
@@ -49,7 +49,6 @@ describe('handoff-dispatcher', () => {
 
       const decision = dequeueNextHandoff(db.db, {
         threadId: 't1',
-        autoRelay: true,
         nowMs: 1_002_000
       })
 
@@ -61,28 +60,6 @@ describe('handoff-dispatcher', () => {
         expect(prompt).toContain('frontend/src/App.tsx')
       }
       expect(listThreadHandoffs(db.db, 't1')[0]?.status).toBe('dispatched')
-    } finally {
-      db.close()
-    }
-  })
-
-  it('pauses queued handoffs when autoRelay is false', () => {
-    const db = new CowooDatabase(':memory:')
-    try {
-      seedThread(db)
-      insertHandoff(db, 'h1', 'fe', 'be', 'queued', 1_001_000)
-
-      const decision = dequeueNextHandoff(db.db, {
-        threadId: 't1',
-        autoRelay: false,
-        nowMs: 1_002_000
-      })
-
-      expect(decision.action).toBe('pause')
-      if (decision.action === 'pause') {
-        expect(decision.handoff.status).toBe('pending_confirm')
-        expect(decision.guardReason).toMatch(/Auto-relay/i)
-      }
     } finally {
       db.close()
     }
@@ -100,7 +77,6 @@ describe('handoff-dispatcher', () => {
 
       const decision = dequeueNextHandoff(db.db, {
         threadId: 't1',
-        autoRelay: true,
         nowMs: 1_006_000
       })
 

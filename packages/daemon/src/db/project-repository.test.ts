@@ -38,7 +38,6 @@ describe('ProjectRepository', () => {
       expect(repo.getOrCreateDirectThread(project.id, agent!.id)?.id).toBe(thread.id)
       expect(repo.getOrCreateDirectThread('other', agent!.id)).toBeNull()
       expect(repo.deleteTaskThread(thread.id)).toBe(false)
-      expect(repo.updateThread(thread.id, { autoRelay: true })?.autoRelay).toBe(false)
     } finally {
       db.close()
     }
@@ -121,8 +120,8 @@ describe('ProjectRepository', () => {
     try {
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
       db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
-      const task = repo.createThread({ projectId: 'p', autoRelay: true })
-      const other = repo.createThread({ projectId: 'p', autoRelay: true })
+      const task = repo.createThread({ projectId: 'p' })
+      const other = repo.createThread({ projectId: 'p' })
       expect(task.pinned).toBe(false)
       repo.updateThread(task.id, { pinned: true })
       repo.updateThread(other.id, { title: 'Another task' })
@@ -149,7 +148,7 @@ describe('ProjectRepository', () => {
     try {
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
       db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
-      const thread = repo.createThread({ projectId: 'p', autoRelay: true })
+      const thread = repo.createThread({ projectId: 'p' })
       expect(thread.title).toBe('New Thread')
       db.db
         .prepare(`INSERT INTO messages (id, thread_id, sender_type, target_agent_id, content, created_at)
