@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const SECTION_ORDER = [
   ['feat', 'Features'],
@@ -110,7 +111,8 @@ export function extractChangelogSection(changelogContent, tagName) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [, , tagArg, outArg] = process.argv
   if (tagArg) {
-    const content = readFileSync(resolve(process.cwd(), 'CHANGELOG.md'), 'utf8')
+    const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+    const content = readFileSync(resolve(repoRoot, 'CHANGELOG.md'), 'utf8')
     const notes = extractChangelogSection(content, tagArg) ?? ''
     if (outArg) {
       writeFileSync(resolve(process.cwd(), outArg), notes ? `${notes}\n` : '', 'utf8')
