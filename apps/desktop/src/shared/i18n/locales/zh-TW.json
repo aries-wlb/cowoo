@@ -6,6 +6,7 @@
   },
   "menu": {
     "about": "關於 Cowoo",
+    "checkForUpdates": "檢查更新…",
     "settings": "設定…",
     "hide": "隱藏 Cowoo",
     "hideOthers": "隱藏其他應用程式",
@@ -206,6 +207,23 @@
     "cliEnvVars": "環境變數（每行一組 KEY=VALUE）",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文"
+  },
+  "updates": {
+    "groupTitle": "更新",
+    "title": "軟體更新",
+    "currentVersion": "目前版本：v{{version}}",
+    "checking": "正在從 GitHub Releases 檢查更新…",
+    "available": "發現新版本 v{{version}}，正在開始下載…",
+    "downloading": "正在下載 v{{version}} ({{percent}}%)…",
+    "downloadingShort": "正在更新至 v{{version}}…",
+    "downloaded": "新版本 v{{version}} 已下載完成，重新啟動即可安裝。",
+    "readyBanner": "重新啟動以安裝 v{{version}}",
+    "upToDate": "Cowoo v{{version}} 已是最新版本。",
+    "devMode": "目前處於開發模式 (v{{version}})，自動更新僅於封裝版本中生效。",
+    "error": "暫時無法檢查更新，請稍後再試。",
+    "checkButton": "檢查更新",
+    "restartAndInstall": "重新啟動並更新",
+    "openReleases": "查看發行頁"
   },
   "project": {
     "createTitle": "建立專案",

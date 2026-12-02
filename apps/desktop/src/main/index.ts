@@ -1,9 +1,10 @@
 import { join } from 'node:path'
-import { UiLanguageSchema } from '@cowoo/shared'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen } from 'electron'
+import { UiLanguageSchema, type AppUpdateState } from '@cowoo/shared'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
 import { setMainUiLanguage } from './i18n/main-i18n.js'
 import { registerAppMenu } from './menu/register-app-menu.js'
+import { AppUpdaterController } from './updater/app-updater.js'
 
 const TITLEBAR_HEIGHT = 38
 const TRAFFIC_LIGHT_X = 14
@@ -14,17 +15,34 @@ app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
 const supervisor = new DaemonSupervisor()
 let mainWindow: BrowserWindow | null = null
 
-function sendToMainWindow(channel: string): void {
+function sendToMainWindow(channel: string, payload?: unknown): void {
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow
   if (target && !target.isDestroyed()) {
-    target.webContents.send(channel)
+    target.webContents.send(channel, payload)
   }
 }
+
+function broadcastUpdateState(state: AppUpdateState): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send('cowoo:update-state', state)
+    }
+  }
+}
+
+const updater = new AppUpdaterController({
+  onStateChange: broadcastUpdateState,
+  onBeforeInstall: () => supervisor.stopOwnedDaemon()
+})
 
 function applyAppMenu(): void {
   registerAppMenu({
     onOpenSettings: () => sendToMainWindow('cowoo:open-settings'),
-    onToggleSidebar: () => sendToMainWindow('cowoo:toggle-sidebar')
+    onToggleSidebar: () => sendToMainWindow('cowoo:toggle-sidebar'),
+    onCheckForUpdates: () => {
+      sendToMainWindow('cowoo:open-settings')
+      void updater.checkForUpdates()
+    }
   })
 }
 
@@ -113,6 +131,26 @@ ipcMain.handle('cowoo:set-language', async (_event, rawLanguage: unknown) => {
   return activeLocale
 })
 
+ipcMain.handle('cowoo:get-update-state', () => updater.getState())
+
+ipcMain.handle('cowoo:check-for-updates', () => updater.checkForUpdates())
+
+ipcMain.handle('cowoo:install-update', () => {
+  updater.quitAndInstall()
+})
+
+ipcMain.handle('cowoo:open-external-url', async (_event, rawUrl: unknown) => {
+  if (typeof rawUrl !== 'string') return
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol === 'https:') {
+      await shell.openExternal(parsed.toString())
+    }
+  } catch {
+    return
+  }
+})
+
 void app.whenReady().then(async () => {
   applyAppMenu()
   try {
@@ -122,6 +160,7 @@ void app.whenReady().then(async () => {
   }
 
   createMainWindow()
+  updater.start()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -131,6 +170,7 @@ void app.whenReady().then(async () => {
 })
 
 app.on('before-quit', () => {
+  updater.stop()
   supervisor.stopOwnedDaemon()
 })
 

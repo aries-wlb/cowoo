@@ -1,6 +1,7 @@
 import type { DaemonWsEvent } from '@cowoo/shared'
 import { useCallback, useEffect } from 'react'
 import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
+import { useAppUpdateStore } from '@/state/app-update-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
@@ -17,10 +18,20 @@ export function DaemonSyncBridge() {
   const applyHandoffUpdated = useThreadHandoffsStore((s) => s.applyHandoffUpdated)
   const addInteraction = useThreadInteractionsStore((s) => s.addInteraction)
   const removeInteraction = useThreadInteractionsStore((s) => s.removeInteraction)
+  const hydrateUpdateState = useAppUpdateStore((s) => s.hydrate)
+  const setUpdateState = useAppUpdateStore((s) => s.setUpdateState)
 
   useEffect(() => {
     void bootstrap()
   }, [bootstrap])
+
+  useEffect(() => {
+    void hydrateUpdateState()
+    const unsubscribe = window.cowooDesktop?.onUpdateState(setUpdateState)
+    return () => {
+      unsubscribe?.()
+    }
+  }, [hydrateUpdateState, setUpdateState])
 
   const handleEventsBatch = useCallback(
     (events: readonly DaemonWsEvent[]) => {

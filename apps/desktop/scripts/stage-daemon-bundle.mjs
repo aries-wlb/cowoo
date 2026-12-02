@@ -1,0 +1,52 @@
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const scriptDir = dirname(fileURLToPath(import.meta.url))
+const desktopDir = resolve(scriptDir, '..')
+const repoRoot = resolve(desktopDir, '../..')
+const daemonDir = resolve(repoRoot, 'packages/daemon')
+const sharedDir = resolve(repoRoot, 'packages/shared')
+const stageDir = resolve(desktopDir, 'build/daemon')
+
+function ensureBuilt(pathToCheck, hint) {
+  if (!existsSync(pathToCheck)) {
+    throw new Error(`Missing build artifact: ${pathToCheck}. ${hint}`)
+  }
+}
+
+ensureBuilt(resolve(daemonDir, 'dist/index.js'), 'Run "pnpm build" before staging the daemon.')
+ensureBuilt(resolve(sharedDir, 'dist/index.js'), 'Run "pnpm build" before staging the daemon.')
+
+rmSync(stageDir, { recursive: true, force: true })
+mkdirSync(stageDir, { recursive: true })
+
+// Deploy @cowoo/daemon with self-contained production dependencies for packaging inside Cowoo.app.
+execFileSync('pnpm', ['--filter', '@cowoo/daemon', 'deploy', '--prod', stageDir], {
+  cwd: repoRoot,
+  stdio: 'inherit'
+})
+
+// Guarantee fresh dist/ outputs are present in the staged daemon and shared package.
+const stagedDaemonDist = resolve(stageDir, 'dist')
+rmSync(stagedDaemonDist, { recursive: true, force: true })
+cpSync(resolve(daemonDir, 'dist'), stagedDaemonDist, { recursive: true })
+
+const stagedSharedDir = resolve(stageDir, 'node_modules/@cowoo/shared')
+if (existsSync(stagedSharedDir) && !existsSync(resolve(stagedSharedDir, 'dist/index.js'))) {
+  cpSync(resolve(sharedDir, 'dist'), resolve(stagedSharedDir, 'dist'), { recursive: true })
+}
+
+// Strip source files and workspace metadata from the staged daemon bundle to keep the DMG lean.
+for (const removable of ['src', 'tsconfig.json', 'tsconfig.tsbuildinfo', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
+  rmSync(resolve(stageDir, removable), { recursive: true, force: true })
+}
+
+ensureBuilt(resolve(stageDir, 'dist/index.js'), 'Staged daemon entry missing.')
+ensureBuilt(
+  resolve(stageDir, 'dist/mcp/cowoo-mcp-stdio-shim.js'),
+  'Staged Cowoo MCP stdio shim missing.'
+)
+
+console.log(`[stage-daemon] staged self-contained daemon at ${stageDir}`)

@@ -15,6 +15,7 @@ ignoredOptionalDependencies:
 
 allowBuilds:
   electron: true
+  electron-winstaller: false
   esbuild: true
 
 minimumReleaseAgeExclude:

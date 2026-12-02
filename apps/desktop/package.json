@@ -1,6 +1,8 @@
 {
   "name": "@cowoo/desktop",
   "version": "0.0.1",
+  "description": "A local multi-agents collaborative development environment for AI-native developers.",
+  "author": "Cowoo",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -8,6 +10,9 @@
     "dev": "node scripts/launch-dev-desktop.mjs",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "stage:daemon": "node scripts/stage-daemon-bundle.mjs",
+    "pack:mac:dir": "pnpm run stage:daemon && electron-builder --config electron-builder.yml --mac --dir",
+    "dist:mac": "pnpm run stage:daemon && electron-builder --config electron-builder.yml --mac --publish never",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit"
   },
   "dependencies": {
@@ -15,6 +20,7 @@
     "@tanstack/react-virtual": "^3.14.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "electron-updater": "^6.8.11",
     "i18next": "^26.7.2",
     "lucide-react": "^1.85.0",
     "radix-ui": "^1.6.7",
@@ -33,26 +39,9 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0"
-  },
-  "build": {
-    "appId": "dev.cowoo.desktop",
-    "productName": "Cowoo",
-    "files": [
-      "out/**/*",
-      "resources/icons/cowoo.ico",
-      "resources/icons/linux/512x512.png"
-    ],
-    "mac": {
-      "icon": "resources/icons/cowoo.icns"
-    },
-    "win": {
-      "icon": "resources/icons/cowoo.ico"
-    },
-    "linux": {
-      "icon": "resources/icons/linux"
-    }
   }
 }

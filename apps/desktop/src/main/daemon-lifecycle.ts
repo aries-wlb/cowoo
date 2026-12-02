@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DaemonRuntimeInfoSchema, type DaemonRuntimeInfo } from '@cowoo/shared'
+import { app } from 'electron'
 
 const DAEMON_START_TIMEOUT_MS = 10_000
 
@@ -38,6 +39,9 @@ async function isDaemonHealthy(info: DaemonRuntimeInfo): Promise<boolean> {
 function resolveDaemonEntryScript(): string {
   if (process.env['COWOO_DAEMON_ENTRY']) {
     return resolve(process.env['COWOO_DAEMON_ENTRY'])
+  }
+  if (app.isPackaged) {
+    return join(process.resourcesPath, 'daemon', 'dist', 'index.js')
   }
   return resolve(__dirname, '../../../../packages/daemon/dist/index.js')
 }

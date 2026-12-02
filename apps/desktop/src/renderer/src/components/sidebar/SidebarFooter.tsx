@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUiShellStore } from '@/state/ui-shell-store'
+import { SidebarUpdateBanner } from './SidebarUpdateBanner'
 
 export function SidebarFooter() {
   const { t } = useTranslation()
@@ -8,6 +9,7 @@ export function SidebarFooter() {
 
   return (
     <footer className="border-t border-border p-2">
+      <SidebarUpdateBanner />
       <button
         type="button"
         onClick={openSettings}

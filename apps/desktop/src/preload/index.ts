@@ -1,18 +1,27 @@
-import type { DaemonRuntimeInfo, SupportedUiLocale, UiLanguage } from '@cowoo/shared'
+import type { AppUpdateState, DaemonRuntimeInfo, SupportedUiLocale, UiLanguage } from '@cowoo/shared'
 import { contextBridge, ipcRenderer } from 'electron'
 
 export interface CowooDesktopBridge {
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
   pickFolders(): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
+  getUpdateState(): Promise<AppUpdateState>
+  checkForUpdates(): Promise<AppUpdateState>
+  installUpdate(): Promise<void>
+  openExternalUrl(url: string): Promise<void>
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
+  onUpdateState(listener: (state: AppUpdateState) => void): () => void
 }
 
 const bridge: CowooDesktopBridge = {
   getDaemonConnection: () => ipcRenderer.invoke('cowoo:get-daemon-connection'),
   pickFolders: () => ipcRenderer.invoke('cowoo:pick-folders'),
   setLanguage: (language) => ipcRenderer.invoke('cowoo:set-language', language),
+  getUpdateState: () => ipcRenderer.invoke('cowoo:get-update-state'),
+  checkForUpdates: () => ipcRenderer.invoke('cowoo:check-for-updates'),
+  installUpdate: () => ipcRenderer.invoke('cowoo:install-update'),
+  openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),
   onOpenSettings: (listener) => {
     const wrapped = () => listener()
     ipcRenderer.on('cowoo:open-settings', wrapped)
@@ -22,6 +31,11 @@ const bridge: CowooDesktopBridge = {
     const wrapped = () => listener()
     ipcRenderer.on('cowoo:toggle-sidebar', wrapped)
     return () => ipcRenderer.off('cowoo:toggle-sidebar', wrapped)
+  },
+  onUpdateState: (listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, state: AppUpdateState) => listener(state)
+    ipcRenderer.on('cowoo:update-state', wrapped)
+    return () => ipcRenderer.off('cowoo:update-state', wrapped)
   }
 }
 

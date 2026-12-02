@@ -4,6 +4,7 @@ import { translateMain } from '../i18n/main-i18n.js'
 export interface AppMenuHandlers {
   onOpenSettings(): void
   onToggleSidebar(): void
+  onCheckForUpdates(): void
 }
 
 export function registerAppMenu(handlers: AppMenuHandlers): void {
@@ -11,6 +12,10 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
 
   const appSubmenu: MenuItemConstructorOptions[] = [
     { role: 'about', label: translateMain('menu.about', 'About Cowoo') },
+    {
+      label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+      click: () => handlers.onCheckForUpdates()
+    },
     { type: 'separator' },
     {
       label: translateMain('menu.settings', 'Settings...'),
@@ -43,6 +48,10 @@ export function registerAppMenu(handlers: AppMenuHandlers): void {
                 label: translateMain('menu.settings', 'Settings...'),
                 accelerator: 'CmdOrCtrl+,',
                 click: () => handlers.onOpenSettings()
+              },
+              {
+                label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+                click: () => handlers.onCheckForUpdates()
               },
               { type: 'separator' as const },
               { role: 'quit' as const, label: translateMain('menu.quit', 'Quit Cowoo') }

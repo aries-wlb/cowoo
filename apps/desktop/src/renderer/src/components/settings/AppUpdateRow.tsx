@@ -1,0 +1,103 @@
+import { ExternalLink, Loader2, RefreshCw, RotateCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { useAppUpdateStore } from '@/state/app-update-store'
+import { SettingsRow } from './SettingsGroup'
+
+export function AppUpdateRow() {
+  const { t } = useTranslation()
+  const update = useAppUpdateStore((s) => s.update)
+  const checkForUpdates = useAppUpdateStore((s) => s.checkForUpdates)
+  const installUpdate = useAppUpdateStore((s) => s.installUpdate)
+  const openReleasesPage = useAppUpdateStore((s) => s.openReleasesPage)
+
+  const description = (() => {
+    switch (update.phase) {
+      case 'checking':
+        return t('updates.checking', 'Checking GitHub Releases for updates…')
+      case 'available':
+        return t('updates.available', {
+          version: update.availableVersion ?? '',
+          defaultValue: 'Version v{{version}} is available. Starting download…'
+        })
+      case 'downloading':
+        return t('updates.downloading', {
+          version: update.availableVersion ?? '',
+          percent: update.downloadPercent ?? 0,
+          defaultValue: 'Downloading v{{version}} ({{percent}}%)…'
+        })
+      case 'downloaded':
+        return t('updates.downloaded', {
+          version: update.availableVersion ?? '',
+          defaultValue: 'Version v{{version}} is downloaded and ready to install.'
+        })
+      case 'up_to_date':
+        return t('updates.upToDate', {
+          version: update.currentVersion,
+          defaultValue: 'Cowoo v{{version}} is up to date.'
+        })
+      case 'unsupported':
+        return t('updates.devMode', {
+          version: update.currentVersion,
+          defaultValue: 'Running Cowoo v{{version}} in development mode. Auto-updates apply to packaged builds.'
+        })
+      case 'error':
+        return update.errorMessage ?? t('updates.error', 'Unable to check for updates right now.')
+      default:
+        return t('updates.currentVersion', {
+          version: update.currentVersion,
+          defaultValue: 'Current version: v{{version}}'
+        })
+    }
+  })()
+
+  return (
+    <div className="space-y-2 py-0.5">
+      <SettingsRow
+        label={t('updates.title', 'Software Update')}
+        description={description}
+        control={
+          <div className="flex items-center gap-2">
+            {update.phase === 'error' && (
+              <Button variant="ghost" size="sm" onClick={() => void openReleasesPage()}>
+                <ExternalLink className="size-3.5" />
+                {t('updates.openReleases', 'Releases')}
+              </Button>
+            )}
+            {update.phase === 'downloaded' ? (
+              <Button size="sm" onClick={() => void installUpdate()}>
+                <RotateCw className="size-3.5" />
+                {t('updates.restartAndInstall', 'Restart & Update')}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={update.phase === 'checking' || update.phase === 'downloading'}
+                onClick={() => void checkForUpdates()}
+              >
+                {update.phase === 'checking' || update.phase === 'downloading' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5" />
+                )}
+                {t('updates.checkButton', 'Check for Updates')}
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      {update.phase === 'downloading' && (
+        <div className="pb-2.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
+              style={{ width: `${update.downloadPercent ?? 0}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

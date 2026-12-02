@@ -15,6 +15,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { AppUpdateRow } from './AppUpdateRow'
 import { SettingsGroup, SettingsRow, SettingsSection } from './SettingsGroup'
 import { ThemeModePicker } from './ThemeModePicker'
 import { TypographySettings } from './TypographySettings'
@@ -109,6 +110,9 @@ export function GeneralSettingsSection({
           />
         </SettingsGroup>
       )}
+      <SettingsGroup title={t('updates.groupTitle', 'Updates')}>
+        <AppUpdateRow />
+      </SettingsGroup>
     </SettingsSection>
   )
 }

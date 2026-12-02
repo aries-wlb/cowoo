@@ -6,6 +6,7 @@
   },
   "menu": {
     "about": "About Cowoo",
+    "checkForUpdates": "Check for Updates...",
     "settings": "Settings...",
     "hide": "Hide Cowoo",
     "hideOthers": "Hide Others",
@@ -206,6 +207,23 @@
     "cliEnvVars": "Environment Variables (KEY=VALUE per line)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文"
+  },
+  "updates": {
+    "groupTitle": "Updates",
+    "title": "Software Update",
+    "currentVersion": "Current version: v{{version}}",
+    "checking": "Checking GitHub Releases for updates…",
+    "available": "Version v{{version}} is available. Starting download…",
+    "downloading": "Downloading v{{version}} ({{percent}}%)…",
+    "downloadingShort": "Updating to v{{version}}…",
+    "downloaded": "Version v{{version}} is downloaded and ready to install.",
+    "readyBanner": "Restart to install v{{version}}",
+    "upToDate": "Cowoo v{{version}} is up to date.",
+    "devMode": "Running Cowoo v{{version}} in development mode. Auto-updates apply to packaged builds.",
+    "error": "Unable to check for updates right now.",
+    "checkButton": "Check for Updates",
+    "restartAndInstall": "Restart & Update",
+    "openReleases": "Releases"
   },
   "project": {
     "createTitle": "Create Project",

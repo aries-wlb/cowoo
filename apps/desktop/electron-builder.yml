@@ -1,0 +1,40 @@
+appId: dev.cowoo.desktop
+productName: Cowoo
+copyright: Copyright © 2026 Cowoo
+asar: true
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**/*
+  - resources/icons/cowoo.ico
+  - resources/icons/linux/512x512.png
+afterPack: scripts/after-pack.mjs
+publish:
+  provider: github
+  owner: jas0ncn
+  repo: cowoo
+  releaseType: release
+mac:
+  category: public.app-category.developer-tools
+  icon: resources/icons/cowoo.icns
+  artifactName: Cowoo-${version}-${arch}.${ext}
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+dmg:
+  artifactName: Cowoo-${version}-${arch}.${ext}
+win:
+  icon: resources/icons/cowoo.ico
+linux:
+  icon: resources/icons/linux
