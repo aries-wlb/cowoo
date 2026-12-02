@@ -2,11 +2,12 @@ import type { Thread } from '@cowoo/shared'
 import type { StateCreator } from 'zustand'
 import { composerDraftKey, writeComposerDraft } from './composer-drafts'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useUiShellStore } from './ui-shell-store'
 import type { WorkspaceState } from './workspace-store'
 
 type ThreadActions = Pick<
   WorkspaceState,
-  'selectThread' | 'openDirectChat' | 'ensureDirectThread' | 'createThread' | 'updateThread'
+  'selectThread' | 'openDirectChat' | 'ensureDirectThread' | 'createThread' | 'updateThread' | 'deleteThread' | 'removeThread'
 >
 export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadActions> = (
   set,
@@ -62,6 +63,25 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
       }
     }))
     return thread
+  },
+
+  async deleteThread(thread) {
+    const daemon = get().daemon
+    if (!daemon) throw new Error('Daemon unavailable')
+    await daemonFetch(daemon, `/api/threads/${thread.id}`, { method: 'DELETE' })
+    get().removeThread(thread.projectId, thread.id)
+  },
+
+  removeThread(projectId, threadId) {
+    writeComposerDraft(composerDraftKey(projectId, threadId), '')
+    useUiShellStore.getState().closeTool(`changes/${threadId}`)
+    set((state) => {
+      const threads = (state.threadsByProject[projectId] ?? []).filter((thread) => thread.id !== threadId)
+      return {
+        threadsByProject: { ...state.threadsByProject, [projectId]: threads },
+        activeThreadId: state.activeThreadId === threadId ? (threads.find((thread) => !thread.directAgentId)?.id ?? null) : state.activeThreadId
+      }
+    })
   },
 
   async updateThread(threadId, patch) {

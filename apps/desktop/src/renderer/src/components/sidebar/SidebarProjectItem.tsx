@@ -1,5 +1,5 @@
 import type { Project } from '@cowoo/shared'
-import { ChevronRight, MessageSquare, MessageSquarePlus, Pencil } from 'lucide-react'
+import { ChevronRight, MessageSquarePlus, Pencil } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
+import { SidebarThreadItem } from './SidebarThreadItem'
 import { ProjectAgentList } from './ProjectAgentList'
 
 interface SidebarProjectItemProps {
@@ -27,14 +28,13 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const projectThreads = useWorkspaceStore((s) => s.threadsByProject[project.id] ?? EMPTY_THREADS)
   const projectAgents = useWorkspaceStore((s) => s.agentsByProject[project.id] ?? EMPTY_AGENTS)
   const toggleProject = useWorkspaceStore((s) => s.toggleProject)
-  const selectThread = useWorkspaceStore((s) => s.selectThread)
   const createThread = useWorkspaceStore((s) => s.createThread)
   const openEditProject = useUiShellStore((s) => s.openEditProject)
   const pendingDirectAgentId = useWorkspaceStore((s) =>
     s.activeProjectId === project.id ? s.pendingDirectAgentId : null
   )
   const taskThreads = useMemo(
-    () => projectThreads.filter((thread) => !thread.directAgentId),
+    () => projectThreads.filter((thread) => !thread.directAgentId).toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),
     [projectThreads]
   )
   const activeDirectAgentId = useMemo(
@@ -121,26 +121,9 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
               </p>
             ) : (
               <ul className="space-y-0.5">
-                {taskThreads.map((thread) => {
-                  const isCurrent = thread.id === activeThreadId
-                  return (
-                    <li key={thread.id}>
-                      <button
-                        type="button"
-                        onClick={() => selectThread(project.id, thread.id)}
-                        className={cn(
-                          'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition',
-                          isCurrent
-                            ? 'bg-brand-soft font-medium text-brand-text'
-                            : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
-                        )}
-                      >
-                        <MessageSquare className="size-3.5 shrink-0 opacity-75" />
-                        <span className="truncate">{thread.title}</span>
-                      </button>
-                    </li>
-                  )
-                })}
+                {taskThreads.map((thread) => (
+                  <SidebarThreadItem key={thread.id} thread={thread} active={thread.id === activeThreadId} />
+                ))}
               </ul>
             )}
           </div>

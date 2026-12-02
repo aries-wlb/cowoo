@@ -217,7 +217,7 @@ export class ProjectRepository {
 
   listProjectThreads(projectId: string): Thread[] {
     const rows = this.db
-      .prepare('SELECT * FROM threads WHERE project_id = ? ORDER BY updated_at DESC')
+      .prepare('SELECT * FROM threads WHERE project_id = ? ORDER BY pinned DESC, updated_at DESC')
       .all(projectId) as unknown as ThreadRow[]
     return rows.map(rowToThread)
   }
@@ -238,9 +238,14 @@ export class ProjectRepository {
     const nextAutoRelay = existing.directAgentId ? false : patch.autoRelay ?? existing.autoRelay
     this.db
       .prepare(`UPDATE threads SET title = ?, title_source = CASE WHEN ? THEN 'manual' ELSE title_source END,
-        auto_relay = ?, updated_at = ? WHERE id = ?`)
-      .run(nextTitle, patch.title !== undefined ? 1 : 0, nextAutoRelay ? 1 : 0, Date.now(), threadId)
+        auto_relay = ?, pinned = ?, updated_at = ? WHERE id = ?`)
+      .run(nextTitle, patch.title !== undefined ? 1 : 0, nextAutoRelay ? 1 : 0, (patch.pinned ?? existing.pinned) ? 1 : 0, Date.now(), threadId)
     return this.getThreadById(threadId)
+  }
+
+  deleteTaskThread(threadId: string): boolean {
+    return Boolean(this.db.prepare(`DELETE FROM threads WHERE id = ? AND direct_agent_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id = threads.id AND status = 'streaming')`).run(threadId).changes)
   }
 
   applyThreadTitle(threadId: string, candidate: string, source: 'prompt' | 'native', agentId: string): Thread | null {
@@ -296,6 +301,7 @@ export class ProjectRepository {
       title,
       workspaceMode,
       worktrees: [],
+      pinned: false,
       autoRelay: input.autoRelay,
       status: 'idle',
       createdAt: now,

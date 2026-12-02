@@ -45,6 +45,11 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
     agent: AgentSchema
   }),
   z.object({
+    kind: z.literal('thread_deleted'),
+    projectId: z.string(),
+    threadId: z.string()
+  }),
+  z.object({
     kind: z.literal('thread_updated'),
     thread: ThreadSchema
   }),

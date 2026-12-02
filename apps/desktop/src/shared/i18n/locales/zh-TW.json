@@ -33,6 +33,11 @@
     "close": "關閉"
   },
   "sidebar": {
+    "renameThread": "重新命名",
+    "pinThread": "置頂",
+    "unpinThread": "取消置頂",
+    "deleteThread": "刪除",
+    "deleteThreadHint": "永久刪除「{{title}}」及其對話記錄？檔案和 Git 工作樹將保留在磁碟上。",
     "resizeRight": "調整右側欄寬度",
     "newTab": "新增分頁",
     "tools": "工作區工具",

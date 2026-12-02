@@ -1,0 +1,192 @@
+import type { Thread } from '@cowoo/shared'
+import { MessageSquare, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { ContextMenu } from 'radix-ui'
+import { memo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/class-names'
+import { useWorkspaceStore } from '@/state/workspace-store'
+
+const menuItem =
+  'flex select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] outline-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground'
+
+export const SidebarThreadItem = memo(function SidebarThreadItem({
+  thread,
+  active
+}: {
+  thread: Thread
+  active: boolean
+}) {
+  const { t } = useTranslation()
+  const [action, setAction] = useState<'rename' | 'delete' | null>(null)
+  const [title, setTitle] = useState(thread.title)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const trigger = useRef<HTMLButtonElement>(null)
+  const store = useWorkspaceStore.getState
+  const RowIcon = thread.pinned ? Pin : MessageSquare
+  const PinIcon = thread.pinned ? PinOff : Pin
+
+  async function apply(operation: 'pin' | 'rename' | 'delete') {
+    setError('')
+    setBusy(true)
+    try {
+      if (operation === 'delete') await store().deleteThread(thread)
+      else
+        await store().updateThread(
+          thread.id,
+          operation === 'pin' ? { pinned: !thread.pinned } : { title: title.trim() }
+        )
+      setAction(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li>
+      <ContextMenu.Root
+        onOpenChange={(open) => {
+          if (open) setError('')
+        }}
+      >
+        <ContextMenu.Trigger asChild>
+          <button
+            ref={trigger}
+            type="button"
+            onClick={() => store().selectThread(thread.projectId, thread.id)}
+            className={cn(
+              'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition',
+              active
+                ? 'bg-brand-soft font-medium text-brand-text'
+                : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
+            )}
+          >
+            <RowIcon className="size-3.5 shrink-0 opacity-75" />
+            <span className="truncate">{thread.title}</span>
+          </button>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content
+            collisionPadding={8}
+            className="z-50 min-w-32 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl"
+          >
+            <ContextMenu.Item
+              className={menuItem}
+              onSelect={() => {
+                setTitle(thread.title)
+                setAction('rename')
+              }}
+            >
+              <Pencil className="size-3.5" />
+              {t('sidebar.renameThread')}
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              className={menuItem}
+              disabled={busy}
+              onSelect={() => void apply('pin')}
+            >
+              <PinIcon className="size-3.5" />
+              {t(thread.pinned ? 'sidebar.unpinThread' : 'sidebar.pinThread')}
+            </ContextMenu.Item>
+            <ContextMenu.Separator className="mx-1 my-1 h-px bg-border" />
+            <ContextMenu.Item
+              className={cn(
+                menuItem,
+                'text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive'
+              )}
+              onSelect={() => setAction('delete')}
+            >
+              <Trash2 className="size-3.5" />
+              {t('sidebar.deleteThread')}
+            </ContextMenu.Item>
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+      {action && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !busy) setAction(null)
+          }}
+        >
+          <DialogContent
+            className="max-w-sm"
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              trigger.current?.focus()
+            }}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void apply(action)
+              }}
+            >
+              <DialogTitle>
+                {t(action === 'rename' ? 'sidebar.renameThread' : 'sidebar.deleteThread')}
+              </DialogTitle>
+              {action === 'rename' ? (
+                <>
+                  <DialogDescription className="sr-only">
+                    {t('sidebar.renameThread')}
+                  </DialogDescription>
+                  <Input
+                    className="mt-3"
+                    aria-label={t('sidebar.renameThread')}
+                    value={title}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={120}
+                    required
+                  />
+                </>
+              ) : (
+                <DialogDescription className="mt-3">
+                  {t('sidebar.deleteThreadHint', { title: thread.title })}
+                </DialogDescription>
+              )}
+              {error && (
+                <p role="alert" className="mt-2 text-xs text-destructive">
+                  {error}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setAction(null)}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  variant={action === 'delete' ? 'destructive' : 'default'}
+                  disabled={busy || (action === 'rename' && !title.trim())}
+                >
+                  {t(action === 'rename' ? 'common.save' : 'sidebar.deleteThread')}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+      {!action && error && (
+        <p role="alert" className="px-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+})

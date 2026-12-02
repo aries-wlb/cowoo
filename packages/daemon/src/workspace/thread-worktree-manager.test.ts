@@ -63,6 +63,7 @@ describe('thread-worktree-manager', () => {
       title: 'Fix Login Bug',
       workspaceMode: 'local',
       worktrees: [],
+      pinned: false,
       autoRelay: true,
       status: 'idle',
       createdAt: 1,

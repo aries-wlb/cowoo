@@ -55,6 +55,7 @@ describe('thread-git-diff', () => {
       title: 'Local Diff',
       workspaceMode: 'local',
       worktrees: [],
+      pinned: false,
       autoRelay: true,
       status: 'idle',
       createdAt: 1,

@@ -41,6 +41,8 @@ export function DaemonSyncBridge() {
           upsertAgent(event.agent)
         } else if (event.kind === 'thread_updated') {
           upsertThread(event.thread)
+        } else if (event.kind === 'thread_deleted') {
+          useWorkspaceStore.getState().removeThread(event.projectId, event.threadId)
         } else if (event.kind === 'thread_status_changed') {
           updateThreadStatus(event.threadId, event.status)
         } else if (event.kind === 'handoff_updated') {

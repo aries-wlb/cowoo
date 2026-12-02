@@ -17,6 +17,7 @@ export const ThreadSchema = z.object({
   projectId: z.string().min(1),
   directAgentId: z.string().optional(),
   title: z.string().min(1),
+  pinned: z.boolean().default(false),
   workspaceMode: WorkspaceModeSchema,
   worktrees: z.array(WorktreeRefSchema),
   autoRelay: z.boolean(),
@@ -36,6 +37,7 @@ export type CreateThreadInput = z.infer<typeof CreateThreadInputSchema>
 
 export const UpdateThreadInputSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
+  pinned: z.boolean().optional(),
   autoRelay: z.boolean().optional()
 })
 export type UpdateThreadInput = z.infer<typeof UpdateThreadInputSchema>

@@ -31,7 +31,32 @@ describe('ProjectRepository', () => {
       expect(thread.directAgentId).toBe(agent!.id)
       expect(repo.getOrCreateDirectThread(project.id, agent!.id)?.id).toBe(thread.id)
       expect(repo.getOrCreateDirectThread('other', agent!.id)).toBeNull()
+      expect(repo.deleteTaskThread(thread.id)).toBe(false)
       expect(repo.updateThread(thread.id, { autoRelay: true })?.autoRelay).toBe(false)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('persists pin order and cascades deletion only to the selected task history', () => {
+    const db = new CowooDatabase(':memory:')
+    try {
+      const repo = new ProjectRepository(db.db, resolveCowooPaths())
+      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      const task = repo.createThread({ projectId: 'p', autoRelay: true })
+      const other = repo.createThread({ projectId: 'p', autoRelay: true })
+      expect(task.pinned).toBe(false)
+      repo.updateThread(task.id, { pinned: true })
+      repo.updateThread(other.id, { title: 'Another task' })
+      expect(repo.listProjectThreads('p')[0]).toMatchObject({ id: task.id, pinned: true })
+      expect(repo.updateThread(task.id, { pinned: false })?.pinned).toBe(false)
+      db.db.prepare("INSERT INTO messages (id, thread_id, sender_type, created_at) VALUES ('m', ?, 'user', 1)").run(task.id)
+      db.db.exec("UPDATE messages SET status = 'streaming' WHERE id = 'm'")
+      expect(repo.deleteTaskThread(task.id)).toBe(false)
+      db.db.exec("UPDATE messages SET status = 'done' WHERE id = 'm'")
+      expect(repo.deleteTaskThread(task.id)).toBe(true)
+      expect(db.db.prepare("SELECT id FROM messages WHERE id = 'm'").get()).toBeUndefined()
+      expect(repo.listProjectThreads('p').map((thread) => thread.id)).toEqual([other.id])
     } finally {
       db.close()
     }
