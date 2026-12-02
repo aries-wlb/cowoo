@@ -55,6 +55,9 @@ it('browses mounted folders and reads external links without exposing an externa
       workspacePath: null,
       content: 'Notes'
     })
+    await expect(
+      saveFile(workspace, join(outside, 'notes.md'), { content: 'Blocked', revision: 'any' })
+    ).rejects.toThrow('File outside workspace')
     const second = { name: 'second', path: outside }
     await symlink(outside, join(root, second.name), 'dir')
     const multi = { root, mounts: [...workspace.mounts, second] }

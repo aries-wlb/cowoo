@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -26,6 +26,20 @@ it('shows direct children before search, then independently caps nested folder a
       ...Array(20).fill('file')
     ])
     expect(matches.every((item) => item.path.startsWith('repo/src/match-'))).toBe(true)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('avoids infinite loops on cyclic symlinks during search', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cowoo-mention-cycle-'))
+  const workspace = { root, mounts: [{ name: 'repo', path: root, isGit: false }] }
+  try {
+    await mkdir(join(root, 'nested'))
+    await symlink(root, join(root, 'nested', 'loop'), 'dir')
+    await writeFile(join(root, 'nested', 'target.ts'), '')
+    const matches = await searchMentionPaths(workspace, 'target')
+    expect(matches).toEqual([{ kind: 'file', path: 'repo/nested/target.ts' }])
   } finally {
     await rm(root, { recursive: true, force: true })
   }

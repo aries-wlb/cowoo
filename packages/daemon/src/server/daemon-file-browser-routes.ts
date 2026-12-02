@@ -4,6 +4,7 @@ import { SaveFileInputSchema } from '@cowoo/shared'
 import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import { readJsonBody } from './daemon-route-helpers.js'
 import {
   readPreviewImage,
   FileEditConflict,
@@ -42,7 +43,9 @@ export function registerFileBrowserRoutes(
       if (c.req.method === 'PUT') {
         if (!path || c.req.param('operation') !== 'preview')
           return c.json({ error: 'Invalid file request' }, 400)
-        const parsed = SaveFileInputSchema.safeParse(await c.req.json())
+        const body = await readJsonBody(c)
+        if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
+        const parsed = SaveFileInputSchema.safeParse(body)
         if (!parsed.success) return c.json({ error: 'Invalid file edit' }, 400)
         return c.json(await saveFile(workspace, path, parsed.data))
       }

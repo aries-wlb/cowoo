@@ -170,6 +170,7 @@ const savingFiles = new Set<string>()
 
 export async function saveFile(workspace: FileWorkspace, path: string, input: SaveFileInput) {
   const target = await resolveFilePath(workspace, path)
+  if ((await workspacePath(workspace, target)) === null) throw new Error('File outside workspace')
   if (savingFiles.has(target)) throw new FileEditConflict('Another save is in progress')
   savingFiles.add(target)
   const temporary = join(dirname(target), `.cowoo-${randomUUID()}.tmp`)
