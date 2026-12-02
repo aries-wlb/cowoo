@@ -1,3 +1,4 @@
+import { Activity } from 'react'
 import { DaemonSyncBridge } from '@/app-shell/DaemonSyncBridge'
 import { useDesktopMenuEvents } from '@/app-shell/use-desktop-menu-events'
 import { useDocumentTheme } from '@/app-shell/use-document-theme'
@@ -20,11 +21,12 @@ export function App() {
   return (
     <TooltipProvider>
       <DaemonSyncBridge />
-      {settingsOpen ? (
-        <SettingsPage theme={theme} onChangeTheme={setTheme} />
-      ) : (
+      <Activity mode={settingsOpen ? 'hidden' : 'visible'}>
         <WorkspacePage />
-      )}
+      </Activity>
+      <Activity mode={settingsOpen ? 'visible' : 'hidden'}>
+        <SettingsPage theme={theme} onChangeTheme={setTheme} />
+      </Activity>
     </TooltipProvider>
   )
 }

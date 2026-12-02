@@ -36,7 +36,7 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
       : t('settings.agentsClisNav', 'Agents & CLIs')
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
       <SettingsSidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
