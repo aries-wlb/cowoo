@@ -78,32 +78,50 @@ jobs:
       - name: Package macOS DMG and ZIP (arm64 + x64)
         working-directory: apps/desktop
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          PUBLISH_MODE="never"
-          if [[ "${{ github.ref_type }}" == "tag" || "${{ inputs.publish }}" == "true" ]]; then
-            PUBLISH_MODE="always"
-            if [[ -f ../../CHANGELOG.md ]] && [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-              node ../../scripts/release-changelog.mjs "${{ github.ref_name }}" ../../release-notes.md
-              if [[ -s ../../release-notes.md ]]; then
-                gh release view "${{ github.ref_name }}" >/dev/null 2>&1 || \
-                  gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file ../../release-notes.md
-              fi
-            fi
-          fi
-
           if [[ -z "${CSC_LINK:-}" ]]; then
             echo "MAC_CSC_LINK secret not set; building unsigned macOS artifacts."
             unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
 
-          pnpm exec electron-builder --config electron-builder.yml --mac --publish "${PUBLISH_MODE}"
+          pnpm exec electron-builder --config electron-builder.yml --mac --publish never
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && (github.ref_type == 'tag' || inputs.publish == 'true')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.dmg.blockmap
+            apps/desktop/dist/*.zip
+            apps/desktop/dist/*.zip.blockmap
+            apps/desktop/dist/latest-mac.yml
+          )
+          NOTES_ARGS=()
+          if [[ -f CHANGELOG.md ]]; then
+            node scripts/release-changelog.mjs "${TAG_NAME}" release-notes.md
+            if [[ -s release-notes.md ]]; then
+              NOTES_ARGS=(--notes-file release-notes.md)
+            fi
+          fi
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" --clobber "${ASSETS[@]}"
+            if [[ ${#NOTES_ARGS[@]} -gt 0 ]]; then
+              RELEASE_ID=$(gh release view "${TAG_NAME}" --json databaseId --jq .databaseId)
+              gh api --method PATCH "repos/${{ github.repository }}/releases/${RELEASE_ID}" -F "body=@release-notes.md" >/dev/null
+            fi
+          else
+            gh release create "${TAG_NAME}" --title "${TAG_NAME#v}" "${NOTES_ARGS[@]}" "${ASSETS[@]}"
+          fi
 
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v4
