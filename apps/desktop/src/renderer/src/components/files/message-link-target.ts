@@ -2,6 +2,17 @@ export type MessageLinkTarget =
   | { kind: 'web'; url: string }
   | { kind: 'file'; path: string; line?: number }
 
+// Require alphabetic file extensions (no hyphens/leading digits) so model/version slugs like `codex/gpt-6.1-terra` are not linked.
+export const PLAIN_TEXT_LINK_RE =
+  /\[([^\]\n]+)\]\(([^)\n]+)\)|((?:https?:\/\/|file:\/\/)[^\s<>`]+|(?<![\w@/])(?:[A-Za-z]:[\\/]|(?:~|\.{1,2})?\/|[\w.-]+\/)[^\s<>`[\]()，。；！？]+\.[A-Za-z][A-Za-z0-9]{0,11}(?![A-Za-z0-9_-])(?:#L\d+(?:-L?\d+)?|:\d+(?::\d+)?)?)/gi
+
+const INLINE_CODE_FILE_PATH_RE =
+  /^(?:[^\s]+[\\/][\w.-]+\.[A-Za-z][A-Za-z0-9]{0,11}|[\w.-]+\.(?:md|tsx?|jsx?|json|py|go|rs|ya?ml|toml|css|html))(?::\d+(?::\d+)?|#L\d+)?$/i
+
+export function isInlineCodeFilePath(text: string): boolean {
+  return INLINE_CODE_FILE_PATH_RE.test(text)
+}
+
 export function messageLinkTarget(href: string, sourceFile?: string): MessageLinkTarget | null {
   if (!href || href.startsWith('#') || Array.from(href).some((char) => char.charCodeAt(0) < 32))
     return null

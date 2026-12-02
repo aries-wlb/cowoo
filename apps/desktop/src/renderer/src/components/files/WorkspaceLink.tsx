@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { defaultUrlTransform } from 'react-markdown'
 import { useBrowserStore } from '@/state/browser-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
-import { messageLinkTarget } from './message-link-target'
+import { messageLinkTarget, PLAIN_TEXT_LINK_RE } from './message-link-target'
 import type { BrowserWorkspace } from './use-workspace-file-request'
 
 export function markdownLinkUrl(url: string, key: string) {
@@ -46,10 +46,6 @@ export function WorkspaceLink({
   )
 }
 
-// Plain prose supports unambiguous paths; Markdown links also allow spaces and extensionless filenames.
-const plainLink =
-  /\[([^\]\n]+)\]\(([^)\n]+)\)|((?:https?:\/\/|file:\/\/)[^\s<>`]+|(?<![\w@/])(?:[A-Za-z]:[\\/]|(?:~|\.{1,2})?\/|[\w.-]+\/)[^\s<>`[\]()，。；！？]+\.[\w-]+(?:#L\d+(?:-L?\d+)?|:\d+(?::\d+)?)?)/gi
-
 export function linkMessageText(
   text: string,
   workspace: BrowserWorkspace,
@@ -58,7 +54,7 @@ export function linkMessageText(
 ): ReactNode {
   const parts: ReactNode[] = []
   let end = 0
-  for (const match of text.matchAll(plainLink)) {
+  for (const match of text.matchAll(PLAIN_TEXT_LINK_RE)) {
     const href = match[2] ?? match[3]!.replace(/[.,;!?，。；！？)]+$/, '')
     parts.push(
       renderText(text.slice(end, match.index)),

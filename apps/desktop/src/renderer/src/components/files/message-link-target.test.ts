@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { messageLinkTarget } from './message-link-target'
+import { isInlineCodeFilePath, messageLinkTarget, PLAIN_TEXT_LINK_RE } from './message-link-target'
 
 it('routes web URLs and local file links including line references', () => {
   expect(messageLinkTarget('http://example.com')).toEqual({
@@ -36,4 +36,25 @@ it('routes web URLs and local file links including line references', () => {
   })
   expect(messageLinkTarget('javascript:alert(1)')).toBeNull()
   expect(messageLinkTarget('file://remote/share')).toBeNull()
+})
+
+it('does not treat model or version slugs as plain or inline-code file links', () => {
+  for (const slug of [
+    'codex/gpt-6.1-terra',
+    'anthropic/claude-3.5-sonnet',
+    'openai/gpt-4.1-mini',
+    'node/v22.14.0'
+  ]) {
+    expect([...slug.matchAll(PLAIN_TEXT_LINK_RE)]).toHaveLength(0)
+    expect(isInlineCodeFilePath(slug)).toBe(false)
+  }
+
+  for (const filePath of [
+    'apps/desktop/src/App.tsx',
+    'src/index.ts:42',
+    'docs/STYLEGUIDE.md#L10'
+  ]) {
+    expect([...filePath.matchAll(PLAIN_TEXT_LINK_RE)]).toHaveLength(1)
+    expect(isInlineCodeFilePath(filePath)).toBe(true)
+  }
 })

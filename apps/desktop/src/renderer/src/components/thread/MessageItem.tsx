@@ -3,6 +3,7 @@ import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } 
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { isInlineCodeFilePath } from '@/components/files/message-link-target'
 import { WorkspaceLink, linkMessageText, markdownLinkUrl } from '@/components/files/WorkspaceLink'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { AgentContactPopover } from './AgentContactPopover'
@@ -45,12 +46,7 @@ export const MessageItem = memo(function MessageItem({
           )
         if (isValidElement<{ children: ReactNode }>(child) && child.type === 'code') {
           const path = child.props.children
-          if (
-            typeof path === 'string' &&
-            /^(?:[^\s]+[\\/][\w.-]+\.[\w-]+|[\w.-]+\.(?:md|tsx?|jsx?|json|py|go|rs|ya?ml|toml|css|html))(?::\d+(?::\d+)?|#L\d+)?$/i.test(
-              path
-            )
-          ) {
+          if (typeof path === 'string' && isInlineCodeFilePath(path)) {
             return (
               <WorkspaceLink workspace={workspace} href={path}>
                 {child}
