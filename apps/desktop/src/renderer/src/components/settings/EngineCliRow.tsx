@@ -1,3 +1,4 @@
+import { ENGINE_PRESETS } from '@cowoo/shared'
 import type {
   EngineCliSettings,
   EngineModelCatalog,
@@ -14,7 +15,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
-import { ENGINE_CLI_METADATA, formatEnvLines, parseEnvLines } from './engine-cli-metadata'
+import { formatEnvLines, parseEnvLines } from './engine-cli-metadata'
 
 interface EngineCliRowProps {
   readonly probe: EngineProbeStatus
@@ -31,7 +32,8 @@ export const EngineCliRow = memo(function EngineCliRow({
 }: EngineCliRowProps) {
   const { t } = useTranslation()
   const baseId = useId()
-  const meta = ENGINE_CLI_METADATA[probe.engine]
+  const preset = ENGINE_PRESETS[probe.engine]
+  const label = t(`engineNames.${probe.engine}`)
   const [expanded, setExpanded] = useState(false)
   const [executableOverride, setExecutableOverride] = useState(settings.executableOverride)
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs)
@@ -63,60 +65,62 @@ export const EngineCliRow = memo(function EngineCliRow({
   }
 
   return (
-    <div className={cn('py-2', !probe.available && !settings.enabled && 'opacity-70')}>
+    <div className={cn('py-2', !probe.available && 'opacity-70')}>
       <div
-        role="button"
-        tabIndex={0}
+        role={probe.available ? 'button' : undefined}
+        tabIndex={probe.available ? 0 : undefined}
+        aria-expanded={probe.available ? expanded : undefined}
         onClick={(event) => {
           const target = event.target as HTMLElement
-          if (!target.closest('button, input, textarea, [role="switch"]')) {
+          if (!window.getSelection()?.isCollapsed) return
+          if (probe.available && !target.closest('button, input, textarea, [role="switch"]')) {
             setExpanded((open) => !open)
           }
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
+          if (probe.available && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault()
             setExpanded((open) => !open)
           }
         }}
-        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition hover:bg-accent/70"
+        className={cn('-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1', probe.available && 'transition hover:bg-accent/70')}
       >
         <div className="flex min-w-0 items-center gap-3">
-          {expanded ? (
+          {probe.available && (expanded ? (
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           ) : (
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          )}
+          ))}
 
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">{meta.label}</span>
-              <Badge variant="neutral">{probe.transport}</Badge>
+              <span className="text-sm font-semibold text-foreground">{label}</span>
               {probe.available ? (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-1.5 rounded-full bg-status-ready" />
-                  <span className="font-mono">{probe.version ?? 'Installed'}</span>
+                  <span className="font-mono">{probe.version ?? t('workspace.installed')}</span>
                 </span>
               ) : (
                 <Badge variant="outline">{t('workspace.notInstalled', 'Not installed')}</Badge>
               )}
             </div>
-            <p className="truncate text-xs text-muted-foreground">
-              {probe.executablePath ?? meta.summary}
-            </p>
+            {probe.executablePath && (
+              <p className="select-text truncate text-xs text-muted-foreground">{probe.executablePath}</p>
+            )}
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
           <Switch
-            checked={settings.enabled}
-            aria-label={t('settings.toggleEngine', 'Enable {{name}}', { name: meta.label })}
+            disabled={!probe.available}
+            checked={probe.available && settings.enabled}
+            aria-label={t('settings.toggleEngine', 'Enable {{name}}', { name: label })}
             onCheckedChange={(checked) => void onUpdate({ enabled: checked })}
           />
         </div>
       </div>
 
-      {expanded && (
+      {probe.available && expanded && (
         <div className="mt-2.5 -mx-4 space-y-3 border-t border-border/70 bg-muted/30 px-4 py-3">
           <div className="grid grid-cols-2 gap-4">
             <FormField
@@ -127,7 +131,7 @@ export const EngineCliRow = memo(function EngineCliRow({
                 id={`${baseId}-exec`}
                 value={executableOverride}
                 onChange={(event) => setExecutableOverride(event.target.value)}
-                placeholder={probe.executablePath ?? meta.defaultCommand}
+                placeholder={probe.executablePath ?? preset.command ?? 'custom-acp'}
                 className="font-mono text-xs"
               />
             </FormField>

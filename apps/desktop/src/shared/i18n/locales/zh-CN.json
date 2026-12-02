@@ -51,6 +51,7 @@
   "workspace": {
     "welcomeTitle": "Cowoo 工作区",
     "localEngines": "本地引擎检测",
+    "installed": "已安装",
     "notInstalled": "未安装",
     "composerPlaceholder": "输入 @ 提及智能体，或直接输入消息…",
     "mentionHeader": "选择要提及的智能体",
@@ -127,6 +128,17 @@
     "submitAll": "提交全部 ({{answered}}/{{total}})",
     "submitAnswer": "提交回答"
   },
+  "engineNames": {
+    "claude": "Claude Code",
+    "codex": "Codex",
+    "antigravity": "Antigravity",
+    "pi": "Pi",
+    "opencode": "OpenCode",
+    "cursor": "Cursor CLI",
+    "deepseek_harness": "DeepSeek Harness",
+    "codebuddy": "CodeBuddy Code",
+    "acp_custom": "自定义智能体"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",
@@ -199,6 +211,7 @@
     "createAndLearn": "创建并运行 /learn",
     "createOnly": "创建智能体",
     "inspectorSubtitle": "查看或编辑角色身份和 Markdown 记忆。",
+    "noEnabledEngine": "没有已启用的可用工具",
     "scopeSummary": "角色职责摘要",
     "runLearnTitle": "重新运行 /learn",
     "learnRefreshPlaceholder": "输入 /learn 需要关注的内容…",

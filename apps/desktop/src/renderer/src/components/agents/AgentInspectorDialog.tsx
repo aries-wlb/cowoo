@@ -115,8 +115,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
           <div>
             <div className="flex items-center gap-2">
               <DialogTitle>{agent.name}</DialogTitle>
-              <Badge variant="neutral">{agent.engine}</Badge>
-              <Badge variant="outline">{agent.transport}</Badge>
+              <Badge variant="neutral">{t(`engineNames.${agent.engine}`)}</Badge>
             </div>
             <DialogDescription>
               {t(

@@ -142,7 +142,7 @@ export type UnifiedAgentEvent =
 | :--- | :--- | :--- | :--- | :--- |
 | **`claude-sdk`** | **Claude Code** (`claude`) | `@anthropic-ai/claude-agent-sdk` `query()` with `ignoredOptionalDependencies` excluding bundled binaries and `pathToClaudeCodeExecutable` pointing to local `claude` | Persist `session_id` from init/result events and pass via `resume` | Inject `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` into subprocess env |
 | **`codex-app-server`** | **Codex** (`codex`) | `codex app-server` JSON-RPC 2.0 over stdio; pass `--skip-git-repo-check` for multi-repo non-git roots | `thread/start` and `thread/resume` mapped to `nativeSessionId` | Launch with `-c features.memories=false` |
-| **`acp`** | **Antigravity** (`agy acp`) + any ACP agent (OpenCode, Gemini CLI, custom) | Generic JSON-RPC 2.0 over stdio (`initialize`, `session/new`, `session/load`, `session/prompt`, `session/request_permission`) + lightweight `dialect` spec | Persist ACP `sessionId` and resume via `session/load` | Set `AGY_CLI_DISABLE_AUTO_UPDATE=true`; isolate auto-memory per dialect |
+| **`acp`** | **Antigravity** (`agy acp`), Pi (`pi-acp`), OpenCode (`opencode acp`), Cursor CLI (`agent acp`), DeepSeek Harness (`dsh --profile acp`), CodeBuddy Code (`codebuddy --acp`), custom ACP | Generic JSON-RPC 2.0 over stdio (`initialize`, `session/new`, `session/load`, `session/prompt`, `session/request_permission`) + lightweight `dialect` spec | Persist ACP `sessionId` and resume via an advertised `session/resume` or `session/load` | Set `AGY_CLI_DISABLE_AUTO_UPDATE=true`; isolate auto-memory per dialect |
 
 * **CLI Auto-Discovery**: `cowoo-daemon` probes local `PATH` on demand to report availability and versions for `claude`, `codex`, and `agy`.
 * **Shared Repo Instructions Preserved**: Repository `CLAUDE.md` and `AGENTS.md` files stay intact so all roles follow project conventions; only per-cwd/global native auto-memory is disabled to avoid cross-role contamination.
@@ -221,7 +221,7 @@ CREATE TABLE agents (
   project_id     TEXT,                      -- NULL for global agents
   name           TEXT NOT NULL,
   scope_summary  TEXT NOT NULL DEFAULT '',
-  engine         TEXT NOT NULL,             -- 'claude' | 'codex' | 'antigravity' | 'acp_custom'
+  engine         TEXT NOT NULL,             -- EngineKindSchema ID
   transport      TEXT NOT NULL,             -- 'claude-sdk' | 'codex-app-server' | 'acp'
   model          TEXT,
   config_json    TEXT NOT NULL DEFAULT '{}',

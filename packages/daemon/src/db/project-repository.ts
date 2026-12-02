@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
+import { ENGINE_PRESETS } from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
@@ -9,7 +10,6 @@ import type {
   Project,
   Thread,
   ThreadStatus,
-  TransportKind,
   UpdateProjectInput,
   UpdateThreadInput,
   WorktreeRef
@@ -25,18 +25,6 @@ import {
   type ProjectRow,
   type ThreadRow
 } from './row-mappers.js'
-
-function defaultTransportForEngine(engine: EngineKind): TransportKind {
-  switch (engine) {
-    case 'claude':
-      return 'claude-sdk'
-    case 'codex':
-      return 'codex-app-server'
-    case 'antigravity':
-    case 'acp_custom':
-      return 'acp'
-  }
-}
 
 export class ProjectRepository {
   constructor(
@@ -163,7 +151,7 @@ export class ProjectRepository {
       return null
     }
     const nextEngine = patch.engine ?? existing.engine
-    const nextTransport = defaultTransportForEngine(nextEngine)
+    const nextTransport = ENGINE_PRESETS[nextEngine].transport
     const nextModel = patch.model === undefined ? existing.model : patch.model
     this.db
       .prepare('UPDATE agents SET engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?')
@@ -174,7 +162,7 @@ export class ProjectRepository {
   createAgent(input: CreateAgentInput): Agent {
     const now = Date.now()
     const id = randomUUID()
-    const transport = defaultTransportForEngine(input.engine)
+    const transport = ENGINE_PRESETS[input.engine].transport
     const projectId = input.scope === 'project' ? input.projectId : null
     if (input.scope === 'project' && !projectId) {
       throw new Error('Project-scoped agent requires projectId')

@@ -35,7 +35,7 @@ export function AgentAvatarStack({
             <TooltipContent side="top" sideOffset={6}>
               <div className="flex items-center gap-1.5 font-medium">
                 <span>@{agent.name}</span>
-                <span className="opacity-70">· {agent.engine}</span>
+                <span className="opacity-70">· {t(`engineNames.${agent.engine}`)}</span>
               </div>
               {agent.scopeSummary && (
                 <div className="mt-0.5 max-w-[220px] truncate text-[11px] opacity-80">

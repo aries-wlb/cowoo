@@ -1,28 +1,9 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
-import type {
-  AllEngineCliSettings,
-  EngineKind,
-  EngineProbeStatus,
-  TransportKind
-} from '@cowoo/shared'
+import { ENGINE_PRESETS, EngineKindSchema, type AllEngineCliSettings, type EngineProbeStatus } from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
-
-interface ProbeSpec {
-  readonly engine: EngineKind
-  readonly transport: TransportKind
-  readonly command: string | null
-  readonly versionArgs: readonly string[]
-}
-
-const DEFAULT_PROBES: readonly ProbeSpec[] = [
-  { engine: 'claude', transport: 'claude-sdk', command: 'claude', versionArgs: ['--version'] },
-  { engine: 'codex', transport: 'codex-app-server', command: 'codex', versionArgs: ['--version'] },
-  { engine: 'antigravity', transport: 'acp', command: 'agy', versionArgs: ['--version'] },
-  { engine: 'acp_custom', transport: 'acp', command: null, versionArgs: ['--version'] }
-]
 
 async function locateExecutable(command: string): Promise<string | null> {
   if (command.includes('/') || command.includes('\\')) {
@@ -52,14 +33,15 @@ export async function probeInstalledEngines(
   settings?: AllEngineCliSettings
 ): Promise<EngineProbeStatus[]> {
   return Promise.all(
-    DEFAULT_PROBES.map(async (spec) => {
-      const override = settings?.[spec.engine]?.executableOverride?.trim() || ''
-      const targetCommand = override || spec.command
+    EngineKindSchema.options.map(async (engine) => {
+      const { command, transport } = ENGINE_PRESETS[engine]
+      const override = settings?.[engine]?.executableOverride?.trim() || ''
+      const targetCommand = override || command
       const executablePath = targetCommand ? await locateExecutable(targetCommand) : null
-      const version = executablePath ? await readVersion(executablePath, spec.versionArgs) : null
+      const version = executablePath ? await readVersion(executablePath, ['--version']) : null
       return {
-        engine: spec.engine,
-        transport: spec.transport,
+        engine,
+        transport,
         available: executablePath !== null,
         executablePath,
         version

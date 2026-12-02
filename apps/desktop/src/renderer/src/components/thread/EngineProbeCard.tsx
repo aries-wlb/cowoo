@@ -24,8 +24,8 @@ export function EngineProbeCard({ engines }: EngineProbeCardProps) {
               className="rounded-lg border border-border bg-background px-3 py-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium capitalize text-foreground">
-                  {probe.engine}
+                <span className="text-xs font-medium text-foreground">
+                  {t(`engineNames.${probe.engine}`)}
                 </span>
                 <span
                   className={cn(
@@ -36,7 +36,7 @@ export function EngineProbeCard({ engines }: EngineProbeCardProps) {
               </div>
               <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
                 {probe.available
-                  ? probe.version ?? probe.transport
+                  ? probe.version ?? t('workspace.installed')
                   : t('workspace.notInstalled', 'Not installed')}
               </div>
             </div>

@@ -21,6 +21,7 @@ export interface CowooMcpEndpoint {
 }
 
 export interface AgentTurnInput {
+  readonly engine: EngineKind
   readonly cwd: string
   readonly prompt: string
   readonly systemContext: string

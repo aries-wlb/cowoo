@@ -1,34 +1,3 @@
-import type { EngineKind } from '@cowoo/shared'
-
-export interface EngineCliMeta {
-  readonly label: string
-  readonly defaultCommand: string
-  readonly summary: string
-}
-
-export const ENGINE_CLI_METADATA: Record<EngineKind, EngineCliMeta> = {
-  claude: {
-    label: 'Claude Code',
-    defaultCommand: 'claude',
-    summary: 'Anthropic Claude Code CLI over native Agent SDK transport.'
-  },
-  codex: {
-    label: 'Codex',
-    defaultCommand: 'codex',
-    summary: 'OpenAI Codex CLI over JSON-RPC app-server stdio transport.'
-  },
-  antigravity: {
-    label: 'Antigravity',
-    defaultCommand: 'agy',
-    summary: 'Google Antigravity CLI over Agent Client Protocol (ACP).'
-  },
-  acp_custom: {
-    label: 'Custom ACP Agent',
-    defaultCommand: 'custom-acp',
-    summary: 'Any third-party CLI implementing ACP JSON-RPC 2.0 over stdio.'
-  }
-}
-
 export function formatEnvLines(env: Readonly<Record<string, string>>): string {
   return Object.entries(env)
     .map(([key, value]) => `${key}=${value}`)

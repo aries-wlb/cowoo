@@ -1,3 +1,4 @@
+import { ENGINE_DISPLAY_NAMES } from '@cowoo/shared'
 import { describe, expect, it } from 'vitest'
 import { createCowooI18n } from '../../../../../packages/shared/src/i18n/cowoo-i18n-factory.js'
 import { desktopCatalogOptions } from './desktop-catalogs.js'
@@ -16,6 +17,10 @@ const catalogEntries = (catalog: Record<string, Record<string, string>>) =>
     .toSorted((a, b) => a.key.localeCompare(b.key))
 
 describe('desktop translations', () => {
+  it('uses the canonical English display name for every engine', () => {
+    expect(en.engineNames).toEqual(ENGINE_DISPLAY_NAMES)
+  })
+
   it.each([zhCN, zhTW])(
     'keeps translated keys and interpolation placeholders in sync',
     (catalog) => {

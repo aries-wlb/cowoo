@@ -3,11 +3,41 @@ import { z } from 'zod'
 export const AgentScopeSchema = z.enum(['project', 'global', 'builtin'])
 export type AgentScope = z.infer<typeof AgentScopeSchema>
 
-export const EngineKindSchema = z.enum(['claude', 'codex', 'antigravity', 'acp_custom'])
+export const EngineKindSchema = z.enum([
+  'claude', 'codex', 'antigravity', 'pi', 'opencode', 'cursor', 'deepseek_harness', 'codebuddy', 'acp_custom'
+])
 export type EngineKind = z.infer<typeof EngineKindSchema>
 
 export const TransportKindSchema = z.enum(['claude-sdk', 'codex-app-server', 'acp'])
 export type TransportKind = z.infer<typeof TransportKindSchema>
+
+export const ENGINE_DISPLAY_NAMES = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+  pi: 'Pi',
+  opencode: 'OpenCode',
+  cursor: 'Cursor CLI',
+  deepseek_harness: 'DeepSeek Harness',
+  codebuddy: 'CodeBuddy Code',
+  acp_custom: 'Custom Agent'
+} as const satisfies Record<EngineKind, string>
+
+export const ENGINE_PRESETS = {
+  claude: { transport: 'claude-sdk', command: 'claude', args: [] },
+  codex: { transport: 'codex-app-server', command: 'codex', args: [] },
+  antigravity: { transport: 'acp', command: 'agy', args: ['acp'] },
+  pi: { transport: 'acp', command: 'pi-acp', args: [] },
+  opencode: { transport: 'acp', command: 'opencode', args: ['acp'] },
+  cursor: { transport: 'acp', command: 'agent', args: ['acp'] },
+  deepseek_harness: { transport: 'acp', command: 'dsh', args: ['--profile', 'acp'] },
+  codebuddy: { transport: 'acp', command: 'codebuddy', args: ['--acp'] },
+  acp_custom: { transport: 'acp', command: null, args: ['acp'] }
+} as const satisfies Record<EngineKind, { transport: TransportKind; command: string | null; args: readonly string[] }>
+
+export function mapEngineKinds<T>(valueFor: (engine: EngineKind) => T): Record<EngineKind, T> {
+  return Object.fromEntries(EngineKindSchema.options.map((id) => [id, valueFor(id)])) as Record<EngineKind, T>
+}
 
 export const AgentSchema = z.object({
   id: z.string().min(1),

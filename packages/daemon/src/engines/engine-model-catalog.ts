@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { mapEngineKinds } from '@cowoo/shared'
 import type { EngineKind, EngineModelCatalog, EngineModelOption } from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
@@ -238,9 +239,9 @@ export async function loadAllEngineModelCatalogs(
   const antigravity = await loadAgyCatalog()
 
   return {
+    ...mapEngineKinds((engine) => ({ engine, defaultModel: null, models: [] })),
     claude,
     codex,
-    antigravity,
-    acp_custom: { engine: 'acp_custom', defaultModel: null, models: [] }
+    antigravity
   }
 }

@@ -62,7 +62,7 @@ export const MentionPickerPopover = memo(function MentionPickerPopover({
                   </span>
                 </span>
                 <Badge variant="neutral" className="shrink-0">
-                  {agent.engine}
+                  {t(`engineNames.${agent.engine}`)}
                 </Badge>
               </button>
             </li>

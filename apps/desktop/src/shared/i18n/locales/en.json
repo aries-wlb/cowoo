@@ -51,6 +51,7 @@
   "workspace": {
     "welcomeTitle": "Cowoo Workspace",
     "localEngines": "Local Engine Probes",
+    "installed": "Installed",
     "notInstalled": "Not installed",
     "composerPlaceholder": "Type @ anywhere to mention an agent, or send a message...",
     "mentionHeader": "Select an agent to mention",
@@ -127,6 +128,17 @@
     "submitAll": "Submit ({{answered}}/{{total}})",
     "submitAnswer": "Submit"
   },
+  "engineNames": {
+    "claude": "Claude Code",
+    "codex": "Codex",
+    "antigravity": "Antigravity",
+    "pi": "Pi",
+    "opencode": "OpenCode",
+    "cursor": "Cursor CLI",
+    "deepseek_harness": "DeepSeek Harness",
+    "codebuddy": "CodeBuddy Code",
+    "acp_custom": "Custom Agent"
+  },
   "settings": {
     "title": "Settings",
     "back": "Back",
@@ -199,6 +211,7 @@
     "createAndLearn": "Create & Run /learn",
     "createOnly": "Create Agent",
     "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
+    "noEnabledEngine": "No enabled CLI available",
     "scopeSummary": "Roster Scope Summary",
     "runLearnTitle": "Trigger /learn Refresh",
     "learnRefreshPlaceholder": "Focus area for /learn...",

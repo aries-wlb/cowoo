@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EngineKindSchema } from './agent-schema.js'
+import { EngineKindSchema, mapEngineKinds } from './agent-schema.js'
 
 export const EngineCliSettingsSchema = z.object({
   enabled: z.boolean().default(true),
@@ -25,18 +25,5 @@ export const AllEngineCliSettingsSchema = z.record(EngineKindSchema, EngineCliSe
 export type AllEngineCliSettings = Record<z.infer<typeof EngineKindSchema>, EngineCliSettings>
 
 export function createDefaultEngineCliSettings(): AllEngineCliSettings {
-  const base: EngineCliSettings = {
-    enabled: true,
-    executableOverride: '',
-    extraArgs: '',
-    defaultModel: null,
-    autoApprove: true,
-    env: {}
-  }
-  return {
-    claude: { ...base, env: {} },
-    codex: { ...base, env: {} },
-    antigravity: { ...base, env: {} },
-    acp_custom: { ...base, enabled: false, env: {} }
-  }
+  return mapEngineKinds((engine) => EngineCliSettingsSchema.parse({ enabled: engine !== 'acp_custom' }))
 }

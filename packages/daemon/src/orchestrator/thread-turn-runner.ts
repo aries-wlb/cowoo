@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import {
+  ENGINE_DISPLAY_NAMES,
   applyUnifiedAgentEventToMessage,
   type Agent,
   type DaemonWsEvent,
@@ -293,10 +294,11 @@ export class ThreadTurnRunner {
 
     try {
       if (engineCli && !engineCli.enabled) {
-        throw new Error(`Engine "${agent.engine}" is disabled in Settings > Agents & CLIs.`)
+        throw new Error(`Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agents & CLIs.`)
       }
 
       for await (const event of adapter.runTurn({
+        engine: agent.engine,
         cwd,
         prompt,
         systemContext,

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
+import { ENGINE_DISPLAY_NAMES, ENGINE_PRESETS, type InteractionResponseInput, type UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
@@ -10,22 +10,6 @@ import {
 } from './engine-interaction-normalizer.js'
 import { JsonRpcStdioClient } from './jsonrpc-stdio-client.js'
 
-export interface AcpDialectSpec {
-  readonly id: string
-  readonly command: string
-  readonly args: readonly string[]
-  readonly env?: Record<string, string>
-}
-
-export const ANTIGRAVITY_ACP_DIALECT: AcpDialectSpec = {
-  id: 'antigravity',
-  command: 'agy',
-  args: ['acp'],
-  env: {
-    AGY_CLI_DISABLE_AUTO_UPDATE: 'true'
-  }
-}
-
 interface PendingInteractionWaiter {
   resolve(response: InteractionResponseInput): void
 }
@@ -33,8 +17,6 @@ interface PendingInteractionWaiter {
 export class AcpEngineAdapter implements AgentEngineAdapter {
   readonly transport = 'acp' as const
   private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
-
-  constructor(readonly dialect: AcpDialectSpec = ANTIGRAVITY_ACP_DIALECT) {}
 
   private waitForInteraction(
     requestId: string,
@@ -64,12 +46,15 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const push = (event: UnifiedAgentEvent) => channel.push(event)
 
+    const preset = ENGINE_PRESETS[input.engine]
+    const command = input.executableOverride?.trim() || preset.command
+    if (!command) throw new Error(`Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agents & CLIs.`)
     const client = new JsonRpcStdioClient(
-      input.executableOverride?.trim() || this.dialect.command,
-      [...this.dialect.args, ...(input.extraArgs ?? [])],
+      command,
+      [...preset.args, ...(input.extraArgs ?? [])],
       {
         cwd: input.cwd,
-        env: { ...this.dialect.env, ...input.env }
+        env: input.engine === 'antigravity' ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ...input.env } : input.env
       },
       {
         onNotification: (method, params) => {
@@ -131,7 +116,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } }
           },
           input.signal
-        )) as { agentCapabilities?: { loadSession?: boolean } }
+        )) as { agentCapabilities?: { sessionCapabilities?: { resume?: object }; loadSession?: boolean } }
 
         const mcpServers = input.mcpServer
           ? (() => {
@@ -149,10 +134,12 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
         let sessionId = input.resumeHandle?.nativeSessionId ?? ''
         let loaded = false
-        if (sessionId && initRes?.agentCapabilities?.loadSession) {
+        const caps = initRes?.agentCapabilities
+        const resumeMethod = caps?.sessionCapabilities?.resume ? 'session/resume' : caps?.loadSession ? 'session/load' : null
+        if (sessionId && resumeMethod) {
           try {
             await client.request(
-              'session/load',
+              resumeMethod,
               { sessionId, cwd: input.cwd, mcpServers },
               input.signal
             )
@@ -169,7 +156,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             input.signal
           )) as { sessionId?: string }
           if (!created?.sessionId) {
-            throw new Error(`ACP agent "${this.dialect.id}" did not return sessionId from session/new.`)
+            throw new Error(`ACP agent "${ENGINE_DISPLAY_NAMES[input.engine]}" did not return sessionId from session/new.`)
           }
           sessionId = created.sessionId
         }

@@ -51,6 +51,7 @@
   "workspace": {
     "welcomeTitle": "Cowoo 工作區",
     "localEngines": "本機引擎偵測",
+    "installed": "已安裝",
     "notInstalled": "未安裝",
     "composerPlaceholder": "輸入 @ 提及代理程式，或直接輸入訊息…",
     "mentionHeader": "選擇要提及的代理程式",
@@ -127,6 +128,17 @@
     "submitAll": "送出全部 ({{answered}}/{{total}})",
     "submitAnswer": "送出回答"
   },
+  "engineNames": {
+    "claude": "Claude Code",
+    "codex": "Codex",
+    "antigravity": "Antigravity",
+    "pi": "Pi",
+    "opencode": "OpenCode",
+    "cursor": "Cursor CLI",
+    "deepseek_harness": "DeepSeek Harness",
+    "codebuddy": "CodeBuddy Code",
+    "acp_custom": "自訂代理程式"
+  },
   "settings": {
     "title": "設定",
     "back": "返回",
@@ -199,6 +211,7 @@
     "createAndLearn": "建立並執行 /learn",
     "createOnly": "建立代理程式",
     "inspectorSubtitle": "查看或編輯此角色的身分與 Markdown 記憶。",
+    "noEnabledEngine": "沒有已啟用的可用工具",
     "scopeSummary": "角色職責摘要",
     "runLearnTitle": "重新執行 /learn",
     "learnRefreshPlaceholder": "輸入 /learn 要聚焦的內容…",

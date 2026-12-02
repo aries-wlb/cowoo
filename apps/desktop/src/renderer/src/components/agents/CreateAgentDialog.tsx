@@ -33,9 +33,10 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
   const createAgent = useWorkspaceStore((s) => s.createAgent)
   const closeCreateAgent = useUiShellStore((s) => s.closeCreateAgent)
 
-  const enabledEngines = engines.filter((probe) => engineSettings[probe.engine]?.enabled !== false)
+  const enabledEngines = engines.filter((probe) => probe.available && engineSettings[probe.engine].enabled)
   const [name, setName] = useState('')
-  const [engine, setEngine] = useState<EngineKind>(enabledEngines[0]?.engine ?? 'claude')
+  const [selectedEngine, setEngine] = useState<EngineKind>()
+  const engine = enabledEngines.find((probe) => probe.engine === selectedEngine)?.engine ?? enabledEngines[0]?.engine
   const [model, setModel] = useState<string | null>(null)
   const [learnPrompt, setLearnPrompt] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -48,7 +49,7 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
 
   const handleSubmit = async () => {
     const trimmedName = name.trim()
-    if (!trimmedName) {
+    if (!trimmedName || !engine) {
       return
     }
     setSubmitting(true)
@@ -90,14 +91,14 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
 
         <div className="grid grid-cols-2 gap-3.5">
           <FormField label={t('agent.engineLabel', 'Coding Engine')}>
-            <Select value={engine} onValueChange={(v) => handleEngineChange(v as EngineKind)}>
+            <Select disabled={!engine} value={engine ?? ''} onValueChange={(v) => handleEngineChange(v as EngineKind)}>
               <SelectTrigger className="h-8 w-full">
-                <SelectValue />
+                <SelectValue placeholder={t('agent.noEnabledEngine')} />
               </SelectTrigger>
               <SelectContent>
-                {(enabledEngines.length > 0 ? enabledEngines : engines).map((probe) => (
+                {enabledEngines.map((probe) => (
                   <SelectItem key={probe.engine} value={probe.engine}>
-                    {probe.engine}
+                    {t(`engineNames.${probe.engine}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -105,7 +106,7 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
           </FormField>
 
           <FormField label={t('agent.modelLabel', 'Model')}>
-            <ModelSelect value={model} catalog={modelCatalogs[engine]} onChange={setModel} />
+            <ModelSelect value={model} catalog={engine ? modelCatalogs[engine] : undefined} onChange={setModel} />
           </FormField>
         </div>
 
@@ -133,7 +134,7 @@ function CreateAgentDialogBody({ projectId }: { readonly projectId: string }) {
         <Button variant="ghost" onClick={closeCreateAgent}>
           {t('common.cancel', 'Cancel')}
         </Button>
-        <Button disabled={submitting || !name.trim()} onClick={() => void handleSubmit()}>
+        <Button disabled={submitting || !name.trim() || !engine} onClick={() => void handleSubmit()}>
           {learnPrompt.trim()
             ? t('agent.createAndLearn', 'Create & Run /learn')
             : t('agent.createOnly', 'Create Agent')}

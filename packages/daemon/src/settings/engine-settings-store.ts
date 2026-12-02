@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   createDefaultEngineCliSettings,
+  EngineKindSchema,
   EngineCliSettingsSchema,
   type AllEngineCliSettings,
   type EngineCliSettings,
@@ -9,8 +10,6 @@ import {
   type UpdateEngineCliSettingsInput
 } from '@cowoo/shared'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
-
-const ENGINE_KINDS: readonly EngineKind[] = ['claude', 'codex', 'antigravity', 'acp_custom']
 
 export class EngineSettingsStore {
   private readonly filePath: string
@@ -28,7 +27,7 @@ export class EngineSettingsStore {
     }
     try {
       const raw = JSON.parse(readFileSync(this.filePath, 'utf8')) as Record<string, unknown>
-      for (const engine of ENGINE_KINDS) {
+      for (const engine of EngineKindSchema.options) {
         const entry = raw[engine]
         if (entry && typeof entry === 'object') {
           const parsed = EngineCliSettingsSchema.safeParse({
@@ -52,12 +51,7 @@ export class EngineSettingsStore {
   }
 
   getAll(): AllEngineCliSettings {
-    return {
-      claude: { ...this.cached.claude, env: { ...this.cached.claude.env } },
-      codex: { ...this.cached.codex, env: { ...this.cached.codex.env } },
-      antigravity: { ...this.cached.antigravity, env: { ...this.cached.antigravity.env } },
-      acp_custom: { ...this.cached.acp_custom, env: { ...this.cached.acp_custom.env } }
-    }
+    return structuredClone(this.cached)
   }
 
   get(engine: EngineKind): EngineCliSettings {
