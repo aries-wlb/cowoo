@@ -132,12 +132,12 @@ export const MessageItem = memo(function MessageItem({
       )}
 
       <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 pt-1">
           {sender ? (
             <AgentContactPopover agent={sender}>
               <button
                 type="button"
-                className="text-sm mt-1 font-semibold text-foreground underline-offset-2 transition hover:underline"
+                className="text-sm font-semibold text-foreground underline-offset-2 transition hover:underline"
               >
                 {sender.name}
               </button>
