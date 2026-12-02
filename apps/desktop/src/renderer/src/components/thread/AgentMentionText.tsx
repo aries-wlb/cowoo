@@ -1,11 +1,6 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { type ReactNode } from 'react'
-import { useWorkspaceStore } from '@/state/workspace-store'
-
-export function openAgentChat(agent: Agent): void {
-  const projectId = agent.projectId ?? useWorkspaceStore.getState().activeProjectId
-  if (projectId) useWorkspaceStore.getState().openDirectChat(projectId, agent.id)
-}
+import { AgentContactPopover } from './AgentContactPopover'
 
 export function AgentMentionLink({
   agent,
@@ -15,13 +10,14 @@ export function AgentMentionLink({
   readonly label?: string
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => openAgentChat(agent)}
-      className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
-    >
-      {label ?? `@${agent.name}`}
-    </button>
+    <AgentContactPopover agent={agent}>
+      <button
+        type="button"
+        className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
+      >
+        {label ?? `@${agent.name}`}
+      </button>
+    </AgentContactPopover>
   )
 }
 
@@ -39,7 +35,10 @@ export function renderTextWithMentions(
   let end = 0
   for (const match of text.matchAll(pattern)) {
     const agent = agentsByLowerName.get(match[1]!.toLowerCase())!
-    parts.push(text.slice(end, match.index), <AgentMentionLink key={match.index} agent={agent} label={match[0]} />)
+    parts.push(
+      text.slice(end, match.index),
+      <AgentMentionLink key={match.index} agent={agent} label={match[0]} />
+    )
     end = match.index + match[0].length
   }
   return parts.length ? [...parts, text.slice(end)] : text

@@ -306,6 +306,8 @@
     "avatarFileError": "请选择 8 MB 以内的 PNG、JPEG 或 WebP 图片。",
     "profileDocuments": "智能体文档",
     "tasks": "任务会话",
+    "scopeUnset": "尚未设置职责。",
+    "configure": "配置",
     "directChat": "私聊",
     "configureNamed": "配置 {{name}}",
     "messageNamed": "给 {{name}} 发消息…",

@@ -1,6 +1,7 @@
 import type { Agent } from '@cowoo/shared'
 import { Settings2, ChevronRight, FileDiff, PanelLeft, PanelRightOpen, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AgentContactPopover } from './AgentContactPopover'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -71,7 +72,11 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
           {directAgent ? (
             <>
               <ChevronRight className="size-3.5" />
-              <AgentAvatar agent={directAgent} size="sm" className="size-5" />
+              <AgentContactPopover agent={directAgent}>
+                <button type="button" className="titlebar-no-drag" aria-label={directAgent.name}>
+                  <AgentAvatar agent={directAgent} size="sm" className="size-5" />
+                </button>
+              </AgentContactPopover>
               <span className="font-medium">{directAgent.name}</span>
               <span className="text-xs text-muted-foreground">{t('agent.directChat')}</span>
             </>

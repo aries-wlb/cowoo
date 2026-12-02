@@ -1,4 +1,5 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
+import { AgentContactPopover } from './AgentContactPopover'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { DirectMessageActions } from './DirectMessageActions'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -24,7 +25,11 @@ function DirectChatEmptyPlaceholder({ agent }: { readonly agent: Agent }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col items-center gap-2 py-16">
-      <AgentAvatar agent={agent} size="lg" />
+      <AgentContactPopover agent={agent}>
+        <button type="button" aria-label={agent.name}>
+          <AgentAvatar agent={agent} size="lg" />
+        </button>
+      </AgentContactPopover>
       <h2 className="font-semibold">{agent.name}</h2>
       <span className="text-sm text-muted-foreground">{t('agent.directChat')}</span>
     </div>

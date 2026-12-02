@@ -306,6 +306,8 @@
     "avatarFileError": "請選擇 8 MB 以內的 PNG、JPEG 或 WebP 圖片。",
     "profileDocuments": "代理程式文件",
     "tasks": "任務對話",
+    "scopeUnset": "尚未設定職責。",
+    "configure": "設定",
     "directChat": "私訊",
     "configureNamed": "設定 {{name}}",
     "messageNamed": "傳送訊息給 {{name}}…",

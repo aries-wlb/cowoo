@@ -306,6 +306,8 @@
     "avatarFileError": "Choose a PNG, JPEG or WebP image up to 8 MB.",
     "profileDocuments": "Agent documents",
     "tasks": "Threads",
+    "scopeUnset": "No responsibilities set yet.",
+    "configure": "Configure",
     "directChat": "Direct chat",
     "configureNamed": "Configure {{name}}",
     "messageNamed": "Message {{name}}…",

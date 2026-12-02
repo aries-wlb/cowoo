@@ -5,7 +5,8 @@ import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { WorkspaceLink, linkMessageText, markdownLinkUrl } from '@/components/files/WorkspaceLink'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
-import { AgentMentionLink, openAgentChat, renderTextWithMentions } from './AgentMentionText'
+import { AgentContactPopover } from './AgentContactPopover'
+import { AgentMentionLink, renderTextWithMentions } from './AgentMentionText'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
 
 const REMARK_PLUGINS = [remarkGfm]
@@ -59,6 +60,8 @@ export const MessageItem = memo(function MessageItem({
       })
     return {
       p: ({ children }) => <p className="whitespace-pre-line">{decorate(children)}</p>,
+      strong: ({ children }) => <strong>{decorate(children)}</strong>,
+      em: ({ children }) => <em>{decorate(children)}</em>,
       li: ({ children }) => <li>{decorate(children)}</li>,
       a: ({ href, children }) => (
         <WorkspaceLink workspace={workspace} href={href}>
@@ -108,26 +111,28 @@ export const MessageItem = memo(function MessageItem({
   return (
     <div className="relative py-2.5">
       {sender && (
-        <button
-          type="button"
-          onClick={() => openAgentChat(sender)}
-          aria-label={sender.name}
-          className="absolute right-full top-3 mr-3 rounded-full transition hover:opacity-85"
-        >
-          <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
-        </button>
+        <AgentContactPopover agent={sender}>
+          <button
+            type="button"
+            aria-label={sender.name}
+            className="absolute right-full top-3 mr-3 rounded-full transition hover:opacity-85"
+          >
+            <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
+          </button>
+        </AgentContactPopover>
       )}
 
       <div className="min-w-0 space-y-1.5">
         <div className="flex items-center gap-2">
           {sender ? (
-            <button
-              type="button"
-              onClick={() => openAgentChat(sender)}
-              className="text-[13.5px] font-semibold text-foreground underline-offset-2 transition hover:underline"
-            >
-              {sender.name}
-            </button>
+            <AgentContactPopover agent={sender}>
+              <button
+                type="button"
+                className="text-[13.5px] font-semibold text-foreground underline-offset-2 transition hover:underline"
+              >
+                {sender.name}
+              </button>
+            </AgentContactPopover>
           ) : (
             <span className="text-[13.5px] font-semibold text-foreground">
               {t('agent.genericName', 'Agent')}
