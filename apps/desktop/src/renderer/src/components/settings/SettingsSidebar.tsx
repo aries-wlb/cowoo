@@ -74,8 +74,8 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
               className={cn(
                 'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
                 activeSection === id
-                  ? 'bg-sidebar-accent font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+                  ? 'bg-brand-soft font-medium text-brand-text'
+                  : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
               )}
             >
               <span className="inline-flex min-w-0 items-center gap-2.5">

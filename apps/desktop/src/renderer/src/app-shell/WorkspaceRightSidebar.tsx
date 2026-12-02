@@ -97,7 +97,7 @@ export function WorkspaceRightSidebar() {
       <Tabs.Root
         value={active}
         onValueChange={select}
-        className="flex h-full w-full flex-col border-l border-border bg-background"
+        className="window-sidebar flex h-full w-full flex-col border-l border-border bg-background"
       >
         <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-background px-1.5">
           <Tabs.List
@@ -144,7 +144,7 @@ export function WorkspaceRightSidebar() {
               key={id}
               value={id}
               forceMount
-              className="min-h-0 flex-1 overflow-auto data-[state=inactive]:hidden"
+              className="min-h-0 flex-1 overflow-auto bg-background data-[state=inactive]:hidden"
             >
               {tab.kind === 'file' ? (
                 <WorkspaceFilePanel tab={tab} />

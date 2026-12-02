@@ -57,7 +57,7 @@
   --foreground: oklch(0.145 0 0);
   --sidebar: oklch(0.972 0 0);
   --sidebar-foreground: oklch(0.19 0 0);
-  --sidebar-accent: oklch(0.932 0 0);
+  --sidebar-accent: rgb(0 0 0 / 6%);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -84,7 +84,7 @@
   --foreground: oklch(0.96 0 0);
   --sidebar: oklch(0.175 0 0);
   --sidebar-foreground: oklch(0.91 0 0);
-  --sidebar-accent: oklch(0.245 0 0);
+  --sidebar-accent: rgb(255 255 255 / 9%);
   --card: oklch(0.188 0 0);
   --card-foreground: oklch(0.96 0 0);
   --popover: oklch(0.195 0 0);
@@ -139,12 +139,10 @@ body,
 @media (prefers-reduced-transparency: no-preference) {
   html.mac-window,
   .mac-window body,
-  .mac-window #root {
+  .mac-window #root,
+  .mac-window .window-sidebar,
+  .mac-window .workspace-file-drawer[data-pinned='true'] {
     background-color: transparent;
-  }
-
-  .mac-window .workspace-sidebar {
-    background-color: color-mix(in srgb, var(--sidebar) 65%, transparent);
   }
 }
 
