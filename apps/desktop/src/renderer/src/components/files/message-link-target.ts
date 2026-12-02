@@ -14,7 +14,12 @@ export function messageLinkTarget(href: string, sourceFile?: string): MessageLin
       if (url.hostname && url.hostname !== 'localhost') return null
       path = url.pathname + url.hash
       if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1)
-    } else if (/^[a-z][a-z\d+.-]*:/i.test(href) && !/^[a-z]:[\\/]/i.test(href)) return null
+    } else if (
+      /^[a-z][a-z\d+.-]*:/i.test(href) &&
+      !/^[a-z]:[\\/]/i.test(href) &&
+      !/^[\w.-]+\.[\w-]+:\d+(?::\d+)?$/.test(href)
+    )
+      return null
     const location = path.match(/(?:#L(\d+)(?:C\d+)?(?:-L?\d+)?|:(\d+)(?::\d+)?)$/i)
     if (location) path = path.slice(0, location.index)
     else path = path.split('#')[0] ?? ''

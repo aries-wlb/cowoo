@@ -131,7 +131,9 @@
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",
-    "queuedTitle": "Queued async handoff",
+    "dispatchedTitle": "Handoff sent",
+    "cancelledTitle": "Handoff cancelled",
+    "queuedTitle": "Handoff queued",
     "approve": "Approve & Dispatch",
     "cancel": "Cancel",
     "autoRelayOn": "Auto-relay",

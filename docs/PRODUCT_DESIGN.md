@@ -36,7 +36,7 @@ Project (mounts 1..N local folders or Git repositories)
  └── Threads (group-chat sessions—one per feature, bug, or investigation)
       ├── Workspace Mode: Local (default) | Worktree (isolated branches)
       ├── Roster: all Project Agents + attached Global Agents + @Cowoo
-      └── Timeline: explicit @mentions, auto-collapsed execution traces, async handoff cards
+      └── Timeline: explicit @mentions, auto-collapsed execution traces, collapsed handoff entries
 ```
 
 ### 2.1 Project
@@ -111,14 +111,14 @@ Each agent turn in the Thread renders in three structured parts:
 2. **Execution Trace (Auto-Collapsible)**:
    * **While running**: Streams reasoning snippets, file operations, command runs, and permission prompts live.
    * **Upon completion**: Automatically collapses into a single compact line (e.g., `▸ 7 steps · 3 files modified`), expandable anytime.
-3. **Final Reply & Handoff Card**: Keeps only the concise answer and any outgoing handoff card in the main reading flow.
+3. **Final Reply & Handoff**: The latest assistant text stays visible. Earlier text and tool calls appear in order in the execution trace. Each handoff appears once as a collapsed system entry at its creation time, with its current status and confirmation actions inside.
 
 ### 5.3 Teammate Awareness & Async Relay Handoffs
 * **Roster Injection**: Every agent turn receives a compact Project Roster (`@name: scope_summary`) in system context so teammates know who owns what without wasting extra tool calls.
 * **Async Relay (Non-Blocking)**:
   * Example: `@QA` discovers a frontend bug and calls Cowoo MCP's `handoff_to_agent` targeting `FE`.
   * Cowoo immediately enqueues the handoff and returns confirmation so `@QA` concludes its turn cleanly—preventing suspended processes and nested deadlocks.
-  * Cowoo renders a highlighted handoff card (`QA ↪ @FE`) and dispatches `@FE` next.
+  * Cowoo inserts a collapsed timeline entry (`QA → FE`) and dispatches `@FE` next.
 * **Unified Context Passing (3 Modes in One Tool)**:
   1. **Inline Markdown Query (Default)**: Pass structured Markdown directly in `content`; Cowoo delivers it as the receiving agent's next prompt without dirtying the user's Git tree.
   2. **Workspace File References (`refs`)**: Point to existing code paths, line ranges, or repo docs so the receiver reads source directly instead of duplicating tokens.

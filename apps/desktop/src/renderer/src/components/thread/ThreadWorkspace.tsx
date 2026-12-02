@@ -3,7 +3,6 @@ import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
-import { HandoffBannerDock } from './HandoffBannerDock'
 import { InteractionBannerDock } from './InteractionBannerDock'
 import { MessageTimeline } from './MessageTimeline'
 import { ThreadComposer } from './ThreadComposer'
@@ -46,12 +45,7 @@ export function ThreadWorkspace() {
           threadId={activeThreadId}
         />
         {activeProjectId && activeThreadId && daemon && (
-          <>
-            <InteractionBannerDock projectId={activeProjectId} threadId={activeThreadId} />
-            {!directAgent && (
-              <HandoffBannerDock projectId={activeProjectId} threadId={activeThreadId} />
-            )}
-          </>
+          <InteractionBannerDock projectId={activeProjectId} threadId={activeThreadId} />
         )}
         {activeProjectId && daemon && (activeThreadId || directAgent) && (
           <ThreadComposer

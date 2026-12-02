@@ -21,7 +21,7 @@ Never hardcode hex or raw Tailwind palette classes (`bg-zinc-900`, `text-blue-50
 | :--- | :--- |
 | `background` / `foreground` | Primary workspace canvas and body copy |
 | `sidebar` / `sidebar-foreground` / `sidebar-accent` | Unified left sidebar and macOS top-left titlebar strip |
-| `card` / `card-foreground` | Lifted surfaces (composer box, engine cards, handoff cards, settings modal) |
+| `card` / `card-foreground` | Lifted surfaces (composer box, engine cards, settings modal) |
 | `muted` / `muted-foreground` | Secondary badges, captions, timestamps, placeholders, inactive icons |
 | `accent` / `accent-foreground` | Hover/active background for ghost icon buttons and list rows |
 | `primary` / `primary-foreground` | Single affirmative CTA (`oklch(0.488 0.243 264.376)` with crisp white text in both Light and Dark modes) |
@@ -65,7 +65,7 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 * **Radii**: Use the shared 12px, 14px, and 16px radii (`rounded-md`, `rounded-lg`, `rounded-xl`) for controls, rounded rows, and panels respectively. Switches and pills use `rounded-full`. Form fields use a subtle fill and `border-input`, with a distinct focus ring.
 * **Elevation (Max 3 Tiers)**:
   1. `1px border` hairline — default for chrome, panels, and dividers.
-  2. `border + shadow-xs` — composer box, handoff cards, embedded status cards.
+  2. `border + shadow-xs` — composer box, embedded status cards.
   3. `shadow-floating` — floating popovers (`@mention` picker, dropdown menus, Settings modal).
 * **Execution Trace Fold**: Active agent turns stream steps live; completed turns auto-collapse into a single compact row with the fold chevron leading on the left.
 * **Handoff & Guard Cards**: Outgoing handoffs render as bordered cards (`@From -> @To`) with expandable Markdown detail. Rate-limit guard pauses and permission requests use `--status-attention` border tint and explicit `Continue` / `Cancel` controls.

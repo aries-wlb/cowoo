@@ -131,7 +131,9 @@
   },
   "handoff": {
     "confirmTitle": "任務交接已暫停，等待確認",
-    "queuedTitle": "非同步交接排隊中",
+    "dispatchedTitle": "已交接",
+    "cancelledTitle": "交接已取消",
+    "queuedTitle": "交接排隊中",
     "approve": "核准並派發",
     "cancel": "取消",
     "autoRelayOn": "自動接力",

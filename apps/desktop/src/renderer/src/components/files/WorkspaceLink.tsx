@@ -52,7 +52,8 @@ const plainLink =
 export function linkMessageText(
   text: string,
   workspace: BrowserWorkspace,
-  renderText: (part: string) => ReactNode
+  renderText: (part: string) => ReactNode,
+  resolveHref: (href: string) => string = (href) => href
 ): ReactNode {
   const parts: ReactNode[] = []
   let end = 0
@@ -60,7 +61,7 @@ export function linkMessageText(
     const href = match[2] ?? match[3]!.replace(/[.,;!?，。；！？)]+$/, '')
     parts.push(
       renderText(text.slice(end, match.index)),
-      <WorkspaceLink key={match.index} href={href} workspace={workspace}>
+      <WorkspaceLink key={match.index} href={resolveHref(href)} workspace={workspace}>
         {match[1] ?? href}
       </WorkspaceLink>
     )

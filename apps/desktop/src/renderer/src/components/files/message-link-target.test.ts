@@ -29,6 +29,11 @@ it('routes web URLs and local file links including line references', () => {
     kind: 'file',
     path: 'C:\\repo\\a.md'
   })
+  expect(messageLinkTarget('skill_handler.go:473')).toEqual({
+    kind: 'file',
+    path: 'skill_handler.go',
+    line: 473
+  })
   expect(messageLinkTarget('javascript:alert(1)')).toBeNull()
   expect(messageLinkTarget('file://remote/share')).toBeNull()
 })

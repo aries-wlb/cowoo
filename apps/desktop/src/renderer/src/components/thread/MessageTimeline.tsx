@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
+import { EMPTY_HANDOFFS, useThreadHandoffsStore } from '@/state/thread-handoffs-store'
+import { HandoffTimelineItem } from './HandoffTimelineItem'
 import { EngineProbeCard } from './EngineProbeCard'
 import { MessageItem } from './MessageItem'
 
@@ -58,6 +60,16 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   const messages = useThreadMessagesStore((s) =>
     threadId ? (s.messagesByThread[threadId] ?? EMPTY_MESSAGES) : EMPTY_MESSAGES
   )
+  const handoffs = useThreadHandoffsStore((s) =>
+    threadId && !directAgent ? (s.handoffsByThread[threadId] ?? EMPTY_HANDOFFS) : EMPTY_HANDOFFS
+  )
+  const rows = useMemo(
+    () =>
+      handoffs.length
+        ? [...handoffs, ...messages].toSorted((a, b) => a.createdAt - b.createdAt)
+        : messages,
+    [handoffs, messages]
+  )
   const isLoading = useThreadMessagesStore((s) =>
     threadId ? Boolean(s.loadingByThread[threadId]) : false
   )
@@ -89,11 +101,11 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   )
 
   const virtualizer = useVirtualizer({
-    count: messages.length,
+    count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 120,
     overscan: 6,
-    getItemKey: (index) => messages[index]?.id ?? index
+    getItemKey: (index) => rows[index]?.id ?? index
   })
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
@@ -110,9 +122,9 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
     const nearBottom = distanceFromBottom < 80
     pinnedToBottomRef.current = nearBottom
-    const nextShow = !nearBottom && messages.length > 0
+    const nextShow = !nearBottom && rows.length > 0
     setShowJumpButton((prev) => (prev === nextShow ? prev : nextShow))
-  }, [messages.length])
+  }, [rows.length])
 
   // Pin to bottom on thread switch and when new content streams while reader is at the end.
   useEffect(() => {
@@ -121,41 +133,34 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   }, [threadId])
 
   useEffect(() => {
-    if (!pinnedToBottomRef.current || messages.length === 0) {
+    if (!pinnedToBottomRef.current || rows.length === 0) {
       return
     }
     const rafId = requestAnimationFrame(() => scrollToBottom('auto'))
     return () => cancelAnimationFrame(rafId)
-  }, [messages, scrollToBottom])
+  }, [rows, scrollToBottom])
 
   const virtualItems = virtualizer.getVirtualItems()
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto py-5"
-      >
+      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto py-5">
         <div className="thread-content-column">
-          {isLoading && messages.length === 0 ? (
+          {isLoading && rows.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
               <span>{t('workspace.loadingMessages', 'Loading conversation...')}</span>
             </div>
-          ) : messages.length === 0 ? (
+          ) : rows.length === 0 ? (
             directAgent ? (
               <DirectChatEmptyPlaceholder agent={directAgent} />
             ) : (
               <EmptyThreadPlaceholder heading={heading} />
             )
           ) : (
-            <div
-              style={{ height: `${virtualizer.getTotalSize()}px` }}
-              className="relative w-full"
-            >
+            <div style={{ height: `${virtualizer.getTotalSize()}px` }} className="relative w-full">
               {virtualItems.map((virtualRow) => {
-                const message = messages[virtualRow.index]
+                const message = rows[virtualRow.index]
                 if (!message || !projectId) return null
                 return (
                   <div
@@ -171,19 +176,32 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                       transform: `translateY(${virtualRow.start}px)`
                     }}
                   >
-                    <MessageItem
-                      projectId={projectId}
-                      message={message}
-                      agentsById={agentsById}
-                      agentsByLowerName={agentsByLowerName}
-                      mentionPattern={mentionPattern}
-                    />
-                    {directAgent && projectId && message.content && message.status === 'done' && (
-                      <DirectMessageActions
+                    {'fromAgentId' in message ? (
+                      <HandoffTimelineItem
                         projectId={projectId}
-                        className={message.senderType === 'user' ? 'justify-end' : undefined}
-                        content={message.content}
+                        handoff={message}
+                        agents={agentsById}
                       />
+                    ) : (
+                      <>
+                        <MessageItem
+                          projectId={projectId}
+                          message={message}
+                          agentsById={agentsById}
+                          agentsByLowerName={agentsByLowerName}
+                          mentionPattern={mentionPattern}
+                        />
+                        {directAgent &&
+                          projectId &&
+                          message.content &&
+                          message.status === 'done' && (
+                            <DirectMessageActions
+                              projectId={projectId}
+                              className={message.senderType === 'user' ? 'justify-end' : undefined}
+                              content={message.content}
+                            />
+                          )}
+                      </>
                     )}
                   </div>
                 )

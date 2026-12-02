@@ -131,7 +131,9 @@
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",
-    "queuedTitle": "异步交接排队中",
+    "dispatchedTitle": "已交接",
+    "cancelledTitle": "交接已取消",
+    "queuedTitle": "交接排队中",
     "approve": "批准并派发",
     "cancel": "取消",
     "autoRelayOn": "自动接力",
