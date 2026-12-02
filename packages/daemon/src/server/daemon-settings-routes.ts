@@ -17,6 +17,9 @@ export function registerProjectAndSettingsRoutes(
   repository: ProjectRepository,
   engineSettingsStore: EngineSettingsStore
 ): void {
+  let probes: ReturnType<typeof probeInstalledEngines> | undefined
+  const refreshProbes = () => (probes = probeInstalledEngines(engineSettingsStore.getAll()))
+
   app.post('/api/projects/inspect-paths', async (c) => {
     const body = await readJsonBody(c)
     if (!body.ok) return body.response
@@ -50,7 +53,7 @@ export function registerProjectAndSettingsRoutes(
   })
 
   app.get('/api/engines', async (c) => {
-    const engines = await probeInstalledEngines(engineSettingsStore.getAll())
+    const engines = await refreshProbes()
     return c.json({ engines })
   })
 
@@ -60,9 +63,8 @@ export function registerProjectAndSettingsRoutes(
   })
 
   app.get('/api/settings/engines', async (c) => {
-    const settings = engineSettingsStore.getAll()
-    const engines = await probeInstalledEngines(settings)
-    return c.json({ settings, engines })
+    const engines = await refreshProbes()
+    return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
 
   app.patch('/api/settings/engines/:engine', async (c) => {
@@ -76,15 +78,16 @@ export function registerProjectAndSettingsRoutes(
     if (!bodyParsed.success) {
       return c.json({ error: bodyParsed.error.flatten() }, 400)
     }
-    engineSettingsStore.update(engineParsed.data, bodyParsed.data)
-    const settings = engineSettingsStore.getAll()
-    const engines = await probeInstalledEngines(settings)
-    return c.json({ settings, engines })
+    const previous = engineSettingsStore.get(engineParsed.data)
+    const updated = engineSettingsStore.update(engineParsed.data, bodyParsed.data)
+    const engines = await (previous.executableOverride !== updated.executableOverride || !probes
+      ? refreshProbes()
+      : probes)
+    return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
 
   app.post('/api/engines/refresh', async (c) => {
-    const settings = engineSettingsStore.getAll()
-    const engines = await probeInstalledEngines(settings)
-    return c.json({ settings, engines })
+    const engines = await refreshProbes()
+    return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
 }
