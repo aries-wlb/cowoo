@@ -1,4 +1,4 @@
-import { Folder, Pin, PinOff } from 'lucide-react'
+import { FolderTree, Pin, PinOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -52,7 +52,7 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
     setWidth(Math.max(144, Math.min(max, requested)))
   }
   return (
-    <div ref={container} className="titlebar-no-drag">
+    <div ref={container} className="titlebar-no-drag flex shrink-0 items-center">
       {available && (
         <Button
           ref={trigger}
@@ -67,7 +67,7 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
             setOpen(!open)
           }}
         >
-          <Folder />
+          <FolderTree />
         </Button>
       )}
       {(mounted || pinned) && projectId && (
@@ -99,6 +99,7 @@ export function FloatingFileTree({ file }: { file?: WorkspaceFileTab }) {
           </div>
           <div className="min-h-0 flex-1 overflow-auto overscroll-contain px-1.5 pb-1.5">
             <WorkspaceFileTree
+              expandRoot
               key={`${projectId}/${threadId}`}
               projectId={projectId}
               threadId={threadId}

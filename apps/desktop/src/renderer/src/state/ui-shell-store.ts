@@ -18,7 +18,10 @@ export type ProjectEditorTarget =
 
 interface UiShellState extends WorkspaceTabs {
   sidebarOpen: boolean
-  updateFileTab(id: string, patch: Pick<WorkspaceFileTab, 'workspacePath' | 'dirty'>): void
+  updateFileTab(
+    id: string,
+    patch: Pick<WorkspaceFileTab, 'workspacePath' | 'dirty' | 'pinned'>
+  ): void
   rightSidebarOpen: boolean
   toggleRightSidebar(): void
   selectToolTab(id: string): void
@@ -55,7 +58,11 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
       )
         return s
       return {
-        toolTabs: s.toolTabs.map((tab) => (tab === current ? { ...current, ...patch } : tab))
+        toolTabs: s.toolTabs.map((tab) =>
+          tab === current
+            ? { ...current, ...patch, ...(patch.dirty && { pinned: true as const }) }
+            : tab
+        )
       }
     }),
   rightSidebarOpen: true,

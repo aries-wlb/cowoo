@@ -26,20 +26,26 @@ const ToolTab = memo(function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
   const title =
     tab.kind === 'file' ? tab.path : tab.kind === 'changes' && name ? `${label} · ${name}` : label
   const id = toolTabId(tab)
+  const preview = tab.kind === 'file' && !tab.pinned
+  const pin = () => useUiShellStore.getState().updateFileTab(id, { pinned: true })
   const active = useUiShellStore((s) => s.activeToolTab === id)
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active])
   return (
-    <div className="group flex shrink-0 items-center rounded-md pr-0.5 text-muted-foreground has-[[data-state=active]]:bg-background has-[[data-state=active]]:text-foreground has-[[data-state=active]]:shadow-xs">
+    <div className="group flex shrink-0 items-center rounded-md pr-0.5 text-muted-foreground has-[[data-state=active]]:bg-muted has-[[data-state=active]]:text-foreground">
       <Tabs.Trigger asChild value={id}>
         <Button
           ref={ref}
           variant="ghost"
           size="sm"
           title={title}
-          className="max-w-36 gap-1.5 px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag]"
+          onDoubleClick={preview ? pin : undefined}
+          onKeyDown={(e) => {
+            if (preview && e.key === 'Enter') pin()
+          }}
+          className={`max-w-36 gap-1.5 px-2 ${preview ? 'italic [app-region:no-drag]' : '[app-region:drag] data-[state=inactive]:[app-region:no-drag]'}`}
         >
           {tab.kind === 'file' ? (
             <FileText />
@@ -93,7 +99,7 @@ export function WorkspaceRightSidebar() {
         onValueChange={select}
         className="flex h-full w-full flex-col border-l border-border bg-background"
       >
-        <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-muted/40 px-1.5">
+        <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-background px-1.5">
           <Tabs.List
             aria-label={t('sidebar.tools')}
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [app-region:drag] [scrollbar-width:none]"
@@ -104,7 +110,7 @@ export function WorkspaceRightSidebar() {
                 size="sm"
                 title={t('sidebar.newTab')}
                 aria-label={t('sidebar.newTab')}
-                className="shrink-0 gap-1 rounded-md px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag] data-[state=active]:bg-background data-[state=active]:shadow-xs"
+                className="shrink-0 gap-1 rounded-md px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag] data-[state=active]:bg-muted"
               >
                 <Plus />
                 {active === 'home' && t('sidebar.newTab')}
@@ -172,7 +178,7 @@ export function WorkspaceRightSidebar() {
                 (event.key === 'ArrowLeft' ? 16 : -16)
             )
           }}
-          className="titlebar-no-drag absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize hover:bg-brand-soft focus-visible:bg-brand-soft"
+          className="titlebar-no-drag absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize focus-visible:bg-brand-soft"
         />
       )}
     </aside>

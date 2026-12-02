@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight, FileText, Folder } from 'lucide-react'
+import { FoldContent } from '@/components/ui/fold-content'
+import { ChevronRight, FileText, Folder } from 'lucide-react'
 import type { WorkspaceDirectory, WorkspaceFileEntry } from '@cowoo/shared'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,9 +9,15 @@ import { useWorkspaceFileRequest, type BrowserWorkspace } from './use-workspace-
 interface TreeProps extends BrowserWorkspace {
   selected?: string
   path?: string
+  expandRoot?: boolean
 }
 
-export function WorkspaceFileTree({ selected, path = '', ...workspace }: TreeProps) {
+export function WorkspaceFileTree({
+  selected,
+  path = '',
+  expandRoot = false,
+  ...workspace
+}: TreeProps) {
   const { t } = useTranslation()
   const result = useWorkspaceFileRequest<WorkspaceDirectory>(workspace, 'tree', path)
   if (!result || result.error || !result.data?.entries.length)
@@ -19,12 +26,17 @@ export function WorkspaceFileTree({ selected, path = '', ...workspace }: TreePro
         {t(!result ? 'files.loading' : result.error ? 'files.unavailable' : 'files.empty')}
       </p>
     )
+  const entries = result.data.entries
+  if (expandRoot && entries.length === 1 && entries[0]?.directory) {
+    return <WorkspaceFileTree {...workspace} path={entries[0].path} selected={selected} />
+  }
   return (
     <ul>
-      {result.data.entries.map((entry) => (
+      {entries.map((entry) => (
         <FileTreeRow
           key={entry.path}
           entry={entry}
+          initiallyExpanded={expandRoot || !!selected?.startsWith(`${entry.path}/`)}
           projectId={workspace.projectId}
           threadId={workspace.threadId}
           selected={
@@ -38,17 +50,18 @@ export function WorkspaceFileTree({ selected, path = '', ...workspace }: TreePro
 
 const FileTreeRow = memo(function FileTreeRow({
   entry,
+  initiallyExpanded,
   projectId,
   threadId,
   selected
 }: {
   entry: WorkspaceFileEntry
+  initiallyExpanded: boolean
   projectId: string
   threadId: string | null
   selected?: string
 }) {
-  const [expanded, setExpanded] = useState(() => selected?.startsWith(`${entry.path}/`) ?? false)
-  const Chevron = expanded ? ChevronDown : ChevronRight
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   return (
     <li>
       <button
@@ -57,7 +70,7 @@ const FileTreeRow = memo(function FileTreeRow({
         aria-current={selected === entry.path || undefined}
         title={entry.name}
         className="flex h-7 w-full items-center gap-1 rounded-md px-1.5 text-left text-xs hover:bg-accent aria-current:bg-accent aria-current:font-medium"
-        onClick={() =>
+        onClick={(event) =>
           entry.directory
             ? setExpanded(!expanded)
             : useUiShellStore.getState().openTool({
@@ -65,13 +78,16 @@ const FileTreeRow = memo(function FileTreeRow({
                 projectId,
                 threadId,
                 workspacePath: entry.path,
-                path: entry.path
+                path: entry.path,
+                ...(event.detail >= 2 && { pinned: true })
               })
         }
       >
         {entry.directory ? (
           <>
-            <Chevron className="size-3 shrink-0" />
+            <ChevronRight
+              className={`size-3 shrink-0 motion-safe:transition-transform ${expanded ? 'rotate-90' : ''}`}
+            />
             <Folder className="size-3.5 shrink-0" />
           </>
         ) : (
@@ -79,15 +95,17 @@ const FileTreeRow = memo(function FileTreeRow({
         )}
         <span className="truncate">{entry.name}</span>
       </button>
-      {entry.directory && expanded && (
-        <div className="ml-2 border-l border-border pl-1">
-          <WorkspaceFileTree
-            projectId={projectId}
-            threadId={threadId}
-            path={entry.path}
-            selected={selected}
-          />
-        </div>
+      {entry.directory && (
+        <FoldContent open={expanded}>
+          <div className="ml-2 border-l border-border pl-1">
+            <WorkspaceFileTree
+              projectId={projectId}
+              threadId={threadId}
+              path={entry.path}
+              selected={selected}
+            />
+          </div>
+        </FoldContent>
       )}
     </li>
   )

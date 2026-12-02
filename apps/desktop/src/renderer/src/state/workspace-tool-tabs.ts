@@ -11,6 +11,7 @@ export type WorkspaceFileTab = {
   line?: number
   workspacePath?: string | null
   dirty?: boolean
+  pinned?: true
 }
 
 export type WorkspaceToolTab =
@@ -32,17 +33,22 @@ export interface WorkspaceTabs {
 
 export function openToolTab(state: WorkspaceTabs, tab: WorkspaceToolTab): WorkspaceTabs {
   const id = toolTabId(tab)
-  const exists = state.toolTabs.some((item) => toolTabId(item) === id)
+  const existing = state.toolTabs.find((item) => toolTabId(item) === id)
+  if (existing) {
+    const next = existing.kind === 'file' && tab.kind === 'file' ? { ...existing, ...tab } : tab
+    return {
+      activeToolTab: id,
+      toolTabs: state.toolTabs.map((item) => (item === existing ? next : item))
+    }
+  }
+  const preview =
+    tab.kind === 'file' && !tab.pinned
+      ? state.toolTabs.find((item) => item.kind === 'file' && !item.pinned && !item.dirty)
+      : undefined
   return {
     activeToolTab: id,
-    toolTabs: exists
-      ? state.toolTabs.map((item) =>
-          toolTabId(item) === id
-            ? item.kind === 'file' && tab.kind === 'file'
-              ? { ...item, ...tab }
-              : tab
-            : item
-        )
+    toolTabs: preview
+      ? state.toolTabs.map((item) => (item === preview ? tab : item))
       : [...state.toolTabs, tab]
   }
 }
