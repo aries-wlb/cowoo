@@ -1,3 +1,4 @@
+import { agentChipClass, agentToneClass } from '@/components/sidebar/AgentAvatar'
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { type ReactNode } from 'react'
 import { AgentContactPopover } from './AgentContactPopover'
@@ -13,7 +14,7 @@ export function AgentMentionLink({
     <AgentContactPopover agent={agent}>
       <button
         type="button"
-        className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
+        className={`inline cursor-pointer ${agentChipClass} ${agentToneClass(agent)}`}
       >
         {label ?? `@${agent.name}`}
       </button>

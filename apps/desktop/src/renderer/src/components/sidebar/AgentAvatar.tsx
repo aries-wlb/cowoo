@@ -39,6 +39,15 @@ interface AgentAvatarProps {
   readonly className?: string
 }
 
+export function agentToneClass(agent: AgentAvatarProps['agent']) {
+  const defaultTone =
+    agent.scope === 'builtin' ? 0 : (hashString(agent.name) % (AVATAR_TONES.length - 1)) + 1
+  return AVATAR_TONES[readAvatarAppearance(agent.config?.avatar).tone ?? defaultTone]
+}
+
+export const agentChipClass =
+  'rounded-md border border-current/20 bg-current/10 px-1 text-[0.9em] font-medium'
+
 export const AgentAvatar = memo(function AgentAvatar({
   agent,
   size = 'md',
@@ -46,16 +55,13 @@ export const AgentAvatar = memo(function AgentAvatar({
 }: AgentAvatarProps) {
   const isBuiltin = agent.scope === 'builtin'
   const avatar = readAvatarAppearance(agent.config?.avatar)
-  const defaultTone = isBuiltin ? 0 : (hashString(agent.name) % (AVATAR_TONES.length - 1)) + 1
-  const toneClass = AVATAR_TONES[avatar.tone ?? defaultTone]
-
   return (
     <span
       data-slot="agent-avatar"
       className={cn(
         'inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-full bg-current/10 font-semibold tracking-tight',
         SIZE_CLASSES[size],
-        toneClass,
+        agentToneClass(agent),
         className
       )}
     >
