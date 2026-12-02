@@ -1,6 +1,9 @@
 import type {
   AppUpdateState,
+  BrowserTabState,
+  BrowserViewBounds,
   DaemonRuntimeInfo,
+  RecordBrowserHistoryInput,
   SupportedUiLocale,
   UiLanguage
 } from '@cowoo/shared'
@@ -20,6 +23,24 @@ export interface CowooDesktopBridge {
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
+  browser: {
+    ensureTab(tabId: string, url: string): Promise<BrowserTabState | null>
+    navigate(tabId: string, url: string): Promise<BrowserTabState | null>
+    goBack(tabId: string): Promise<void>
+    goForward(tabId: string): Promise<void>
+    reload(tabId: string): Promise<void>
+    stop(tabId: string): Promise<void>
+    closeTab(tabId: string): Promise<void>
+    captureSnapshot(tabId: string): Promise<string | null>
+    syncLayout(payload: {
+      activeTabId: string | null
+      bounds: BrowserViewBounds | null
+      occluded: boolean
+    }): Promise<void>
+    onTabState(listener: (state: BrowserTabState) => void): () => void
+    onOpenTab(listener: (payload: { url: string }) => void): () => void
+    onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
+  }
 }
 
 const bridge: CowooDesktopBridge = {
@@ -47,6 +68,34 @@ const bridge: CowooDesktopBridge = {
     const wrapped = (_event: Electron.IpcRendererEvent, state: AppUpdateState) => listener(state)
     ipcRenderer.on('cowoo:update-state', wrapped)
     return () => ipcRenderer.off('cowoo:update-state', wrapped)
+  },
+  browser: {
+    ensureTab: (tabId, url) => ipcRenderer.invoke('cowoo:browser-ensure-tab', tabId, url),
+    navigate: (tabId, url) => ipcRenderer.invoke('cowoo:browser-navigate', tabId, url),
+    goBack: (tabId) => ipcRenderer.invoke('cowoo:browser-go-back', tabId),
+    goForward: (tabId) => ipcRenderer.invoke('cowoo:browser-go-forward', tabId),
+    reload: (tabId) => ipcRenderer.invoke('cowoo:browser-reload', tabId),
+    stop: (tabId) => ipcRenderer.invoke('cowoo:browser-stop', tabId),
+    closeTab: (tabId) => ipcRenderer.invoke('cowoo:browser-close-tab', tabId),
+    captureSnapshot: (tabId) => ipcRenderer.invoke('cowoo:browser-capture-snapshot', tabId),
+    syncLayout: (payload) => ipcRenderer.invoke('cowoo:browser-sync-layout', payload),
+    onTabState: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, state: BrowserTabState) => listener(state)
+      ipcRenderer.on('cowoo:browser-tab-state', wrapped)
+      return () => ipcRenderer.off('cowoo:browser-tab-state', wrapped)
+    },
+    onOpenTab: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, payload: { url: string }) =>
+        listener(payload)
+      ipcRenderer.on('cowoo:browser-open-tab', wrapped)
+      return () => ipcRenderer.off('cowoo:browser-open-tab', wrapped)
+    },
+    onHistoryVisit: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, payload: RecordBrowserHistoryInput) =>
+        listener(payload)
+      ipcRenderer.on('cowoo:browser-history-visit', wrapped)
+      return () => ipcRenderer.off('cowoo:browser-history-visit', wrapped)
+    }
   }
 }
 

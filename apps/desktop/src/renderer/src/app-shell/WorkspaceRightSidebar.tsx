@@ -1,76 +1,26 @@
+import { BrowserPanel } from '@/components/browser/BrowserPanel'
 import { FILE_TREE_PINNED_KEY, FloatingFileTree } from '@/components/files/FloatingFileTree'
 import { WorkspaceFilePanel } from '@/components/files/WorkspaceFilePanel'
-import { FileText, FileDiff, PanelRightClose, Plus, X } from 'lucide-react'
+import { PanelRightClose, Plus } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { memo, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitDiffDrawer } from '@/components/thread/GitDiffDrawer'
 import { Button } from '@/components/ui/button'
 import { useUiShellStore } from '@/state/ui-shell-store'
-import { useWorkspaceStore } from '@/state/workspace-store'
-import { toolTabId, type WorkspaceToolTab } from '@/state/workspace-tool-tabs'
+import { toolTabId } from '@/state/workspace-tool-tabs'
 import { useSidebarResize } from './use-sidebar-resize'
 import { WorkspaceToolsHome } from './WorkspaceToolsHome'
-
-const ToolTab = memo(function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
-  const { t } = useTranslation()
-  const name = useWorkspaceStore((s) =>
-    tab.kind === 'changes'
-      ? s.threadsByProject[tab.projectId]?.find((thread) => thread.id === tab.threadId)?.title
-      : tab.path.split(/[\\/]/).pop()
-  )
-  const label = tab.kind === 'changes' ? t('diff.title') : (name ?? tab.path)
-  const title =
-    tab.kind === 'file' ? tab.path : tab.kind === 'changes' && name ? `${label} · ${name}` : label
-  const id = toolTabId(tab)
-  const preview = tab.kind === 'file' && !tab.pinned
-  const pin = () => useUiShellStore.getState().updateFileTab(id, { pinned: true })
-  const active = useUiShellStore((s) => s.activeToolTab === id)
-  const ref = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [active])
-  return (
-    <div className="group flex shrink-0 items-center rounded-md pr-0.5 text-muted-foreground has-[[data-state=active]]:bg-muted has-[[data-state=active]]:text-foreground">
-      <Tabs.Trigger asChild value={id}>
-        <Button
-          ref={ref}
-          variant="ghost"
-          size="sm"
-          title={title}
-          onDoubleClick={preview ? pin : undefined}
-          onKeyDown={(e) => {
-            if (preview && e.key === 'Enter') pin()
-          }}
-          className={`max-w-36 gap-1.5 px-2 ${preview ? 'italic [app-region:no-drag]' : '[app-region:drag] data-[state=inactive]:[app-region:no-drag]'}`}
-        >
-          {tab.kind === 'file' ? <FileText /> : <FileDiff />}
-          <span className="truncate">
-            {tab.kind === 'file' && tab.dirty ? `• ${label}` : label}
-          </span>
-        </Button>
-      </Tabs.Trigger>
-      <Button
-        className="titlebar-no-drag"
-        size="icon-xs"
-        variant="ghost"
-        aria-label={t('sidebar.closeTab', { name: title })}
-        onClick={() => {
-          if (tab.kind !== 'file' || !tab.dirty || window.confirm(t('files.discard')))
-            useUiShellStore.getState().closeTool(id)
-        }}
-      >
-        <X className="size-3" />
-      </Button>
-    </div>
-  )
-})
+import { WorkspaceToolTabItem } from './WorkspaceToolTabItem'
 
 export function WorkspaceRightSidebar() {
   const { t } = useTranslation()
   const tabs = useUiShellStore((s) => s.toolTabs)
   const active = useUiShellStore((s) => s.activeToolTab)
   const open = useUiShellStore((s) => s.rightSidebarOpen)
+  const overlayOccluded = useUiShellStore(
+    (s) => s.settingsOpen || s.welcomeOpen || s.projectEditor !== null || s.agentEditor !== null
+  )
   const { width, isResizing, startResize, resize } = useSidebarResize('right')
   const current = tabs.find((tab) => toolTabId(tab) === active)
   const panelWidth = width
@@ -113,7 +63,7 @@ export function WorkspaceRightSidebar() {
               </Tabs.Trigger>
             )}
             {tabs.map((tab) => (
-              <ToolTab key={toolTabId(tab)} tab={tab} />
+              <WorkspaceToolTabItem key={toolTabId(tab)} tab={tab} />
             ))}
           </Tabs.List>
           <FloatingFileTree
@@ -155,6 +105,12 @@ export function WorkspaceRightSidebar() {
             >
               {tab.kind === 'file' ? (
                 <WorkspaceFilePanel tab={tab} />
+              ) : tab.kind === 'browser' ? (
+                <BrowserPanel
+                  tab={tab}
+                  active={open && active === id}
+                  occluded={overlayOccluded || fileTreeOpen === true || isResizing}
+                />
               ) : (
                 <GitDiffDrawer
                   projectId={tab.projectId}

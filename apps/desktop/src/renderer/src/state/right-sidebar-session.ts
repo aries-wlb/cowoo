@@ -4,15 +4,22 @@ type RightSidebar = WorkspaceTabs & { rightSidebarOpen: boolean }
 const storageKey = 'cowoo.rightSidebar'
 
 function isToolTab(value: unknown): value is WorkspaceToolTab {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('projectId' in value) ||
-    typeof value.projectId !== 'string' ||
-    !('kind' in value)
-  )
+  if (!value || typeof value !== 'object' || !('kind' in value)) return false
+  if (value.kind === 'browser') {
+    return (
+      'tabId' in value &&
+      typeof value.tabId === 'string' &&
+      value.tabId.length > 0 &&
+      'url' in value &&
+      typeof value.url === 'string' &&
+      (!('title' in value) || typeof value.title === 'string') &&
+      (!('faviconUrl' in value) ||
+        value.faviconUrl === null ||
+        typeof value.faviconUrl === 'string')
+    )
+  }
+  if (!('projectId' in value) || typeof value.projectId !== 'string' || !('threadId' in value))
     return false
-  if (!('threadId' in value)) return false
   if (value.kind === 'changes') return typeof value.threadId === 'string'
   return (
     value.kind === 'file' &&

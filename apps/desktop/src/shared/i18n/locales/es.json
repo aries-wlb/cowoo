@@ -422,5 +422,18 @@
     "checklist": "Lista de pruebas de inicio de sesión",
     "valid": "Las credenciales válidas redirigen al panel",
     "expired": "Una sesión caducada regresa a la pantalla de inicio de sesión"
+  },
+  "browser": {
+    "back": "Atrás",
+    "forward": "Adelante",
+    "reload": "Recargar",
+    "stop": "Detener",
+    "pickElement": "Seleccionar elemento",
+    "addressInput": "Dirección del navegador",
+    "moreActions": "Más acciones",
+    "homeAddressPlaceholder": "Abrir una URL (https:// o localhost)",
+    "openUrl": "Abrir URL",
+    "invalidUrl": "Introduce una dirección http:// o https:// válida.",
+    "desktopOnly": "El navegador integrado está disponible en la aplicación de escritorio de Cowoo."
   }
 }

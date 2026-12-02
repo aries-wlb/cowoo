@@ -421,5 +421,18 @@
     "checklist": "登入測試清單",
     "valid": "有效憑證登入後進入控制台",
     "expired": "工作階段過期後自動返回登入頁"
+  },
+  "browser": {
+    "back": "上一頁",
+    "forward": "下一頁",
+    "reload": "重新整理",
+    "stop": "停止",
+    "pickElement": "選取頁面元素",
+    "addressInput": "瀏覽器網址列",
+    "moreActions": "更多操作",
+    "homeAddressPlaceholder": "輸入網址開啟（https:// 或 localhost）",
+    "openUrl": "開啟網址",
+    "invalidUrl": "請輸入有效的 http:// 或 https:// 網址。",
+    "desktopOnly": "內建瀏覽器僅在 Cowoo 桌面端應用程式中可用。"
   }
 }

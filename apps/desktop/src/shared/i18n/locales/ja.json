@@ -421,5 +421,18 @@
     "checklist": "ログインのテストチェックリスト",
     "valid": "有効な認証情報でダッシュボードに移動する",
     "expired": "セッションが期限切れになるとログイン画面に戻る"
+  },
+  "browser": {
+    "back": "戻る",
+    "forward": "進む",
+    "reload": "再読み込み",
+    "stop": "停止",
+    "pickElement": "要素を選択",
+    "addressInput": "ブラウザのアドレス",
+    "moreActions": "その他の操作",
+    "homeAddressPlaceholder": "URL を開く（https:// または localhost）",
+    "openUrl": "URL を開く",
+    "invalidUrl": "有効な http:// または https:// アドレスを入力してください。",
+    "desktopOnly": "内蔵ブラウザは Cowoo デスクトップアプリで利用できます。"
   }
 }

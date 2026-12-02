@@ -421,5 +421,18 @@
     "checklist": "Daftar periksa pengujian alur masuk",
     "valid": "Kredensial yang valid mengarahkan pengguna ke dasbor",
     "expired": "Sesi yang kedaluwarsa mengarahkan pengguna kembali ke halaman masuk"
+  },
+  "browser": {
+    "back": "Kembali",
+    "forward": "Maju",
+    "reload": "Muat ulang",
+    "stop": "Hentikan",
+    "pickElement": "Pilih elemen",
+    "addressInput": "Alamat browser",
+    "moreActions": "Tindakan lainnya",
+    "homeAddressPlaceholder": "Buka URL (https:// atau localhost)",
+    "openUrl": "Buka URL",
+    "invalidUrl": "Masukkan alamat http:// atau https:// yang valid.",
+    "desktopOnly": "Browser bawaan tersedia di aplikasi desktop Cowoo."
   }
 }

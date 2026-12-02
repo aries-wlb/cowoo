@@ -9,12 +9,22 @@ export type WorkspaceFileTab = {
   pinned?: true
 }
 
+export type WorkspaceBrowserTab = {
+  kind: 'browser'
+  tabId: string
+  url: string
+  title?: string
+  faviconUrl?: string | null
+}
+
 export type WorkspaceToolTab =
   | WorkspaceFileTab
+  | WorkspaceBrowserTab
   | { kind: 'changes'; projectId: string; threadId: string }
 
 export function toolTabId(tab: WorkspaceToolTab): string {
   if (tab.kind === 'file') return JSON.stringify(['file', tab.projectId, tab.threadId, tab.path])
+  if (tab.kind === 'browser') return `browser/${tab.tabId}`
   return `changes/${tab.threadId}`
 }
 

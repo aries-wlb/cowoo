@@ -6,6 +6,7 @@ import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
 import {
   closeToolTab,
   openToolTab,
+  type WorkspaceBrowserTab,
   type WorkspaceTabs,
   type WorkspaceFileTab,
   toolTabId,
@@ -28,6 +29,11 @@ interface UiShellState extends WorkspaceTabs {
   updateFileTab(
     id: string,
     patch: Pick<WorkspaceFileTab, 'workspacePath' | 'dirty' | 'pinned'>
+  ): void
+  openBrowserTab(url: string): string
+  updateBrowserTab(
+    tabId: string,
+    patch: Partial<Pick<WorkspaceBrowserTab, 'url' | 'title' | 'faviconUrl'>>
   ): void
   rightSidebarOpen: boolean
   toggleRightSidebar(): void
@@ -80,9 +86,39 @@ export const useUiShellStore = create<UiShellState>((set) => ({
       }
     }),
   ...restoreRightSidebar(localStorage),
+  openBrowserTab: (url) => {
+    const tabId = crypto.randomUUID()
+    set((s) => ({
+      ...openToolTab(s, { kind: 'browser', tabId, url }),
+      rightSidebarOpen: true
+    }))
+    return tabId
+  },
+  updateBrowserTab: (tabId, patch) =>
+    set((s) => {
+      const current = s.toolTabs.find((tab) => tab.kind === 'browser' && tab.tabId === tabId)
+      if (current?.kind !== 'browser') return s
+      if (
+        (patch.url === undefined || current.url === patch.url) &&
+        (patch.title === undefined || current.title === patch.title) &&
+        (patch.faviconUrl === undefined || current.faviconUrl === patch.faviconUrl)
+      ) {
+        return s
+      }
+      return {
+        toolTabs: s.toolTabs.map((tab) => (tab === current ? { ...current, ...patch } : tab))
+      }
+    }),
   toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
   openTool: (tab) => set((s) => ({ ...openToolTab(s, tab), rightSidebarOpen: true })),
-  closeTool: (id) => set((s) => closeToolTab(s, id)),
+  closeTool: (id) =>
+    set((s) => {
+      const closing = s.toolTabs.find((tab) => toolTabId(tab) === id)
+      if (closing?.kind === 'browser') {
+        void window.cowooDesktop?.browser.closeTab(closing.tabId)
+      }
+      return closeToolTab(s, id)
+    }),
   selectToolTab: (activeToolTab) => set({ activeToolTab }),
   welcomeOpen: localStorage.getItem('cowoo.welcome.seen') !== 'true',
   openWelcome: () => set({ welcomeOpen: true }),

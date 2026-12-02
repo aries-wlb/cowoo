@@ -421,5 +421,18 @@
     "checklist": "로그인 테스트 체크리스트",
     "valid": "유효한 자격 증명으로 대시보드로 이동",
     "expired": "세션이 만료되면 로그인 화면으로 돌아감"
+  },
+  "browser": {
+    "back": "뒤로",
+    "forward": "앞으로",
+    "reload": "새로고침",
+    "stop": "중지",
+    "pickElement": "요소 선택",
+    "addressInput": "브라우저 주소",
+    "moreActions": "더 보기",
+    "homeAddressPlaceholder": "URL 열기 (https:// 또는 localhost)",
+    "openUrl": "URL 열기",
+    "invalidUrl": "유효한 http:// 또는 https:// 주소를 입력하세요.",
+    "desktopOnly": "내장 브라우저는 Cowoo 데스크톱 앱에서 사용할 수 있습니다."
   }
 }

@@ -169,6 +169,44 @@ export class CowooDatabase {
       `)
       this.db.prepare('INSERT INTO schema_migrations VALUES (7, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 8').get()) return
+      const now = Date.now()
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS browser_settings (
+          id            INTEGER PRIMARY KEY CHECK (id = 1),
+          settings_json TEXT NOT NULL,
+          updated_at    INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS browser_site_permissions (
+          id               TEXT PRIMARY KEY,
+          pattern          TEXT NOT NULL UNIQUE,
+          permissions_json TEXT NOT NULL,
+          updated_at       INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS browser_history (
+          id          TEXT PRIMARY KEY,
+          url         TEXT NOT NULL,
+          title       TEXT NOT NULL DEFAULT '',
+          favicon_url TEXT,
+          visited_at  INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_browser_history_visited_at
+          ON browser_history(visited_at DESC);
+
+        CREATE INDEX IF NOT EXISTS idx_browser_history_url
+          ON browser_history(url);
+      `)
+      this.db
+        .prepare(
+          'INSERT OR IGNORE INTO browser_site_permissions (id, pattern, permissions_json, updated_at) VALUES (?, ?, ?, ?)'
+        )
+        .run('default', 'default', JSON.stringify({ browse: 'ask', download: 'ask' }), now)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (8, ?)').run(now)
+    })
   }
 
   close(): void {

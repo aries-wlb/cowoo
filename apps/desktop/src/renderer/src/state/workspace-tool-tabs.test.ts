@@ -16,3 +16,15 @@ it('reuses the preview slot and preserves pinned files and tool panels', () => {
   expect(state.activeToolTab).toBe(toolTabId(b))
   expect(closeToolTab(state, toolTabId(a)).activeToolTab).toBe(toolTabId(b))
 })
+
+it('supports multiple concurrent browser tabs alongside files', () => {
+  const first = { kind: 'browser', tabId: 'b1', url: 'https://github.com/' } as const
+  const second = { kind: 'browser', tabId: 'b2', url: 'http://localhost:3000/' } as const
+  let state = openToolTab({ toolTabs: [], activeToolTab: 'home' }, first)
+  state = openToolTab(state, second)
+  expect(state.toolTabs).toEqual([first, second])
+  expect(state.activeToolTab).toBe('browser/b2')
+  state = closeToolTab(state, 'browser/b2')
+  expect(state.toolTabs).toEqual([first])
+  expect(state.activeToolTab).toBe('browser/b1')
+})

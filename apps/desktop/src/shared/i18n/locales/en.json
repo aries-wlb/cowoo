@@ -421,5 +421,18 @@
     "checklist": "Login test checklist",
     "valid": "Valid credentials redirect to dashboard",
     "expired": "Expired session returns to sign-in"
+  },
+  "browser": {
+    "back": "Back",
+    "forward": "Forward",
+    "reload": "Reload",
+    "stop": "Stop",
+    "pickElement": "Select element",
+    "addressInput": "Browser address",
+    "moreActions": "More actions",
+    "homeAddressPlaceholder": "Open a URL (https:// or localhost)",
+    "openUrl": "Open URL",
+    "invalidUrl": "Enter a valid http:// or https:// address.",
+    "desktopOnly": "Embedded browser is available in the Cowoo desktop app."
   }
 }

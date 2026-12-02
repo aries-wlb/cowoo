@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { defaultUrlTransform } from 'react-markdown'
+import { useBrowserStore } from '@/state/browser-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { messageLinkTarget } from './message-link-target'
 import type { BrowserWorkspace } from './use-workspace-file-request'
@@ -22,7 +23,7 @@ export function WorkspaceLink({
   const target = messageLinkTarget(href ?? '', sourceFile)
   if (!target) return <>{children}</>
   const open = () => {
-    if (target.kind === 'web') void window.cowooDesktop?.openExternalUrl(target.url)
+    if (target.kind === 'web') useBrowserStore.getState().openUrl(target.url)
     else useUiShellStore.getState().openTool({ ...workspace, ...target })
   }
   return (

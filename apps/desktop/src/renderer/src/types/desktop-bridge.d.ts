@@ -1,6 +1,9 @@
 import type {
   AppUpdateState,
+  BrowserTabState,
+  BrowserViewBounds,
   DaemonRuntimeInfo,
+  RecordBrowserHistoryInput,
   SupportedUiLocale,
   UiLanguage
 } from '@cowoo/shared'
@@ -19,6 +22,24 @@ export interface CowooDesktopBridge {
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
+  browser: {
+    ensureTab(tabId: string, url: string): Promise<BrowserTabState | null>
+    navigate(tabId: string, url: string): Promise<BrowserTabState | null>
+    goBack(tabId: string): Promise<void>
+    goForward(tabId: string): Promise<void>
+    reload(tabId: string): Promise<void>
+    stop(tabId: string): Promise<void>
+    closeTab(tabId: string): Promise<void>
+    captureSnapshot(tabId: string): Promise<string | null>
+    syncLayout(payload: {
+      activeTabId: string | null
+      bounds: BrowserViewBounds | null
+      occluded: boolean
+    }): Promise<void>
+    onTabState(listener: (state: BrowserTabState) => void): () => void
+    onOpenTab(listener: (payload: { url: string }) => void): () => void
+    onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
+  }
 }
 
 declare global {
