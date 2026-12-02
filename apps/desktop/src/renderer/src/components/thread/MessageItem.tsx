@@ -1,5 +1,4 @@
 import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
-import { Loader2 } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
@@ -64,8 +63,6 @@ export const MessageItem = memo(function MessageItem({
 
   const sender = message.senderAgentId ? agentsById.get(message.senderAgentId) : undefined
   const isStreaming = message.status === 'streaming'
-  const durationMs =
-    message.completedAt && message.createdAt ? message.completedAt - message.createdAt : null
 
   return (
     <div className="flex items-start gap-3 py-2.5">
@@ -106,9 +103,14 @@ export const MessageItem = memo(function MessageItem({
           )}
         </div>
 
-        <ExecutionTraceFold steps={message.steps} streaming={isStreaming} durationMs={durationMs} />
+        <ExecutionTraceFold
+          steps={message.steps}
+          streaming={isStreaming}
+          startedAt={message.createdAt}
+          completedAt={message.completedAt}
+        />
 
-        {message.content ? (
+        {message.content && (
           <div
             className={
               message.status === 'error'
@@ -124,12 +126,7 @@ export const MessageItem = memo(function MessageItem({
               </Markdown>
             )}
           </div>
-        ) : isStreaming && message.steps.length === 0 ? (
-          <div className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
-            <span>{t('workspace.thinking', 'Thinking...')}</span>
-          </div>
-        ) : null}
+        )}
       </div>
     </div>
   )

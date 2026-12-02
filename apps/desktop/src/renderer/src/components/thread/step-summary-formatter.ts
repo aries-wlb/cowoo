@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { MessageStep } from '@cowoo/shared'
 
 type ToolStep = Extract<MessageStep, { kind: 'tool' }>
@@ -26,16 +27,17 @@ function readStringField(input: unknown, keys: readonly string[]): string | null
 }
 
 /** Formats a single tool call into a concise Codex / Claude Code style 1-line label. */
-export function formatToolStepLabel(step: ToolStep): string {
+export function formatToolStepLabel(step: ToolStep, t: TFunction): string {
   const name = step.name
   const lower = name.toLowerCase()
 
-  if (name === 'mcp__cowoo__update_identity' || lower === 'update_identity') {
-    return 'Updated agent identity'
-  }
-  if (name === 'mcp__cowoo__write_memory' || lower === 'write_memory') {
+  const isIdentity = lower === 'update_identity' || lower === 'mcp__cowoo__update_identity'
+  if (isIdentity || lower === 'write_memory' || lower === 'mcp__cowoo__write_memory') {
+    if (step.status === 'error') return t('trace.memoryFailed')
+    if (step.status === 'running') return t('trace.memoryUpdating')
+    if (isIdentity) return t('trace.identityUpdated')
     const topic = readStringField(step.input, ['topic'])
-    return topic ? `Updated memory (${topic})` : 'Updated memory'
+    return topic ? t('trace.memoryUpdatedTopic', { topic }) : t('trace.memoryUpdated')
   }
   if (name === 'mcp__cowoo__read_memory' || lower === 'read_memory') {
     const topic = readStringField(step.input, ['topic'])
@@ -69,11 +71,8 @@ export function formatToolStepLabel(step: ToolStep): string {
   return name.replace(/^mcp__[^_]+__/, '')
 }
 
-function formatDuration(durationMs: number | null): string | null {
-  if (!durationMs || durationMs < 1000) {
-    return null
-  }
-  const secs = Math.round(durationMs / 1000)
+export function formatDuration(durationMs: number): string {
+  const secs = Math.max(0, Math.floor(durationMs / 1000))
   if (secs < 60) {
     return `${secs}s`
   }
@@ -86,19 +85,15 @@ function formatDuration(durationMs: number | null): string | null {
 export function buildTraceSummary(
   steps: readonly MessageStep[],
   streaming: boolean,
-  durationMs: number | null
+  t: TFunction
 ): string {
   const toolSteps = steps.filter((s): s is ToolStep => s.kind === 'tool')
   if (streaming) {
     const running = toolSteps.toReversed().find((s) => s.status === 'running')
     if (running) {
-      return `${formatToolStepLabel(running)}…`
+      return `${formatToolStepLabel(running, t)}…`
     }
-    const latestTool = toolSteps.at(-1)
-    if (latestTool) {
-      return `${formatToolStepLabel(latestTool)}…`
-    }
-    return 'Thinking…'
+    return t('workspace.thinking')
   }
 
   let reads = 0
@@ -106,12 +101,14 @@ export function buildTraceSummary(
   let edits = 0
   let commands = 0
   let memoryUpdates = 0
+  let memoryFailed = false
   let other = 0
 
   for (const step of toolSteps) {
     const lower = step.name.toLowerCase()
     if (lower.includes('update_identity') || lower.includes('write_memory')) {
-      memoryUpdates += 1
+      if (step.status === 'ok') memoryUpdates += 1
+      if (step.status === 'error') memoryFailed = true
     } else if (lower === 'read' || lower === 'view_file' || lower === 'read_file') {
       reads += 1
     } else if (lower === 'glob' || lower === 'grep' || lower === 'ls' || lower === 'list_dir') {
@@ -129,14 +126,9 @@ export function buildTraceSummary(
   const explored = reads + searches
   if (explored > 0) parts.push(`Explored ${explored} ${explored === 1 ? 'item' : 'items'}`)
   if (edits > 0) parts.push(`Edited ${edits} ${edits === 1 ? 'file' : 'files'}`)
-  if (commands > 0) parts.push(`Ran ${commands} ${commands === 1 ? 'command' : 'commands'}`)
-  if (memoryUpdates > 0) parts.push('Updated memory')
+  if (commands > 0) parts.push(t('trace.commands', { count: commands }))
+  if (memoryUpdates > 0) parts.push(t('trace.memoryUpdated'))
+  if (memoryFailed) parts.push(t('trace.memoryFailed'))
   if (other > 0 && parts.length === 0) parts.push(`${other} ${other === 1 ? 'action' : 'actions'}`)
-  if (parts.length === 0) parts.push('Thought')
-
-  const duration = formatDuration(durationMs)
-  if (duration) {
-    parts.push(duration)
-  }
   return parts.join(' · ')
 }

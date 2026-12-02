@@ -56,6 +56,16 @@
     "connecting": "Connecting...",
     "daemonConnected": "daemon :{{port}}"
   },
+  "trace": {
+    "workDuration": "Worked for {{duration}}",
+    "commands_one": "Ran {{count}} command",
+    "commands_other": "Ran {{count}} commands",
+    "identityUpdated": "Updated agent identity",
+    "memoryUpdating": "Saving agent memory",
+    "memoryFailed": "Failed to save agent memory",
+    "memoryUpdated": "Updated memory",
+    "memoryUpdatedTopic": "Updated memory ({{topic}})"
+  },
   "reasoning": {
     "title": "Thinking level",
     "default": "Engine default",

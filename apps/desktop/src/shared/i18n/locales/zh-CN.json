@@ -56,6 +56,16 @@
     "connecting": "正在连接…",
     "daemonConnected": "后台服务 :{{port}}"
   },
+  "trace": {
+    "workDuration": "耗时 {{duration}}",
+    "commands_one": "运行了 {{count}} 条命令",
+    "commands_other": "运行了 {{count}} 条命令",
+    "identityUpdated": "已更新智能体身份",
+    "memoryUpdating": "正在保存智能体记忆",
+    "memoryFailed": "智能体记忆保存失败",
+    "memoryUpdated": "已更新记忆",
+    "memoryUpdatedTopic": "已更新记忆（{{topic}}）"
+  },
   "reasoning": {
     "title": "思考强度",
     "default": "引擎默认",

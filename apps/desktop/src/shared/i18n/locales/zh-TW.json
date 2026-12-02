@@ -56,6 +56,16 @@
     "connecting": "正在連線…",
     "daemonConnected": "背景服務 :{{port}}"
   },
+  "trace": {
+    "workDuration": "耗時 {{duration}}",
+    "commands_one": "已執行 {{count}} 個命令",
+    "commands_other": "已執行 {{count}} 個命令",
+    "identityUpdated": "已更新代理程式身分",
+    "memoryUpdating": "正在儲存代理程式記憶",
+    "memoryFailed": "代理程式記憶儲存失敗",
+    "memoryUpdated": "已更新記憶",
+    "memoryUpdatedTopic": "已更新記憶（{{topic}}）"
+  },
   "reasoning": {
     "title": "思考強度",
     "default": "引擎預設",

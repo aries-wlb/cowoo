@@ -1,20 +1,23 @@
 import type { MessageStep } from '@cowoo/shared'
 import { Check, ChevronRight, Loader2, X } from 'lucide-react'
-import { memo, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/class-names'
-import { buildTraceSummary, formatToolStepLabel } from './step-summary-formatter'
+import { buildTraceSummary, formatDuration, formatToolStepLabel } from './step-summary-formatter'
 
 interface ExecutionTraceFoldProps {
   readonly steps: readonly MessageStep[]
   readonly streaming: boolean
-  readonly durationMs: number | null
+  readonly startedAt: number
+  readonly completedAt: number | null
 }
 
 type ToolStep = Extract<MessageStep, { kind: 'tool' }>
 
 function ToolTraceRow({ step }: { readonly step: ToolStep }) {
   const [showOutput, setShowOutput] = useState(false)
-  const label = formatToolStepLabel(step)
+  const { t } = useTranslation()
+  const label = formatToolStepLabel(step, t)
   const hasOutput = Boolean(step.output?.trim())
 
   return (
@@ -49,11 +52,22 @@ function ToolTraceRow({ step }: { readonly step: ToolStep }) {
   )
 }
 
+function LiveTurnDuration({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(interval)
+  }, [])
+  return <span role="timer" className="tabular-nums">{formatDuration(now - startedAt)}</span>
+}
+
 export const ExecutionTraceFold = memo(function ExecutionTraceFold({
   steps,
   streaming,
-  durationMs
+  startedAt,
+  completedAt
 }: ExecutionTraceFoldProps) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
 
   const toolSteps = useMemo(
@@ -62,24 +76,24 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
   )
 
   const summary = useMemo(
-    () => buildTraceSummary(steps, streaming, durationMs),
-    [steps, streaming, durationMs]
+    () => buildTraceSummary(steps, streaming, t),
+    [steps, streaming, t]
   )
 
-  if (steps.length === 0) {
-    return null
-  }
+  if (!streaming && !summary && completedAt === null) return null
+
+  const expandable = toolSteps.length > 0
+  const Header = expandable ? 'button' : 'div'
 
   return (
     <div className="py-0.5">
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
+      <Header
+        {...(expandable && { type: 'button' as const, 'aria-expanded': expanded, onClick: () => setExpanded((prev) => !prev) })}
         className="group inline-flex max-w-full items-center gap-1.5 text-left text-[13px] text-muted-foreground transition hover:text-foreground"
       >
         {streaming ? (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-        ) : (
+        ) : expandable && (
           <ChevronRight
             className={cn(
               'size-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-150',
@@ -87,8 +101,12 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
             )}
           />
         )}
-        <span className="truncate">{summary}</span>
-      </button>
+        {summary && <span className="truncate">{summary}</span>}
+        {summary && (streaming || completedAt !== null) && <span aria-hidden="true">·</span>}
+        {streaming ? <LiveTurnDuration startedAt={startedAt} /> : completedAt !== null && (
+          <span className="tabular-nums">{t('trace.workDuration', { duration: formatDuration(completedAt - startedAt) })}</span>
+        )}
+      </Header>
 
       <div
         className={cn(
