@@ -93,7 +93,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
               onClick={onSend}
               className="size-8 rounded-full"
             >
-              <ArrowUp className="size-4" strokeWidth={2.25} />
+              <ArrowUp className="size-4" />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top">{t('workspace.send', 'Send')}</TooltipContent>

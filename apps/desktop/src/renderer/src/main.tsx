@@ -1,3 +1,4 @@
+import { LucideProvider } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { App } from './App.js'
@@ -12,7 +13,9 @@ if (container) {
   await setLanguage(language)
   createRoot(container).render(
     <I18nextProvider i18n={rendererI18n}>
-      <App />
+      <LucideProvider strokeWidth={1.5}>
+        <App />
+      </LucideProvider>
     </I18nextProvider>
   )
 }
