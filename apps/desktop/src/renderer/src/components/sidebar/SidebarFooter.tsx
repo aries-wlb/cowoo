@@ -12,7 +12,7 @@ export function SidebarFooter() {
       <SidebarUpdateBanner />
       <button
         type="button"
-        onClick={openSettings}
+        onClick={() => openSettings()}
         className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[13px] text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground"
       >
         <span className="inline-flex items-center gap-2">
