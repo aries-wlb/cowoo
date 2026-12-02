@@ -98,6 +98,17 @@
     "updateButton": "Update Worktrees",
     "switchToLocal": "Switch to Local & Remove Worktrees"
   },
+  "diff": {
+    "toggleButton": "Diff",
+    "toggleTooltip": "Toggle Git diff drawer for this thread",
+    "title": "Changes",
+    "refresh": "Refresh diff",
+    "loading": "Scanning repositories...",
+    "cleanTitle": "Working tree is clean",
+    "cleanDescription": "Modified, added, and untracked files in this thread workspace will appear here.",
+    "truncatedNotice": "Large diff truncated at 64 KB for responsiveness.",
+    "emptyPatch": "No textual diff available for this file."
+  },
   "settings": {
     "title": "Settings",
     "back": "Back",

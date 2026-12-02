@@ -14,6 +14,7 @@ import type { ProjectRepository } from '../db/project-repository.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import { collectThreadGitDiff } from '../workspace/thread-git-diff.js'
 import {
   provisionThreadWorktrees,
   removeThreadWorktrees
@@ -213,6 +214,18 @@ export function registerWorkspaceRoutes(
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
+  })
+
+  app.get('/api/threads/:threadId/diff', (c) => {
+    const thread = repository.getThreadById(c.req.param('threadId'))
+    if (!thread) {
+      return c.json({ error: 'Thread not found' }, 404)
+    }
+    const project = repository.getProjectById(thread.projectId)
+    if (!project) {
+      return c.json({ error: 'Project not found' }, 404)
+    }
+    return c.json(collectThreadGitDiff(project, thread))
   })
 
   app.get('/api/threads/:threadId/handoffs', (c) => {

@@ -98,6 +98,17 @@
     "updateButton": "更新工作樹",
     "switchToLocal": "切回本機並移除工作樹"
   },
+  "diff": {
+    "toggleButton": "變更",
+    "toggleTooltip": "切換此對話的 Git 變更抽屜",
+    "title": "程式碼變更",
+    "refresh": "重新整理變更",
+    "loading": "正在掃描儲存庫…",
+    "cleanTitle": "工作目錄很乾淨",
+    "cleanDescription": "此對話工作區中修改、新增與未追蹤的檔案會顯示於此。",
+    "truncatedNotice": "差異內容超過 64 KB，已截斷以保持介面流暢。",
+    "emptyPatch": "此檔案沒有可顯示的文字差異。"
+  },
   "settings": {
     "title": "設定",
     "back": "返回",

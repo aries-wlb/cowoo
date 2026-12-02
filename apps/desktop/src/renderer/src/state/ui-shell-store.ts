@@ -13,6 +13,7 @@ export type ProjectEditorTarget =
 
 interface UiShellState {
   sidebarOpen: boolean
+  diffDrawerOpen: boolean
   settingsOpen: boolean
   language: UiLanguage
   projectEditor: ProjectEditorTarget | null
@@ -21,6 +22,8 @@ interface UiShellState {
 
   setSidebarOpen(open: boolean): void
   toggleSidebar(): void
+  setDiffDrawerOpen(open: boolean): void
+  toggleDiffDrawer(): void
   openSettings(): void
   closeSettings(): void
   setLanguage(next: UiLanguage): Promise<void>
@@ -37,6 +40,7 @@ const LANGUAGE_STORAGE_KEY = 'cowoo.ui.language'
 
 export const useUiShellStore = create<UiShellState>((set) => ({
   sidebarOpen: true,
+  diffDrawerOpen: false,
   settingsOpen: false,
   language: UiLanguageSchema.catch('system').parse(localStorage.getItem(LANGUAGE_STORAGE_KEY)),
   projectEditor: null,
@@ -45,6 +49,8 @@ export const useUiShellStore = create<UiShellState>((set) => ({
 
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  setDiffDrawerOpen: (open) => set({ diffDrawerOpen: open }),
+  toggleDiffDrawer: () => set((state) => ({ diffDrawerOpen: !state.diffDrawerOpen })),
   openSettings: () => set({ settingsOpen: true }),
   closeSettings: () => set({ settingsOpen: false }),
   async setLanguage(next) {

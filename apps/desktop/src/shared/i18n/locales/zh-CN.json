@@ -98,6 +98,17 @@
     "updateButton": "更新工作树",
     "switchToLocal": "切回本地并移除工作树"
   },
+  "diff": {
+    "toggleButton": "变更",
+    "toggleTooltip": "切换当前会话的 Git 变更抽屉",
+    "title": "代码变更",
+    "refresh": "刷新变更",
+    "loading": "正在扫描仓库…",
+    "cleanTitle": "工作区很干净",
+    "cleanDescription": "当前会话工作区中修改、新增和未跟踪的文件会显示在这里。",
+    "truncatedNotice": "差异内容超过 64 KB，已截断以保持界面流畅。",
+    "emptyPatch": "此文件没有可展示的文本差异。"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",

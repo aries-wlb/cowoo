@@ -1,4 +1,4 @@
-import { ChevronRight, PanelLeft, Repeat } from 'lucide-react'
+import { ChevronRight, FileDiff, PanelLeft, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -17,6 +17,8 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
   const { t } = useTranslation()
   const sidebarOpen = useUiShellStore((s) => s.sidebarOpen)
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
+  const diffDrawerOpen = useUiShellStore((s) => s.diffDrawerOpen)
+  const toggleDiffDrawer = useUiShellStore((s) => s.toggleDiffDrawer)
   const updateThread = useWorkspaceStore((s) => s.updateThread)
 
   const project = useWorkspaceStore(
@@ -101,6 +103,27 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
             </Tooltip>
 
             <WorktreeControlPopover project={project} thread={thread} />
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={toggleDiffDrawer}
+                  className={cn(
+                    'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
+                    diffDrawerOpen
+                      ? 'border-brand/30 bg-brand-soft text-brand hover:bg-brand-soft/80'
+                      : 'border-border bg-secondary text-foreground hover:bg-accent'
+                  )}
+                >
+                  <FileDiff className="size-3" />
+                  <span>{t('diff.toggleButton', 'Diff')}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {t('diff.toggleTooltip', 'Toggle Git diff drawer for this thread')}
+              </TooltipContent>
+            </Tooltip>
           </>
         )}
       </div>
