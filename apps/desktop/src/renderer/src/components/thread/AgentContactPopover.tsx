@@ -33,7 +33,7 @@ export function AgentContactPopover({ agent, children }: { agent: Agent; childre
         <div className="flex items-start gap-2.5">
           <AgentAvatar agent={agent} />
           <div className="min-w-0">
-            <p className="break-words text-[13px] font-semibold">{agent.name}</p>
+            <p className="break-words text-sm font-semibold">{agent.name}</p>
             <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">
               {agent.scopeSummary.trim() || t('agent.scopeUnset')}
             </p>
