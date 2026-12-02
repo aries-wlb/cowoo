@@ -1,15 +1,23 @@
-import { readAvatarAppearance, type Agent } from '@cowoo/shared'
+import { AVATAR_COLOR_KEYS, limitAvatarText, readAvatarAppearance, type Agent } from '@cowoo/shared'
 import { Sparkles } from 'lucide-react'
 import { memo } from 'react'
 import { cn } from '@/lib/class-names'
 
-export const AVATAR_TONES = [
-  'text-[oklch(0.488_0.243_264.376)] dark:text-[oklch(0.75_0.14_264.376)]',
-  'text-[oklch(0.55_0.16_160)] dark:text-[oklch(0.76_0.14_160)]',
-  'text-[oklch(0.58_0.17_38)] dark:text-[oklch(0.77_0.14_38)]',
-  'text-[oklch(0.54_0.18_305)] dark:text-[oklch(0.76_0.14_305)]',
-  'text-[oklch(0.54_0.15_215)] dark:text-[oklch(0.76_0.12_215)]'
-] as const
+export const AVATAR_TONES = {
+  blue: 'text-[oklch(0.488_0.243_264.376)] dark:text-[oklch(0.75_0.14_264.376)]',
+  green: 'text-[oklch(0.55_0.16_160)] dark:text-[oklch(0.76_0.14_160)]',
+  orange: 'text-[oklch(0.58_0.17_38)] dark:text-[oklch(0.77_0.14_38)]',
+  purple: 'text-[oklch(0.54_0.18_305)] dark:text-[oklch(0.76_0.14_305)]',
+  teal: 'text-[oklch(0.54_0.15_215)] dark:text-[oklch(0.76_0.12_215)]',
+  red: 'text-[oklch(0.51_0.19_24)] dark:text-[oklch(0.75_0.16_24)]',
+  pink: 'text-[oklch(0.53_0.17_350)] dark:text-[oklch(0.77_0.14_350)]',
+  amber: 'text-[oklch(0.52_0.12_75)] dark:text-[oklch(0.80_0.13_75)]',
+  lime: 'text-[oklch(0.51_0.13_120)] dark:text-[oklch(0.79_0.16_120)]',
+  slate: 'text-[oklch(0.48_0.05_250)] dark:text-[oklch(0.76_0.05_250)]'
+} satisfies Record<(typeof AVATAR_COLOR_KEYS)[number], string>
+
+// Keep name-based colors stable for avatars without a saved tone.
+const DEFAULT_AGENT_TONES = ['green', 'orange', 'purple', 'teal'] as const
 
 const SIZE_CLASSES = {
   sm: 'size-8 text-sm',
@@ -40,9 +48,13 @@ interface AgentAvatarProps {
 }
 
 export function agentToneClass(agent: AgentAvatarProps['agent']) {
-  const defaultTone =
-    agent.scope === 'builtin' ? 0 : (hashString(agent.name) % (AVATAR_TONES.length - 1)) + 1
-  return AVATAR_TONES[readAvatarAppearance(agent.config?.avatar).tone ?? defaultTone]
+  const tone = readAvatarAppearance(agent.config?.avatar).tone
+  const defaultColor =
+    agent.scope === 'builtin'
+      ? 'blue'
+      : DEFAULT_AGENT_TONES[hashString(agent.name) % DEFAULT_AGENT_TONES.length]
+  const color = (tone === undefined ? defaultColor : AVATAR_COLOR_KEYS[tone]) ?? 'blue'
+  return AVATAR_TONES[color]
 }
 
 export const agentChipClass =
@@ -68,7 +80,9 @@ export const AgentAvatar = memo(function AgentAvatar({
       {avatar.image ? (
         <img src={avatar.image} alt="" className="size-full object-cover" />
       ) : avatar.text ? (
-        avatar.text
+        <span className={cn(limitAvatarText(avatar.text, 2) !== avatar.text && 'text-[0.5em]')}>
+          {avatar.text}
+        </span>
       ) : isBuiltin ? (
         <Sparkles className="size-1/2" />
       ) : (

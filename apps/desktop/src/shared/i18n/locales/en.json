@@ -324,7 +324,12 @@
     "green": "Green",
     "orange": "Orange",
     "purple": "Purple",
-    "teal": "Teal"
+    "teal": "Teal",
+    "red": "Red",
+    "pink": "Pink",
+    "amber": "Amber",
+    "lime": "Lime",
+    "slate": "Slate"
   },
   "agent": {
     "archive": "Archive",
@@ -341,6 +346,7 @@
     "uploadAvatar": "Upload avatar image",
     "useTextAvatar": "Use text avatar",
     "avatarText": "Avatar text",
+    "avatarTextLimit": "Up to {{count}} characters",
     "avatarFileError": "Choose a PNG, JPEG or WebP image up to 8 MB.",
     "profileDocuments": "Agent documents",
     "tasks": "Threads",

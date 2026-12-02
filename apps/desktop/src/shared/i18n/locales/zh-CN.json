@@ -324,7 +324,12 @@
     "green": "绿色",
     "orange": "橙色",
     "purple": "紫色",
-    "teal": "青色"
+    "teal": "青色",
+    "red": "红色",
+    "pink": "粉色",
+    "amber": "琥珀色",
+    "lime": "青柠色",
+    "slate": "蓝灰色"
   },
   "agent": {
     "archive": "归档",
@@ -341,6 +346,7 @@
     "uploadAvatar": "上传头像图片",
     "useTextAvatar": "使用文字头像",
     "avatarText": "头像文字",
+    "avatarTextLimit": "最多 {{count}} 个字符",
     "avatarFileError": "请选择 8 MB 以内的 PNG、JPEG 或 WebP 图片。",
     "profileDocuments": "智能体文档",
     "tasks": "任务会话",

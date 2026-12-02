@@ -72,9 +72,47 @@ export type Agent = z.infer<typeof AgentSchema>
 export const SetAgentArchivedInputSchema = z.object({ archived: z.boolean() })
 export type SetAgentArchivedInput = z.infer<typeof SetAgentArchivedInputSchema>
 
+export const AVATAR_TEXT_LIMIT = 4
+export const AVATAR_COLOR_KEYS = [
+  'blue',
+  'green',
+  'orange',
+  'purple',
+  'teal',
+  'red',
+  'pink',
+  'amber',
+  'lime',
+  'slate'
+] as const
+
+const avatarTextSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+export function limitAvatarText(text: string, limit = AVATAR_TEXT_LIMIT): string {
+  let count = 0
+  for (const { index } of avatarTextSegmenter.segment(text)) {
+    if (count === limit) return text.slice(0, index)
+    count += 1
+  }
+  return text
+}
+
+const AvatarTextSchema = z
+  .string()
+  .trim()
+  .refine(
+    (text) => limitAvatarText(text) === text,
+    `Avatar text must have at most ${AVATAR_TEXT_LIMIT} characters`
+  )
+
 export const AvatarAppearanceSchema = z.object({
-  text: z.string().trim().max(16),
-  tone: z.number().int().min(0).max(4).optional(),
+  text: AvatarTextSchema,
+  tone: z
+    .number()
+    .int()
+    .min(0)
+    .max(AVATAR_COLOR_KEYS.length - 1)
+    .optional(),
   image: z
     .string()
     .max(64 * 1024)
@@ -83,9 +121,16 @@ export const AvatarAppearanceSchema = z.object({
 })
 export type AvatarAppearance = z.infer<typeof AvatarAppearanceSchema>
 
+const StoredAvatarAppearanceSchema = AvatarAppearanceSchema.extend({
+  text: z
+    .string()
+    .trim()
+    .transform((text) => limitAvatarText(text))
+})
+
 export function readAvatarAppearance(value: unknown): AvatarAppearance {
-  if (typeof value === 'string') return { text: value }
-  return AvatarAppearanceSchema.safeParse(value).data ?? { text: '' }
+  if (typeof value === 'string') return { text: limitAvatarText(value.trim()) }
+  return StoredAvatarAppearanceSchema.safeParse(value).data ?? { text: '' }
 }
 
 export const CreateAgentInputSchema = z.object({
@@ -102,7 +147,7 @@ export const CreateAgentInputSchema = z.object({
     ),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().default(null),
-  avatar: z.union([z.string().trim().max(16), AvatarAppearanceSchema]).optional(),
+  avatar: z.union([AvatarTextSchema, AvatarAppearanceSchema]).optional(),
   learnPrompt: z.string().trim().optional(),
   config: z.record(z.string(), z.unknown()).default({})
 })

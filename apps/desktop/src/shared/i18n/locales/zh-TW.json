@@ -324,7 +324,12 @@
     "green": "綠色",
     "orange": "橙色",
     "purple": "紫色",
-    "teal": "青色"
+    "teal": "青色",
+    "red": "紅色",
+    "pink": "粉紅色",
+    "amber": "琥珀色",
+    "lime": "萊姆綠",
+    "slate": "藍灰色"
   },
   "agent": {
     "archive": "封存",
@@ -341,6 +346,7 @@
     "uploadAvatar": "上傳頭像圖片",
     "useTextAvatar": "使用文字頭像",
     "avatarText": "頭像文字",
+    "avatarTextLimit": "最多 {{count}} 個字元",
     "avatarFileError": "請選擇 8 MB 以內的 PNG、JPEG 或 WebP 圖片。",
     "profileDocuments": "代理程式文件",
     "tasks": "任務對話",

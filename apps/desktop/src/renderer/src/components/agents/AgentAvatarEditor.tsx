@@ -1,4 +1,10 @@
-import type { Agent, AvatarAppearance } from '@cowoo/shared'
+import {
+  AVATAR_COLOR_KEYS,
+  AVATAR_TEXT_LIMIT,
+  limitAvatarText,
+  type Agent,
+  type AvatarAppearance
+} from '@cowoo/shared'
 import { Camera, Check } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,8 +38,6 @@ async function makeThumbnail(file: File): Promise<string> {
   }
 }
 
-const colorKeys = ['blue', 'green', 'orange', 'purple', 'teal'] as const
-
 export function AgentAvatarEditor({
   agent,
   avatar,
@@ -48,6 +52,7 @@ export function AgentAvatarEditor({
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
+  const [composition, setComposition] = useState<string | null>(null)
   async function upload(file?: File) {
     if (!file) return
     setError('')
@@ -112,18 +117,27 @@ export function AgentAvatarEditor({
             className="h-7 w-24 text-center"
             aria-label={t('agent.avatarText')}
             placeholder={t('agent.avatarText')}
-            maxLength={16}
-            value={avatar.text}
-            onChange={(e) => onChange({ ...avatar, text: e.target.value })}
+            title={t('agent.avatarTextLimit', { count: AVATAR_TEXT_LIMIT })}
+            value={composition ?? avatar.text}
+            onCompositionStart={(event) => setComposition(event.currentTarget.value)}
+            onCompositionEnd={(event) => {
+              setComposition(null)
+              onChange({ ...avatar, text: limitAvatarText(event.currentTarget.value) })
+            }}
+            onChange={(event) => {
+              const { value } = event.currentTarget
+              if (composition !== null) setComposition(value)
+              else onChange({ ...avatar, text: limitAvatarText(value) })
+            }}
           />
-          <div className="flex gap-1.5">
-            {colorKeys.map((key, tone) => (
+          <div className="flex max-w-full flex-wrap justify-center gap-1.5">
+            {AVATAR_COLOR_KEYS.map((key, tone) => (
               <Button
                 key={key}
                 type="button"
                 size="icon-xs"
                 variant="link"
-                className={cn('rounded-full bg-current hover:opacity-80', AVATAR_TONES[tone])}
+                className={cn('rounded-full bg-current hover:opacity-80', AVATAR_TONES[key])}
                 aria-label={t(`avatarColors.${key}`)}
                 title={t(`avatarColors.${key}`)}
                 aria-pressed={avatar.tone === tone}
