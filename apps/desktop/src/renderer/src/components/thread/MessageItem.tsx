@@ -65,18 +65,19 @@ export const MessageItem = memo(function MessageItem({
   const isStreaming = message.status === 'streaming'
 
   return (
-    <div className="flex items-start gap-3 py-2.5">
+    <div className="relative py-2.5">
       {sender && (
         <button
           type="button"
           onClick={() => openAgentChat(sender)}
-          className="mt-0.5 shrink-0 rounded-full transition hover:opacity-85"
+          aria-label={sender.name}
+          className="absolute right-full top-3 mr-3 rounded-full transition hover:opacity-85"
         >
           <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
         </button>
       )}
 
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 space-y-1.5">
         <div className="flex items-center gap-2">
           {sender ? (
             <button

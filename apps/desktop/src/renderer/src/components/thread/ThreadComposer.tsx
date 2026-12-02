@@ -180,8 +180,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   }
 
   return (
-    <div className="shrink-0 px-6 pb-5 pt-2">
-      <div className="relative mx-auto w-full max-w-3xl">
+    <div className="shrink-0 pb-5 pt-2">
+      <div className="thread-content-column relative">
         {pickerOpen && (
           <MentionPickerPopover
             agents={filteredAgents}

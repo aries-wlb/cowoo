@@ -173,6 +173,12 @@ body {
 .chat-content {
   font-size: var(--content-size);
 }
+/* Size both columns against the conversation pane, including when the timeline has a scrollbar. */
+.thread-content-column {
+  width: min(48rem, calc(100cqw - 6rem));
+  margin-inline-start: max(3rem, calc((100cqw - 48rem) / 2));
+}
+
 
 pre, pre code {
   font-size: var(--code-size);

@@ -33,7 +33,7 @@ export function ThreadWorkspace() {
   }, [daemon, activeThreadId, loadMessages, loadHandoffs, loadInteractions])
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-background">
+    <main className="@container flex min-w-0 flex-1 flex-col bg-background">
       <WorkspaceHeader
         directAgent={directAgent}
         projectId={activeProjectId}

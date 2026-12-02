@@ -135,9 +135,9 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-6 py-5"
+        className="flex-1 overflow-y-auto py-5"
       >
-        <div className="mx-auto max-w-3xl">
+        <div className="thread-content-column">
           {isLoading && messages.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
@@ -180,7 +180,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                     {directAgent && projectId && message.content && message.status === 'done' && (
                       <DirectMessageActions
                         projectId={projectId}
-                        className={message.senderType === 'user' ? 'justify-end' : message.senderAgentId && agentsById.has(message.senderAgentId) ? 'pl-10' : undefined}
+                        className={message.senderType === 'user' ? 'justify-end' : undefined}
                         content={message.content}
                       />
                     )}
