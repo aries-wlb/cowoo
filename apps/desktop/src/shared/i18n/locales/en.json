@@ -62,6 +62,7 @@
     "daemonConnected": "daemon :{{port}}"
   },
   "files": {
+    "frontmatter": "Document metadata (YAML)",
     "pin": "Pin file tree",
     "unpin": "Unpin file tree",
     "resizeTree": "Resize file tree",
