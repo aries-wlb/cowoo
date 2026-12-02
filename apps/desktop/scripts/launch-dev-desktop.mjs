@@ -95,6 +95,8 @@ function prepareMacosDevBundle() {
 }
 
 const env = { ...process.env }
+// Resolving Electron through its entry point downloads the runtime on first launch.
+env['ELECTRON_EXEC_PATH'] ||= require('electron')
 if (process.platform === 'darwin') {
   const customExecPath = prepareMacosDevBundle()
   if (customExecPath) {
