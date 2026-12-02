@@ -1,6 +1,6 @@
 import type { Agent, EngineModelCatalog } from '@cowoo/shared'
-import { Slider } from 'radix-ui'
-import { ChevronDown } from 'lucide-react'
+import { RadioGroup } from 'radix-ui'
+import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Button } from '@/components/ui/button'
@@ -36,11 +36,15 @@ export function ComposerModelPicker({
       catalog={engineDefault && catalog ? { ...catalog, defaultModel: engineDefault } : catalog}
       align="end"
       onChange={onChange}
-      triggerClassName="h-8 w-auto max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
+      triggerClassName={
+        levels?.length
+          ? 'h-8 w-full border-none bg-transparent px-2 text-[13px] shadow-none hover:bg-accent'
+          : 'h-8 w-auto max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground'
+      }
     />
   )
   if (!levels?.length || !model) return select
-  const stops = model.defaultReasoning ? levels : [undefined, ...levels]
+  const selected = chosen && levels.includes(chosen) ? chosen : ''
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -55,52 +59,29 @@ export function ComposerModelPicker({
           <ChevronDown className="size-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-72 space-y-3 p-3">
+      <PopoverContent side="top" align="end" className="w-56 p-1.5">
         {select}
-        <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
-          <span>{t('reasoning.title')}</span>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={!chosen}
-            onClick={() => setComposerEffort(key, undefined)}
-          >
-            {t('reasoning.default')}
-          </Button>
+        <div className="mt-1 border-t border-border px-2 pt-2 pb-1 text-xs text-muted-foreground">
+          {t('reasoning.title')}
         </div>
-        <Slider.Root
-          min={0}
-          max={stops.length - 1}
-          step={1}
-          value={[Math.max(0, stops.indexOf(effective))]}
-          disabled={stops.length < 2}
-          onValueChange={([index]) => setComposerEffort(key, stops[index ?? 0])}
-          className="relative flex h-7 w-full touch-none select-none items-center rounded-full bg-muted px-3"
+        <RadioGroup.Root
+          aria-label={t('reasoning.title')}
+          value={selected}
+          onValueChange={(level) => setComposerEffort(key, level || undefined)}
         >
-          <Slider.Track className="relative h-full grow">
-            <Slider.Range className="absolute inset-y-0 -left-3 rounded-l-full bg-primary" />
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-between">
-              {stops.map((level) => (
-                <span
-                  key={level ?? 'default'}
-                  className="size-1 rounded-full bg-muted-foreground/55"
-                />
-              ))}
-            </span>
-          </Slider.Track>
-          <Slider.Thumb
-            aria-label={t('reasoning.title')}
-            aria-valuetext={effective ? label(effective) : t('reasoning.default')}
-            className="block size-6 cursor-grab rounded-full border border-border bg-card shadow-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
-          />
-        </Slider.Root>
-        <div className="flex justify-between text-[11px] text-muted-foreground">
-          <span>{stops[0] ? label(stops[0]) : t('reasoning.default')}</span>
-          <span className="font-medium text-foreground">
-            {effective ? label(effective) : t('reasoning.default')}
-          </span>
-          <span>{label(levels[levels.length - 1]!)}</span>
-        </div>
+          {['', ...levels].map((level) => (
+            <RadioGroup.Item
+              key={level}
+              value={level}
+              className="flex min-h-7 w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[13px] outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-1 focus-visible:ring-ring data-[state=checked]:font-medium"
+            >
+              <span>{level ? label(level) : t('reasoning.default')}</span>
+              <RadioGroup.Indicator>
+                <Check aria-hidden="true" className="size-3.5 text-brand-text" />
+              </RadioGroup.Indicator>
+            </RadioGroup.Item>
+          ))}
+        </RadioGroup.Root>
       </PopoverContent>
     </Popover>
   )
