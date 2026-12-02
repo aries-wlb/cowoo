@@ -29,12 +29,13 @@ function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
   return (
     <div className="group flex shrink-0 items-center rounded-md pr-0.5 text-muted-foreground has-[[data-state=active]]:bg-background has-[[data-state=active]]:text-foreground has-[[data-state=active]]:shadow-xs">
       <Tabs.Trigger asChild value={id}>
-        <Button ref={ref} variant="ghost" size="sm" title={title} className="max-w-36 gap-1.5 px-2">
+        <Button ref={ref} variant="ghost" size="sm" title={title} className="max-w-36 gap-1.5 px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag]">
           {tab.kind === 'changes' ? <FileDiff /> : <SlidersHorizontal />}
           <span className="truncate">{label}</span>
         </Button>
       </Tabs.Trigger>
       <Button
+        className="titlebar-no-drag"
         size="icon-xs"
         variant="ghost"
         aria-label={t('sidebar.closeTab', { name: title })}
@@ -73,7 +74,7 @@ export function WorkspaceRightSidebar() {
         <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-muted/40 px-1.5">
           <Tabs.List
             aria-label={t('sidebar.tools')}
-            className="titlebar-no-drag flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [app-region:drag] [scrollbar-width:none]"
           >
             <Tabs.Trigger value="home" asChild>
               <Button
@@ -81,7 +82,7 @@ export function WorkspaceRightSidebar() {
                 size="sm"
                 title={t('sidebar.newTab')}
                 aria-label={t('sidebar.newTab')}
-                className="shrink-0 gap-1 rounded-md px-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
+                className="shrink-0 gap-1 rounded-md px-2 [app-region:drag] data-[state=inactive]:[app-region:no-drag] data-[state=active]:bg-background data-[state=active]:shadow-xs"
               >
                 <Plus />
                 {active === 'home' && t('sidebar.newTab')}
