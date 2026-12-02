@@ -81,6 +81,7 @@ export type TurnReasoning = z.infer<typeof TurnReasoningSchema>
 export const SendMessageInputSchema = z
   .object({
     targetAgentId: z.string().min(1),
+    targetAgentIds: z.array(z.string().min(1)).max(12).optional(),
     reasoning: TurnReasoningSchema.optional(),
     content: z.string().trim(),
     attachments: z.array(MessageImageAttachmentSchema).max(8).optional()
@@ -89,3 +90,14 @@ export const SendMessageInputSchema = z
     message: 'Message must contain text or at least one image'
   })
 export type SendMessageInput = z.infer<typeof SendMessageInputSchema>
+
+export const QueuedTurnItemSchema = z.object({
+  id: z.string().min(1),
+  threadId: z.string().min(1),
+  targetAgentId: z.string().min(1),
+  content: z.string(),
+  reasoning: TurnReasoningSchema.optional(),
+  attachments: z.array(MessageImageAttachmentSchema).optional(),
+  createdAt: z.number().int()
+})
+export type QueuedTurnItem = z.infer<typeof QueuedTurnItemSchema>

@@ -3,7 +3,7 @@ import { AgentSchema } from '../domain/agent-schema.js'
 import { BrowserCommandRequestSchema } from '../domain/browser-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
 import { PendingInteractionSchema } from '../domain/interaction-schema.js'
-import { MessageSchema } from '../domain/message-schema.js'
+import { MessageSchema, QueuedTurnItemSchema } from '../domain/message-schema.js'
 import { ThreadSchema, ThreadStatusSchema } from '../domain/thread-schema.js'
 import { UnifiedAgentEventSchema } from './unified-agent-event.js'
 
@@ -72,6 +72,11 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('browser_command'),
     requestId: z.string().min(1),
     command: BrowserCommandRequestSchema
+  }),
+  z.object({
+    kind: z.literal('thread_queue_updated'),
+    threadId: z.string().min(1),
+    queue: z.array(QueuedTurnItemSchema)
   })
 ])
 export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>
