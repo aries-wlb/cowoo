@@ -1,3 +1,4 @@
+import { engineMentionInput } from './engine-mention-input.js'
 import { randomUUID } from 'node:crypto'
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
@@ -328,7 +329,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       }
     }
 
-    const sdkStream = query({ prompt: input.prompt, options })
+    const sdkStream = query({ prompt: engineMentionInput(input.prompt, input.cwd).text, options })
     const state = createClaudeNormalizerState()
 
     const pump = (async () => {

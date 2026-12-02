@@ -1,3 +1,4 @@
+import { engineMentionInput } from './engine-mention-input.js'
 import { randomUUID } from 'node:crypto'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpec, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
@@ -197,7 +198,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             threadId,
             ...(input.model ? { model: input.model } : {}),
             ...(input.effort ? { effort: input.effort } : {}),
-            input: [{ type: 'text', text: input.prompt }]
+            input: engineMentionInput(input.prompt, input.cwd).codex
           },
           input.signal
         )

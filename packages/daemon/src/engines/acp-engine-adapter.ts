@@ -1,3 +1,4 @@
+import { engineMentionInput } from './engine-mention-input.js'
 import { randomUUID } from 'node:crypto'
 import {
   ENGINE_DISPLAY_NAMES,
@@ -161,10 +162,11 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             .catch(() => undefined)
         }
 
+        const userText = engineMentionInput(input.prompt, input.cwd).text
         const promptText =
           input.systemContext.trim().length > 0
-            ? `${input.systemContext.trim()}\n\n---\n\n${input.prompt}`
-            : input.prompt
+            ? `${input.systemContext.trim()}\n\n---\n\n${userText}`
+            : userText
 
         await client.request(
           'session/prompt',
