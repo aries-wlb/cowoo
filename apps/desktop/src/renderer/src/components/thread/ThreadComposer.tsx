@@ -15,12 +15,14 @@ import { MentionPickerPopover } from './MentionPickerPopover'
 
 interface ThreadComposerProps {
   readonly projectId: string
+  readonly directAgent?: Agent
   readonly threadId: string
 }
 
 export const ThreadComposer = memo(function ThreadComposer({
   projectId,
-  threadId
+  threadId,
+  directAgent
 }: ThreadComposerProps) {
   const { t } = useTranslation()
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -31,7 +33,16 @@ export const ThreadComposer = memo(function ThreadComposer({
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
 
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(() => {
+    const initial = useWorkspaceStore.getState().taskDraft
+    return initial?.threadId === threadId ? initial.text : ''
+  })
+  const [sendError, setSendError] = useState('')
+  const opening = useRef(false)
+  useLayoutEffect(() => {
+    if (useWorkspaceStore.getState().taskDraft?.threadId === threadId)
+      useWorkspaceStore.setState({ taskDraft: null })
+  }, [threadId])
   const [caret, setCaret] = useState(0)
   const [manualPickerOpen, setManualPickerOpen] = useState(false)
   const [dismissedAtStart, setDismissedAtStart] = useState<number | null>(null)
@@ -40,7 +51,8 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const activeMentionRange = useMemo(() => detectActiveMentionQuery(draft, caret), [draft, caret])
   const isDismissed = activeMentionRange !== null && dismissedAtStart === activeMentionRange.start
-  const pickerOpen = manualPickerOpen || (activeMentionRange !== null && !isDismissed)
+  const pickerOpen =
+    !directAgent && (manualPickerOpen || (activeMentionRange !== null && !isDismissed))
 
   const filteredAgents = useMemo(() => {
     const query = activeMentionRange?.query.toLowerCase() ?? ''
@@ -55,6 +67,7 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const mentionedAgent = useMemo(() => findMentionedAgent(draft, agents), [draft, agents])
   const activeTarget = useMemo(() => {
+    if (directAgent) return directAgent
     if (mentionedAgent) {
       return mentionedAgent
     }
@@ -65,7 +78,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       }
     }
     return agents.find((a) => a.scope !== 'builtin') ?? agents[0] ?? null
-  }, [mentionedAgent, fallbackAgentId, agents])
+  }, [directAgent, mentionedAgent, fallbackAgentId, agents])
 
   useLayoutEffect(() => {
     const el = textareaRef.current
@@ -95,18 +108,27 @@ export const ThreadComposer = memo(function ThreadComposer({
   })
 
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
-  const handleSubmit = useLatestCallback(() => {
+  const handleSubmit = useLatestCallback(async () => {
     const trimmed = draft.trim()
     const daemon = useWorkspaceStore.getState().daemon
-    if (!trimmed || !activeTarget || !daemon || isSending) {
-      return
+    if (!trimmed || !activeTarget || !daemon || isSending || opening.current) return
+    opening.current = true
+    setSendError('')
+    try {
+      const id =
+        threadId ||
+        (await useWorkspaceStore.getState().ensureDirectThread(projectId, activeTarget.id)).id
+      setFallbackAgentId(activeTarget.id)
+      setCaret(0)
+      setManualPickerOpen(false)
+      setDismissedAtStart(null)
+      await useThreadMessagesStore.getState().sendMessage(daemon, id, activeTarget.id, trimmed)
+      if (!useThreadMessagesStore.getState().errorByThread[id]) setDraft('')
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : String(error))
+    } finally {
+      opening.current = false
     }
-    setFallbackAgentId(activeTarget.id)
-    setDraft('')
-    setCaret(0)
-    setManualPickerOpen(false)
-    setDismissedAtStart(null)
-    void useThreadMessagesStore.getState().sendMessage(daemon, threadId, activeTarget.id, trimmed)
   })
 
   const handleToggleMentionPicker = useCallback(() => {
@@ -171,9 +193,9 @@ export const ThreadComposer = memo(function ThreadComposer({
           />
         )}
 
-        {errorMessage && (
+        {(sendError || errorMessage) && (
           <div className="mb-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {errorMessage}
+            {sendError || errorMessage}
           </div>
         )}
 
@@ -191,10 +213,14 @@ export const ThreadComposer = memo(function ThreadComposer({
             }}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
             onKeyDown={handleKeyDown}
-            placeholder={t(
-              'workspace.composerPlaceholder',
-              'Type @ anywhere to mention an agent, or send a message...'
-            )}
+            placeholder={
+              directAgent
+                ? t('agent.messageNamed', { name: directAgent.name })
+                : t(
+                    'workspace.composerPlaceholder',
+                    'Type @ anywhere to mention an agent, or send a message...'
+                  )
+            }
             className="chat-content min-h-[48px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
 
@@ -203,7 +229,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             activeTarget={activeTarget}
             catalog={activeTarget ? modelCatalogs[activeTarget.engine] : undefined}
             canSend={!isSending && Boolean(activeTarget) && Boolean(draft.trim())}
-            onToggleMentionPicker={handleToggleMentionPicker}
+            onToggleMentionPicker={directAgent ? undefined : handleToggleMentionPicker}
             onChangeModel={handleChangeModel}
             onSend={handleSubmit}
           />

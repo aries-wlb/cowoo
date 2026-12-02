@@ -4,12 +4,17 @@ const MIN_SIDEBAR_WIDTH = 220
 const MAX_SIDEBAR_WIDTH = 380
 const DEFAULT_SIDEBAR_WIDTH = 256
 
-export function useSidebarResize(): {
-  width: number
-  isResizing: boolean
-  startResize: (event: ReactMouseEvent<HTMLElement>) => void
-} {
-  const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH)
+export function useSidebarResize(side: 'left' | 'right' = 'left') {
+  const right = side === 'right'
+  const [width, setWidth] = useState(right ? 400 : DEFAULT_SIDEBAR_WIDTH)
+  const resize = useCallback(
+    (requested: number) => {
+      const min = right ? 280 : MIN_SIDEBAR_WIDTH
+      const max = right ? Math.min(720, window.innerWidth / 2) : MAX_SIDEBAR_WIDTH
+      setWidth(Math.min(max, Math.max(min, requested)))
+    },
+    [right]
+  )
   const [isResizing, setIsResizing] = useState(false)
   const resizingRef = useRef(false)
 
@@ -29,7 +34,7 @@ export function useSidebarResize(): {
         return
       }
       event.preventDefault()
-      setWidth(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, event.clientX)))
+      resize(right ? window.innerWidth - event.clientX : event.clientX)
     }
 
     window.addEventListener('mousemove', handleMouseMove)
@@ -41,7 +46,7 @@ export function useSidebarResize(): {
       window.removeEventListener('mouseup', stopResize)
       window.removeEventListener('blur', stopResize)
     }
-  }, [])
+  }, [resize, right])
 
   const startResize = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     event.preventDefault()
@@ -52,5 +57,5 @@ export function useSidebarResize(): {
     document.body.style.userSelect = 'none'
   }, [])
 
-  return { width, isResizing, startResize }
+  return { width, isResizing, startResize, resize }
 }

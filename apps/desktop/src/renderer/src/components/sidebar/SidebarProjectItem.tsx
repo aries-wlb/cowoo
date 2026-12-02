@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
-import { AgentAvatarStack } from './AgentAvatarStack'
+import { ProjectAgentList } from './ProjectAgentList'
 
 interface SidebarProjectItemProps {
   readonly project: Project
@@ -24,18 +24,16 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const activeThreadId = useWorkspaceStore((s) =>
     s.activeProjectId === project.id ? s.activeThreadId : null
   )
-  const projectThreads = useWorkspaceStore(
-    (s) => s.threadsByProject[project.id] ?? EMPTY_THREADS
-  )
-  const projectAgents = useWorkspaceStore(
-    (s) => s.agentsByProject[project.id] ?? EMPTY_AGENTS
-  )
+  const projectThreads = useWorkspaceStore((s) => s.threadsByProject[project.id] ?? EMPTY_THREADS)
+  const projectAgents = useWorkspaceStore((s) => s.agentsByProject[project.id] ?? EMPTY_AGENTS)
   const toggleProject = useWorkspaceStore((s) => s.toggleProject)
   const selectThread = useWorkspaceStore((s) => s.selectThread)
   const createThread = useWorkspaceStore((s) => s.createThread)
   const openEditProject = useUiShellStore((s) => s.openEditProject)
-  const openCreateAgent = useUiShellStore((s) => s.openCreateAgent)
-  const inspectAgent = useUiShellStore((s) => s.inspectAgent)
+  const pendingDirectAgentId = useWorkspaceStore((s) =>
+    s.activeProjectId === project.id ? s.pendingDirectAgentId : null
+  )
+  const taskThreads = projectThreads.filter((thread) => !thread.directAgentId)
 
   return (
     <li className="space-y-1">
@@ -100,22 +98,23 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="ml-2.5 space-y-2 border-l border-border/80 py-1 pl-3">
-            <AgentAvatarStack
+          <div className="space-y-2 py-1 pl-4">
+            <ProjectAgentList
+              projectId={project.id}
               agents={projectAgents}
-              onSelectAgent={(agent) =>
-                inspectAgent({ projectId: agent.projectId ?? project.id, agentId: agent.id })
+              activeId={
+                pendingDirectAgentId ??
+                projectThreads.find((thread) => thread.id === activeThreadId)?.directAgentId
               }
-              onCreateAgent={() => openCreateAgent(project.id)}
             />
-
-            {projectThreads.length === 0 ? (
+            <div className="px-2 pt-1 text-xs text-muted-foreground">{t('agent.tasks')}</div>
+            {taskThreads.length === 0 ? (
               <p className="px-2 py-1 text-xs text-muted-foreground">
                 {t('sidebar.noThreads', 'No threads yet.')}
               </p>
             ) : (
               <ul className="space-y-0.5">
-                {projectThreads.map((thread) => {
+                {taskThreads.map((thread) => {
                   const isCurrent = thread.id === activeThreadId
                   return (
                     <li key={thread.id}>
@@ -123,7 +122,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                         type="button"
                         onClick={() => selectThread(project.id, thread.id)}
                         className={cn(
-                          'flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition',
+                          'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition',
                           isCurrent
                             ? 'bg-brand-soft font-medium text-brand-text'
                             : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'

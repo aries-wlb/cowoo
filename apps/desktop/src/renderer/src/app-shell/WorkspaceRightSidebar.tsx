@@ -1,0 +1,156 @@
+import { FileDiff, PanelRightClose, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Tabs } from 'radix-ui'
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AgentProfilePanel } from '@/components/agents/AgentProfilePanel'
+import { GitDiffDrawer } from '@/components/thread/GitDiffDrawer'
+import { Button } from '@/components/ui/button'
+import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { toolTabId, type WorkspaceToolTab } from '@/state/workspace-tool-tabs'
+import { useSidebarResize } from './use-sidebar-resize'
+import { WorkspaceToolsHome } from './WorkspaceToolsHome'
+
+function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
+  const { t } = useTranslation()
+  const name = useWorkspaceStore((s) =>
+    tab.kind === 'profile'
+      ? s.agentsByProject[tab.projectId]?.find((a) => a.id === tab.agentId)?.name
+      : s.threadsByProject[tab.projectId]?.find((thread) => thread.id === tab.threadId)?.title
+  )
+  const label = tab.kind === 'changes' ? t('diff.title') : (name ?? t('sidebar.addAgent'))
+  const title = tab.kind === 'changes' && name ? `${label} · ${name}` : label
+  const id = toolTabId(tab)
+  const active = useUiShellStore((s) => s.activeToolTab === id)
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active])
+  return (
+    <div className="group flex shrink-0 items-center rounded-md pr-0.5 text-muted-foreground has-[[data-state=active]]:bg-background has-[[data-state=active]]:text-foreground has-[[data-state=active]]:shadow-xs">
+      <Tabs.Trigger asChild value={id}>
+        <Button ref={ref} variant="ghost" size="sm" title={title} className="max-w-36 gap-1.5 px-2">
+          {tab.kind === 'changes' ? <FileDiff /> : <SlidersHorizontal />}
+          <span className="truncate">{label}</span>
+        </Button>
+      </Tabs.Trigger>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label={t('sidebar.closeTab', { name: title })}
+        onClick={() => useUiShellStore.getState().closeTool(id)}
+      >
+        <X className="size-3" />
+      </Button>
+    </div>
+  )
+}
+
+export function WorkspaceRightSidebar() {
+  const { t } = useTranslation()
+  const tabs = useUiShellStore((s) => s.toolTabs)
+  const active = useUiShellStore((s) => s.activeToolTab)
+  const open = useUiShellStore((s) => s.rightSidebarOpen)
+  const { width, isResizing, startResize, resize } = useSidebarResize('right')
+  const panelWidth = `min(${width}px, 50vw)`
+  const select = useUiShellStore((s) => s.selectToolTab)
+  return (
+    <aside
+      id="workspace-right-sidebar"
+      inert={!open}
+      aria-hidden={!open}
+      style={{ width: open ? panelWidth : 0 }}
+      data-resizing={isResizing}
+      data-open={open}
+      className="relative shrink-0 overflow-clip opacity-0 transition-[width,opacity] duration-200 ease-out data-[resizing=true]:transition-none data-[open=true]:opacity-100 motion-reduce:transition-none"
+    >
+      <Tabs.Root
+        value={active}
+        onValueChange={select}
+        style={{ width: panelWidth }}
+        className="flex h-full flex-col border-l border-border bg-background"
+      >
+        <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-muted/40 px-1.5">
+          <Tabs.List
+            aria-label={t('sidebar.tools')}
+            className="titlebar-no-drag flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+          >
+            <Tabs.Trigger value="home" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                title={t('sidebar.newTab')}
+                aria-label={t('sidebar.newTab')}
+                className="shrink-0 gap-1 rounded-md px-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
+              >
+                <Plus />
+                {active === 'home' && t('sidebar.newTab')}
+              </Button>
+            </Tabs.Trigger>
+            {tabs.map((tab) => (
+              <ToolTab key={toolTabId(tab)} tab={tab} />
+            ))}
+          </Tabs.List>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="titlebar-no-drag"
+            aria-label={t('sidebar.collapseRight')}
+            title={t('sidebar.collapseRight')}
+            aria-expanded={open}
+            aria-controls="workspace-right-sidebar"
+            onClick={() => useUiShellStore.getState().toggleRightSidebar()}
+          >
+            <PanelRightClose />
+          </Button>
+        </div>
+        <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto">
+          <WorkspaceToolsHome />
+        </Tabs.Content>
+        {tabs.map((tab) => {
+          const id = toolTabId(tab)
+          return (
+            <Tabs.Content
+              key={id}
+              value={id}
+              forceMount
+              className="min-h-0 flex-1 overflow-auto data-[state=inactive]:hidden"
+            >
+              {tab.kind === 'profile' ? (
+                <AgentProfilePanel
+                  projectId={tab.projectId}
+                  agentId={tab.agentId}
+                  excerpt={tab.excerpt}
+                />
+              ) : (
+                <GitDiffDrawer
+                  projectId={tab.projectId}
+                  threadId={tab.threadId}
+                  open={open && active === id}
+                />
+              )}
+            </Tabs.Content>
+          )
+        })}
+      </Tabs.Root>
+      {open && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-label={t('sidebar.resizeRight')}
+          aria-orientation="vertical"
+          aria-valuemin={280}
+          aria-valuemax={Math.min(720, window.innerWidth / 2)}
+          aria-valuenow={Math.min(width, window.innerWidth / 2)}
+          onMouseDown={startResize}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+            event.preventDefault()
+            resize(Math.min(width, window.innerWidth / 2) + (event.key === 'ArrowLeft' ? 16 : -16))
+          }}
+          className="titlebar-no-drag absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize hover:bg-brand-soft focus-visible:bg-brand-soft"
+        />
+      )}
+    </aside>
+  )
+}

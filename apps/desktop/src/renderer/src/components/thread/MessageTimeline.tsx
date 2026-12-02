@@ -1,3 +1,6 @@
+import type { Agent } from '@cowoo/shared'
+import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
+import { DirectMessageActions } from './DirectMessageActions'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +13,7 @@ import { EngineProbeCard } from './EngineProbeCard'
 import { MessageItem } from './MessageItem'
 
 interface MessageTimelineProps {
+  readonly directAgent?: Agent
   readonly projectId: string | null
   readonly threadId: string | null
 }
@@ -34,7 +38,7 @@ function EmptyThreadPlaceholder({ heading }: { readonly heading: string }) {
   )
 }
 
-export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
+export function MessageTimeline({ projectId, threadId, directAgent }: MessageTimelineProps) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const pinnedToBottomRef = useRef(true)
@@ -125,7 +129,7 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
               <span>{t('workspace.loadingMessages', 'Loading conversation...')}</span>
             </div>
           ) : messages.length === 0 ? (
-            <EmptyThreadPlaceholder heading={heading} />
+            directAgent ? <div className="flex flex-col items-center gap-2 py-16"><AgentAvatar agent={directAgent} size="lg"/><h2 className="font-semibold">{directAgent.name}</h2><span className="text-sm text-muted-foreground">{t('agent.directChat')}</span></div> : <EmptyThreadPlaceholder heading={heading} />
           ) : (
             <div
               style={{ height: `${virtualizer.getTotalSize()}px` }}
@@ -152,6 +156,7 @@ export function MessageTimeline({ projectId, threadId }: MessageTimelineProps) {
                       agentsById={agentsById}
                       agentsByLowerName={agentsByLowerName}
                     />
+                    {directAgent && projectId && message.content && message.status === 'done' && <DirectMessageActions projectId={projectId} agent={directAgent} content={message.content} />}
                   </div>
                 )
               })}

@@ -82,9 +82,10 @@ Each Thread supports two workspace modes:
 
 Creating a specialized agent should require minimal ceremony—no hand-authoring massive system prompts.
 
-### 4.1 Creation & Initial `/learn`
-1. **Minimal Setup**: Provide a name (e.g., `FE`), choose an engine (Claude Code, Codex, Antigravity), and enter a concise learning prompt (e.g., *"Inspect `shop-fe` to learn the component architecture, state layer, and API client; you own frontend features and integration."*).
-2. **Autonomous Exploration**: Cowoo launches the agent inside the Project workspace with a structured `/learn` prompt and the built-in Cowoo MCP memory tools.
+### 4.1 Creating an Agent
+
+1. Choose a name and engine in the right sidebar. Saving the profile opens the agent's direct chat.
+2. When the user sends `/learn` in chat, Cowoo launches the agent inside the project workspace with a structured learning prompt and the Cowoo MCP memory tools.
 3. **Human-Readable Artifacts**: Through Cowoo MCP, the agent writes editable Markdown artifacts:
    * **Identity (`identity.md` + one-line `scope_summary`)**: Defines responsibilities and boundaries. Updating `scope_summary` automatically refreshes the Project Roster visible to every teammate.
    * **Structured Memory (`memory/MEMORY.md` + topic notes)**: `MEMORY.md` stays concise as an always-injected index; detailed topic files are loaded on demand via MCP to avoid context bloat.
@@ -137,7 +138,8 @@ Each agent turn in the Thread renders in three structured parts:
 ## 6. UI Layout Principles
 
 Cowoo stays visually calm and focused with a three-region desktop layout:
-* **Left Sidebar**: Project switcher, Thread list, and Project/Global Agent roster (click any agent to inspect/edit `identity.md`, memory files, or trigger `/learn`).
+* **Left Sidebar**: Each project lists its agents and task threads separately. Clicking an agent opens the project-specific direct conversation. The first send creates its thread. Direct chats have a fixed recipient and do not relay handoffs.
+* **Right Sidebar**: Agent creation and configuration share a form for avatar, name, engine, model, identity, and memory. The sidebar home lists the current project's agents. Agent editors and per-thread Git changes open in separate tabs. Switching tabs or collapsing the sidebar preserves open drafts. A direct message can become an editable project task draft or be appended to identity or memory with explicit confirmation.
 * **Center Main Pane**: Minimalist group-chat Thread with workspace mode badge (`Local` / `Worktree`), auto-collapsing execution blocks, and a bottom composer supporting `@` mentions and `/learn`.
 * **Right Collapsible Drawer (Hidden by Default)**: On-demand repository-grouped Git Diff summary and pending permission approvals for the active Thread.
 

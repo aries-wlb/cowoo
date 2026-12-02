@@ -1,11 +1,10 @@
 import type { Agent } from '@cowoo/shared'
 import { Children, type ReactNode } from 'react'
-import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
-export function openAgentInspector(agent: Agent): void {
+export function openAgentChat(agent: Agent): void {
   const projectId = agent.projectId ?? useWorkspaceStore.getState().activeProjectId
-  useUiShellStore.getState().inspectAgent({ projectId, agentId: agent.id })
+  if (projectId) useWorkspaceStore.getState().openDirectChat(projectId, agent.id)
 }
 
 export function AgentMentionLink({
@@ -18,7 +17,7 @@ export function AgentMentionLink({
   return (
     <button
       type="button"
-      onClick={() => openAgentInspector(agent)}
+      onClick={() => openAgentChat(agent)}
       className="inline cursor-pointer font-medium text-brand-text underline-offset-2 transition hover:underline"
     >
       {label ?? `@${agent.name}`}

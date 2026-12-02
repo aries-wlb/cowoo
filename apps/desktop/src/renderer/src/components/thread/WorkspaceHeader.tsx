@@ -1,5 +1,7 @@
-import { ChevronRight, FileDiff, PanelLeft, Repeat } from 'lucide-react'
+import type { Agent } from '@cowoo/shared'
+import { Settings2, ChevronRight, FileDiff, PanelLeft, PanelRightOpen, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -10,15 +12,19 @@ import { WorktreeControlPopover } from './WorktreeControlPopover'
 
 interface WorkspaceHeaderProps {
   readonly projectId: string | null
+  readonly directAgent?: Agent
   readonly threadId: string | null
 }
 
-export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceHeaderProps) {
   const { t } = useTranslation()
   const sidebarOpen = useUiShellStore((s) => s.sidebarOpen)
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
-  const diffDrawerOpen = useUiShellStore((s) => s.diffDrawerOpen)
-  const toggleDiffDrawer = useUiShellStore((s) => s.toggleDiffDrawer)
+  const rightOpen = useUiShellStore((s) => s.rightSidebarOpen)
+  const toggleRight = useUiShellStore((s) => s.toggleRightSidebar)
+  const rightLabel = t(rightOpen ? 'sidebar.collapseRight' : 'sidebar.expandRight')
+  const diffDrawerOpen = useUiShellStore((s) => s.activeToolTab === `changes/${threadId}`)
+  const openTool = useUiShellStore((s) => s.openTool)
   const updateThread = useWorkspaceStore((s) => s.updateThread)
 
   const project = useWorkspaceStore(
@@ -62,45 +68,69 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
           <span className="truncate font-medium text-foreground">
             {project?.name ?? t('workspace.welcomeTitle', 'Cowoo Workspace')}
           </span>
-          {thread && (
+          {directAgent ? (
             <>
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate text-muted-foreground">{thread.title}</span>
+              <ChevronRight className="size-3.5" />
+              <AgentAvatar agent={directAgent} size="sm" className="size-5" />
+              <span className="font-medium">{directAgent.name}</span>
+              <span className="text-xs text-muted-foreground">{t('agent.directChat')}</span>
             </>
+          ) : (
+            thread && (
+              <>
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate text-muted-foreground">{thread.title}</span>
+              </>
+            )
           )}
         </div>
       </div>
 
       <div className="titlebar-no-drag flex items-center gap-2">
+        {directAgent && projectId && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('agent.configureNamed', { name: directAgent.name })}
+            title={t('agent.configureNamed', { name: directAgent.name })}
+            onClick={() =>
+              useUiShellStore.getState().inspectAgent({ projectId, agentId: directAgent.id })
+            }
+          >
+            <Settings2 className="size-4" />
+          </Button>
+        )}
         {thread && (
           <>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => void updateThread(thread.id, { autoRelay: !thread.autoRelay })}
-                  className={cn(
-                    'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
-                    thread.autoRelay
-                      ? 'border-border bg-secondary text-foreground hover:bg-accent'
-                      : 'border-border/60 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+            {!directAgent && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => void updateThread(thread.id, { autoRelay: !thread.autoRelay })}
+                    className={cn(
+                      'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
+                      thread.autoRelay
+                        ? 'border-border bg-secondary text-foreground hover:bg-accent'
+                        : 'border-border/60 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                  >
+                    <Repeat className="size-3" />
+                    <span>
+                      {thread.autoRelay
+                        ? t('handoff.autoRelayOn', 'Auto-relay')
+                        : t('handoff.autoRelayOff', 'Manual relay')}
+                    </span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {t(
+                    'handoff.autoRelayTooltip',
+                    'Toggle automatic async handoff dispatch between agents in this thread.'
                   )}
-                >
-                  <Repeat className="size-3" />
-                  <span>
-                    {thread.autoRelay
-                      ? t('handoff.autoRelayOn', 'Auto-relay')
-                      : t('handoff.autoRelayOff', 'Manual relay')}
-                  </span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {t(
-                  'handoff.autoRelayTooltip',
-                  'Toggle automatic async handoff dispatch between agents in this thread.'
-                )}
-              </TooltipContent>
-            </Tooltip>
+                </TooltipContent>
+              </Tooltip>
+            )}
 
             <WorktreeControlPopover project={project} thread={thread} />
 
@@ -108,10 +138,12 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={toggleDiffDrawer}
+                  onClick={() =>
+                    openTool({ kind: 'changes', projectId: thread.projectId, threadId: thread.id })
+                  }
                   className={cn(
                     'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
-                    diffDrawerOpen
+                    rightOpen && diffDrawerOpen
                       ? 'border-brand/30 bg-brand-soft text-brand hover:bg-brand-soft/80'
                       : 'border-border bg-secondary text-foreground hover:bg-accent'
                   )}
@@ -121,10 +153,23 @@ export function WorkspaceHeader({ projectId, threadId }: WorkspaceHeaderProps) {
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                {t('diff.toggleTooltip', 'Toggle Git diff drawer for this thread')}
+                {t('diff.toggleTooltip', 'Open changes for this conversation')}
               </TooltipContent>
             </Tooltip>
           </>
+        )}
+        {!rightOpen && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-controls="workspace-right-sidebar"
+            aria-expanded={rightOpen}
+            aria-label={rightLabel}
+            title={rightLabel}
+            onClick={toggleRight}
+          >
+            <PanelRightOpen />
+          </Button>
         )}
       </div>
     </header>

@@ -1,16 +1,16 @@
 import type { GitDiffFile, ThreadGitDiffResponse } from '@cowoo/shared'
-import { FileDiff, GitBranch, Loader2, RefreshCw, X } from 'lucide-react'
+import { FileDiff, GitBranch, Loader2, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { daemonFetch } from '@/lib/daemon-client'
-import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { GitDiffPatchView, statusColorClass, statusShortCode } from './GitDiffPatchView'
 
 interface GitDiffDrawerProps {
+  readonly open: boolean
   readonly projectId: string | null
   readonly threadId: string | null
 }
@@ -38,10 +38,8 @@ function findSelectedFile(
   return null
 }
 
-export function GitDiffDrawer({ projectId, threadId }: GitDiffDrawerProps) {
+export function GitDiffDrawer({ projectId, threadId, open }: GitDiffDrawerProps) {
   const { t } = useTranslation()
-  const open = useUiShellStore((s) => s.diffDrawerOpen)
-  const setOpen = useUiShellStore((s) => s.setDiffDrawerOpen)
   const daemon = useWorkspaceStore((s) => s.daemon)
   const thread = useWorkspaceStore((s) => {
     if (!projectId || !threadId) return null
@@ -76,134 +74,117 @@ export function GitDiffDrawer({ projectId, threadId }: GitDiffDrawerProps) {
   const activeSelection = findSelectedFile(diff, selected)
 
   return (
-    <aside
-      className={cn(
-        'flex shrink-0 flex-col overflow-hidden bg-background transition-[width,border-color] duration-200 ease-out',
-        open ? 'w-[460px] border-l border-border' : 'w-0 border-l-0 border-transparent'
-      )}
-    >
-      {open && (
-        <div className="flex h-full w-[460px] flex-col">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-            <div className="flex items-center gap-2">
-              <FileDiff className="size-3.5 text-muted-foreground" />
-              <span className="text-[13px] font-semibold text-foreground">
-                {t('diff.title', 'Changes')}
-              </span>
-              {diff && <Badge variant="neutral">{diff.totalFiles}</Badge>}
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => void refreshDiff()}
-                disabled={loading}
-                aria-label={t('diff.refresh', 'Refresh diff')}
-              >
-                <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setOpen(false)}
-                aria-label={t('common.close', 'Close')}
-              >
-                <X className="size-3.5" />
-              </Button>
-            </div>
-          </div>
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="flex items-center gap-2">
+          <FileDiff className="size-3.5 text-muted-foreground" />
+          <span className="text-[13px] font-semibold text-foreground">
+            {t('diff.title', 'Changes')}
+          </span>
+          {diff && <Badge variant="neutral">{diff.totalFiles}</Badge>}
+        </div>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void refreshDiff()}
+            disabled={loading}
+            aria-label={t('diff.refresh', 'Refresh diff')}
+          >
+            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
+          </Button>
+        </div>
+      </div>
 
-          {error && (
-            <div className="border-b border-border bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
-              {error}
-            </div>
-          )}
-
-          {loading && !diff ? (
-            <div className="flex flex-1 items-center justify-center gap-2 text-[12px] text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              <span>{t('diff.loading', 'Scanning repositories...')}</span>
-            </div>
-          ) : !diff || diff.totalFiles === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-              <FileDiff className="size-7 text-muted-foreground/50" />
-              <p className="text-[13px] font-medium text-foreground">
-                {t('diff.cleanTitle', 'Working tree is clean')}
-              </p>
-              <p className="text-[12px] text-muted-foreground">
-                {t(
-                  'diff.cleanDescription',
-                  'Modified, added, and untracked files in this thread workspace will appear here.'
-                )}
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="max-h-52 shrink-0 overflow-y-auto border-b border-border bg-secondary/20">
-                {diff.repos.map((repo) => (
-                  <div key={repo.repoName} className="border-b border-border/60 last:border-b-0">
-                    <div className="flex items-center justify-between gap-2 bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
-                      <span className="truncate text-foreground">{repo.repoName}</span>
-                      {repo.branch && (
-                        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px]">
-                          <GitBranch className="size-3" />
-                          {repo.branch}
-                        </span>
-                      )}
-                    </div>
-                    {repo.files.map((file) => {
-                      const isActive =
-                        activeSelection?.repoName === repo.repoName &&
-                        activeSelection.file.path === file.path
-                      return (
-                        <button
-                          key={file.path}
-                          type="button"
-                          onClick={() => setSelected({ repoName: repo.repoName, path: file.path })}
-                          className={cn(
-                            'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] transition',
-                            isActive
-                              ? 'bg-accent text-foreground'
-                              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              className={cn(
-                                'w-3 shrink-0 font-mono text-[11px] font-semibold',
-                                statusColorClass(file.status)
-                              )}
-                            >
-                              {statusShortCode(file.status)}
-                            </span>
-                            <span className="truncate font-mono text-[11.5px]">{file.path}</span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1 font-mono text-[10.5px]">
-                            {file.additions > 0 && (
-                              <span className="text-emerald-600 dark:text-emerald-400">
-                                +{file.additions}
-                              </span>
-                            )}
-                            {file.deletions > 0 && (
-                              <span className="text-rose-600 dark:text-rose-400">
-                                -{file.deletions}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                ))}
-              </div>
-
-              {activeSelection && (
-                <GitDiffPatchView repoName={activeSelection.repoName} file={activeSelection.file} />
-              )}
-            </>
-          )}
+      {error && (
+        <div className="border-b border-border bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+          {error}
         </div>
       )}
-    </aside>
+
+      {loading && !diff ? (
+        <div className="flex flex-1 items-center justify-center gap-2 text-[12px] text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          <span>{t('diff.loading', 'Scanning repositories...')}</span>
+        </div>
+      ) : !diff || diff.totalFiles === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+          <FileDiff className="size-7 text-muted-foreground/50" />
+          <p className="text-[13px] font-medium text-foreground">
+            {t('diff.cleanTitle', 'Working tree is clean')}
+          </p>
+          <p className="text-[12px] text-muted-foreground">
+            {t(
+              'diff.cleanDescription',
+              'Modified, added, and untracked files in this thread workspace will appear here.'
+            )}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="max-h-52 shrink-0 overflow-y-auto border-b border-border bg-secondary/20">
+            {diff.repos.map((repo) => (
+              <div key={repo.repoName} className="border-b border-border/60 last:border-b-0">
+                <div className="flex items-center justify-between gap-2 bg-secondary/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+                  <span className="truncate text-foreground">{repo.repoName}</span>
+                  {repo.branch && (
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px]">
+                      <GitBranch className="size-3" />
+                      {repo.branch}
+                    </span>
+                  )}
+                </div>
+                {repo.files.map((file) => {
+                  const isActive =
+                    activeSelection?.repoName === repo.repoName &&
+                    activeSelection.file.path === file.path
+                  return (
+                    <button
+                      key={file.path}
+                      type="button"
+                      onClick={() => setSelected({ repoName: repo.repoName, path: file.path })}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[12px] transition',
+                        isActive
+                          ? 'bg-accent text-foreground'
+                          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={cn(
+                            'w-3 shrink-0 font-mono text-[11px] font-semibold',
+                            statusColorClass(file.status)
+                          )}
+                        >
+                          {statusShortCode(file.status)}
+                        </span>
+                        <span className="truncate font-mono text-[11.5px]">{file.path}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1 font-mono text-[10.5px]">
+                        {file.additions > 0 && (
+                          <span className="text-emerald-600 dark:text-emerald-400">
+                            +{file.additions}
+                          </span>
+                        )}
+                        {file.deletions > 0 && (
+                          <span className="text-rose-600 dark:text-rose-400">
+                            -{file.deletions}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+
+          {activeSelection && (
+            <GitDiffPatchView repoName={activeSelection.repoName} file={activeSelection.file} />
+          )}
+        </>
+      )}
+    </div>
   )
 }

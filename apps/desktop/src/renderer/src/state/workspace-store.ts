@@ -1,7 +1,7 @@
 import type {
   Agent,
   DaemonRuntimeInfo,
-  EngineKind,
+  CreateAgentInput,
   Project,
   Thread,
   ThreadStatus,
@@ -10,6 +10,7 @@ import type {
   WorkspaceMode
 } from '@cowoo/shared'
 import { create } from 'zustand'
+import { createThreadActions } from './workspace-thread-actions'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from './engine-settings-store'
 import { useThreadMessagesStore } from './thread-messages-store'
@@ -18,7 +19,7 @@ import { patchThreadStatusInRecord, upsertById } from './workspace-store-helpers
 export const EMPTY_AGENTS: readonly Agent[] = []
 export const EMPTY_THREADS: readonly Thread[] = []
 
-interface WorkspaceState {
+export interface WorkspaceState {
   bootstrapped: boolean
   daemon: DaemonRuntimeInfo | null
   connectionError: string | null
@@ -27,6 +28,10 @@ interface WorkspaceState {
   activeProjectId: string | null
   agentsByProject: Record<string, Agent[]>
   threadsByProject: Record<string, Thread[]>
+  taskDraft: { threadId: string; text: string } | null
+  pendingDirectAgentId: string | null
+  openDirectChat(projectId: string, agentId: string): void
+  ensureDirectThread(projectId: string, agentId: string): Promise<Thread>
   activeThreadId: string | null
 
   bootstrap(): Promise<void>
@@ -35,11 +40,11 @@ interface WorkspaceState {
   selectThread(projectId: string, threadId: string): void
   createProject(name: string, repoPaths: string[], mode?: WorkspaceMode): Promise<Project | null>
   updateProject(projectId: string, input: UpdateProjectInput): Promise<Project | null>
-  createThread(projectId: string, title?: string): Promise<Thread | null>
+  createThread(projectId: string, title?: string, draft?: string): Promise<Thread | null>
   updateThread(threadId: string, patch: UpdateThreadInput): Promise<Thread | null>
   createAgent(
     projectId: string,
-    input: { name: string; engine: EngineKind; model?: string | null }
+    input: Pick<CreateAgentInput, 'name' | 'engine' | 'avatar'> & { model?: string | null }
   ): Promise<Agent | null>
   updateAgentModel(agentId: string, projectId: string | null, model: string | null): Promise<void>
   upsertAgent(agent: Agent): void
@@ -47,7 +52,8 @@ interface WorkspaceState {
   updateThreadStatus(threadId: string, status: ThreadStatus): void
 }
 
-export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
+  ...createThreadActions(set, get, api),
   bootstrapped: false,
   daemon: null,
   connectionError: null,
@@ -56,6 +62,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeProjectId: null,
   agentsByProject: {},
   threadsByProject: {},
+  taskDraft: null,
+  pendingDirectAgentId: null,
   activeThreadId: null,
 
   async bootstrap() {
@@ -109,12 +117,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const willExpand = !next.has(projectId)
     if (willExpand) next.add(projectId)
     else next.delete(projectId)
-    set({ expandedProjectIds: next, activeProjectId: projectId })
+    set({ expandedProjectIds: next, activeProjectId: projectId, ...(get().activeProjectId === projectId ? {} : { activeThreadId: get().threadsByProject[projectId]?.[0]?.id ?? null, pendingDirectAgentId: null }) })
     if (willExpand) await get().loadProjectChildren(projectId)
-  },
-
-  selectThread(projectId, threadId) {
-    set({ activeProjectId: projectId, activeThreadId: threadId })
   },
 
   async createProject(name, repoPaths, defaultWorkspaceMode = 'local') {
@@ -147,44 +151,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return project
   },
 
-  async createThread(projectId, title) {
-    const daemon = get().daemon
-    if (!daemon) return null
-    const { thread } = await daemonFetch<{ thread: Thread }>(daemon, `/api/projects/${projectId}/threads`, {
-      method: 'POST',
-      body: JSON.stringify({ title })
-    })
-    set((state) => ({
-      activeProjectId: projectId,
-      activeThreadId: thread.id,
-      expandedProjectIds: new Set([...state.expandedProjectIds, projectId]),
-      threadsByProject: {
-        ...state.threadsByProject,
-        [projectId]: [thread, ...(state.threadsByProject[projectId] ?? [])]
-      }
-    }))
-    return thread
-  },
-
-  async updateThread(threadId, patch) {
-    const daemon = get().daemon
-    if (!daemon) return null
-    const { thread } = await daemonFetch<{ thread: Thread }>(daemon, `/api/threads/${threadId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch)
-    })
-    get().upsertThread(thread)
-    return thread
-  },
-
   async createAgent(projectId, input) {
     const daemon = get().daemon
     if (!daemon) return null
     const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/projects/${projectId}/agents`, {
       method: 'POST',
-      body: JSON.stringify({ name: input.name, engine: input.engine, model: input.model ?? null })
+      body: JSON.stringify(input)
     })
-    await get().loadProjectChildren(projectId)
+    get().upsertAgent(agent)
     return agent
   },
 

@@ -3,7 +3,6 @@ import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
-import { GitDiffDrawer } from './GitDiffDrawer'
 import { HandoffBannerDock } from './HandoffBannerDock'
 import { InteractionBannerDock } from './InteractionBannerDock'
 import { MessageTimeline } from './MessageTimeline'
@@ -13,6 +12,13 @@ import { WorkspaceHeader } from './WorkspaceHeader'
 export function ThreadWorkspace() {
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
   const activeThreadId = useWorkspaceStore((s) => s.activeThreadId)
+  const directAgent = useWorkspaceStore((s) => {
+    if (!activeProjectId) return undefined
+    const id =
+      s.pendingDirectAgentId ??
+      s.threadsByProject[activeProjectId]?.find((t) => t.id === activeThreadId)?.directAgentId
+    return s.agentsByProject[activeProjectId]?.find((a) => a.id === id)
+  })
   const daemon = useWorkspaceStore((s) => s.daemon)
   const loadMessages = useThreadMessagesStore((s) => s.loadMessages)
   const loadHandoffs = useThreadHandoffsStore((s) => s.loadHandoffs)
@@ -28,19 +34,33 @@ export function ThreadWorkspace() {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-background">
-      <WorkspaceHeader projectId={activeProjectId} threadId={activeThreadId} />
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MessageTimeline projectId={activeProjectId} threadId={activeThreadId} />
-          {activeProjectId && activeThreadId && daemon && (
-            <>
-              <InteractionBannerDock projectId={activeProjectId} threadId={activeThreadId} />
+      <WorkspaceHeader
+        directAgent={directAgent}
+        projectId={activeProjectId}
+        threadId={activeThreadId}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <MessageTimeline
+          directAgent={directAgent}
+          projectId={activeProjectId}
+          threadId={activeThreadId}
+        />
+        {activeProjectId && activeThreadId && daemon && (
+          <>
+            <InteractionBannerDock projectId={activeProjectId} threadId={activeThreadId} />
+            {!directAgent && (
               <HandoffBannerDock projectId={activeProjectId} threadId={activeThreadId} />
-              <ThreadComposer key={activeThreadId} projectId={activeProjectId} threadId={activeThreadId} />
-            </>
-          )}
-        </div>
-        {activeThreadId && <GitDiffDrawer projectId={activeProjectId} threadId={activeThreadId} />}
+            )}
+          </>
+        )}
+        {activeProjectId && daemon && (activeThreadId || directAgent) && (
+          <ThreadComposer
+            key={directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}
+            directAgent={directAgent}
+            projectId={activeProjectId}
+            threadId={activeThreadId ?? ''}
+          />
+        )}
       </div>
     </main>
   )

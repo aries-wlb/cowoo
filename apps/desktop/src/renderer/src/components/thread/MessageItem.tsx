@@ -8,7 +8,7 @@ import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import {
   AgentMentionLink,
   decorateChildrenWithMentions,
-  openAgentInspector,
+  openAgentChat,
   renderTextWithMentions
 } from './AgentMentionText'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
@@ -70,7 +70,7 @@ export const MessageItem = memo(function MessageItem({
       {sender && (
         <button
           type="button"
-          onClick={() => openAgentInspector(sender)}
+          onClick={() => openAgentChat(sender)}
           className="mt-0.5 shrink-0 rounded-full transition hover:opacity-85"
         >
           <AgentAvatar agent={sender} size="sm" className="size-7 text-[11px]" />
@@ -82,7 +82,7 @@ export const MessageItem = memo(function MessageItem({
           {sender ? (
             <button
               type="button"
-              onClick={() => openAgentInspector(sender)}
+              onClick={() => openAgentChat(sender)}
               className="text-[13.5px] font-semibold text-foreground underline-offset-2 transition hover:underline"
             >
               {sender.name}
