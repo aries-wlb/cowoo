@@ -7,6 +7,8 @@ import {
   type HandoffEvent,
   type InteractionResponseInput,
   type Message,
+  type SendMessageInput,
+  type TurnReasoning,
   type PendingInteraction,
   type Project,
   type Thread,
@@ -29,6 +31,7 @@ import {
   listThreadHandoffs,
   setHandoffStatus
 } from './handoff-dispatcher.js'
+import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
 import { resolveMessageRecipient } from './thread-message-recipient.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
 import {
@@ -113,15 +116,12 @@ export class ThreadTurnRunner {
     return { thread, project }
   }
 
-  sendUserMessage(input: {
-    readonly threadId: string
-    readonly targetAgentId: string
-    readonly content: string
-  }): { readonly userMessage: Message; readonly agentMessage: Message } {
+  sendUserMessage(input: SendMessageInput & { threadId: string }): { readonly userMessage: Message; readonly agentMessage: Message } {
     const { thread, project } = this.resolveThreadAndProject(input.threadId)
     const teammates = this.deps.repository.listProjectAgents(project.id)
     const targetAgent = resolveMessageRecipient(thread, teammates, input.targetAgentId)
 
+    if (input.reasoning) validateTurnReasoning(targetAgent, this.deps.engineSettingsStore?.get(targetAgent.engine).defaultModel, input.reasoning)
     const now = Date.now()
     const userMessage = createUserMessage(thread.id, targetAgent.id, input.content, now)
     insertMessageRow(this.deps.db, userMessage)
@@ -140,7 +140,7 @@ export class ThreadTurnRunner {
       teammates,
       targetAgent,
       effectivePrompt,
-      now + 1
+      now + 1, input.reasoning
     )
     return { userMessage, agentMessage }
   }
@@ -213,12 +213,12 @@ export class ThreadTurnRunner {
     teammates: readonly Agent[],
     agent: Agent,
     prompt: string,
-    createdAt: number
+    createdAt: number, reasoning?: TurnReasoning
   ): Message {
     const agentMessage = createStreamingAgentMessage(thread.id, agent.id, createdAt)
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
-    void this.executeAgentTurn({ project, thread, teammates, agent, prompt, agentMessage })
+    void this.executeAgentTurn({ project, thread, teammates, agent, prompt, agentMessage, reasoning })
     return agentMessage
   }
 
@@ -267,6 +267,7 @@ export class ThreadTurnRunner {
     readonly teammates: readonly Agent[]
     readonly agent: Agent
     readonly prompt: string
+    readonly reasoning?: TurnReasoning
     readonly agentMessage: Message
   }): Promise<void> {
     const { project, thread, teammates, agent, prompt } = params
@@ -294,7 +295,6 @@ export class ThreadTurnRunner {
     )
     const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
-    const effectiveModel = agent.model ?? engineCli?.defaultModel ?? null
     const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
     const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
 
@@ -309,7 +309,8 @@ export class ThreadTurnRunner {
         prompt,
         systemContext,
         resumeHandle,
-        model: effectiveModel,
+        model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
+        effort: params.reasoning?.effort,
         executableOverride: engineCli?.executableOverride,
         extraArgs,
         env: extraEnv,

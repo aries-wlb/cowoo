@@ -2,12 +2,13 @@ import type { Agent, EngineModelCatalog } from '@cowoo/shared'
 import { ArrowUp, AtSign } from 'lucide-react'
 import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ModelSelect } from '@/components/agents/ModelSelect'
+import { ComposerModelPicker } from './ComposerModelPicker'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ContextUsageRing } from './ContextUsageRing'
 
 interface ComposerActionBarProps {
+  readonly draftKey: string
   readonly threadId: string
   readonly activeTarget: Agent | null
   readonly catalog?: EngineModelCatalog
@@ -18,6 +19,7 @@ interface ComposerActionBarProps {
 }
 
 export const ComposerActionBar = memo(function ComposerActionBar({
+  draftKey,
   threadId,
   activeTarget,
   catalog,
@@ -71,14 +73,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
 
       <div className="flex shrink-0 items-center gap-3">
         {activeTarget && (
-          <ModelSelect
-            value={activeTarget.model}
-            catalog={catalog}
-            align="end"
-            onChange={handleModelChange}
-            triggerClassName="h-8 w-auto min-w-[150px] max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
-            contentClassName="min-w-[280px] max-h-80"
-          />
+          <ComposerModelPicker agent={activeTarget} draftKey={draftKey} catalog={catalog} onChange={handleModelChange}/>
         )}
 
         <ContextUsageRing

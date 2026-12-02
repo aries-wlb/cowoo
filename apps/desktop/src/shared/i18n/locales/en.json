@@ -55,6 +55,18 @@
     "connecting": "Connecting...",
     "daemonConnected": "daemon :{{port}}"
   },
+  "reasoning": {
+    "title": "Thinking level",
+    "default": "Engine default",
+    "none": "None",
+    "minimal": "Minimal",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "Extra high",
+    "max": "Max",
+    "ultra": "Ultra"
+  },
   "workspace": {
     "welcomeTitle": "Cowoo Workspace",
     "localEngines": "Local Engine Probes",

@@ -203,6 +203,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           'turn/start',
           {
             threadId,
+            ...(input.model ? { model: input.model } : {}),
+            ...(input.effort ? { effort: input.effort } : {}),
             input: [{ type: 'text', text: input.prompt }]
           },
           input.signal

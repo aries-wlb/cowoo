@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { mapEngineKinds } from '@cowoo/shared'
-import type { EngineKind, EngineModelCatalog, EngineModelOption } from '@cowoo/shared'
+import type { Agent, TurnReasoning, EngineKind, EngineModelCatalog, EngineModelOption } from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
 
@@ -18,6 +18,7 @@ function dedupeModels(options: readonly EngineModelOption[]): EngineModelOption[
     const existing = seen.get(id)
     if (!existing) {
       seen.set(id, {
+        ...opt,
         id,
         label: opt.label.trim() || id,
         ...(opt.description ? { description: opt.description } : {}),
@@ -31,6 +32,10 @@ function dedupeModels(options: readonly EngineModelOption[]): EngineModelOption[
     }
     if (!existing.description && opt.description) {
       existing.description = opt.description
+    }
+    if (opt.reasoningLevels) {
+      existing.reasoningLevels = opt.reasoningLevels
+      existing.defaultReasoning = opt.defaultReasoning
     }
     if (!existing.contextWindow && opt.contextWindow) {
       existing.contextWindow = opt.contextWindow
@@ -133,32 +138,36 @@ export function parseCodexConfigModels(
 ): EngineModelCatalog {
   const defaultMatch = configTomlText.match(/^\s*model\s*=\s*"([^"]+)"/m)
   const catalogMatch = configTomlText.match(/^\s*model_catalog_json\s*=\s*"([^"]+)"/m)
+  const configuredEffort = configTomlText.match(/^model_reasoning_effort\s*=\s*"([^"]+)"/m)?.[1]
   const defaultModel = defaultMatch?.[1] ?? null
   const collected: EngineModelOption[] = []
 
-  if (catalogMatch?.[1]) {
-    const rawCatalog = readFile(catalogMatch[1])
-    if (rawCatalog) {
-      try {
-        const parsed = JSON.parse(rawCatalog) as { models?: Array<Record<string, unknown>> }
-        for (const item of parsed.models ?? []) {
-          if (item['visibility'] === 'hidden') {
-            continue
-          }
-          const slug = typeof item['slug'] === 'string' ? item['slug'] : null
-          if (!slug) {
-            continue
-          }
-          collected.push({
-            id: slug,
-            label: typeof item['display_name'] === 'string' ? item['display_name'] : slug,
-            description: typeof item['description'] === 'string' ? item['description'] : undefined,
-            contextWindow: parsePositiveInt(item['context_window'])
-          })
+  const rawCatalog = readFile(catalogMatch?.[1] ?? 'models_cache.json')
+  if (rawCatalog) {
+    try {
+      const parsed = JSON.parse(rawCatalog) as { models?: Array<Record<string, unknown>> }
+      for (const item of parsed.models ?? []) {
+        if (item['visibility'] === 'hidden') {
+          continue
         }
-      } catch {
-        // Ignore malformed catalog JSON.
+        const slug = typeof item['slug'] === 'string' ? item['slug'] : null
+        if (!slug) {
+          continue
+        }
+        const levels = Array.isArray(item.supported_reasoning_levels)
+          ? item.supported_reasoning_levels.flatMap(level => typeof level?.effort === 'string' && level.effort ? [level.effort] : [])
+          : []
+        const preferred = levels.includes(configuredEffort) ? configuredEffort : item.default_reasoning_level
+        collected.push({
+          ...(levels.length ? { reasoningLevels: [...new Set<string>(levels)], defaultReasoning: typeof preferred === 'string' && levels.includes(preferred) ? preferred : undefined } : {}),
+          id: slug,
+          label: typeof item['display_name'] === 'string' ? item['display_name'] : slug,
+          description: typeof item['description'] === 'string' ? item['description'] : undefined,
+          contextWindow: parsePositiveInt(item['context_window'])
+        })
       }
+    } catch {
+      // Ignore malformed catalog JSON.
     }
   }
 
@@ -209,6 +218,17 @@ async function loadAgyCatalog(): Promise<EngineModelCatalog> {
   }
 }
 
+export function loadCodexModelCatalog(homeDir = homedir()): EngineModelCatalog {
+  const dir = process.env.CODEX_HOME ?? join(homeDir, '.codex')
+  try {
+    const config = join(dir, 'config.toml')
+    return parseCodexConfigModels(existsSync(config) ? readFileSync(config, 'utf8') : '', file => {
+      const path = resolve(dir, file)
+      return existsSync(path) ? readFileSync(path, 'utf8') : null
+    })
+  } catch { return {engine:'codex', defaultModel:null, models:[]} }
+}
+
 export async function loadAllEngineModelCatalogs(
   homeDir: string = homedir()
 ): Promise<Record<EngineKind, EngineModelCatalog>> {
@@ -226,15 +246,7 @@ export async function loadAllEngineModelCatalogs(
     claude = parseClaudeSettingsModels({})
   }
 
-  let codex: EngineModelCatalog = { engine: 'codex', defaultModel: null, models: [] }
-  const codexConfigPath = join(homeDir, '.codex', 'config.toml')
-  if (existsSync(codexConfigPath)) {
-    try {
-      codex = parseCodexConfigModels(readFileSync(codexConfigPath, 'utf8'))
-    } catch {
-      codex = { engine: 'codex', defaultModel: null, models: [] }
-    }
-  }
+  const codex = loadCodexModelCatalog(homeDir)
 
   const antigravity = await loadAgyCatalog()
 
@@ -243,5 +255,13 @@ export async function loadAllEngineModelCatalogs(
     claude,
     codex,
     antigravity
+  }
+}
+
+export function validateTurnReasoning(agent: Agent, engineDefault: string | null | undefined, preference: TurnReasoning): void {
+  const catalog = loadCodexModelCatalog()
+  const model = agent.model ?? engineDefault ?? catalog.defaultModel
+  if (agent.engine !== 'codex' || preference.model !== model || !catalog.models.find(item => item.id === model)?.reasoningLevels?.includes(preference.effort)) {
+    throw new Error('The selected model no longer supports this reasoning effort.')
   }
 }

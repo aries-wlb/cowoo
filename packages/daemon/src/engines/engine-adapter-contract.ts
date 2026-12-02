@@ -28,6 +28,7 @@ export interface AgentTurnInput {
   readonly resumeHandle?: SessionHandle
   readonly mcpServer?: CowooMcpEndpoint
   readonly env?: Record<string, string>
+  readonly effort?: string
   readonly model?: string | null
   readonly executableOverride?: string
   readonly extraArgs?: readonly string[]

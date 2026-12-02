@@ -35,6 +35,8 @@ describe('engine-model-catalog parsers', () => {
               slug: 'gpt-6.1-sol',
               display_name: 'GPT-6.1-Sol',
               visibility: 'list',
+              supported_reasoning_levels: [{ effort: 'low' }, { effort: 'ultra' }],
+              default_reasoning_level: 'low',
               context_window: 272000
             },
             {
@@ -49,6 +51,8 @@ describe('engine-model-catalog parsers', () => {
     )
     expect(catalog.defaultModel).toBe('gpt-6.1-sol')
     expect(catalog.models.map((m) => m.id)).toEqual(['gpt-6.1-sol', 'gpt-6.2-sol'])
+    expect(catalog.models[0]?.reasoningLevels).toEqual(['low', 'ultra'])
+    expect(catalog.models[0]?.defaultReasoning).toBe('low')
     expect(catalog.models[0]?.contextWindow).toBe(272_000)
     expect(catalog.models[1]?.contextWindow).toBe(500_000)
   })

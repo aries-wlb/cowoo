@@ -3,6 +3,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
+import { selectedTurnReasoning } from '@/state/composer-reasoning'
 import { composerDraftKey, useComposerDraft, writeComposerDraft, clearSentDraft } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
@@ -117,7 +118,7 @@ export const ThreadComposer = memo(function ThreadComposer({
       setCaret(0)
       setManualPickerOpen(false)
       setDismissedAtStart(null)
-      await useThreadMessagesStore.getState().sendMessage(daemon, id, activeTarget.id, trimmed)
+      await useThreadMessagesStore.getState().sendMessage(daemon, id, activeTarget.id, trimmed, selectedTurnReasoning(activeTarget,draftKey))
       if (!useThreadMessagesStore.getState().errorByThread[id]) clearSentDraft(draftKey, draft)
     } catch (error) {
       setSendError(error instanceof Error ? error.message : String(error))
@@ -220,6 +221,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           />
 
           <ComposerActionBar
+            draftKey={draftKey}
             threadId={threadId}
             activeTarget={activeTarget}
             catalog={activeTarget ? modelCatalogs[activeTarget.engine] : undefined}

@@ -96,6 +96,8 @@ export const EngineModelOptionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   description: z.string().optional(),
+  reasoningLevels: z.array(z.string().min(1)).optional(),
+  defaultReasoning: z.string().optional(),
   contextWindow: z.number().int().positive().optional()
 })
 export type EngineModelOption = z.infer<typeof EngineModelOptionSchema>

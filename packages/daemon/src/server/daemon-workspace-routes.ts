@@ -289,8 +289,7 @@ export function registerWorkspaceRoutes(
     try {
       const result = turnRunner.sendUserMessage({
         threadId: c.req.param('threadId'),
-        targetAgentId: parsed.data.targetAgentId,
-        content: parsed.data.content
+        ...parsed.data
       })
       return c.json(result, 201)
     } catch (error) {

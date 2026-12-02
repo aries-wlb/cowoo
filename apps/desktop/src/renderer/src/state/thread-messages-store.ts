@@ -1,6 +1,7 @@
 import {
   applyUnifiedAgentEventToMessage,
   type DaemonRuntimeInfo,
+  type TurnReasoning,
   type DaemonWsEvent,
   type Message
 } from '@cowoo/shared'
@@ -20,7 +21,8 @@ interface ThreadMessagesState {
     daemon: DaemonRuntimeInfo,
     threadId: string,
     targetAgentId: string,
-    content: string
+    content: string,
+    reasoning?: TurnReasoning
   ): Promise<void>
   applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
 }
@@ -66,7 +68,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     }
   },
 
-  async sendMessage(daemon, threadId, targetAgentId, content) {
+  async sendMessage(daemon, threadId, targetAgentId, content, reasoning) {
     set((state) => ({
       sendingByThread: { ...state.sendingByThread, [threadId]: true },
       errorByThread: { ...state.errorByThread, [threadId]: null }
@@ -77,7 +79,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         `/api/threads/${threadId}/messages`,
         {
           method: 'POST',
-          body: JSON.stringify({ targetAgentId, content })
+          body: JSON.stringify({ targetAgentId, content, reasoning })
         }
       )
       set((state) => {
