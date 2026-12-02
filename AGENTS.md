@@ -15,6 +15,7 @@ This document is for Coding Agents working on the Cowoo repository. Read these r
 
 1. **Strict English-Only Repository Policy**
    * **All code, comments, UI source strings, documentation, test names, and git commit messages MUST be written in English.**
+   * Use Conventional Commits for Git subjects: `type(scope): summary`. Omit `(scope)` for cross-package changes. Use a lowercase type such as `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, or `chore`. Choose a concrete scope such as `desktop`, `daemon`, or `shared`, and write a concise English summary starting with an imperative verb. Example: `fix(desktop): preserve drafts when switching threads`.
    * Localized UI strings live in dedicated `i18n/locales/*.json` catalogs. Every user-facing UI string added or changed in Electron Main or Renderer must update `en.json`, `zh-CN.json`, and `zh-TW.json` in the same change, using matching keys and interpolation placeholders.
 2. **Strict Daemon & Electron Decoupling**
    * `packages/daemon` must remain a **pure Node.js (`>= 24`) process**. **Never `import 'electron'`** inside `packages/daemon` or `packages/shared`.
