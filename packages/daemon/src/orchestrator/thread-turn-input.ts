@@ -1,0 +1,81 @@
+import {
+  ENGINE_DISPLAY_NAMES,
+  type Agent,
+  type Project,
+  type Thread,
+  type TurnReasoning,
+  type Message
+} from '@cowoo/shared'
+import { openingRequestForTitle } from '../db/thread-title.js'
+import { splitCliArgs } from '../engines/cli-arg-parser.js'
+import type { AgentTurnInput } from '../engines/engine-adapter-contract.js'
+import { projectWorkspaceDir, threadWorkspaceDir } from '../paths/cowoo-paths.js'
+import { buildAgentSystemContext } from '../prompts/agent-system-context.js'
+import { loadAgentSessionHandle } from './thread-message-store.js'
+import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
+export interface ThreadTurnRequest {
+  readonly project: Project
+  readonly thread: Thread
+  readonly teammates: readonly Agent[]
+  readonly agent: Agent
+  readonly prompt: string
+  readonly reasoning?: TurnReasoning
+  readonly agentMessage: Message
+}
+export function buildThreadTurnInput(
+  deps: ThreadTurnRunnerDeps,
+  params: ThreadTurnRequest,
+  signal: AbortSignal
+): AgentTurnInput {
+  const { project, thread, teammates, agent, prompt } = params
+  const useWorktree = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
+  const cwd = useWorktree
+    ? threadWorkspaceDir(deps.paths, thread.id)
+    : projectWorkspaceDir(deps.paths, project.id)
+  const mountedRepoNames = useWorktree
+    ? thread.worktrees.map((wt) => wt.repoName)
+    : project.repos.map((r) => r.name)
+
+  const systemContext = buildAgentSystemContext(
+    deps.memoryStore,
+    project,
+    agent,
+    teammates,
+    mountedRepoNames,
+    Boolean(thread.directAgentId),
+    openingRequestForTitle(deps.db, thread.id, agent.id)
+  )
+  const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent)
+  const engineCli = deps.engineSettingsStore?.get(agent.engine)
+  const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
+  const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
+
+  if (engineCli && !engineCli.enabled) {
+    throw new Error(
+      `Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`
+    )
+  }
+
+  return {
+    engine: agent.engine,
+    cwd,
+    prompt,
+    systemContext,
+    resumeHandle,
+    model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
+    effort: params.reasoning?.effort,
+    executableOverride: engineCli?.executableOverride,
+    extraArgs,
+    env: extraEnv,
+    autoApprovePermissions: engineCli?.autoApprove ?? true,
+    mcpServer: {
+      url: deps.getDaemonUrl(),
+      bearerToken: deps.daemonToken,
+      projectId: project.id,
+      threadId: thread.id,
+      agentId: agent.id,
+      sourceMessageId: params.agentMessage.id
+    },
+    signal
+  }
+}

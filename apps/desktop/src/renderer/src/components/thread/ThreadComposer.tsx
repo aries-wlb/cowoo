@@ -12,12 +12,9 @@ import {
 } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
+import { useComposerTarget } from './use-composer-target'
 import { ComposerActionBar } from './ComposerActionBar'
-import {
-  detectActiveMentionQuery,
-  findMentionedAgents,
-  insertAgentMention
-} from './composer-mention-parser'
+import { detectActiveMentionQuery, insertAgentMention } from './composer-mention-parser'
 import { MentionPickerPopover } from './MentionPickerPopover'
 
 interface ThreadComposerProps {
@@ -60,36 +57,23 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const filteredAgents = useMemo(() => {
     const query = activeMentionRange?.query.toLowerCase() ?? ''
-    if (!query) {
-      return agents
-    }
+    if (!query) return agents
     return agents.filter((agent) => agent.name.toLowerCase().includes(query))
   }, [agents, activeMentionRange])
 
   const clampedIndex =
     filteredAgents.length > 0 ? Math.min(activeMentionIndex, filteredAgents.length - 1) : 0
 
-  const pickerAgents = useMemo(
-    () => (directAgent ? [directAgent] : findMentionedAgents(draft, agents)),
-    [directAgent, draft, agents]
-  )
-  const mentionedAgent = pickerAgents[0]
-  const activeTarget = useMemo(
-    () =>
-      directAgent ??
-      mentionedAgent ??
-      agents.find((agent) => agent.id === fallbackAgentId) ??
-      agents.find((agent) => agent.scope !== 'builtin') ??
-      agents[0] ??
-      null,
-    [directAgent, mentionedAgent, fallbackAgentId, agents]
+  const { pickerAgents, activeTarget } = useComposerTarget(
+    agents,
+    directAgent,
+    draft,
+    fallbackAgentId
   )
 
   useLayoutEffect(() => {
     const el = textareaRef.current
-    if (!el) {
-      return
-    }
+    if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(240, Math.max(48, el.scrollHeight))}px`
   }, [draft])
@@ -158,9 +142,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   )
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) {
-      return
-    }
+    if (event.nativeEvent.isComposing) return
     if (pickerOpen && filteredAgents.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault()

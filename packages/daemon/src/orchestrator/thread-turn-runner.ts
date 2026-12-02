@@ -1,6 +1,6 @@
+import { buildThreadTurnInput, type ThreadTurnRequest } from './thread-turn-input.js'
 import type { DatabaseSync } from 'node:sqlite'
 import {
-  ENGINE_DISPLAY_NAMES,
   applyUnifiedAgentEventToMessage,
   type Agent,
   type DaemonWsEvent,
@@ -15,18 +15,15 @@ import {
   type ThreadStatus,
   type TransportKind
 } from '@cowoo/shared'
-import { openingRequestForTitle } from '../db/thread-title.js'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
-import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
-import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import type { CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
-import { buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import {
   dequeueNextHandoff,
   getHandoffById,
@@ -45,7 +42,6 @@ import {
   createUserMessage,
   insertMessageRow,
   listThreadMessagesFromDb,
-  loadAgentSessionHandle,
   reconcileOrphanedStreamingMessages,
   saveAgentSessionHandle,
   updateMessageRow
@@ -279,73 +275,18 @@ export class ThreadTurnRunner {
     )
   }
 
-  private async executeAgentTurn(params: {
-    readonly project: Project
-    readonly thread: Thread
-    readonly teammates: readonly Agent[]
-    readonly agent: Agent
-    readonly prompt: string
-    readonly reasoning?: TurnReasoning
-    readonly agentMessage: Message
-  }): Promise<void> {
-    const { project, thread, teammates, agent, prompt } = params
+  private async executeAgentTurn(params: ThreadTurnRequest): Promise<void> {
+    const { thread, agent } = params
     let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
-    const useWorktree = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
-    const cwd = useWorktree
-      ? threadWorkspaceDir(this.deps.paths, thread.id)
-      : projectWorkspaceDir(this.deps.paths, project.id)
-    const mountedRepoNames = useWorktree
-      ? thread.worktrees.map((wt) => wt.repoName)
-      : project.repos.map((r) => r.name)
-
     const abortController = new AbortController()
     this.activeAbortControllers.set(message.id, abortController)
     this.setThreadStatus(thread.id, 'running')
 
     const adapter = this.adapters[agent.transport]
-    const systemContext = buildAgentSystemContext(
-      this.deps.memoryStore,
-      project,
-      agent,
-      teammates,
-      mountedRepoNames,
-      Boolean(thread.directAgentId),
-      openingRequestForTitle(this.deps.db, thread.id, agent.id)
-    )
-    const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
-    const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
-    const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
-    const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
-
     try {
-      if (engineCli && !engineCli.enabled) {
-        throw new Error(
-          `Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`
-        )
-      }
-
-      for await (const event of adapter.runTurn({
-        engine: agent.engine,
-        cwd,
-        prompt,
-        systemContext,
-        resumeHandle,
-        model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
-        effort: params.reasoning?.effort,
-        executableOverride: engineCli?.executableOverride,
-        extraArgs,
-        env: extraEnv,
-        autoApprovePermissions: engineCli?.autoApprove ?? true,
-        mcpServer: {
-          url: this.deps.getDaemonUrl(),
-          bearerToken: this.deps.daemonToken,
-          projectId: project.id,
-          threadId: thread.id,
-          agentId: agent.id,
-          sourceMessageId: message.id
-        },
-        signal: abortController.signal
-      })) {
+      for await (const event of adapter.runTurn(
+        buildThreadTurnInput(this.deps, params, abortController.signal)
+      )) {
         this.deps.broadcast({
           kind: 'agent_event',
           threadId: thread.id,

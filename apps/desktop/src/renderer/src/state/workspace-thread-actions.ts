@@ -3,7 +3,7 @@ import type { StateCreator } from 'zustand'
 import { composerDraftKey, writeComposerDraft } from './composer-drafts'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useUiShellStore } from './ui-shell-store'
-import type { WorkspaceState } from './workspace-store'
+import type { WorkspaceState } from './workspace-state'
 
 type ThreadActions = Pick<
   WorkspaceState,
