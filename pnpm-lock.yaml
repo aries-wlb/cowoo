@@ -187,18 +187,40 @@ importers:
       '@cowoo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      electron-updater:
+        specifier: ^6.8.11
+        version: 6.8.11(supports-color@7.2.0)
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
       '@tanstack/react-virtual':
         specifier: ^3.14.31
         version: 3.14.31(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.2.7
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: ^6.3.0
+        version: 6.3.0(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      electron-updater:
-        specifier: ^6.8.11
-        version: 6.8.11(supports-color@7.2.0)
+      electron:
+        specifier: ^45.5.0
+        version: 45.5.0(supports-color@7.2.0)
+      electron-builder:
+        specifier: ^26.18.0
+        version: 26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@7.2.0)
+      electron-vite:
+        specifier: ^6.0.0
+        version: 6.0.0(supports-color@7.2.0)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
       i18next:
         specifier: ^26.7.2
         version: 26.7.2(typescript@7.0.2)
@@ -226,40 +248,18 @@ importers:
       tailwind-merge:
         specifier: ^3.5.0
         version: 3.7.1
-      tw-animate-css:
-        specifier: ^1.4.0
-        version: 1.4.0
-      zustand:
-        specifier: ^5.1.0
-        version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-    devDependencies:
-      '@tailwindcss/vite':
-        specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
-      '@types/react':
-        specifier: ^19.2.18
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.2.7
-        version: 19.3.0(@types/react@19.3.3)
-      '@vitejs/plugin-react':
-        specifier: ^6.3.0
-        version: 6.3.0(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
-      electron:
-        specifier: ^45.5.0
-        version: 45.5.0(supports-color@7.2.0)
-      electron-builder:
-        specifier: ^26.18.0
-        version: 26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@7.2.0)
-      electron-vite:
-        specifier: ^6.0.0
-        version: 6.0.0(supports-color@7.2.0)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      tw-animate-css:
+        specifier: ^1.4.0
+        version: 1.4.0
       vite:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)
+      zustand:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
   packages/daemon:
     dependencies:

@@ -33,6 +33,7 @@ mac:
         - arm64
         - x64
 dmg:
+  format: ULFO
   artifactName: Cowoo-${version}-${arch}.${ext}
 win:
   icon: resources/icons/cowoo.ico

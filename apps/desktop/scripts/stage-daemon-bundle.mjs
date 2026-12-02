@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -42,6 +42,17 @@ if (existsSync(stagedSharedDir) && !existsSync(resolve(stagedSharedDir, 'dist/in
 for (const removable of ['src', 'tsconfig.json', 'tsconfig.tsbuildinfo', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
   rmSync(resolve(stageDir, removable), { recursive: true, force: true })
 }
+
+// Declaration files and their maps are only consumed by TypeScript tooling.
+function stripDeclarations(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = resolve(directory, entry.name)
+    if (entry.isDirectory()) stripDeclarations(path)
+    else if (entry.isFile() && /\.d\.(?:ts|cts|mts)(?:\.map)?$/.test(entry.name)) rmSync(path)
+  }
+}
+
+stripDeclarations(stageDir)
 
 ensureBuilt(resolve(stageDir, 'dist/index.js'), 'Staged daemon entry missing.')
 ensureBuilt(
