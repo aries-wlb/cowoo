@@ -27,7 +27,10 @@ describe('ClaudeSdkAdapter normalization & isolation', () => {
       normalizeClaudeSdkMessage(
         {
           type: 'stream_event',
-          event: { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Checking...' } }
+          event: {
+            type: 'content_block_delta',
+            delta: { type: 'thinking_delta', thinking: 'Checking...' }
+          }
         } as unknown as SDKMessage,
         state
       )

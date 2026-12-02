@@ -63,7 +63,11 @@ describe('thread-git-diff', () => {
     }
 
     // Mutate local repo: modify index.ts, delete legacy.ts, add untracked notes.md.
-    writeFileSync(join(repoPath, 'index.ts'), 'export const value = 2\nexport const next = 3\n', 'utf8')
+    writeFileSync(
+      join(repoPath, 'index.ts'),
+      'export const value = 2\nexport const next = 3\n',
+      'utf8'
+    )
     unlinkSync(join(repoPath, 'legacy.ts'))
     writeFileSync(join(repoPath, 'notes.md'), 'hello\nworld\n', 'utf8')
 

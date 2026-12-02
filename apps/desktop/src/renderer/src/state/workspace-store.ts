@@ -95,7 +95,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
       }
       set({ bootstrapped: true })
     } catch (error) {
-      set({ bootstrapped: true, connectionError: error instanceof Error ? error.message : String(error) })
+      set({
+        bootstrapped: true,
+        connectionError: error instanceof Error ? error.message : String(error)
+      })
     }
   },
 
@@ -128,7 +131,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     })
     if (willExpand) {
       await get().loadProjectChildren(projectId)
-      if (switchingProject && get().activeProjectId === projectId && !get().activeThreadId && !get().pendingDirectAgentId) {
+      if (
+        switchingProject &&
+        get().activeProjectId === projectId &&
+        !get().activeThreadId &&
+        !get().pendingDirectAgentId
+      ) {
         const loadedThreads = get().threadsByProject[projectId] ?? EMPTY_THREADS
         const firstLoaded =
           loadedThreads.find((t) => !t.directAgentId)?.id ?? loadedThreads[0]?.id ?? null
@@ -159,10 +167,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
   async updateProject(projectId, input) {
     const daemon = get().daemon
     if (!daemon) return null
-    const { project } = await daemonFetch<{ project: Project }>(daemon, `/api/projects/${projectId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input)
-    })
+    const { project } = await daemonFetch<{ project: Project }>(
+      daemon,
+      `/api/projects/${projectId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    )
     set((state) => ({
       projects: state.projects.map((item) => (item.id === project.id ? project : item))
     }))
@@ -172,10 +184,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
   async createAgent(projectId, input) {
     const daemon = get().daemon
     if (!daemon) return null
-    const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/projects/${projectId}/agents`, {
-      method: 'POST',
-      body: JSON.stringify(input)
-    })
+    const { agent } = await daemonFetch<{ agent: Agent }>(
+      daemon,
+      `/api/projects/${projectId}/agents`,
+      {
+        method: 'POST',
+        body: JSON.stringify(input)
+      }
+    )
     get().upsertAgent(agent)
     return agent
   },
@@ -197,7 +213,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     set((state) => {
       const existing = state.agentsByProject[projectId]
       return existing
-        ? { agentsByProject: { ...state.agentsByProject, [projectId]: upsertById(existing, agent) } }
+        ? {
+            agentsByProject: { ...state.agentsByProject, [projectId]: upsertById(existing, agent) }
+          }
         : state
     })
   },

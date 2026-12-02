@@ -69,10 +69,15 @@ export const GitDiffPatchView = memo(function GitDiffPatchView({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-secondary/30 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn('font-mono text-[11px] font-semibold', statusColorClass(file.status))}>
+          <span
+            className={cn('font-mono text-[11px] font-semibold', statusColorClass(file.status))}
+          >
             {statusShortCode(file.status)}
           </span>
-          <span className="select-text truncate font-mono text-[12px] text-foreground" title={file.path}>
+          <span
+            className="select-text truncate font-mono text-[12px] text-foreground"
+            title={file.path}
+          >
             {repoName}/{file.path}
           </span>
         </div>
@@ -100,7 +105,10 @@ export const GitDiffPatchView = memo(function GitDiffPatchView({
         ) : (
           <pre className="m-0 py-2 font-mono text-[11.5px] leading-[1.45]">
             {lines.map((line, index) => (
-              <div key={index} className={cn('min-w-max whitespace-pre px-3', patchLineClass(line))}>
+              <div
+                key={index}
+                className={cn('min-w-max whitespace-pre px-3', patchLineClass(line))}
+              >
                 {line || ' '}
               </div>
             ))}

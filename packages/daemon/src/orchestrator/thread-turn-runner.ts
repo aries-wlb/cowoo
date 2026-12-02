@@ -117,18 +117,29 @@ export class ThreadTurnRunner {
     return { thread, project }
   }
 
-  sendUserMessage(input: SendMessageInput & { threadId: string }): { readonly userMessage: Message; readonly agentMessage: Message } {
+  sendUserMessage(input: SendMessageInput & { threadId: string }): {
+    readonly userMessage: Message
+    readonly agentMessage: Message
+  } {
     const { thread, project } = this.resolveThreadAndProject(input.threadId)
     const teammates = this.deps.repository.listProjectAgents(project.id)
     const targetAgent = resolveMessageRecipient(thread, teammates, input.targetAgentId)
 
-    if (input.reasoning) validateTurnReasoning(targetAgent, this.deps.engineSettingsStore?.get(targetAgent.engine).defaultModel, input.reasoning)
+    if (input.reasoning)
+      validateTurnReasoning(
+        targetAgent,
+        this.deps.engineSettingsStore?.get(targetAgent.engine).defaultModel,
+        input.reasoning
+      )
     const now = Date.now()
     const userMessage = createUserMessage(thread.id, targetAgent.id, input.content, now)
     insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
 
-    const learnFocus = extractLearnCommand(input.content, teammates.map(agent => agent.name))
+    const learnFocus = extractLearnCommand(
+      input.content,
+      teammates.map((agent) => agent.name)
+    )
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
       : input.content
@@ -139,12 +150,16 @@ export class ThreadTurnRunner {
       teammates,
       targetAgent,
       effectivePrompt,
-      now + 1, input.reasoning
+      now + 1,
+      input.reasoning
     )
     return { userMessage, agentMessage }
   }
 
-  approveHandoff(handoffId: string): { readonly handoff: HandoffEvent; readonly agentMessage: Message } {
+  approveHandoff(handoffId: string): {
+    readonly handoff: HandoffEvent
+    readonly agentMessage: Message
+  } {
     const existing = getHandoffById(this.deps.db, handoffId)
     if (!existing) {
       throw new Error(`Handoff not found: ${handoffId}`)
@@ -207,12 +222,21 @@ export class ThreadTurnRunner {
     teammates: readonly Agent[],
     agent: Agent,
     prompt: string,
-    createdAt: number, reasoning?: TurnReasoning
+    createdAt: number,
+    reasoning?: TurnReasoning
   ): Message {
     const agentMessage = createStreamingAgentMessage(thread.id, agent.id, createdAt)
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
-    void this.executeAgentTurn({ project, thread, teammates, agent, prompt, agentMessage, reasoning })
+    void this.executeAgentTurn({
+      project,
+      thread,
+      teammates,
+      agent,
+      prompt,
+      agentMessage,
+      reasoning
+    })
     return agentMessage
   }
 
@@ -295,7 +319,9 @@ export class ThreadTurnRunner {
 
     try {
       if (engineCli && !engineCli.enabled) {
-        throw new Error(`Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`)
+        throw new Error(
+          `Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`
+        )
       }
 
       for await (const event of adapter.runTurn({
@@ -329,7 +355,7 @@ export class ThreadTurnRunner {
         })
         if (event.type === 'session_title') {
           const updated = this.deps.repository.applyThreadTitle(thread.id, event.title, agent.id)
-          if (updated) this.deps.broadcast({kind: 'thread_updated', thread: updated})
+          if (updated) this.deps.broadcast({ kind: 'thread_updated', thread: updated })
           continue
         }
         if (event.type === 'session_init') {

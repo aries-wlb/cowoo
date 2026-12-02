@@ -24,7 +24,6 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
         </Button>
       }
     >
-
       {repos.length === 0 ? (
         <button
           type="button"

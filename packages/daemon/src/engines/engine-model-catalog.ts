@@ -4,7 +4,13 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { mapEngineKinds } from '@cowoo/shared'
-import type { Agent, TurnReasoning, EngineKind, EngineModelCatalog, EngineModelOption } from '@cowoo/shared'
+import type {
+  Agent,
+  TurnReasoning,
+  EngineKind,
+  EngineModelCatalog,
+  EngineModelOption
+} from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
 
@@ -100,9 +106,18 @@ export function parseClaudeSettingsModels(raw: Record<string, unknown>): EngineM
   }
 
   const aliasMap: Record<string, string | undefined> = {
-    sonnet: typeof env['ANTHROPIC_DEFAULT_SONNET_MODEL'] === 'string' ? env['ANTHROPIC_DEFAULT_SONNET_MODEL'] : undefined,
-    opus: typeof env['ANTHROPIC_DEFAULT_OPUS_MODEL'] === 'string' ? env['ANTHROPIC_DEFAULT_OPUS_MODEL'] : undefined,
-    haiku: typeof env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] === 'string' ? env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] : undefined
+    sonnet:
+      typeof env['ANTHROPIC_DEFAULT_SONNET_MODEL'] === 'string'
+        ? env['ANTHROPIC_DEFAULT_SONNET_MODEL']
+        : undefined,
+    opus:
+      typeof env['ANTHROPIC_DEFAULT_OPUS_MODEL'] === 'string'
+        ? env['ANTHROPIC_DEFAULT_OPUS_MODEL']
+        : undefined,
+    haiku:
+      typeof env['ANTHROPIC_DEFAULT_HAIKU_MODEL'] === 'string'
+        ? env['ANTHROPIC_DEFAULT_HAIKU_MODEL']
+        : undefined
   }
 
   for (const val of Object.values(aliasMap)) {
@@ -134,7 +149,8 @@ export function parseClaudeSettingsModels(raw: Record<string, unknown>): EngineM
 
 export function parseCodexConfigModels(
   configTomlText: string,
-  readFile: (filePath: string) => string | null = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null)
+  readFile: (filePath: string) => string | null = (p) =>
+    existsSync(p) ? readFileSync(p, 'utf8') : null
 ): EngineModelCatalog {
   const defaultMatch = configTomlText.match(/^\s*model\s*=\s*"([^"]+)"/m)
   const catalogMatch = configTomlText.match(/^\s*model_catalog_json\s*=\s*"([^"]+)"/m)
@@ -155,11 +171,23 @@ export function parseCodexConfigModels(
           continue
         }
         const levels = Array.isArray(item.supported_reasoning_levels)
-          ? item.supported_reasoning_levels.flatMap(level => typeof level?.effort === 'string' && level.effort ? [level.effort] : [])
+          ? item.supported_reasoning_levels.flatMap((level) =>
+              typeof level?.effort === 'string' && level.effort ? [level.effort] : []
+            )
           : []
-        const preferred = levels.includes(configuredEffort) ? configuredEffort : item.default_reasoning_level
+        const preferred = levels.includes(configuredEffort)
+          ? configuredEffort
+          : item.default_reasoning_level
         collected.push({
-          ...(levels.length ? { reasoningLevels: [...new Set<string>(levels)], defaultReasoning: typeof preferred === 'string' && levels.includes(preferred) ? preferred : undefined } : {}),
+          ...(levels.length
+            ? {
+                reasoningLevels: [...new Set<string>(levels)],
+                defaultReasoning:
+                  typeof preferred === 'string' && levels.includes(preferred)
+                    ? preferred
+                    : undefined
+              }
+            : {}),
           id: slug,
           label: typeof item['display_name'] === 'string' ? item['display_name'] : slug,
           description: typeof item['description'] === 'string' ? item['description'] : undefined,

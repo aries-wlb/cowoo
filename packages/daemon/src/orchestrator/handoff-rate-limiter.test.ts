@@ -17,7 +17,12 @@ function seedThread(cowooDb: CowooDatabase): void {
     .run(now, now)
 }
 
-function insertMessage(cowooDb: CowooDatabase, id: string, senderType: string, createdAt: number): void {
+function insertMessage(
+  cowooDb: CowooDatabase,
+  id: string,
+  senderType: string,
+  createdAt: number
+): void {
   cowooDb.db
     .prepare(
       "INSERT INTO messages (id, thread_id, sender_type, content, created_at) VALUES (?, 't1', ?, 'msg', ?)"

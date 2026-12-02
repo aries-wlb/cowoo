@@ -78,19 +78,27 @@ export const EngineCliRow = memo(function EngineCliRow({
           }
         }}
         onKeyDown={(event) => {
-          if (probe.available && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+          if (
+            probe.available &&
+            event.target === event.currentTarget &&
+            (event.key === 'Enter' || event.key === ' ')
+          ) {
             event.preventDefault()
             setExpanded((open) => !open)
           }
         }}
-        className={cn('-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1', probe.available && 'transition hover:bg-accent/70')}
+        className={cn(
+          '-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1',
+          probe.available && 'transition hover:bg-accent/70'
+        )}
       >
         <div className="flex min-w-0 items-center gap-3">
-          {probe.available && (expanded ? (
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          ))}
+          {probe.available &&
+            (expanded ? (
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            ))}
 
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -105,7 +113,9 @@ export const EngineCliRow = memo(function EngineCliRow({
               )}
             </div>
             {probe.executablePath && (
-              <p className="select-text truncate text-xs text-muted-foreground">{probe.executablePath}</p>
+              <p className="select-text truncate text-xs text-muted-foreground">
+                {probe.executablePath}
+              </p>
             )}
           </div>
         </div>

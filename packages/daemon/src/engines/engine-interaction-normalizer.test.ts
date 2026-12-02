@@ -127,7 +127,10 @@ describe('engine-interaction-normalizer', () => {
     await expect(pending).resolves.toEqual({ kind: 'approval', decision: 'allow_once' })
 
     const abortController = new AbortController()
-    const aborted = waiters.wait('r2', abortController.signal, { kind: 'approval', decision: 'deny' })
+    const aborted = waiters.wait('r2', abortController.signal, {
+      kind: 'approval',
+      decision: 'deny'
+    })
     abortController.abort()
     await expect(aborted).resolves.toEqual({ kind: 'approval', decision: 'deny' })
     expect(waiters.resolve('r2', { kind: 'approval', decision: 'allow_once' })).toBe(false)

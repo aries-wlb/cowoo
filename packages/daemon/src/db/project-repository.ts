@@ -41,9 +41,9 @@ export class ProjectRepository {
   }
 
   getProjectById(projectId: string): Project | null {
-    const row = this.db
-      .prepare('SELECT * FROM projects WHERE id = ?')
-      .get(projectId) as ProjectRow | undefined
+    const row = this.db.prepare('SELECT * FROM projects WHERE id = ?').get(projectId) as
+      | ProjectRow
+      | undefined
     return row ? rowToProject(row) : null
   }
 
@@ -131,9 +131,9 @@ export class ProjectRepository {
   }
 
   getAgentById(agentId: string): Agent | null {
-    const row = this.db
-      .prepare('SELECT * FROM agents WHERE id = ?')
-      .get(agentId) as AgentRow | undefined
+    const row = this.db.prepare('SELECT * FROM agents WHERE id = ?').get(agentId) as
+      | AgentRow
+      | undefined
     return row ? rowToAgent(row) : null
   }
 
@@ -143,10 +143,7 @@ export class ProjectRepository {
       .run(scopeSummary, Date.now(), agentId)
   }
 
-  updateAgentConfig(
-    agentId: string,
-    patch: UpdateAgentInput
-  ): Agent | null {
+  updateAgentConfig(agentId: string, patch: UpdateAgentInput): Agent | null {
     const existing = this.getAgentById(agentId)
     if (!existing) {
       return null
@@ -154,10 +151,21 @@ export class ProjectRepository {
     const nextEngine = patch.engine ?? existing.engine
     const nextTransport = ENGINE_PRESETS[nextEngine].transport
     const nextModel = patch.model === undefined ? existing.model : patch.model
-    const nextConfig = patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
+    const nextConfig =
+      patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
     this.db
-      .prepare('UPDATE agents SET name = ?, config_json = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?')
-      .run(patch.name ?? existing.name, JSON.stringify(nextConfig), nextEngine, nextTransport, nextModel, Date.now(), agentId)
+      .prepare(
+        'UPDATE agents SET name = ?, config_json = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?'
+      )
+      .run(
+        patch.name ?? existing.name,
+        JSON.stringify(nextConfig),
+        nextEngine,
+        nextTransport,
+        nextModel,
+        Date.now(),
+        agentId
+      )
     return this.getAgentById(agentId)
   }
 
@@ -208,7 +216,9 @@ export class ProjectRepository {
     return withTransaction(this.db, () => {
       const agent = this.listProjectAgents(projectId).find((item) => item.id === agentId)
       if (!agent) return null
-      const row = this.db.prepare('SELECT * FROM threads WHERE project_id = ? AND direct_agent_id = ?').get(projectId, agentId) as ThreadRow | undefined
+      const row = this.db
+        .prepare('SELECT * FROM threads WHERE project_id = ? AND direct_agent_id = ?')
+        .get(projectId, agentId) as ThreadRow | undefined
       if (row) return rowToThread(row)
       const thread = this.createThread({ projectId, title: agent.name, autoRelay: false })
       this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agentId, thread.id)
@@ -224,9 +234,9 @@ export class ProjectRepository {
   }
 
   getThreadById(threadId: string): Thread | null {
-    const row = this.db
-      .prepare('SELECT * FROM threads WHERE id = ?')
-      .get(threadId) as ThreadRow | undefined
+    const row = this.db.prepare('SELECT * FROM threads WHERE id = ?').get(threadId) as
+      | ThreadRow
+      | undefined
     return row ? rowToThread(row) : null
   }
 
@@ -236,24 +246,36 @@ export class ProjectRepository {
       return null
     }
     const nextTitle = patch.title ?? existing.title
-    const nextAutoRelay = existing.directAgentId ? false : patch.autoRelay ?? existing.autoRelay
+    const nextAutoRelay = existing.directAgentId ? false : (patch.autoRelay ?? existing.autoRelay)
     this.db
       .prepare(`UPDATE threads SET title = ?, title_source = CASE WHEN ? THEN 'manual' ELSE title_source END,
         auto_relay = ?, pinned = ?, updated_at = ? WHERE id = ?`)
-      .run(nextTitle, patch.title !== undefined ? 1 : 0, nextAutoRelay ? 1 : 0, (patch.pinned ?? existing.pinned) ? 1 : 0, Date.now(), threadId)
+      .run(
+        nextTitle,
+        patch.title !== undefined ? 1 : 0,
+        nextAutoRelay ? 1 : 0,
+        (patch.pinned ?? existing.pinned) ? 1 : 0,
+        Date.now(),
+        threadId
+      )
     return this.getThreadById(threadId)
   }
 
   deleteTaskThread(threadId: string): boolean {
-    return Boolean(this.db.prepare(`DELETE FROM threads WHERE id = ? AND direct_agent_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id = threads.id AND status = 'streaming')`).run(threadId).changes)
+    return Boolean(
+      this.db
+        .prepare(`DELETE FROM threads WHERE id = ? AND direct_agent_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id = threads.id AND status = 'streaming')`)
+        .run(threadId).changes
+    )
   }
 
   applyThreadTitle(threadId: string, candidate: string, agentId: string): Thread | null {
     const opening = openingRequestForTitle(this.db, threadId, agentId)
     const title = Array.from(candidate.trim().replace(/\s+/gu, ' ')).slice(0, 120).join('')
     if (!opening || !title || title === opening.trim().replace(/\s+/gu, ' ')) return null
-    const result = this.db.prepare(`UPDATE threads SET title = ?, title_source = 'native', updated_at = ?
+    const result = this.db
+      .prepare(`UPDATE threads SET title = ?, title_source = 'native', updated_at = ?
       WHERE id = ? AND direct_agent_id IS NULL AND title_source IN ('pending','prompt')`)
       .run(title, Date.now(), threadId)
     return result.changes ? this.getThreadById(threadId) : null
@@ -291,7 +313,16 @@ export class ProjectRepository {
         `INSERT INTO threads (id, project_id, title, title_source, workspace_mode, worktrees_json, auto_relay, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, '[]', ?, 'idle', ?, ?)`
       )
-      .run(id, input.projectId, title, input.title === undefined ? 'pending' : 'manual', workspaceMode, input.autoRelay ? 1 : 0, now, now)
+      .run(
+        id,
+        input.projectId,
+        title,
+        input.title === undefined ? 'pending' : 'manual',
+        workspaceMode,
+        input.autoRelay ? 1 : 0,
+        now,
+        now
+      )
 
     return {
       id,

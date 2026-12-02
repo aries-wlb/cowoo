@@ -25,7 +25,11 @@ describe('ProjectRepository', () => {
     const db = new CowooDatabase(paths.dbFile)
     try {
       const repo = new ProjectRepository(db.db, paths)
-      const project = repo.createProject({ name: 'Demo', repoPaths: [], defaultWorkspaceMode: 'local' })
+      const project = repo.createProject({
+        name: 'Demo',
+        repoPaths: [],
+        defaultWorkspaceMode: 'local'
+      })
       const [agent] = repo.listProjectAgents(project.id)
       const thread = repo.getOrCreateDirectThread(project.id, agent!.id)!
       expect(thread.directAgentId).toBe(agent!.id)
@@ -50,7 +54,11 @@ describe('ProjectRepository', () => {
       repo.updateThread(other.id, { title: 'Another task' })
       expect(repo.listProjectThreads('p')[0]).toMatchObject({ id: task.id, pinned: true })
       expect(repo.updateThread(task.id, { pinned: false })?.pinned).toBe(false)
-      db.db.prepare("INSERT INTO messages (id, thread_id, sender_type, created_at) VALUES ('m', ?, 'user', 1)").run(task.id)
+      db.db
+        .prepare(
+          "INSERT INTO messages (id, thread_id, sender_type, created_at) VALUES ('m', ?, 'user', 1)"
+        )
+        .run(task.id)
       db.db.exec("UPDATE messages SET status = 'streaming' WHERE id = 'm'")
       expect(repo.deleteTaskThread(task.id)).toBe(false)
       db.db.exec("UPDATE messages SET status = 'done' WHERE id = 'm'")
@@ -69,13 +77,19 @@ describe('ProjectRepository', () => {
       db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
       const thread = repo.createThread({ projectId: 'p', autoRelay: true })
       expect(thread.title).toBe('New Thread')
-      db.db.prepare(`INSERT INTO messages (id, thread_id, sender_type, target_agent_id, content, created_at)
-        VALUES ('m', ?, 'user', 'first', 'Fix startup', 1)`).run(thread.id)
+      db.db
+        .prepare(`INSERT INTO messages (id, thread_id, sender_type, target_agent_id, content, created_at)
+        VALUES ('m', ?, 'user', 'first', 'Fix startup', 1)`)
+        .run(thread.id)
       expect(repo.applyThreadTitle(thread.id, 'Fix\nstartup', 'first')).toBeNull()
       expect(repo.getThreadById(thread.id)?.title).toBe('New Thread')
-      db.db.prepare("UPDATE threads SET title_source = 'prompt', title = 'Fix startup' WHERE id = ?").run(thread.id)
+      db.db
+        .prepare("UPDATE threads SET title_source = 'prompt', title = 'Fix startup' WHERE id = ?")
+        .run(thread.id)
       expect(repo.applyThreadTitle(thread.id, 'Handoff', 'second')).toBeNull()
-      expect(repo.applyThreadTitle(thread.id, 'Desktop startup', 'first')?.title).toBe('Desktop startup')
+      expect(repo.applyThreadTitle(thread.id, 'Desktop startup', 'first')?.title).toBe(
+        'Desktop startup'
+      )
       expect(repo.applyThreadTitle(thread.id, 'Another summary', 'first')).toBeNull()
       repo.updateThread(thread.id, { title: 'General' })
       expect(repo.applyThreadTitle(thread.id, 'Later title', 'first')).toBeNull()

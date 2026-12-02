@@ -4,10 +4,7 @@ import { memo, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { cn } from '@/lib/class-names'
-import {
-  EMPTY_INTERACTIONS,
-  useThreadInteractionsStore
-} from '@/state/thread-interactions-store'
+import { EMPTY_INTERACTIONS, useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ApprovalInteractionCard } from './ApprovalInteractionCard'
 import {

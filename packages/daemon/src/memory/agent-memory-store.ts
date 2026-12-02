@@ -30,7 +30,10 @@ export class AgentMemoryStore {
   }
 
   readIdentity(agent: Pick<Agent, 'id' | 'scope' | 'projectId'>): string {
-    const file = join(agentRootDir(this.paths, agent.scope, agent.id, agent.projectId), 'identity.md')
+    const file = join(
+      agentRootDir(this.paths, agent.scope, agent.id, agent.projectId),
+      'identity.md'
+    )
     return existsSync(file) ? readFileSync(file, 'utf8') : ''
   }
 

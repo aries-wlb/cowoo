@@ -67,9 +67,19 @@ export const ComposerActionBar = memo(function ComposerActionBar({
 
       <div className="flex shrink-0 items-center gap-3">
         {pickerAgents.length > 1 ? (
-          <MentionedAgentModelMenu agents={pickerAgents} draftKey={draftKey} onChange={onChangeModel} />
-        ) : pickerAgents[0] && (
-          <ComposerModelPicker agent={pickerAgents[0]} draftKey={draftKey} onChange={onChangeModel} />
+          <MentionedAgentModelMenu
+            agents={pickerAgents}
+            draftKey={draftKey}
+            onChange={onChangeModel}
+          />
+        ) : (
+          pickerAgents[0] && (
+            <ComposerModelPicker
+              agent={pickerAgents[0]}
+              draftKey={draftKey}
+              onChange={onChangeModel}
+            />
+          )
         )}
 
         <ContextUsageRing

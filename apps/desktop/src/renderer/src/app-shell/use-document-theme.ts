@@ -43,7 +43,10 @@ export function useDocumentTheme() {
     if (previous === 'serif') return 'ui-serif, Georgia, serif'
     return ''
   })
-  const [codeTheme, setCodeTheme] = usePreference('cowoo.codeTheme', stored => CODE_THEMES.find(value => value === stored) ?? 'auto')
+  const [codeTheme, setCodeTheme] = usePreference(
+    'cowoo.codeTheme',
+    (stored) => CODE_THEMES.find((value) => value === stored) ?? 'auto'
+  )
   const [codeFont, setCodeFont] = usePreference('cowoo.codeFontFamily', (v) => v ?? '')
   const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 14)
   const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 14)
@@ -60,7 +63,10 @@ export function useDocumentTheme() {
       family && CSS.supports('font-family', family) ? `${family}, var(--system-font)` : ''
     )
     const mono = codeFont.trim()
-    style.setProperty('--code-font', mono && CSS.supports('font-family', mono) ? `${mono}, var(--system-mono)` : '')
+    style.setProperty(
+      '--code-font',
+      mono && CSS.supports('font-family', mono) ? `${mono}, var(--system-mono)` : ''
+    )
     style.setProperty('--ui-type-scale', String(fontSize / 14))
     style.setProperty('--content-size', `${contentSize}px`)
     style.setProperty('--code-size', `${codeSize}px`)

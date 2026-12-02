@@ -25,5 +25,7 @@ export const AllEngineCliSettingsSchema = z.record(EngineKindSchema, EngineCliSe
 export type AllEngineCliSettings = Record<z.infer<typeof EngineKindSchema>, EngineCliSettings>
 
 export function createDefaultEngineCliSettings(): AllEngineCliSettings {
-  return mapEngineKinds((engine) => EngineCliSettingsSchema.parse({ enabled: engine !== 'acp_custom' }))
+  return mapEngineKinds((engine) =>
+    EngineCliSettingsSchema.parse({ enabled: engine !== 'acp_custom' })
+  )
 }

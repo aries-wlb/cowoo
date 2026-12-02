@@ -52,7 +52,11 @@ export function normalizeClaudeSdkMessage(
   const events: UnifiedAgentEvent[] = []
   const raw = msg as Record<string, unknown>
 
-  if (raw['type'] === 'system' && raw['subtype'] === 'init' && typeof raw['session_id'] === 'string') {
+  if (
+    raw['type'] === 'system' &&
+    raw['subtype'] === 'init' &&
+    typeof raw['session_id'] === 'string'
+  ) {
     events.push({ type: 'session_init', nativeSessionId: raw['session_id'] })
     return events
   }
@@ -60,26 +64,52 @@ export function normalizeClaudeSdkMessage(
   if (raw['type'] === 'stream_event' && typeof raw['event'] === 'object' && raw['event'] !== null) {
     const inner = raw['event'] as Record<string, unknown>
     if (inner['type'] === 'message_start') {
-      const message = inner['message'] as {id?: string} | undefined
+      const message = inner['message'] as { id?: string } | undefined
       state.streamMessageId = message?.id
     }
-    if (inner['type'] === 'content_block_delta' && typeof inner['delta'] === 'object' && inner['delta'] !== null) {
+    if (
+      inner['type'] === 'content_block_delta' &&
+      typeof inner['delta'] === 'object' &&
+      inner['delta'] !== null
+    ) {
       const delta = inner['delta'] as Record<string, unknown>
-      if (delta['type'] === 'thinking_delta' && typeof delta['thinking'] === 'string' && delta['thinking'].length > 0) {
+      if (
+        delta['type'] === 'thinking_delta' &&
+        typeof delta['thinking'] === 'string' &&
+        delta['thinking'].length > 0
+      ) {
         events.push({ type: 'thinking_delta', text: delta['thinking'] })
-      } else if (delta['type'] === 'text_delta' && typeof delta['text'] === 'string' && delta['text'].length > 0) {
+      } else if (
+        delta['type'] === 'text_delta' &&
+        typeof delta['text'] === 'string' &&
+        delta['text'].length > 0
+      ) {
         state.sawStreamTextDelta = true
-        events.push({ type: 'message_delta', text: delta['text'], ...(state.streamMessageId && {itemId: state.streamMessageId}) })
+        events.push({
+          type: 'message_delta',
+          text: delta['text'],
+          ...(state.streamMessageId && { itemId: state.streamMessageId })
+        })
       }
     }
     return events
   }
 
-  if (raw['type'] === 'assistant' && typeof raw['message'] === 'object' && raw['message'] !== null) {
+  if (
+    raw['type'] === 'assistant' &&
+    typeof raw['message'] === 'object' &&
+    raw['message'] !== null
+  ) {
     const message = raw['message'] as Record<string, unknown>
-    const content = Array.isArray(message['content']) ? (message['content'] as Array<Record<string, unknown>>) : []
+    const content = Array.isArray(message['content'])
+      ? (message['content'] as Array<Record<string, unknown>>)
+      : []
     for (const block of content) {
-      if (block['type'] === 'tool_use' && typeof block['id'] === 'string' && typeof block['name'] === 'string') {
+      if (
+        block['type'] === 'tool_use' &&
+        typeof block['id'] === 'string' &&
+        typeof block['name'] === 'string'
+      ) {
         if (!state.seenToolUseIds.has(block['id'])) {
           state.seenToolUseIds.add(block['id'])
           events.push({
@@ -95,7 +125,11 @@ export function normalizeClaudeSdkMessage(
         block['text'].length > 0 &&
         !state.sawStreamTextDelta
       ) {
-        events.push({ type: 'message_delta', text: block['text'], ...(typeof message['id'] === 'string' && {itemId: message['id']}) })
+        events.push({
+          type: 'message_delta',
+          text: block['text'],
+          ...(typeof message['id'] === 'string' && { itemId: message['id'] })
+        })
       }
     }
     state.sawStreamTextDelta = false
@@ -104,7 +138,9 @@ export function normalizeClaudeSdkMessage(
 
   if (raw['type'] === 'user' && typeof raw['message'] === 'object' && raw['message'] !== null) {
     const message = raw['message'] as Record<string, unknown>
-    const content = Array.isArray(message['content']) ? (message['content'] as Array<Record<string, unknown>>) : []
+    const content = Array.isArray(message['content'])
+      ? (message['content'] as Array<Record<string, unknown>>)
+      : []
     for (const block of content) {
       if (block['type'] === 'tool_result' && typeof block['tool_use_id'] === 'string') {
         const isError = block['is_error'] === true
@@ -153,8 +189,10 @@ export function normalizeClaudeSdkMessage(
     events.push({
       type: 'turn_complete',
       usage: {
-        inputTokens: typeof usage?.['input_tokens'] === 'number' ? usage['input_tokens'] : undefined,
-        outputTokens: typeof usage?.['output_tokens'] === 'number' ? usage['output_tokens'] : undefined,
+        inputTokens:
+          typeof usage?.['input_tokens'] === 'number' ? usage['input_tokens'] : undefined,
+        outputTokens:
+          typeof usage?.['output_tokens'] === 'number' ? usage['output_tokens'] : undefined,
         cacheReadTokens:
           typeof usage?.['cache_read_input_tokens'] === 'number'
             ? usage['cache_read_input_tokens']
@@ -224,7 +262,9 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       permissionMode: 'default',
       ...(Object.keys(extraArgsRecord).length > 0 ? { extraArgs: extraArgsRecord } : {}),
       ...(input.model ? { model: input.model } : {}),
-      ...(input.resumeHandle?.nativeSessionId ? { resume: input.resumeHandle.nativeSessionId } : {}),
+      ...(input.resumeHandle?.nativeSessionId
+        ? { resume: input.resumeHandle.nativeSessionId }
+        : {}),
       ...(input.systemContext.trim().length > 0
         ? {
             systemPrompt: {
@@ -302,7 +342,8 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         }
         if (sessionId && !input.signal.aborted) {
           const info = await getSessionInfo(sessionId, { dir: input.cwd }).catch(() => undefined)
-          const title = info?.customTitle || (info?.summary !== info?.firstPrompt ? info?.summary : undefined)
+          const title =
+            info?.customTitle || (info?.summary !== info?.firstPrompt ? info?.summary : undefined)
           if (title?.trim()) channel.push({ type: 'session_title', title })
         }
       } catch (error) {

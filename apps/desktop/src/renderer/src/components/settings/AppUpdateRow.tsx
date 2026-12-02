@@ -39,7 +39,8 @@ export function AppUpdateRow() {
       case 'unsupported':
         return t('updates.devMode', {
           version: update.currentVersion,
-          defaultValue: 'Running Cowoo v{{version}} in development mode. Auto-updates apply to packaged builds.'
+          defaultValue:
+            'Running Cowoo v{{version}} in development mode. Auto-updates apply to packaged builds.'
         })
       case 'error':
         return update.errorMessage ?? t('updates.error', 'Unable to check for updates right now.')

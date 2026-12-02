@@ -16,10 +16,14 @@ export function buildLearnPrompt(agentName: string, userDirection: string): stri
 
 export function extractLearnCommand(content: string, agentNames: string[]): string | null {
   const pattern = agentMentionPattern(agentNames)
-  const strippedMentions = (pattern ? content.replace(new RegExp(`${pattern.source}[,，]?`, pattern.flags), ' ') : content).trim()
+  const strippedMentions = (
+    pattern ? content.replace(new RegExp(`${pattern.source}[,，]?`, pattern.flags), ' ') : content
+  ).trim()
   const match = strippedMentions.match(/^\/learn(?:\s+([\s\S]+))?$/i)
   if (!match) {
     return null
   }
-  return match[1]?.trim() || 'Inspect the project workspace and define your role and key conventions.'
+  return (
+    match[1]?.trim() || 'Inspect the project workspace and define your role and key conventions.'
+  )
 }

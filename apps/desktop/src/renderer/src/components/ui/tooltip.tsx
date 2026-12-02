@@ -6,7 +6,13 @@ export function TooltipProvider({
   delayDuration = 500,
   ...props
 }: ComponentProps<typeof TooltipPrimitive.Provider>) {
-  return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />
+  return (
+    <TooltipPrimitive.Provider
+      data-slot="tooltip-provider"
+      delayDuration={delayDuration}
+      {...props}
+    />
+  )
 }
 
 export function Tooltip(props: ComponentProps<typeof TooltipPrimitive.Root>) {

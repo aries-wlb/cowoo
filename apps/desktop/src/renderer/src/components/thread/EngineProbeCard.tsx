@@ -36,7 +36,7 @@ export function EngineProbeCard({ engines }: EngineProbeCardProps) {
               </div>
               <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
                 {probe.available
-                  ? probe.version ?? t('workspace.installed')
+                  ? (probe.version ?? t('workspace.installed'))
                   : t('workspace.notInstalled', 'Not installed')}
               </div>
             </div>

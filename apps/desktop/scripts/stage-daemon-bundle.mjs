@@ -39,7 +39,13 @@ if (existsSync(stagedSharedDir) && !existsSync(resolve(stagedSharedDir, 'dist/in
 }
 
 // Strip source files and workspace metadata from the staged daemon bundle to keep the DMG lean.
-for (const removable of ['src', 'tsconfig.json', 'tsconfig.tsbuildinfo', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
+for (const removable of [
+  'src',
+  'tsconfig.json',
+  'tsconfig.tsbuildinfo',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml'
+]) {
   rmSync(resolve(stageDir, removable), { recursive: true, force: true })
 }
 

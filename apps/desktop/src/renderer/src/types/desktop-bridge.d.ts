@@ -1,4 +1,9 @@
-import type { AppUpdateState, DaemonRuntimeInfo, SupportedUiLocale, UiLanguage } from '@cowoo/shared'
+import type {
+  AppUpdateState,
+  DaemonRuntimeInfo,
+  SupportedUiLocale,
+  UiLanguage
+} from '@cowoo/shared'
 
 export interface CowooDesktopBridge {
   getDaemonConnection(): Promise<DaemonRuntimeInfo>

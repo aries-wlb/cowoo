@@ -123,7 +123,10 @@ export function registerWorkspaceRoutes(
   })
 
   app.post('/api/projects/:projectId/agents/:agentId/direct-thread', (c) => {
-    const thread = repository.getOrCreateDirectThread(c.req.param('projectId'), c.req.param('agentId'))
+    const thread = repository.getOrCreateDirectThread(
+      c.req.param('projectId'),
+      c.req.param('agentId')
+    )
     return thread ? c.json({ thread }) : c.json({ error: 'Agent not found in project' }, 404)
   })
 }

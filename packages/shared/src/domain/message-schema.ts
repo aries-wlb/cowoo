@@ -53,7 +53,10 @@ export const MessageSchema = z.object({
 })
 export type Message = z.infer<typeof MessageSchema>
 
-const TurnReasoningSchema = z.object({ model: z.string().min(1).max(256), effort: z.string().min(1).max(64) })
+const TurnReasoningSchema = z.object({
+  model: z.string().min(1).max(256),
+  effort: z.string().min(1).max(64)
+})
 export type TurnReasoning = z.infer<typeof TurnReasoningSchema>
 
 export const SendMessageInputSchema = z.object({

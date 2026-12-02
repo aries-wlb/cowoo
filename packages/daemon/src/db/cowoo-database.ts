@@ -112,7 +112,9 @@ export class CowooDatabase {
   private migrate(): void {
     withTransaction(this.db, () => {
       this.db.exec(INITIAL_SCHEMA_SQL)
-      const record = this.db.prepare('INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+      const record = this.db.prepare(
+        'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)'
+      )
       record.run(1, Date.now())
       if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 2').get()) return
       this.db.exec(`
@@ -134,7 +136,8 @@ export class CowooDatabase {
     })
     withTransaction(this.db, () => {
       if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 3').get()) return
-      this.db.exec(`ALTER TABLE threads ADD COLUMN direct_agent_id TEXT REFERENCES agents(id) ON DELETE CASCADE;
+      this.db
+        .exec(`ALTER TABLE threads ADD COLUMN direct_agent_id TEXT REFERENCES agents(id) ON DELETE CASCADE;
         CREATE UNIQUE INDEX idx_direct_thread ON threads(project_id, direct_agent_id) WHERE direct_agent_id IS NOT NULL`)
       this.db.prepare('INSERT INTO schema_migrations VALUES (3, ?)').run(Date.now())
     })

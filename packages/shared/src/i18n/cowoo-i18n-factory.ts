@@ -1,5 +1,10 @@
 import i18next, { type InitOptions, type Module, type i18n as I18nInstance } from 'i18next'
-import { DEFAULT_UI_LOCALE, resolveUiLocale, type SupportedUiLocale, type UiLanguage } from './ui-locale.js'
+import {
+  DEFAULT_UI_LOCALE,
+  resolveUiLocale,
+  type SupportedUiLocale,
+  type UiLanguage
+} from './ui-locale.js'
 
 export interface CreateCowooI18nOptions {
   readonly englishResources: Record<string, unknown>

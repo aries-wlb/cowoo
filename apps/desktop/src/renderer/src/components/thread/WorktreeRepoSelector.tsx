@@ -32,7 +32,9 @@ export function WorktreeRepoSelector({
           {activeWorktrees.map((wt) => (
             <div key={wt.repoName} className="flex items-center justify-between gap-2 text-[12px]">
               <span className="truncate font-medium text-foreground">{wt.repoName}</span>
-              <span className="truncate font-mono text-[11px] text-muted-foreground">{wt.branch}</span>
+              <span className="truncate font-mono text-[11px] text-muted-foreground">
+                {wt.branch}
+              </span>
             </div>
           ))}
         </div>
@@ -72,7 +74,11 @@ export function WorktreeRepoSelector({
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                     {repo.isGit ? (
-                      mountedNames.has(repo.name) ? t('worktree.mounted', 'Mounted') : 'Git'
+                      mountedNames.has(repo.name) ? (
+                        t('worktree.mounted', 'Mounted')
+                      ) : (
+                        'Git'
+                      )
                     ) : (
                       <>
                         <Folder className="size-3" />

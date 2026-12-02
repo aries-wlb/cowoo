@@ -64,7 +64,8 @@ export function registerThreadRoutes(
   app.delete('/api/threads/:threadId', (c) => {
     const thread = repository.getThreadById(c.req.param('threadId'))
     if (!thread || thread.directAgentId) return c.json({ error: 'Task thread not found' }, 404)
-    if (!repository.deleteTaskThread(thread.id)) return c.json({ error: 'A turn is still running in this thread.' }, 409)
+    if (!repository.deleteTaskThread(thread.id))
+      return c.json({ error: 'A turn is still running in this thread.' }, 409)
     broadcast({ kind: 'thread_deleted', projectId: thread.projectId, threadId: thread.id })
     return c.json({ ok: true })
   })

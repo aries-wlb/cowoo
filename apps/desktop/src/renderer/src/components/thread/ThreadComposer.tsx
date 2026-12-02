@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { selectedTurnReasoning } from '@/state/composer-reasoning'
-import { composerDraftKey, useComposerDraft, writeComposerDraft, clearSentDraft } from '@/state/composer-drafts'
+import {
+  composerDraftKey,
+  useComposerDraft,
+  writeComposerDraft,
+  clearSentDraft
+} from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ComposerActionBar } from './ComposerActionBar'
@@ -45,7 +50,10 @@ export const ThreadComposer = memo(function ThreadComposer({
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const [fallbackAgentId, setFallbackAgentId] = useState<string | null>(null)
 
-  const activeMentionRange = useMemo(() => detectActiveMentionQuery(draft, caret, agents), [draft, caret, agents])
+  const activeMentionRange = useMemo(
+    () => detectActiveMentionQuery(draft, caret, agents),
+    [draft, caret, agents]
+  )
   const isDismissed = activeMentionRange !== null && dismissedAtStart === activeMentionRange.start
   const pickerOpen =
     !directAgent && (manualPickerOpen || (activeMentionRange !== null && !isDismissed))
@@ -61,12 +69,21 @@ export const ThreadComposer = memo(function ThreadComposer({
   const clampedIndex =
     filteredAgents.length > 0 ? Math.min(activeMentionIndex, filteredAgents.length - 1) : 0
 
-  const pickerAgents = useMemo(() => directAgent ? [directAgent] : findMentionedAgents(draft, agents), [directAgent, draft, agents])
+  const pickerAgents = useMemo(
+    () => (directAgent ? [directAgent] : findMentionedAgents(draft, agents)),
+    [directAgent, draft, agents]
+  )
   const mentionedAgent = pickerAgents[0]
-  const activeTarget = useMemo(() => (
-    directAgent ?? mentionedAgent ?? agents.find((agent) => agent.id === fallbackAgentId) ??
-    agents.find((agent) => agent.scope !== 'builtin') ?? agents[0] ?? null
-  ), [directAgent, mentionedAgent, fallbackAgentId, agents])
+  const activeTarget = useMemo(
+    () =>
+      directAgent ??
+      mentionedAgent ??
+      agents.find((agent) => agent.id === fallbackAgentId) ??
+      agents.find((agent) => agent.scope !== 'builtin') ??
+      agents[0] ??
+      null,
+    [directAgent, mentionedAgent, fallbackAgentId, agents]
+  )
 
   useLayoutEffect(() => {
     const el = textareaRef.current
@@ -112,7 +129,13 @@ export const ThreadComposer = memo(function ThreadComposer({
       setDismissedAtStart(null)
       await useThreadMessagesStore
         .getState()
-        .sendMessage(daemon, id, activeTarget.id, trimmed, selectedTurnReasoning(activeTarget, draftKey))
+        .sendMessage(
+          daemon,
+          id,
+          activeTarget.id,
+          trimmed,
+          selectedTurnReasoning(activeTarget, draftKey)
+        )
       if (!useThreadMessagesStore.getState().errorByThread[id]) clearSentDraft(draftKey, draft)
     } catch (error) {
       setSendError(error instanceof Error ? error.message : String(error))

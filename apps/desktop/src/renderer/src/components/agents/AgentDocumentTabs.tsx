@@ -23,10 +23,7 @@ export function AgentDocumentTabs({
 }: DocumentTabsProps) {
   const { t } = useTranslation()
   return (
-    <Tabs.Root
-      defaultValue="identity"
-      className="overflow-hidden border border-border bg-card"
-    >
+    <Tabs.Root defaultValue="identity" className="overflow-hidden border border-border bg-card">
       <Tabs.List
         aria-label={t('agent.profileDocuments')}
         className="flex items-end overflow-x-auto border-b border-border bg-muted/50"

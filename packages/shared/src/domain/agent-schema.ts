@@ -4,7 +4,15 @@ export const AgentScopeSchema = z.enum(['project', 'global', 'builtin'])
 export type AgentScope = z.infer<typeof AgentScopeSchema>
 
 export const EngineKindSchema = z.enum([
-  'claude', 'codex', 'antigravity', 'pi', 'opencode', 'cursor', 'deepseek_harness', 'codebuddy', 'acp_custom'
+  'claude',
+  'codex',
+  'antigravity',
+  'pi',
+  'opencode',
+  'cursor',
+  'deepseek_harness',
+  'codebuddy',
+  'acp_custom'
 ])
 export type EngineKind = z.infer<typeof EngineKindSchema>
 
@@ -33,10 +41,16 @@ export const ENGINE_PRESETS = {
   deepseek_harness: { transport: 'acp', command: 'dsh', args: ['--profile', 'acp'] },
   codebuddy: { transport: 'acp', command: 'codebuddy', args: ['--acp'] },
   acp_custom: { transport: 'acp', command: null, args: ['acp'] }
-} as const satisfies Record<EngineKind, { transport: TransportKind; command: string | null; args: readonly string[] }>
+} as const satisfies Record<
+  EngineKind,
+  { transport: TransportKind; command: string | null; args: readonly string[] }
+>
 
 export function mapEngineKinds<T>(valueFor: (engine: EngineKind) => T): Record<EngineKind, T> {
-  return Object.fromEntries(EngineKindSchema.options.map((id) => [id, valueFor(id)])) as Record<EngineKind, T>
+  return Object.fromEntries(EngineKindSchema.options.map((id) => [id, valueFor(id)])) as Record<
+    EngineKind,
+    T
+  >
 }
 
 export const AgentSchema = z.object({
@@ -57,7 +71,11 @@ export type Agent = z.infer<typeof AgentSchema>
 export const AvatarAppearanceSchema = z.object({
   text: z.string().trim().max(16),
   tone: z.number().int().min(0).max(4).optional(),
-  image: z.string().max(64 * 1024).regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/).optional()
+  image: z
+    .string()
+    .max(64 * 1024)
+    .regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .optional()
 })
 export type AvatarAppearance = z.infer<typeof AvatarAppearanceSchema>
 
@@ -74,7 +92,10 @@ export const CreateAgentInputSchema = z.object({
     .trim()
     .min(1)
     .max(40)
-    .regex(/^[A-Za-z0-9_ -]+$/, 'Agent name may only contain letters, digits, spaces, hyphens, and underscores'),
+    .regex(
+      /^[A-Za-z0-9_ -]+$/,
+      'Agent name may only contain letters, digits, spaces, hyphens, and underscores'
+    ),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().default(null),
   avatar: z.union([z.string().trim().max(16), AvatarAppearanceSchema]).optional(),

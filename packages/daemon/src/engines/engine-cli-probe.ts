@@ -1,7 +1,12 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
-import { ENGINE_PRESETS, EngineKindSchema, type AllEngineCliSettings, type EngineProbeStatus } from '@cowoo/shared'
+import {
+  ENGINE_PRESETS,
+  EngineKindSchema,
+  type AllEngineCliSettings,
+  type EngineProbeStatus
+} from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
 
@@ -19,7 +24,10 @@ async function locateExecutable(command: string): Promise<string | null> {
   }
 }
 
-async function readVersion(executablePath: string, args: readonly string[]): Promise<string | null> {
+async function readVersion(
+  executablePath: string,
+  args: readonly string[]
+): Promise<string | null> {
   try {
     const { stdout, stderr } = await execFileAsync(executablePath, [...args], { timeout: 3_000 })
     const output = (stdout || stderr).trim().split(/\r?\n/)[0]?.trim()

@@ -34,7 +34,10 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
     s.activeProjectId === project.id ? s.pendingDirectAgentId : null
   )
   const taskThreads = useMemo(
-    () => projectThreads.filter((thread) => !thread.directAgentId).toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),
+    () =>
+      projectThreads
+        .filter((thread) => !thread.directAgentId)
+        .toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),
     [projectThreads]
   )
   const activeDirectAgentId = useMemo(
@@ -122,7 +125,11 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             ) : (
               <ul className="space-y-0.5">
                 {taskThreads.map((thread) => (
-                  <SidebarThreadItem key={thread.id} thread={thread} active={thread.id === activeThreadId} />
+                  <SidebarThreadItem
+                    key={thread.id}
+                    thread={thread}
+                    active={thread.id === activeThreadId}
+                  />
                 ))}
               </ul>
             )}

@@ -59,7 +59,11 @@ function LiveTurnDuration({ startedAt }: { startedAt: number }) {
     const interval = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(interval)
   }, [])
-  return <span role="timer" className="tabular-nums">{formatDuration(now - startedAt)}</span>
+  return (
+    <span role="timer" className="tabular-nums">
+      {formatDuration(now - startedAt)}
+    </span>
+  )
 }
 
 export const ExecutionTraceFold = memo(function ExecutionTraceFold({
@@ -73,14 +77,13 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
   const [expanded, setExpanded] = useState(false)
 
   const trace = useMemo(() => {
-    const latest = steps.findLastIndex(step => step.kind === 'text')
-    return steps.filter((step, index) => step.kind === 'tool' || (step.kind === 'text' && index !== latest))
+    const latest = steps.findLastIndex((step) => step.kind === 'text')
+    return steps.filter(
+      (step, index) => step.kind === 'tool' || (step.kind === 'text' && index !== latest)
+    )
   }, [steps])
 
-  const summary = useMemo(
-    () => buildTraceSummary(steps, streaming, t),
-    [steps, streaming, t]
-  )
+  const summary = useMemo(() => buildTraceSummary(steps, streaming, t), [steps, streaming, t])
 
   const expandable = trace.length > 0
   if (!streaming && !summary && completedAt === null && !expandable) return null
@@ -89,23 +92,35 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
   return (
     <div className="py-0.5">
       <Header
-        {...(expandable && { type: 'button' as const, 'aria-expanded': expanded, onClick: () => setExpanded((prev) => !prev) })}
+        {...(expandable && {
+          type: 'button' as const,
+          'aria-expanded': expanded,
+          onClick: () => setExpanded((prev) => !prev)
+        })}
         className="group inline-flex max-w-full items-center gap-1.5 text-left text-[13px] text-muted-foreground transition hover:text-foreground"
       >
         {streaming ? (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-        ) : expandable && (
-          <ChevronRight
-            className={cn(
-              'size-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-150',
-              expanded && 'rotate-90'
-            )}
-          />
+        ) : (
+          expandable && (
+            <ChevronRight
+              className={cn(
+                'size-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-150',
+                expanded && 'rotate-90'
+              )}
+            />
+          )
         )}
         {summary && <span className="truncate">{summary}</span>}
         {summary && (streaming || completedAt !== null) && <span aria-hidden="true">·</span>}
-        {streaming ? <LiveTurnDuration startedAt={startedAt} /> : completedAt !== null && (
-          <span className="tabular-nums">{t('trace.workDuration', { duration: formatDuration(completedAt - startedAt) })}</span>
+        {streaming ? (
+          <LiveTurnDuration startedAt={startedAt} />
+        ) : (
+          completedAt !== null && (
+            <span className="tabular-nums">
+              {t('trace.workDuration', { duration: formatDuration(completedAt - startedAt) })}
+            </span>
+          )
         )}
       </Header>
 
@@ -118,11 +133,20 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
         <div className="overflow-hidden">
           {expanded && trace.length > 0 && (
             <ul className="mt-1.5 ml-1.5 space-y-1.5 border-l border-border pl-3">
-              {trace.map((step,index) => step.kind === 'tool' ? (
-                <ToolTraceRow key={step.toolCallId} step={step} />
-              ) : step.kind === 'text' && (
-                <li key={`text-${index}`} className="prose-cowoo select-text break-words text-[13px] text-muted-foreground">{renderReply(step.text)}</li>
-              ))}
+              {trace.map((step, index) =>
+                step.kind === 'tool' ? (
+                  <ToolTraceRow key={step.toolCallId} step={step} />
+                ) : (
+                  step.kind === 'text' && (
+                    <li
+                      key={`text-${index}`}
+                      className="prose-cowoo select-text break-words text-[13px] text-muted-foreground"
+                    >
+                      {renderReply(step.text)}
+                    </li>
+                  )
+                )
+              )}
             </ul>
           )}
         </div>

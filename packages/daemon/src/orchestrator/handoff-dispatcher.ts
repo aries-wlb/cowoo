@@ -16,9 +16,9 @@ export function listThreadHandoffs(db: DatabaseSync, threadId: string): HandoffE
 }
 
 export function getHandoffById(db: DatabaseSync, handoffId: string): HandoffEvent | null {
-  const row = db
-    .prepare('SELECT * FROM handoff_events WHERE id = ?')
-    .get(handoffId) as HandoffRow | undefined
+  const row = db.prepare('SELECT * FROM handoff_events WHERE id = ?').get(handoffId) as
+    | HandoffRow
+    | undefined
   return row ? rowToHandoff(row) : null
 }
 

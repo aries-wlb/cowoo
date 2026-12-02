@@ -16,13 +16,7 @@ import {
 } from '@/components/ui/select'
 import { ModelSelect } from './ModelSelect'
 
-export function AgentProfilePanel({
-  projectId,
-  agentId
-}: {
-  projectId: string
-  agentId?: string
-}) {
+export function AgentProfilePanel({ projectId, agentId }: { projectId: string; agentId?: string }) {
   const { t } = useTranslation()
   const formId = useId()
   const [nameTouched, setNameTouched] = useState(false)

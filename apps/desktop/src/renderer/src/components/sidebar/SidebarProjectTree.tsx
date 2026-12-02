@@ -15,12 +15,7 @@ export function SidebarProjectTree() {
     <section className="space-y-1.5">
       <div className="flex items-center justify-between px-2">
         <SectionLabel>{t('sidebar.projects', 'Projects')}</SectionLabel>
-        <Button
-          variant="link"
-          size="xs"
-          onClick={openCreateProject}
-          className="h-auto px-0 py-0"
-        >
+        <Button variant="link" size="xs" onClick={openCreateProject} className="h-auto px-0 py-0">
           {t('sidebar.newProject', '+ New')}
         </Button>
       </div>

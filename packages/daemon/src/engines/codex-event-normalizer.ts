@@ -1,9 +1,14 @@
 import type { UnifiedAgentEvent } from '@cowoo/shared'
 
 export function normalizeCodexNotification(method: string, params: unknown): UnifiedAgentEvent[] {
-  const record = typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
+  const record =
+    typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
 
-  if (method === 'thread/name/updated' && typeof record['threadName'] === 'string' && record['threadName'].trim()) {
+  if (
+    method === 'thread/name/updated' &&
+    typeof record['threadName'] === 'string' &&
+    record['threadName'].trim()
+  ) {
     return [{ type: 'session_title', title: record['threadName'] }]
   }
 
@@ -14,14 +19,27 @@ export function normalizeCodexNotification(method: string, params: unknown): Uni
 
   if (method === 'item/agentMessage/delta') {
     const delta = typeof record['delta'] === 'string' ? record['delta'] : ''
-    return delta ? [{ type: 'message_delta', text: delta, ...(typeof record['itemId'] === 'string' && {itemId: record['itemId']}) }] : []
+    return delta
+      ? [
+          {
+            type: 'message_delta',
+            text: delta,
+            ...(typeof record['itemId'] === 'string' && { itemId: record['itemId'] })
+          }
+        ]
+      : []
   }
 
   if (method === 'item/started' && typeof record['item'] === 'object' && record['item'] !== null) {
     const item = record['item'] as Record<string, unknown>
     const itemType = typeof item['type'] === 'string' ? item['type'] : ''
     const itemId = typeof item['id'] === 'string' ? item['id'] : ''
-    if (!itemId || itemType === 'agentMessage' || itemType === 'reasoning' || itemType === 'userMessage') {
+    if (
+      !itemId ||
+      itemType === 'agentMessage' ||
+      itemType === 'reasoning' ||
+      itemType === 'userMessage'
+    ) {
       return []
     }
     const name =
@@ -40,22 +58,36 @@ export function normalizeCodexNotification(method: string, params: unknown): Uni
     ]
   }
 
-  if (method === 'item/completed' && typeof record['item'] === 'object' && record['item'] !== null) {
+  if (
+    method === 'item/completed' &&
+    typeof record['item'] === 'object' &&
+    record['item'] !== null
+  ) {
     const item = record['item'] as Record<string, unknown>
     const itemType = typeof item['type'] === 'string' ? item['type'] : ''
     const itemId = typeof item['id'] === 'string' ? item['id'] : ''
-    if (!itemId || itemType === 'agentMessage' || itemType === 'reasoning' || itemType === 'userMessage') {
+    if (
+      !itemId ||
+      itemType === 'agentMessage' ||
+      itemType === 'reasoning' ||
+      itemType === 'userMessage'
+    ) {
       return []
     }
     const error = item['error'] as { message?: unknown } | null | undefined
-    const failed = item['status'] === 'failed' || item['status'] === 'error' || Boolean(error) ||
+    const failed =
+      item['status'] === 'failed' ||
+      item['status'] === 'error' ||
+      Boolean(error) ||
       (typeof item['exitCode'] === 'number' && item['exitCode'] !== 0)
     const output =
       typeof item['aggregatedOutput'] === 'string'
         ? item['aggregatedOutput']
         : typeof item['result'] === 'string'
           ? item['result']
-          : typeof error?.message === 'string' ? error.message : undefined
+          : typeof error?.message === 'string'
+            ? error.message
+            : undefined
     return [
       {
         type: 'tool_end',
@@ -67,15 +99,17 @@ export function normalizeCodexNotification(method: string, params: unknown): Uni
   }
 
   if (method === 'turn/completed') {
-    const turn = typeof record['turn'] === 'object' && record['turn'] !== null
-      ? (record['turn'] as Record<string, unknown>)
-      : {}
+    const turn =
+      typeof record['turn'] === 'object' && record['turn'] !== null
+        ? (record['turn'] as Record<string, unknown>)
+        : {}
     if (turn['status'] === 'failed') {
       const errObj = turn['error'] as Record<string, unknown> | undefined
       return [
         {
           type: 'error',
-          message: typeof errObj?.['message'] === 'string' ? errObj['message'] : 'Codex turn failed',
+          message:
+            typeof errObj?.['message'] === 'string' ? errObj['message'] : 'Codex turn failed',
           recoverable: false
         }
       ]

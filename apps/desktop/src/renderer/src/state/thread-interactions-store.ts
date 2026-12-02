@@ -1,8 +1,4 @@
-import type {
-  DaemonRuntimeInfo,
-  InteractionResponseInput,
-  PendingInteraction
-} from '@cowoo/shared'
+import type { DaemonRuntimeInfo, InteractionResponseInput, PendingInteraction } from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
 

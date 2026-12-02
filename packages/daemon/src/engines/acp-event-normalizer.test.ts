@@ -4,15 +4,22 @@ import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
 describe('normalizeAcpSessionUpdate', () => {
   it('receives native session names and ignores metadata-only updates', () => {
     const update = { sessionUpdate: 'session_info_update', title: 'Fix startup' }
-    expect(normalizeAcpSessionUpdate({ update })).toEqual([{ type: 'session_title', title: 'Fix startup' }])
-    expect(normalizeAcpSessionUpdate({ update: { sessionUpdate: 'session_info_update' } })).toEqual([])
+    expect(normalizeAcpSessionUpdate({ update })).toEqual([
+      { type: 'session_title', title: 'Fix startup' }
+    ])
+    expect(normalizeAcpSessionUpdate({ update: { sessionUpdate: 'session_info_update' } })).toEqual(
+      []
+    )
   })
 
   it('normalizes thought chunks, message chunks, tool starts, and tool completions', () => {
     expect(
       normalizeAcpSessionUpdate({
         sessionId: 's1',
-        update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Planning' } }
+        update: {
+          sessionUpdate: 'agent_thought_chunk',
+          content: { type: 'text', text: 'Planning' }
+        }
       })
     ).toEqual([{ type: 'thinking_delta', text: 'Planning' }])
 

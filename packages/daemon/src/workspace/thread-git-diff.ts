@@ -115,7 +115,11 @@ function buildUntrackedFilePatch(
       closeSync(fd)
     }
     if (buf.includes(0)) {
-      return { patch: `Binary file ${filePath} (${stats.size} bytes)`, additions: 0, truncated: false }
+      return {
+        patch: `Binary file ${filePath} (${stats.size} bytes)`,
+        additions: 0,
+        truncated: false
+      }
     }
     const text = buf.toString('utf8')
     const lines = text.length === 0 ? [] : text.replace(/\n$/, '').split('\n')
@@ -135,7 +139,12 @@ function buildUntrackedFilePatch(
 
 function collectRepoDiff(target: RepoTarget): RepoGitDiff {
   if (!existsSync(target.repoPath)) {
-    return { repoName: target.repoName, repoPath: target.repoPath, branch: target.fallbackBranch, files: [] }
+    return {
+      repoName: target.repoName,
+      repoPath: target.repoPath,
+      branch: target.fallbackBranch,
+      files: []
+    }
   }
   const branch = resolveBranch(target.repoPath, target.fallbackBranch)
   const porcelain = runGitSafe(target.repoPath, ['status', '--porcelain=v1', '-z', '-uall'])

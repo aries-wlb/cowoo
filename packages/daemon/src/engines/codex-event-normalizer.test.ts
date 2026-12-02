@@ -4,23 +4,48 @@ import { normalizeCodexNotification } from './codex-event-normalizer.js'
 
 describe('CodexAppServerAdapter normalization & isolation', () => {
   it('receives native thread names', () => {
-    expect(normalizeCodexNotification('thread/name/updated', { threadId: 't', threadName: 'Fix startup' }))
-      .toEqual([{ type: 'session_title', title: 'Fix startup' }])
+    expect(
+      normalizeCodexNotification('thread/name/updated', {
+        threadId: 't',
+        threadName: 'Fix startup'
+      })
+    ).toEqual([{ type: 'session_title', title: 'Fix startup' }])
   })
 
   it('preapproves all built-in Cowoo tools when automatic approval is enabled', () => {
     const mcpSpec = { name: 'cowoo' as const, command: 'node', args: ['shim'], env: {} }
-    const approvals = (enabled: boolean) => buildCodexLaunchArgs({ mcpSpec, autoApprovePermissions: enabled })
-      .filter((arg) => arg.includes('.approval_mode='))
+    const approvals = (enabled: boolean) =>
+      buildCodexLaunchArgs({ mcpSpec, autoApprovePermissions: enabled }).filter((arg) =>
+        arg.includes('.approval_mode=')
+      )
     expect(approvals(false)).toEqual([])
-    expect(approvals(true).toSorted()).toEqual(['delete_memory', 'handoff_to_agent', 'list_memories', 'read_memory', 'set_thread_title', 'setup_thread_worktree', 'update_identity', 'write_memory']
-      .map((tool) => `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`))
+    expect(approvals(true).toSorted()).toEqual(
+      [
+        'delete_memory',
+        'handoff_to_agent',
+        'list_memories',
+        'read_memory',
+        'set_thread_title',
+        'setup_thread_worktree',
+        'update_identity',
+        'write_memory'
+      ].map((tool) => `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`)
+    )
   })
 
   it('preserves the reason a Cowoo memory call failed', () => {
-    expect(normalizeCodexNotification('item/completed', { item: {
-      type: 'mcpToolCall', id: 'memory', status: 'failed', error: { message: 'Approval required' }
-    } })).toEqual([{ type: 'tool_end', toolCallId: 'memory', status: 'error', output: 'Approval required' }])
+    expect(
+      normalizeCodexNotification('item/completed', {
+        item: {
+          type: 'mcpToolCall',
+          id: 'memory',
+          status: 'failed',
+          error: { message: 'Approval required' }
+        }
+      })
+    ).toEqual([
+      { type: 'tool_end', toolCallId: 'memory', status: 'error', output: 'Approval required' }
+    ])
   })
 
   it('disables memories with supported app-server arguments', () => {
@@ -54,7 +79,12 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
 
     expect(
       normalizeCodexNotification('item/completed', {
-        item: { id: 'cmd-1', type: 'commandExecution', status: 'completed', aggregatedOutput: 'PASS' }
+        item: {
+          id: 'cmd-1',
+          type: 'commandExecution',
+          status: 'completed',
+          aggregatedOutput: 'PASS'
+        }
       })
     ).toEqual([
       {
@@ -65,8 +95,8 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
       }
     ])
 
-    expect(normalizeCodexNotification('turn/completed', { turn: { status: 'completed' } })).toEqual([
-      { type: 'turn_complete' }
-    ])
+    expect(normalizeCodexNotification('turn/completed', { turn: { status: 'completed' } })).toEqual(
+      [{ type: 'turn_complete' }]
+    )
   })
 })

@@ -4,7 +4,10 @@ import { join, relative, resolve } from 'node:path'
 import type { Project, Thread, WorktreeRef } from '@cowoo/shared'
 import { threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 
-export function buildWorktreeBranchName(thread: Pick<Thread, 'id' | 'title'>, custom?: string): string {
+export function buildWorktreeBranchName(
+  thread: Pick<Thread, 'id' | 'title'>,
+  custom?: string
+): string {
   const raw = (custom?.trim() || thread.title || 'thread')
     .toLowerCase()
     .replace(/^cowoo\//, '')
@@ -21,9 +24,13 @@ export function buildWorktreeBranchName(thread: Pick<Thread, 'id' | 'title'>, cu
 
 function branchExists(repoPath: string, branch: string): boolean {
   try {
-    execFileSync('git', ['-C', repoPath, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`], {
-      stdio: 'ignore'
-    })
+    execFileSync(
+      'git',
+      ['-C', repoPath, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`],
+      {
+        stdio: 'ignore'
+      }
+    )
     return true
   } catch {
     return false

@@ -87,7 +87,10 @@ function prepareMacosDevBundle() {
       stdio: 'ignore'
     })
   } catch (error) {
-    console.warn('[cowoo-dev] ad-hoc codesign failed:', error instanceof Error ? error.message : error)
+    console.warn(
+      '[cowoo-dev] ad-hoc codesign failed:',
+      error instanceof Error ? error.message : error
+    )
   }
 
   writeFileSync(markerPath, `${expectedMarker}\n`, 'utf8')

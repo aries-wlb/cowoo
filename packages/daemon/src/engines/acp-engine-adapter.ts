@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { ENGINE_DISPLAY_NAMES, ENGINE_PRESETS, type InteractionResponseInput, type UnifiedAgentEvent } from '@cowoo/shared'
+import {
+  ENGINE_DISPLAY_NAMES,
+  ENGINE_PRESETS,
+  type InteractionResponseInput,
+  type UnifiedAgentEvent
+} from '@cowoo/shared'
 import { buildCowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
@@ -21,13 +26,19 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
     const preset = ENGINE_PRESETS[input.engine]
     const command = input.executableOverride?.trim() || preset.command
-    if (!command) throw new Error(`Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agent Engines.`)
+    if (!command)
+      throw new Error(
+        `Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agent Engines.`
+      )
     const client = new JsonRpcStdioClient(
       command,
       [...preset.args, ...(input.extraArgs ?? [])],
       {
         cwd: input.cwd,
-        env: input.engine === 'antigravity' ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ...input.env } : input.env
+        env:
+          input.engine === 'antigravity'
+            ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ...input.env }
+            : input.env
       },
       {
         onNotification: (method, params) => {
@@ -89,7 +100,9 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } }
           },
           input.signal
-        )) as { agentCapabilities?: { sessionCapabilities?: { resume?: object }; loadSession?: boolean } }
+        )) as {
+          agentCapabilities?: { sessionCapabilities?: { resume?: object }; loadSession?: boolean }
+        }
 
         const mcpServers = input.mcpServer
           ? (() => {
@@ -108,7 +121,11 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
         let sessionId = input.resumeHandle?.nativeSessionId ?? ''
         let loaded = false
         const caps = initRes?.agentCapabilities
-        const resumeMethod = caps?.sessionCapabilities?.resume ? 'session/resume' : caps?.loadSession ? 'session/load' : null
+        const resumeMethod = caps?.sessionCapabilities?.resume
+          ? 'session/resume'
+          : caps?.loadSession
+            ? 'session/load'
+            : null
         if (sessionId && resumeMethod) {
           try {
             await client.request(
@@ -129,7 +146,9 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             input.signal
           )) as { sessionId?: string }
           if (!created?.sessionId) {
-            throw new Error(`ACP agent "${ENGINE_DISPLAY_NAMES[input.engine]}" did not return sessionId from session/new.`)
+            throw new Error(
+              `ACP agent "${ENGINE_DISPLAY_NAMES[input.engine]}" did not return sessionId from session/new.`
+            )
           }
           sessionId = created.sessionId
         }

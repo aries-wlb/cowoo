@@ -36,10 +36,7 @@ async function main(): Promise<void> {
     sourceMessageId: requireEnv('COWOO_MESSAGE_ID')
   }
 
-  const server = new Server(
-    { name: 'cowoo', version: '0.0.1' },
-    { capabilities: { tools: {} } }
-  )
+  const server = new Server({ name: 'cowoo', version: '0.0.1' }, { capabilities: { tools: {} } })
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const res = await daemonPost<{ tools: unknown[] }>('/api/mcp/tools', { caller })

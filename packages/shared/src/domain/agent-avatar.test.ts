@@ -9,7 +9,10 @@ describe('agent avatars', () => {
   })
 
   it('rejects remote images and oversized thumbnails', () => {
-    for (const image of ['https://example.org/avatar.webp', `data:image/webp;base64,${'A'.repeat(65536)}`]) {
+    for (const image of [
+      'https://example.org/avatar.webp',
+      `data:image/webp;base64,${'A'.repeat(65536)}`
+    ]) {
       expect(UpdateAgentInputSchema.safeParse({ avatar: { text: '', image } }).success).toBe(false)
     }
   })

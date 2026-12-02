@@ -14,7 +14,10 @@ function extractTextContent(content: unknown): string {
     }
   }
   if (Array.isArray(content)) {
-    return content.map((item) => extractTextContent(item)).filter(Boolean).join('\n')
+    return content
+      .map((item) => extractTextContent(item))
+      .filter(Boolean)
+      .join('\n')
   }
   return ''
 }
@@ -23,13 +26,20 @@ export function normalizeAcpSessionUpdate(params: unknown): UnifiedAgentEvent[] 
   if (typeof params !== 'object' || params === null) {
     return []
   }
-  const update = ((params as Record<string, unknown>)['update'] ?? params) as Record<string, unknown>
+  const update = ((params as Record<string, unknown>)['update'] ?? params) as Record<
+    string,
+    unknown
+  >
   const kind = update['sessionUpdate']
   if (typeof kind !== 'string') {
     return []
   }
 
-  if (kind === 'session_info_update' && typeof update['title'] === 'string' && update['title'].trim()) {
+  if (
+    kind === 'session_info_update' &&
+    typeof update['title'] === 'string' &&
+    update['title'].trim()
+  ) {
     return [{ type: 'session_title', title: update['title'] }]
   }
 
@@ -40,7 +50,15 @@ export function normalizeAcpSessionUpdate(params: unknown): UnifiedAgentEvent[] 
 
   if (kind === 'agent_message_chunk') {
     const text = extractTextContent(update['content'])
-    return text ? [{ type: 'message_delta', text, ...(typeof update['messageId'] === 'string' && {itemId: update['messageId']}) }] : []
+    return text
+      ? [
+          {
+            type: 'message_delta',
+            text,
+            ...(typeof update['messageId'] === 'string' && { itemId: update['messageId'] })
+          }
+        ]
+      : []
   }
 
   if (kind === 'tool_call') {

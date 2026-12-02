@@ -91,7 +91,8 @@ export class JsonRpcStdioClient {
       return
     }
 
-    const hasId = 'id' in message && (typeof message['id'] === 'number' || typeof message['id'] === 'string')
+    const hasId =
+      'id' in message && (typeof message['id'] === 'number' || typeof message['id'] === 'string')
     const hasMethod = typeof message['method'] === 'string'
 
     if (hasId && !hasMethod) {

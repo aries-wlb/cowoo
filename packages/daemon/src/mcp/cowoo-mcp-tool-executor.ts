@@ -1,12 +1,7 @@
 import { handoffConfirmation } from '../prompts/handoff-prompt.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import {
-  buildAgentPairKey,
-  type Agent,
-  type HandoffEvent,
-  type WorktreeRef
-} from '@cowoo/shared'
+import { buildAgentPairKey, type Agent, type HandoffEvent, type WorktreeRef } from '@cowoo/shared'
 import { openingRequestForTitle } from '../db/thread-title.js'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
@@ -59,7 +54,11 @@ function loadAgentById(db: DatabaseSync, agentId: string): Agent | null {
   return row ? rowToAgent(row) : null
 }
 
-function findProjectAgentByName(db: DatabaseSync, projectId: string, rawName: string): Agent | null {
+function findProjectAgentByName(
+  db: DatabaseSync,
+  projectId: string,
+  rawName: string
+): Agent | null {
   const normalized = rawName.trim().replace(/^@+/, '').toLowerCase()
   const rows = db
     .prepare(
@@ -85,9 +84,12 @@ export function listCowooMcpToolsForCaller(
   caller: CowooMcpCallerContext
 ): CowooMcpToolDefinition[] {
   const agent = loadAgentById(db, caller.agentId)
-  const isDirect = db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(caller.threadId)
-  const tools = BASE_COWOO_MCP_TOOLS.filter(tool => {
-    if (tool.name === COWOO_MCP_TOOL_NAMES.setThreadTitle) return Boolean(openingRequestForTitle(db, caller.threadId, caller.agentId))
+  const isDirect = db
+    .prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL')
+    .get(caller.threadId)
+  const tools = BASE_COWOO_MCP_TOOLS.filter((tool) => {
+    if (tool.name === COWOO_MCP_TOOL_NAMES.setThreadTitle)
+      return Boolean(openingRequestForTitle(db, caller.threadId, caller.agentId))
     return !isDirect || tool.name !== COWOO_MCP_TOOL_NAMES.handoffToAgent
   })
   return agent?.scope === 'builtin' ? [...tools, WORKTREE_COWOO_MCP_TOOL] : tools
@@ -113,8 +115,11 @@ export function executeCowooMcpTool(
     switch (toolName) {
       case COWOO_MCP_TOOL_NAMES.setThreadTitle: {
         const parsed = SetThreadTitleInputSchema.safeParse(rawArgs)
-        if (!parsed.success) return textResult('Provide a short title of up to 120 characters.', true)
-        return deps.onSetThreadTitle?.(caller, parsed.data.title) ? textResult('Thread title saved.') : textResult('Title unavailable or unchanged.')
+        if (!parsed.success)
+          return textResult('Provide a short title of up to 120 characters.', true)
+        return deps.onSetThreadTitle?.(caller, parsed.data.title)
+          ? textResult('Thread title saved.')
+          : textResult('Title unavailable or unchanged.')
       }
       case COWOO_MCP_TOOL_NAMES.updateIdentity: {
         const parsed = UpdateIdentityToolInputSchema.safeParse(rawArgs)
@@ -181,7 +186,11 @@ export function executeCowooMcpTool(
       }
 
       case COWOO_MCP_TOOL_NAMES.handoffToAgent: {
-        if (deps.db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(caller.threadId)) {
+        if (
+          deps.db
+            .prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL')
+            .get(caller.threadId)
+        ) {
           return textResult('Handoffs are unavailable in direct conversations.', true)
         }
         const parsed = HandoffToAgentToolInputSchema.safeParse(rawArgs)

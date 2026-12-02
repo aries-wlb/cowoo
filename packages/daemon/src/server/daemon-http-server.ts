@@ -81,10 +81,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     '*',
     cors({
       origin: (origin) => {
-        if (
-          origin === 'null' ||
-          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-        ) {
+        if (origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
           return origin
         }
         return ''

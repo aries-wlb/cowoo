@@ -55,7 +55,9 @@ export function insertAgentMention(
   const needsTrailingSpace = suffix.length === 0 || !/^\s/.test(suffix)
   // End the selected name before prose can extend it into another roster entry.
   const prefixName = `${agentName.toLowerCase()} `
-  const delimiter = agents.some(agent => agent.name.toLowerCase().startsWith(prefixName)) ? ',' : ''
+  const delimiter = agents.some((agent) => agent.name.toLowerCase().startsWith(prefixName))
+    ? ','
+    : ''
   const insertion = `${needsLeadingSpace ? ' ' : ''}@${agentName}${delimiter}${needsTrailingSpace ? ' ' : ''}`
   const nextText = `${prefix}${insertion}${suffix}`
   const nextCaret = prefix.length + insertion.length

@@ -21,25 +21,33 @@ function baseAgentMessage(): Message {
 describe('applyUnifiedAgentEventToMessage', () => {
   it('coalesces adjacent thinking_delta chunks into a single thinking step', () => {
     let msg = baseAgentMessage()
-    msg = applyUnifiedAgentEventToMessage(msg, { type: 'thinking_delta', text: 'Inspecting ' }, 1010)
+    msg = applyUnifiedAgentEventToMessage(
+      msg,
+      { type: 'thinking_delta', text: 'Inspecting ' },
+      1010
+    )
     msg = applyUnifiedAgentEventToMessage(msg, { type: 'thinking_delta', text: 'files...' }, 1020)
 
-    expect(msg.steps).toEqual([
-      { kind: 'thinking', text: 'Inspecting files...', timestamp: 1010 }
-    ])
+    expect(msg.steps).toEqual([{ kind: 'thinking', text: 'Inspecting files...', timestamp: 1010 }])
   })
 
   it('keeps only the latest reply in content and preserves chronological text and tools', () => {
     let msg = baseAgentMessage()
     for (const event of [
-      {type:'message_delta',itemId:'a',text:'First\nline'},
-      {type:'tool_start',toolCallId:'tool',name:'handoff'},
-      {type:'tool_end',toolCallId:'tool',status:'ok'},
-      {type:'message_delta',itemId:'b',text:'Second'},
-      {type:'message_delta',itemId:'c',text:'Last\n'},
-      {type:'message_delta',itemId:'c',text:'line'}
-    ] as const) msg = applyUnifiedAgentEventToMessage(msg,event)
-    expect(msg.steps.map(step => step.kind === 'text' ? step.text : step.kind)).toEqual(['First\nline','tool','Second','Last\nline'])
+      { type: 'message_delta', itemId: 'a', text: 'First\nline' },
+      { type: 'tool_start', toolCallId: 'tool', name: 'handoff' },
+      { type: 'tool_end', toolCallId: 'tool', status: 'ok' },
+      { type: 'message_delta', itemId: 'b', text: 'Second' },
+      { type: 'message_delta', itemId: 'c', text: 'Last\n' },
+      { type: 'message_delta', itemId: 'c', text: 'line' }
+    ] as const)
+      msg = applyUnifiedAgentEventToMessage(msg, event)
+    expect(msg.steps.map((step) => (step.kind === 'text' ? step.text : step.kind))).toEqual([
+      'First\nline',
+      'tool',
+      'Second',
+      'Last\nline'
+    ])
     expect(msg.content).toBe('Last\nline')
   })
 

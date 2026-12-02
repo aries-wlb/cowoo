@@ -70,7 +70,9 @@ export class DaemonSupervisor {
     const child = spawn(process.execPath, [entryScript], {
       env: {
         ...process.env,
-        ...(app.isPackaged && process.platform === 'darwin' ? { PATH: await resolveMacDaemonPath() } : {}),
+        ...(app.isPackaged && process.platform === 'darwin'
+          ? { PATH: await resolveMacDaemonPath() }
+          : {}),
         ELECTRON_RUN_AS_NODE: '1'
       },
       stdio: ['ignore', 'pipe', 'pipe']

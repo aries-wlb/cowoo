@@ -2,11 +2,7 @@ import { buildAgentPairKey } from '@cowoo/shared'
 import { describe, expect, it } from 'vitest'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
-import {
-  dequeueNextHandoff,
-  listThreadHandoffs,
-  setHandoffStatus
-} from './handoff-dispatcher.js'
+import { dequeueNextHandoff, listThreadHandoffs, setHandoffStatus } from './handoff-dispatcher.js'
 
 function seedThread(db: CowooDatabase): void {
   const now = 1_000_000

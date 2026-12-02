@@ -7,7 +7,13 @@ import type { WorkspaceState } from './workspace-store'
 
 type ThreadActions = Pick<
   WorkspaceState,
-  'selectThread' | 'openDirectChat' | 'ensureDirectThread' | 'createThread' | 'updateThread' | 'deleteThread' | 'removeThread'
+  | 'selectThread'
+  | 'openDirectChat'
+  | 'ensureDirectThread'
+  | 'createThread'
+  | 'updateThread'
+  | 'deleteThread'
+  | 'removeThread'
 >
 export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadActions> = (
   set,
@@ -76,10 +82,15 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
     writeComposerDraft(composerDraftKey(projectId, threadId), '')
     useUiShellStore.getState().closeTool(`changes/${threadId}`)
     set((state) => {
-      const threads = (state.threadsByProject[projectId] ?? []).filter((thread) => thread.id !== threadId)
+      const threads = (state.threadsByProject[projectId] ?? []).filter(
+        (thread) => thread.id !== threadId
+      )
       return {
         threadsByProject: { ...state.threadsByProject, [projectId]: threads },
-        activeThreadId: state.activeThreadId === threadId ? (threads.find((thread) => !thread.directAgentId)?.id ?? null) : state.activeThreadId
+        activeThreadId:
+          state.activeThreadId === threadId
+            ? (threads.find((thread) => !thread.directAgentId)?.id ?? null)
+            : state.activeThreadId
       }
     })
   },

@@ -90,7 +90,9 @@ export function ApprovalInteractionCard({
                   optionId: opt.id
                 })
               }
-              className={opt.kind === 'deny' ? 'text-muted-foreground hover:text-destructive' : undefined}
+              className={
+                opt.kind === 'deny' ? 'text-muted-foreground hover:text-destructive' : undefined
+              }
             >
               {opt.kind === 'deny' ? <X className="size-3.5" /> : <Check className="size-3.5" />}
               {optionLabel(opt)}
