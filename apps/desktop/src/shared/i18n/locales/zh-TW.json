@@ -130,6 +130,8 @@
     "aborted": "已中止",
     "error": "發生錯誤",
     "send": "傳送",
+    "addImage": "新增圖片",
+    "removeImage": "移除 {{name}}",
     "stop": "停止",
     "stopTooltip": "停止回應（連按兩次 Esc）",
     "pressEscAgainToStop": "再按一次 Esc 停止目前回應",

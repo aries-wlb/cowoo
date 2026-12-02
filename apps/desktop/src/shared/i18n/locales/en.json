@@ -130,6 +130,8 @@
     "aborted": "Aborted",
     "error": "Error",
     "send": "Send",
+    "addImage": "Add image",
+    "removeImage": "Remove {{name}}",
     "stop": "Stop",
     "stopTooltip": "Stop response (press Esc twice)",
     "pressEscAgainToStop": "Press Esc again to stop",

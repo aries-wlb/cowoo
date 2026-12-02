@@ -1,5 +1,27 @@
+import type { EditorView } from '@codemirror/view'
+import { mentionToken, type Agent } from '@cowoo/shared'
 import type { KeyboardEvent } from 'react'
+import { insertAgentMention } from './composer-mention-parser'
 import type { MentionOption } from './MentionPickerPopover'
+
+export function dispatchMentionSelection(params: {
+  readonly view: EditorView | null
+  readonly option: MentionOption
+  readonly draft: string
+  readonly range: { readonly start: number; readonly end: number }
+  readonly agents: readonly Agent[]
+}): string | null {
+  const { view, option, draft, range, agents } = params
+  if (!view) return null
+  const selected = option.kind === 'agent' ? option.agent.name : mentionToken(option).slice(1)
+  const { nextText, nextCaret } = insertAgentMention(draft, selected, range, agents)
+  view.dispatch({
+    changes: { from: range.start, to: range.end, insert: nextText.slice(range.start, nextCaret) },
+    selection: { anchor: nextCaret }
+  })
+  view.focus()
+  return option.kind === 'agent' ? option.agent.id : null
+}
 
 export interface ComposerKeyHandlerParams {
   readonly event: KeyboardEvent<HTMLDivElement>
@@ -8,7 +30,6 @@ export interface ComposerKeyHandlerParams {
   readonly clampedIndex: number
   readonly activeMentionStart: number | null
   setActiveMentionIndex(updater: (idx: number) => number): void
-  setManualPickerOpen(open: boolean): void
   setDismissedAtStart(start: number | null): void
   onSelectMention(option: MentionOption): void
   onSubmit(): void
@@ -36,7 +57,6 @@ export function handleComposerKeyDown(params: ComposerKeyHandlerParams): void {
     }
     if (event.key === 'Escape') {
       event.preventDefault()
-      params.setManualPickerOpen(false)
       if (params.activeMentionStart !== null) params.setDismissedAtStart(params.activeMentionStart)
       return
     }

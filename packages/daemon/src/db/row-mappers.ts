@@ -57,6 +57,7 @@ export interface MessageRow {
   sender_agent_id: string | null
   target_agent_id: string | null
   content: string
+  attachments_json?: string
   steps_json: string
   status: Message['status']
   usage_json: string | null
@@ -115,6 +116,9 @@ export function rowToMessage(row: MessageRow): Message {
     senderAgentId: row.sender_agent_id,
     targetAgentId: row.target_agent_id,
     content: row.content,
+    attachments: row.attachments_json
+      ? (JSON.parse(row.attachments_json) as Message['attachments'])
+      : [],
     steps: JSON.parse(row.steps_json) as MessageStep[],
     status: row.status,
     usage: row.usage_json ? (JSON.parse(row.usage_json) as TokenUsage) : null,

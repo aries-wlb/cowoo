@@ -8,7 +8,10 @@ import {
 } from '@cowoo/shared'
 import { openingRequestForTitle } from '../db/thread-title.js'
 import { splitCliArgs } from '../engines/cli-arg-parser.js'
-import type { AgentTurnInput } from '../engines/engine-adapter-contract.js'
+import type {
+  AgentTurnImageAttachment,
+  AgentTurnInput
+} from '../engines/engine-adapter-contract.js'
 import { projectWorkspaceDir, threadWorkspaceDir } from '../paths/cowoo-paths.js'
 import { buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
@@ -19,6 +22,7 @@ export interface ThreadTurnRequest {
   readonly teammates: readonly Agent[]
   readonly agent: Agent
   readonly prompt: string
+  readonly images?: readonly AgentTurnImageAttachment[]
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
 }
@@ -60,6 +64,7 @@ export function buildThreadTurnInput(
     engine: agent.engine,
     cwd,
     prompt,
+    ...(params.images?.length ? { images: params.images } : {}),
     systemContext,
     resumeHandle,
     model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,

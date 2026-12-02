@@ -2,13 +2,11 @@ import { buildThreadTurnInput, type ThreadTurnRequest } from './thread-turn-inpu
 import type { DatabaseSync } from 'node:sqlite'
 import {
   applyUnifiedAgentEventToMessage,
-  type Agent,
   type DaemonWsEvent,
   type HandoffEvent,
   type InteractionResponseInput,
   type Message,
   type SendMessageInput,
-  type TurnReasoning,
   type PendingInteraction,
   type Project,
   type Thread,
@@ -20,6 +18,7 @@ import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
+import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
@@ -142,7 +141,15 @@ export class ThreadTurnRunner {
         input.reasoning
       )
     const now = Date.now()
-    const userMessage = createUserMessage(thread.id, targetAgent.id, input.content, now)
+    const attachments = input.attachments ?? []
+    const images = resolveTurnImageAttachments(this.deps.paths, thread.id, attachments)
+    const userMessage = createUserMessage(
+      thread.id,
+      targetAgent.id,
+      input.content,
+      now,
+      attachments
+    )
     insertMessageRow(this.deps.db, userMessage)
     this.deps.broadcast({ kind: 'message_created', message: userMessage })
 
@@ -153,37 +160,38 @@ export class ThreadTurnRunner {
     const effectivePrompt = learnFocus
       ? buildLearnPrompt(targetAgent.name, learnFocus)
       : input.content
-
-    const agentMessage = this.startStreamingAgentMessage(
+    const agentMessage = this.startStreamingAgentMessage({
       project,
       thread,
       teammates,
-      targetAgent,
-      effectivePrompt,
-      now + 1,
-      input.reasoning
-    )
+      agent: targetAgent,
+      prompt: effectivePrompt,
+      createdAt: now + 1,
+      reasoning: input.reasoning,
+      images
+    })
     return { userMessage, agentMessage }
+  }
+
+  private requirePendingHandoff(handoffId: string): HandoffEvent {
+    const existing = getHandoffById(this.deps.db, handoffId)
+    if (!existing) throw new Error(`Handoff not found: ${handoffId}`)
+    if (existing.status !== 'pending_confirm') {
+      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
+    }
+    return existing
   }
 
   approveHandoff(handoffId: string): {
     readonly handoff: HandoffEvent
     readonly agentMessage: Message
   } {
-    const existing = getHandoffById(this.deps.db, handoffId)
-    if (!existing) {
-      throw new Error(`Handoff not found: ${handoffId}`)
-    }
-    if (existing.status !== 'pending_confirm') {
-      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
-    }
+    const existing = this.requirePendingHandoff(handoffId)
     const { thread, project } = this.resolveThreadAndProject(existing.threadId)
     const teammates = this.deps.repository.listProjectAgents(project.id)
     const toAgent = teammates.find((a) => a.id === existing.toAgentId)
     const fromAgent = teammates.find((a) => a.id === existing.fromAgentId)
-    if (!toAgent) {
-      throw new Error(`Target agent not found: ${existing.toAgentId}`)
-    }
+    if (!toAgent) throw new Error(`Target agent not found: ${existing.toAgentId}`)
 
     // Record human intervention so the consecutive-handoff sliding-window guard resets cleanly.
     const now = Date.now()
@@ -201,25 +209,19 @@ export class ThreadTurnRunner {
       status: 'dispatched' as const
     }
     this.deps.broadcast({ kind: 'handoff_updated', handoff: dispatched })
-    const agentMessage = this.startStreamingAgentMessage(
+    const agentMessage = this.startStreamingAgentMessage({
       project,
       thread,
       teammates,
-      toAgent,
-      buildHandoffPrompt(fromAgent?.name ?? 'Teammate', dispatched),
-      now + 1
-    )
+      agent: toAgent,
+      prompt: buildHandoffPrompt(fromAgent?.name ?? 'Teammate', dispatched),
+      createdAt: now + 1
+    })
     return { handoff: dispatched, agentMessage }
   }
 
   cancelHandoff(handoffId: string): HandoffEvent {
-    const existing = getHandoffById(this.deps.db, handoffId)
-    if (!existing) {
-      throw new Error(`Handoff not found: ${handoffId}`)
-    }
-    if (existing.status !== 'pending_confirm') {
-      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
-    }
+    const existing = this.requirePendingHandoff(handoffId)
     const cancelled = setHandoffStatus(this.deps.db, existing.id, 'cancelled') ?? {
       ...existing,
       status: 'cancelled' as const
@@ -230,26 +232,16 @@ export class ThreadTurnRunner {
   }
 
   private startStreamingAgentMessage(
-    project: Project,
-    thread: Thread,
-    teammates: readonly Agent[],
-    agent: Agent,
-    prompt: string,
-    createdAt: number,
-    reasoning?: TurnReasoning
+    request: Omit<ThreadTurnRequest, 'agentMessage'> & { readonly createdAt: number }
   ): Message {
-    const agentMessage = createStreamingAgentMessage(thread.id, agent.id, createdAt)
+    const agentMessage = createStreamingAgentMessage(
+      request.thread.id,
+      request.agent.id,
+      request.createdAt
+    )
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
-    void this.executeAgentTurn({
-      project,
-      thread,
-      teammates,
-      agent,
-      prompt,
-      agentMessage,
-      reasoning
-    })
+    void this.executeAgentTurn({ ...request, agentMessage })
     return agentMessage
   }
 
@@ -283,14 +275,14 @@ export class ThreadTurnRunner {
       this.setThreadStatus(thread.id, 'idle')
       return
     }
-    this.startStreamingAgentMessage(
+    this.startStreamingAgentMessage({
       project,
       thread,
       teammates,
-      toAgent,
-      buildHandoffPrompt(fromAgent?.name ?? 'Teammate', decision.handoff),
-      Date.now()
-    )
+      agent: toAgent,
+      prompt: buildHandoffPrompt(fromAgent?.name ?? 'Teammate', decision.handoff),
+      createdAt: Date.now()
+    })
   }
 
   private async executeAgentTurn(params: ThreadTurnRequest): Promise<void> {

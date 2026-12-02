@@ -3,7 +3,8 @@ import {
   type DaemonRuntimeInfo,
   type TurnReasoning,
   type DaemonWsEvent,
-  type Message
+  type Message,
+  type MessageImageAttachment
 } from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
@@ -23,7 +24,8 @@ interface ThreadMessagesState {
     threadId: string,
     targetAgentId: string,
     content: string,
-    reasoning?: TurnReasoning
+    reasoning?: TurnReasoning,
+    attachments?: readonly MessageImageAttachment[]
   ): Promise<void>
   abortThread(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
   applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
@@ -71,7 +73,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     }
   },
 
-  async sendMessage(daemon, threadId, targetAgentId, content, reasoning) {
+  async sendMessage(daemon, threadId, targetAgentId, content, reasoning, attachments) {
     set((state) => ({
       sendingByThread: { ...state.sendingByThread, [threadId]: true },
       errorByThread: { ...state.errorByThread, [threadId]: null }
@@ -82,7 +84,12 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         `/api/threads/${threadId}/messages`,
         {
           method: 'POST',
-          body: JSON.stringify({ targetAgentId, content, reasoning })
+          body: JSON.stringify({
+            targetAgentId,
+            content,
+            reasoning,
+            ...(attachments && attachments.length > 0 ? { attachments } : {})
+          })
         }
       )
       set((state) => {

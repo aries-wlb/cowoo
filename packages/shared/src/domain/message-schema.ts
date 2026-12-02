@@ -38,6 +38,24 @@ export const TokenUsageSchema = z.object({
 })
 export type TokenUsage = z.infer<typeof TokenUsageSchema>
 
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif'
+] as const
+
+export const MessageImageMimeTypeSchema = z.enum(ALLOWED_IMAGE_MIME_TYPES)
+export type MessageImageMimeType = z.infer<typeof MessageImageMimeTypeSchema>
+
+export const MessageImageAttachmentSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  mimeType: MessageImageMimeTypeSchema,
+  size: z.number().int().nonnegative()
+})
+export type MessageImageAttachment = z.infer<typeof MessageImageAttachmentSchema>
+
 export const MessageSchema = z.object({
   id: z.string().min(1),
   threadId: z.string().min(1),
@@ -45,6 +63,7 @@ export const MessageSchema = z.object({
   senderAgentId: z.string().nullable(),
   targetAgentId: z.string().nullable(),
   content: z.string(),
+  attachments: z.array(MessageImageAttachmentSchema).optional(),
   steps: z.array(MessageStepSchema),
   status: MessageStatusSchema,
   usage: TokenUsageSchema.nullable(),
@@ -59,9 +78,14 @@ const TurnReasoningSchema = z.object({
 })
 export type TurnReasoning = z.infer<typeof TurnReasoningSchema>
 
-export const SendMessageInputSchema = z.object({
-  targetAgentId: z.string().min(1),
-  reasoning: TurnReasoningSchema.optional(),
-  content: z.string().trim().min(1)
-})
+export const SendMessageInputSchema = z
+  .object({
+    targetAgentId: z.string().min(1),
+    reasoning: TurnReasoningSchema.optional(),
+    content: z.string().trim(),
+    attachments: z.array(MessageImageAttachmentSchema).max(8).optional()
+  })
+  .refine((data) => data.content.length > 0 || (data.attachments?.length ?? 0) > 0, {
+    message: 'Message must contain text or at least one image'
+  })
 export type SendMessageInput = z.infer<typeof SendMessageInputSchema>

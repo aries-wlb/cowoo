@@ -1,4 +1,5 @@
 import { engineMentionInput } from './engine-mention-input.js'
+import { buildAcpPromptBlocks } from './engine-image-blocks.js'
 import { randomUUID } from 'node:crypto'
 import {
   ENGINE_DISPLAY_NAMES,
@@ -168,11 +169,12 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             ? `${input.systemContext.trim()}\n\n---\n\n${userText}`
             : userText
 
+        const promptBlocks = await buildAcpPromptBlocks(promptText, input.images)
         await client.request(
           'session/prompt',
           {
             sessionId,
-            prompt: [{ type: 'text', text: promptText }]
+            prompt: promptBlocks
           },
           input.signal
         )

@@ -152,6 +152,11 @@ export class CowooDatabase {
       this.db.prepare('INSERT INTO schema_migrations VALUES (5, ?)').run(Date.now())
     })
     withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 6').get()) return
+      this.db.exec("ALTER TABLE messages ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'")
+      this.db.prepare('INSERT INTO schema_migrations VALUES (6, ?)').run(Date.now())
+    })
+    withTransaction(this.db, () => {
       if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 7').get()) return
       this.db.exec(`
         UPDATE handoff_events SET status = 'queued'

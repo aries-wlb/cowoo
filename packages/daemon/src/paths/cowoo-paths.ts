@@ -52,3 +52,7 @@ export function threadWorkspaceDir(paths: CowooPaths, threadId: string): string 
 export function threadNotesDir(paths: CowooPaths, threadId: string): string {
   return join(paths.threadsDir, threadId, 'notes')
 }
+
+export function threadAttachmentsDir(paths: CowooPaths, threadId: string): string {
+  return join(paths.threadsDir, threadId, 'attachments')
+}

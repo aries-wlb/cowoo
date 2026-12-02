@@ -1,9 +1,16 @@
 import type {
   EngineKind,
   InteractionResponseInput,
+  MessageImageMimeType,
   TransportKind,
   UnifiedAgentEvent
 } from '@cowoo/shared'
+
+export interface AgentTurnImageAttachment {
+  readonly name: string
+  readonly mimeType: MessageImageMimeType
+  readonly path: string
+}
 
 export interface SessionHandle {
   readonly transport: TransportKind
@@ -24,6 +31,7 @@ export interface AgentTurnInput {
   readonly engine: EngineKind
   readonly cwd: string
   readonly prompt: string
+  readonly images?: readonly AgentTurnImageAttachment[]
   readonly systemContext: string
   readonly resumeHandle?: SessionHandle
   readonly mcpServer?: CowooMcpEndpoint

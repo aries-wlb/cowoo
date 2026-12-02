@@ -1,11 +1,13 @@
-import type { Agent } from '@cowoo/shared'
-import { ArrowUp, AtSign, Square } from 'lucide-react'
-import { memo } from 'react'
+import { ALLOWED_IMAGE_MIME_TYPES, type Agent } from '@cowoo/shared'
+import { ArrowUp, ImagePlus, Square } from 'lucide-react'
+import { memo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MentionedAgentModelMenu } from './MentionedAgentModelMenu'
 import { ComposerModelPicker } from './ComposerModelPicker'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+
+const ACCEPT_IMAGES = ALLOWED_IMAGE_MIME_TYPES.join(',')
 
 interface ComposerActionBarProps {
   readonly draftKey: string
@@ -13,7 +15,7 @@ interface ComposerActionBarProps {
   readonly canSend: boolean
   readonly isRunning: boolean
   readonly isAborting: boolean
-  onToggleMentionPicker?(): void
+  onPickImages(files: readonly File[]): void
   onChangeModel(agent: Agent, model: string | null): void
   onSend(): void
   onAbort(): void
@@ -25,35 +27,45 @@ export const ComposerActionBar = memo(function ComposerActionBar({
   canSend,
   isRunning,
   isAborting,
-  onToggleMentionPicker,
+  onPickImages,
   onChangeModel,
   onSend,
   onAbort
 }: ComposerActionBarProps) {
   const { t } = useTranslation()
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
       <div className="flex min-w-0 items-center gap-2">
-        {onToggleMentionPicker && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={onToggleMentionPicker}
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-              >
-                <AtSign className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              {t('workspace.mentionAgent', 'Mention agent (@)')}
-            </TooltipContent>
-          </Tooltip>
-        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPT_IMAGES}
+          multiple
+          className="hidden"
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? [])
+            if (files.length > 0) onPickImages(files)
+            event.currentTarget.value = ''
+          }}
+        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('workspace.addImage', 'Add image')}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => fileInputRef.current?.click()}
+              className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              <ImagePlus className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{t('workspace.addImage', 'Add image')}</TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="flex shrink-0 items-center gap-3">

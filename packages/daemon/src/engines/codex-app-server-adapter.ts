@@ -198,7 +198,13 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             threadId,
             ...(input.model ? { model: input.model } : {}),
             ...(input.effort ? { effort: input.effort } : {}),
-            input: engineMentionInput(input.prompt, input.cwd).codex
+            input: [
+              ...engineMentionInput(input.prompt, input.cwd).codex,
+              ...(input.images ?? []).map((image) => ({
+                type: 'localImage' as const,
+                path: image.path
+              }))
+            ]
           },
           input.signal
         )

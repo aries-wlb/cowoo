@@ -1,4 +1,6 @@
 import { engineMentionInput } from './engine-mention-input.js'
+import { buildClaudeIsolationEnv, buildClaudePromptInput } from './engine-image-blocks.js'
+export { buildClaudeIsolationEnv }
 import { randomUUID } from 'node:crypto'
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
@@ -14,24 +16,6 @@ import {
   formatClaudeApprovalTitle,
   parseClaudeAskUserQuestions
 } from './engine-interaction-normalizer.js'
-
-export function buildClaudeIsolationEnv(
-  baseEnv: NodeJS.ProcessEnv = process.env,
-  extraEnv?: Record<string, string>
-): Record<string, string> {
-  const merged: Record<string, string> = {}
-  for (const [key, value] of Object.entries(baseEnv)) {
-    if (typeof value === 'string') {
-      merged[key] = value
-    }
-  }
-  if (extraEnv) {
-    Object.assign(merged, extraEnv)
-  }
-  // Disable Claude native auto-memory per subprocess so project agents never overwrite each other.
-  merged['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
-  return merged
-}
 
 export interface ClaudeNormalizerState {
   streamMessageId?: string
@@ -329,7 +313,15 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       }
     }
 
-    const sdkStream = query({ prompt: engineMentionInput(input.prompt, input.cwd).text, options })
+    const textPrompt = engineMentionInput(input.prompt, input.cwd).text
+    const sdkStream = query({
+      prompt: await buildClaudePromptInput(
+        textPrompt,
+        input.images,
+        input.resumeHandle?.nativeSessionId ?? ''
+      ),
+      options
+    })
     const state = createClaudeNormalizerState()
 
     const pump = (async () => {

@@ -12,6 +12,10 @@ import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import { collectThreadGitDiff } from '../workspace/thread-git-diff.js'
 import {
+  readThreadImageAttachment,
+  saveThreadImageAttachment
+} from '../workspace/thread-image-attachments.js'
+import {
   provisionThreadWorktrees,
   removeThreadWorktrees
 } from '../workspace/thread-worktree-manager.js'
@@ -154,6 +158,44 @@ export function registerThreadRoutes(
       return c.json({ handoff })
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/threads/:threadId/attachments', async (c) => {
+    const threadId = c.req.param('threadId')
+    if (!repository.getThreadById(threadId)) {
+      return c.json({ error: 'Thread not found' }, 404)
+    }
+    const contentType = c.req.header('content-type') ?? ''
+    const name = c.req.query('name')
+    try {
+      const bytes = new Uint8Array(await c.req.arrayBuffer())
+      const attachment = await saveThreadImageAttachment(paths, threadId, {
+        name,
+        mimeType: contentType,
+        bytes
+      })
+      return c.json({ attachment }, 201)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.get('/api/threads/:threadId/attachments/:attachmentId', async (c) => {
+    const threadId = c.req.param('threadId')
+    const attachmentId = c.req.param('attachmentId')
+    try {
+      const { bytes, mimeType } = await readThreadImageAttachment(paths, threadId, attachmentId)
+      return c.body(new Uint8Array(bytes), 200, {
+        'Content-Type': mimeType,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'private, max-age=31536000, immutable'
+      })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return c.json({ error: 'Image not found' }, 404)
+      }
+      return c.json({ error: error instanceof Error ? error.message : 'Image unavailable' }, 400)
     }
   })
 
