@@ -1,5 +1,8 @@
-import type { Agent } from '@cowoo/shared'
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { EditorView } from '@codemirror/view'
+import { ComposerEditor } from './ComposerEditor'
+import { useMentionOptions } from './use-mention-options'
+import { mentionToken, type Agent } from '@cowoo/shared'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
@@ -15,7 +18,7 @@ import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { useComposerTarget } from './use-composer-target'
 import { ComposerActionBar } from './ComposerActionBar'
 import { detectActiveMentionQuery, insertAgentMention } from './composer-mention-parser'
-import { MentionPickerPopover } from './MentionPickerPopover'
+import { MentionPickerPopover, type MentionOption } from './MentionPickerPopover'
 
 interface ThreadComposerProps {
   readonly projectId: string
@@ -29,7 +32,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   directAgent
 }: ThreadComposerProps) {
   const { t } = useTranslation()
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const editor = useRef<EditorView | null>(null)
 
   const agents = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
   const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
@@ -52,17 +55,11 @@ export const ThreadComposer = memo(function ThreadComposer({
     [draft, caret, agents]
   )
   const isDismissed = activeMentionRange !== null && dismissedAtStart === activeMentionRange.start
-  const pickerOpen =
-    !directAgent && (manualPickerOpen || (activeMentionRange !== null && !isDismissed))
+  const pickerOpen = manualPickerOpen || (activeMentionRange !== null && !isDismissed)
 
-  const filteredAgents = useMemo(() => {
-    const query = activeMentionRange?.query.toLowerCase() ?? ''
-    if (!query) return agents
-    return agents.filter((agent) => agent.name.toLowerCase().includes(query))
-  }, [agents, activeMentionRange])
-
-  const clampedIndex =
-    filteredAgents.length > 0 ? Math.min(activeMentionIndex, filteredAgents.length - 1) : 0
+  const query = activeMentionRange?.query.toLowerCase() ?? ''
+  const options = useMentionOptions(agents, projectId, threadId, query, pickerOpen)
+  const clampedIndex = Math.max(0, Math.min(activeMentionIndex, options.length - 1))
 
   const { pickerAgents, activeTarget } = useComposerTarget(
     agents,
@@ -71,29 +68,22 @@ export const ThreadComposer = memo(function ThreadComposer({
     fallbackAgentId
   )
 
-  useLayoutEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(240, Math.max(48, el.scrollHeight))}px`
-  }, [draft])
-
-  const handleSelectMention = useLatestCallback((agent: Agent) => {
+  const handleSelectMention = useLatestCallback((option: MentionOption) => {
     const range = activeMentionRange ?? { start: caret, end: caret }
-    const { nextText, nextCaret } = insertAgentMention(draft, agent.name, range, agents)
-    writeComposerDraft(draftKey, nextText)
-    setCaret(nextCaret)
-    setFallbackAgentId(agent.id)
+    const selected = option.kind === 'agent' ? option.agent.name : mentionToken(option).slice(1)
+    const { nextText, nextCaret } = insertAgentMention(draft, selected, range, agents)
+    const view = editor.current
+    if (!view) return
+    const insertion = nextText.slice(range.start, nextCaret)
+    view.dispatch({
+      changes: { from: range.start, to: range.end, insert: insertion },
+      selection: { anchor: nextCaret }
+    })
+    view.focus()
+    if (option.kind === 'agent') setFallbackAgentId(option.agent.id)
     setManualPickerOpen(false)
     setDismissedAtStart(null)
     setActiveMentionIndex(0)
-    requestAnimationFrame(() => {
-      const el = textareaRef.current
-      if (el) {
-        el.focus()
-        el.setSelectionRange(nextCaret, nextCaret)
-      }
-    })
   })
 
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
@@ -141,22 +131,22 @@ export const ThreadComposer = memo(function ThreadComposer({
     [projectId, updateAgentModel]
   )
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return
-    if (pickerOpen && filteredAgents.length > 0) {
-      if (event.key === 'ArrowDown') {
+    if (pickerOpen) {
+      if (options.length && event.key === 'ArrowDown') {
         event.preventDefault()
-        setActiveMentionIndex((idx) => (idx + 1) % filteredAgents.length)
+        setActiveMentionIndex((idx) => (idx + 1) % options.length)
         return
       }
-      if (event.key === 'ArrowUp') {
+      if (options.length && event.key === 'ArrowUp') {
         event.preventDefault()
-        setActiveMentionIndex((idx) => (idx - 1 + filteredAgents.length) % filteredAgents.length)
+        setActiveMentionIndex((idx) => (idx - 1 + options.length) % options.length)
         return
       }
-      if (event.key === 'Enter' || event.key === 'Tab') {
+      if (options.length && !event.shiftKey && (event.key === 'Enter' || event.key === 'Tab')) {
         event.preventDefault()
-        const picked = filteredAgents[clampedIndex]
+        const picked = options[clampedIndex]
         if (picked) {
           handleSelectMention(picked)
         }
@@ -183,7 +173,8 @@ export const ThreadComposer = memo(function ThreadComposer({
       <div className="thread-content-column relative">
         {pickerOpen && (
           <MentionPickerPopover
-            agents={filteredAgents}
+            workspace={{ projectId, threadId: threadId || null }}
+            options={options}
             activeIndex={clampedIndex}
             onSelect={handleSelectMention}
             onHover={setActiveMentionIndex}
@@ -197,29 +188,33 @@ export const ThreadComposer = memo(function ThreadComposer({
         )}
 
         <div className="rounded-[22px] border border-border/65 bg-card px-4 pt-3.5 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-          <textarea
-            ref={textareaRef}
-            rows={2}
-            value={draft}
-            disabled={isSending || !activeTarget}
-            onChange={(event) => {
-              writeComposerDraft(draftKey, event.target.value)
-              setCaret(event.target.selectionStart ?? event.target.value.length)
-              setActiveMentionIndex(0)
-              setDismissedAtStart(null)
+          <div
+            onKeyDownCapture={(e) => {
+              handleKeyDown(e)
+              if (e.defaultPrevented) e.stopPropagation()
             }}
-            onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              directAgent
-                ? t('agent.messageNamed', { name: directAgent.name })
-                : t(
-                    'workspace.composerPlaceholder',
-                    'Type @ anywhere to mention an agent, or send a message...'
-                  )
-            }
-            className="chat-content min-h-[48px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
-          />
+          >
+            <ComposerEditor
+              key={draftKey}
+              editor={editor}
+              agents={agents}
+              projectId={projectId}
+              threadId={threadId}
+              text={draft}
+              disabled={isSending || !activeTarget}
+              onChange={(text) => {
+                writeComposerDraft(draftKey, text)
+                setActiveMentionIndex(0)
+                setDismissedAtStart(null)
+              }}
+              onCaret={setCaret}
+              hint={
+                directAgent
+                  ? t('agent.messageNamed', { name: directAgent.name })
+                  : t('workspace.composerPlaceholder')
+              }
+            />
+          </div>
 
           <ComposerActionBar
             draftKey={draftKey}
@@ -228,7 +223,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             pickerAgents={pickerAgents}
             catalog={activeTarget ? modelCatalogs[activeTarget.engine] : undefined}
             canSend={!isSending && Boolean(activeTarget) && Boolean(draft.trim())}
-            onToggleMentionPicker={directAgent ? undefined : handleToggleMentionPicker}
+            onToggleMentionPicker={handleToggleMentionPicker}
             onChangeModel={handleChangeModel}
             onSend={handleSubmit}
           />

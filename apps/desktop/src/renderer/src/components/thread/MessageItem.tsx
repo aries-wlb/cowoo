@@ -1,4 +1,4 @@
-import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
+import { workspaceMentions, containsAgentMention, type Agent, type Message } from '@cowoo/shared'
 import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
@@ -7,6 +7,7 @@ import { WorkspaceLink, linkMessageText, markdownLinkUrl } from '@/components/fi
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { AgentContactPopover } from './AgentContactPopover'
 import { AgentMentionLink, renderTextWithMentions } from './AgentMentionText'
+import { ReferenceLabel } from './ReferenceLabel'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
 
 const REMARK_PLUGINS = [remarkGfm]
@@ -89,6 +90,16 @@ export const MessageItem = memo(function MessageItem({
     const hasInlineTarget =
       target !== undefined && containsAgentMention(message.content, target.name)
 
+    const content: ReactNode[] = []
+    let end = 0
+    for (const { from, to, mention } of workspaceMentions(message.content)) {
+      content.push(
+        linkMessageText(message.content.slice(end, from), workspace, renderText),
+        <ReferenceLabel key={from} mention={mention} workspace={workspace} />
+      )
+      end = to
+    }
+    content.push(linkMessageText(message.content.slice(end), workspace, renderText))
     return (
       <div className="flex justify-end py-2">
         <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 px-4 py-2.5 text-sm leading-relaxed text-foreground">
@@ -97,9 +108,7 @@ export const MessageItem = memo(function MessageItem({
               <AgentMentionLink agent={target} />
             </span>
           )}
-          <span className="select-text whitespace-pre-wrap">
-            {linkMessageText(message.content, workspace, renderText)}
-          </span>
+          <span className="select-text whitespace-pre-wrap">{content}</span>
         </div>
       </div>
     )

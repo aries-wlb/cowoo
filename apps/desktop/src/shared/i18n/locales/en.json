@@ -111,8 +111,8 @@
     "localEngines": "Local Engine Probes",
     "installed": "Installed",
     "notInstalled": "Not installed",
-    "composerPlaceholder": "Type @ anywhere to mention an agent, or send a message...",
-    "mentionHeader": "Select an agent to mention",
+    "composerPlaceholder": "Type @ to mention an agent, skill, file or folder…",
+    "mentionHeader": "Mention an agent, skill, file or folder",
     "mentionAgent": "Mention agent (@)",
     "contextWindow": "Context Window",
     "contextUsageLabel": "Context window {{readout}}",
@@ -129,7 +129,8 @@
     "error": "Error",
     "send": "Send",
     "loadingMessages": "Loading conversation...",
-    "jumpToBottom": "Jump to bottom"
+    "jumpToBottom": "Jump to bottom",
+    "noMentionMatches": "No matches"
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",

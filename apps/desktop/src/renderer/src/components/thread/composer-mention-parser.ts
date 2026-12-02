@@ -14,14 +14,17 @@ export function detectActiveMentionQuery(
 ): ActiveMentionRange | null {
   const safeCaret = Math.max(0, Math.min(caret, text.length))
   const beforeCaret = text.slice(0, safeCaret)
-  const match = beforeCaret.match(/(?:^|[\s(\uff08])@([A-Za-z0-9_ -]*)$/)
+  const match = beforeCaret.match(/(?:^|[\s(\uff08])@([^@\n\r\t[\]]*)$/)
   if (!match) {
     return null
   }
   const query = match[1] ?? ''
+  const lower = query.toLowerCase()
+  if (query.endsWith(' ')) return null
   if (
     query.includes(' ') &&
-    !agents.some((agent) => agent.name.toLowerCase().startsWith(query.toLowerCase()))
+    agents.some((a) => lower.startsWith(a.name.toLowerCase() + ' ')) &&
+    !agents.some((a) => a.name.toLowerCase().startsWith(lower))
   )
     return null
   const atIndex = safeCaret - query.length - 1

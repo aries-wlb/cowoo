@@ -111,8 +111,8 @@
     "localEngines": "本地引擎检测",
     "installed": "已安装",
     "notInstalled": "未安装",
-    "composerPlaceholder": "输入 @ 提及智能体，或直接输入消息…",
-    "mentionHeader": "选择要提及的智能体",
+    "composerPlaceholder": "输入 @ 提及智能体、技能、文件或文件夹…",
+    "mentionHeader": "提及智能体、技能、文件或文件夹",
     "mentionAgent": "提及智能体（@）",
     "contextWindow": "上下文窗口",
     "contextUsageLabel": "上下文窗口 {{readout}}",
@@ -129,7 +129,8 @@
     "error": "出错了",
     "send": "发送",
     "loadingMessages": "正在加载会话…",
-    "jumpToBottom": "跳到底部"
+    "jumpToBottom": "跳到底部",
+    "noMentionMatches": "没有匹配项"
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",

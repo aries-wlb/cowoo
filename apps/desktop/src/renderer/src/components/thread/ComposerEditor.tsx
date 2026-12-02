@@ -1,0 +1,94 @@
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { Compartment, EditorState } from '@codemirror/state'
+import { EditorView, keymap, placeholder } from '@codemirror/view'
+import type { Agent } from '@cowoo/shared'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLatestCallback } from '@/lib/use-latest-callback'
+import { composerDecorations } from './composer-decorations'
+
+interface Props {
+  editor: RefObject<EditorView | null>
+  text: string
+  agents: readonly Agent[]
+  projectId: string
+  threadId: string
+  hint: string
+  disabled: boolean
+  onChange(text: string): void
+  onCaret(position: number): void
+}
+
+export function ComposerEditor({
+  editor,
+  text,
+  agents,
+  projectId,
+  threadId,
+  hint,
+  disabled,
+  onChange,
+  onCaret
+}: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const config = useRef(new Compartment())
+  const change = useLatestCallback(onChange),
+    select = useLatestCallback(onCaret)
+  const initial = useRef(text)
+  useLayoutEffect(() => {
+    const view = new EditorView({
+      parent: host.current!,
+      state: EditorState.create({
+        doc: initial.current,
+        extensions: [
+          config.current.of([]),
+          EditorView.lineWrapping,
+          history(),
+          keymap.of([...historyKeymap, ...defaultKeymap]),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) change(u.state.doc.toString())
+            if (u.docChanged || u.selectionSet) select(u.state.selection.main.head)
+          }),
+          EditorView.theme({
+            '&.cm-focused': { outline: 'none' },
+            '.cm-scroller': {
+              fontFamily: 'inherit',
+              lineHeight: 'inherit',
+              maxHeight: '240px',
+              overflow: 'auto'
+            },
+            '.cm-content': { minHeight: '48px', padding: '2px 0' },
+            '.cm-line': { padding: '0 4px' },
+            '.cm-placeholder': { color: 'var(--muted-foreground)' }
+          })
+        ]
+      })
+    })
+    editor.current = view
+    return () => {
+      editor.current = null
+      view.destroy()
+    }
+  }, [editor, change, select])
+  useLayoutEffect(() => {
+    editor.current?.dispatch({
+      effects: config.current.reconfigure([
+        composerDecorations(agents, { projectId, threadId: threadId || null }),
+        EditorView.editable.of(!disabled),
+        EditorState.readOnly.of(disabled),
+        placeholder(hint),
+        EditorView.contentAttributes.of({
+          role: 'textbox',
+          'aria-label': hint,
+          'aria-multiline': 'true',
+          'aria-disabled': String(disabled)
+        })
+      ])
+    })
+  }, [editor, agents, projectId, threadId, disabled, hint])
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (view && view.state.doc.toString() !== text)
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+  }, [text, editor])
+  return <div ref={host} className="chat-content min-w-0 text-sm leading-relaxed text-foreground" />
+}

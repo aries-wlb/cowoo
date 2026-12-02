@@ -111,8 +111,8 @@
     "localEngines": "本機引擎偵測",
     "installed": "已安裝",
     "notInstalled": "未安裝",
-    "composerPlaceholder": "輸入 @ 提及代理程式，或直接輸入訊息…",
-    "mentionHeader": "選擇要提及的代理程式",
+    "composerPlaceholder": "輸入 @ 提及代理程式、技能、檔案或資料夾…",
+    "mentionHeader": "提及代理程式、技能、檔案或資料夾",
     "mentionAgent": "提及代理程式（@）",
     "contextWindow": "上下文視窗",
     "contextUsageLabel": "上下文視窗 {{readout}}",
@@ -129,7 +129,8 @@
     "error": "發生錯誤",
     "send": "傳送",
     "loadingMessages": "正在載入對話…",
-    "jumpToBottom": "跳至底部"
+    "jumpToBottom": "跳至底部",
+    "noMentionMatches": "沒有符合的項目"
   },
   "handoff": {
     "confirmTitle": "任務交接已暫停，等待確認",

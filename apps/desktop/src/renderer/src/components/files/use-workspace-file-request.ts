@@ -22,8 +22,9 @@ export function useCurrentFileWorkspace(workspace?: BrowserWorkspace) {
 
 export function useWorkspaceFileRequest<T>(
   workspace: BrowserWorkspace,
-  operation: 'tree' | 'preview',
-  path: string
+  operation: 'tree' | 'preview' | 'mentions',
+  path: string,
+  enabled = true
 ) {
   const daemon = useWorkspaceStore((s) => s.daemon)
   const params = new URLSearchParams({ path })
@@ -31,17 +32,23 @@ export function useWorkspaceFileRequest<T>(
   const url = `/api/projects/${encodeURIComponent(workspace.projectId)}/files/${operation}?${params}`
   const [result, setResult] = useState<{ url: string; data?: T; error?: string }>()
   useEffect(() => {
-    if (!daemon) return
+    if (!daemon || !enabled) return
     const abort = new AbortController()
-    void daemonFetch<T>(daemon, url, { signal: abort.signal }).then(
-      (data) => {
-        if (!abort.signal.aborted) setResult({ url, data })
-      },
-      (error: unknown) => {
-        if (!abort.signal.aborted) setResult({ url, error: String(error) })
-      }
-    )
-    return () => abort.abort()
-  }, [daemon, url])
+    const fetchResult = () =>
+      void daemonFetch<T>(daemon, url, { signal: abort.signal }).then(
+        (data) => {
+          if (!abort.signal.aborted) setResult({ url, data })
+        },
+        (error: unknown) => {
+          if (!abort.signal.aborted) setResult({ url, error: String(error) })
+        }
+      )
+    const timer = operation === 'mentions' ? setTimeout(fetchResult, 90) : undefined
+    if (timer === undefined) fetchResult()
+    return () => {
+      clearTimeout(timer)
+      abort.abort()
+    }
+  }, [daemon, url, enabled, operation])
   return result?.url === url ? result : undefined
 }
