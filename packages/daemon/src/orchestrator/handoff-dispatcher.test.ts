@@ -56,7 +56,7 @@ describe('handoff-dispatcher', () => {
       if (decision.action === 'dispatch') {
         expect(decision.handoff.status).toBe('dispatched')
         const prompt = buildHandoffPrompt('FE', decision.handoff)
-        expect(prompt).toContain('@FE')
+        expect(prompt).toContain('"FE"')
         expect(prompt).toContain('frontend/src/App.tsx')
       }
       expect(listThreadHandoffs(db.db, 't1')[0]?.status).toBe('dispatched')

@@ -3,7 +3,7 @@ import { agentMentionPattern } from '@cowoo/shared'
 export function buildLearnPrompt(agentName: string, userDirection: string): string {
   const focus = userDirection.trim()
   return [
-    `[Cowoo /learn task for @${agentName}]`,
+    `[Cowoo /learn task for "${agentName}"]`,
     `User direction: ${focus}`,
     '',
     'Instructions:',

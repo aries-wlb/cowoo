@@ -1,52 +1,52 @@
-import { buildThreadTurnInput, type ThreadTurnRequest } from './thread-turn-input.js'
 import type { DatabaseSync } from 'node:sqlite'
-import {
-  applyUnifiedAgentEventToMessage,
-  type DaemonWsEvent,
-  type HandoffEvent,
-  type InteractionResponseInput,
-  type Message,
-  type SendMessageInput,
-  type PendingInteraction,
-  type Project,
-  type Thread,
-  type ThreadStatus,
-  type TransportKind
+import type {
+  DaemonWsEvent,
+  HandoffEvent,
+  InteractionResponseInput,
+  Message,
+  PendingInteraction,
+  Project,
+  QueuedTurnItem,
+  SendMessageInput,
+  Thread,
+  ThreadStatus,
+  TransportKind
 } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
+import { hasUserMessagesInThread } from '../db/thread-title.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
-import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
+import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
 import type { BrowserStore } from '../settings/browser-store.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
-import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
+import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
+import { runStreamingAgentTurn, type ActiveTurnRecord } from './agent-turn-executor.js'
+import { listThreadHandoffs } from './handoff-dispatcher.js'
 import {
-  dequeueNextHandoff,
-  getHandoffById,
-  listThreadHandoffs,
-  setHandoffStatus
-} from './handoff-dispatcher.js'
-import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
-import { resolveMessageRecipient } from './thread-message-recipient.js'
-import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
+  approvePendingHandoff,
+  cancelPendingHandoff,
+  drainNextThreadHandoff,
+  type HandoffCoordinatorHost
+} from './thread-handoff-coordinator.js'
 import {
   PendingInteractionRegistry,
-  eventToPendingInteraction,
   type LocalApprovalRequest
 } from './pending-interaction-registry.js'
+import { resolveMessageRecipients } from './thread-message-recipient.js'
 import {
   createStreamingAgentMessage,
   createUserMessage,
   insertMessageRow,
   listThreadMessagesFromDb,
-  reconcileOrphanedStreamingMessages,
-  saveAgentSessionHandle,
-  updateMessageRow
+  reconcileOrphanedStreamingMessages
 } from './thread-message-store.js'
+import type { ThreadTurnRequest } from './thread-turn-input.js'
+import { ThreadTurnQueue, type InternalQueuedTurn } from './thread-turn-queue.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
@@ -61,19 +61,18 @@ export interface ThreadTurnRunnerDeps {
 }
 
 export class ThreadTurnRunner {
-  private readonly adapters: Record<TransportKind, AgentEngineAdapter> = {
-    'claude-sdk': new ClaudeSdkAdapter(),
-    'codex-app-server': new CodexAppServerAdapter(),
-    acp: new AcpEngineAdapter()
-  }
-  private readonly activeAbortControllers = new Map<
-    string,
-    { readonly threadId: string; readonly controller: AbortController }
-  >()
+  private readonly adapters: Record<TransportKind, AgentEngineAdapter>
+  private readonly activeTurns = new Map<string, ActiveTurnRecord>()
   private readonly interactionRegistry = new PendingInteractionRegistry()
+  private readonly turnQueue = new ThreadTurnQueue()
 
   constructor(private readonly deps: ThreadTurnRunnerDeps) {
-    reconcileOrphanedStreamingMessages(this.deps.db)
+    this.adapters = {
+      'claude-sdk': new ClaudeSdkAdapter(),
+      'codex-app-server': new CodexAppServerAdapter(),
+      acp: new AcpEngineAdapter()
+    }
+    reconcileOrphanedStreamingMessages(deps.db)
   }
 
   listThreadMessages(threadId: string): Message[] {
@@ -88,10 +87,57 @@ export class ThreadTurnRunner {
     return this.interactionRegistry.listForThread(threadId)
   }
 
+  listThreadQueue(threadId: string): QueuedTurnItem[] {
+    return this.turnQueue.list(threadId)
+  }
+
+  removeQueuedTurn(threadId: string, queueId: string): boolean {
+    const removed = this.turnQueue.remove(threadId, queueId)
+    if (!removed) return false
+    this.broadcastQueue(threadId)
+    return true
+  }
+
+  async steerQueuedTurn(threadId: string, queueId: string): Promise<{ steered: boolean }> {
+    const item = this.turnQueue.get(threadId, queueId)
+    if (!item) throw new Error(`Queued message not found: ${queueId}`)
+
+    const active = this.findActiveAgentTurn(threadId, item.targetAgentId)
+    if (!active) {
+      this.turnQueue.remove(threadId, queueId)
+      this.broadcastQueue(threadId)
+      this.startQueuedTurn(item)
+      return { steered: true }
+    }
+
+    const adapter = this.adapters[active.transport]
+    if (adapter.steerTurn) {
+      const images = resolveTurnImageAttachments(this.deps.paths, threadId, item.attachments ?? [])
+      const ok = await adapter.steerTurn(active.turnKey, item.content, active.cwd, images)
+      if (ok) {
+        this.turnQueue.remove(threadId, queueId)
+        this.broadcastQueue(threadId)
+        if (!item.alreadyRecordedUserMessage) {
+          this.recordUserMessage(threadId, item.targetAgentId, item.content, item.attachments ?? [])
+        }
+        return { steered: true }
+      }
+    }
+
+    // Fallback for engines without native mid-turn steer: soft-interrupt and immediately resume.
+    this.turnQueue.promoteToFrontForAgent(threadId, queueId)
+    active.steered = true
+    active.controller.abort(new Error('Steered by user'))
+    return { steered: true }
+  }
+
   abortThread(threadId: string): boolean {
+    this.turnQueue.clearThread(threadId)
+    this.broadcastQueue(threadId)
     let aborted = false
-    for (const entry of this.activeAbortControllers.values()) {
+    for (const entry of this.activeTurns.values()) {
       if (entry.threadId === threadId && !entry.controller.signal.aborted) {
+        entry.steered = false
         entry.controller.abort(new Error('Aborted by user'))
         aborted = true
       }
@@ -107,9 +153,7 @@ export class ThreadTurnRunner {
 
   async respondToInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
     const entry = this.interactionRegistry.take(requestId)
-    if (!entry) {
-      throw new Error(`Interaction request not found or already resolved: ${requestId}`)
-    }
+    if (!entry) throw new Error(`Interaction request not found or already resolved: ${requestId}`)
     this.deps.broadcast({
       kind: 'interaction_resolved',
       threadId: entry.interaction.threadId,
@@ -119,6 +163,28 @@ export class ThreadTurnRunner {
     await this.adapters[entry.transport].respondInteraction(requestId, response)
   }
 
+  private broadcastQueue(threadId: string): void {
+    this.deps.broadcast({
+      kind: 'thread_queue_updated',
+      threadId,
+      queue: this.turnQueue.list(threadId)
+    })
+  }
+
+  private findActiveAgentTurn(threadId: string, agentId: string): ActiveTurnRecord | null {
+    for (const entry of this.activeTurns.values()) {
+      if (entry.threadId === threadId && entry.agentId === agentId) return entry
+    }
+    return null
+  }
+
+  private hasActiveTurnsInThread(threadId: string): boolean {
+    for (const entry of this.activeTurns.values()) {
+      if (entry.threadId === threadId) return true
+    }
+    return false
+  }
+
   private setThreadStatus(threadId: string, status: ThreadStatus): void {
     this.deps.repository.updateThreadStatus(threadId, status)
     this.deps.broadcast({ kind: 'thread_status_changed', threadId, status })
@@ -126,119 +192,146 @@ export class ThreadTurnRunner {
 
   private resolveThreadAndProject(threadId: string): { thread: Thread; project: Project } {
     const thread = this.deps.repository.getThreadById(threadId)
-    if (!thread) {
-      throw new Error(`Thread not found: ${threadId}`)
-    }
+    if (!thread) throw new Error(`Thread not found: ${threadId}`)
     const project = this.deps.repository.getProjectById(thread.projectId)
-    if (!project) {
-      throw new Error(`Project not found: ${thread.projectId}`)
-    }
+    if (!project) throw new Error(`Project not found: ${thread.projectId}`)
     return { thread, project }
   }
 
+  private recordUserMessage(
+    threadId: string,
+    targetAgentId: string,
+    content: string,
+    attachments: Message['attachments'] = [],
+    now = Date.now()
+  ): Message {
+    const userMessage = createUserMessage(threadId, targetAgentId, content, now, attachments)
+    insertMessageRow(this.deps.db, userMessage)
+    this.deps.broadcast({ kind: 'message_created', message: userMessage })
+    return userMessage
+  }
+
   sendUserMessage(input: SendMessageInput & { threadId: string }): {
-    readonly userMessage: Message
-    readonly agentMessage: Message
+    readonly userMessage: Message | null
+    readonly agentMessage: Message | null
+    readonly agentMessages: Message[]
+    readonly queuedItems: QueuedTurnItem[]
   } {
     const { thread, project } = this.resolveThreadAndProject(input.threadId)
     const teammates = this.deps.repository.listProjectAgents(project.id)
-    const targetAgent = resolveMessageRecipient(thread, teammates, input.targetAgentId)
+    const recipients = resolveMessageRecipients(
+      thread,
+      teammates,
+      input.targetAgentId,
+      input.targetAgentIds
+    )
 
-    if (input.reasoning)
+    if (input.reasoning && recipients.length === 1) {
       validateTurnReasoning(
-        targetAgent,
-        this.deps.engineSettingsStore?.get(targetAgent.engine).defaultModel,
+        recipients[0]!,
+        this.deps.engineSettingsStore?.get(recipients[0]!.engine).defaultModel,
         input.reasoning
       )
-    const now = Date.now()
-    const attachments = input.attachments ?? []
-    const images = resolveTurnImageAttachments(this.deps.paths, thread.id, attachments)
-    const userMessage = createUserMessage(
-      thread.id,
-      targetAgent.id,
-      input.content,
-      now,
-      attachments
-    )
-    insertMessageRow(this.deps.db, userMessage)
-    this.deps.broadcast({ kind: 'message_created', message: userMessage })
+    }
 
+    const attachments = input.attachments ?? []
+    const idleTargets = recipients.filter((agent) => !this.findActiveAgentTurn(thread.id, agent.id))
+    const busyTargets = recipients.filter((agent) =>
+      Boolean(this.findActiveAgentTurn(thread.id, agent.id))
+    )
+    const isFirstUserMessage = !hasUserMessagesInThread(this.deps.db, thread.id)
+    const now = Date.now()
+    const userMessage =
+      idleTargets.length > 0
+        ? this.recordUserMessage(thread.id, idleTargets[0]!.id, input.content, attachments, now)
+        : null
+
+    const images = resolveTurnImageAttachments(this.deps.paths, thread.id, attachments)
     const learnFocus = extractLearnCommand(
       input.content,
       teammates.map((agent) => agent.name)
     )
-    const effectivePrompt = learnFocus
-      ? buildLearnPrompt(targetAgent.name, learnFocus)
-      : input.content
-    const agentMessage = this.startStreamingAgentMessage({
+    const agentMessages = idleTargets.map((agent, idx) =>
+      this.startStreamingAgentMessage({
+        project,
+        thread,
+        teammates,
+        agent,
+        prompt: learnFocus ? buildLearnPrompt(agent.name, learnFocus) : input.content,
+        appendThreadTitlePrompt: isFirstUserMessage && idx === 0,
+        createdAt: now + 1 + idx,
+        reasoning: recipients.length === 1 ? input.reasoning : undefined,
+        images
+      })
+    )
+
+    const queuedItems: QueuedTurnItem[] = []
+    for (const agent of busyTargets) {
+      queuedItems.push(
+        this.turnQueue.enqueue({
+          threadId: thread.id,
+          targetAgentId: agent.id,
+          content: input.content,
+          reasoning: recipients.length === 1 ? input.reasoning : undefined,
+          attachments,
+          alreadyRecordedUserMessage: Boolean(userMessage)
+        })
+      )
+    }
+    if (queuedItems.length > 0) this.broadcastQueue(thread.id)
+
+    return { userMessage, agentMessage: agentMessages[0] ?? null, agentMessages, queuedItems }
+  }
+
+  private startQueuedTurn(item: InternalQueuedTurn): void {
+    const { thread, project } = this.resolveThreadAndProject(item.threadId)
+    const teammates = this.deps.repository.listProjectAgents(project.id)
+    const agent = teammates.find((a) => a.id === item.targetAgentId)
+    if (!agent) return
+    const now = Date.now()
+    if (!item.alreadyRecordedUserMessage) {
+      this.recordUserMessage(thread.id, agent.id, item.content, item.attachments ?? [], now)
+    }
+    const images = resolveTurnImageAttachments(this.deps.paths, thread.id, item.attachments ?? [])
+    const learnFocus = extractLearnCommand(
+      item.content,
+      teammates.map((a) => a.name)
+    )
+    this.startStreamingAgentMessage({
       project,
       thread,
       teammates,
-      agent: targetAgent,
-      prompt: effectivePrompt,
+      agent,
+      prompt: learnFocus ? buildLearnPrompt(agent.name, learnFocus) : item.content,
       createdAt: now + 1,
-      reasoning: input.reasoning,
+      reasoning: item.reasoning,
       images
     })
-    return { userMessage, agentMessage }
   }
 
-  private requirePendingHandoff(handoffId: string): HandoffEvent {
-    const existing = getHandoffById(this.deps.db, handoffId)
-    if (!existing) throw new Error(`Handoff not found: ${handoffId}`)
-    if (existing.status !== 'pending_confirm') {
-      throw new Error(`Handoff "${handoffId}" is already ${existing.status}.`)
+  private handoffHost(): HandoffCoordinatorHost {
+    return {
+      db: this.deps.db,
+      repository: this.deps.repository,
+      broadcast: this.deps.broadcast,
+      resolveThreadAndProject: (threadId) => this.resolveThreadAndProject(threadId),
+      hasActiveTurnsInThread: (threadId) => this.hasActiveTurnsInThread(threadId),
+      setThreadStatus: (threadId, status) => this.setThreadStatus(threadId, status),
+      recordUserMessage: (threadId, targetAgentId, content, attachments, now) =>
+        this.recordUserMessage(threadId, targetAgentId, content, attachments, now),
+      startAgentTurn: (params) => this.startStreamingAgentMessage(params)
     }
-    return existing
   }
 
   approveHandoff(handoffId: string): {
     readonly handoff: HandoffEvent
     readonly agentMessage: Message
   } {
-    const existing = this.requirePendingHandoff(handoffId)
-    const { thread, project } = this.resolveThreadAndProject(existing.threadId)
-    const teammates = this.deps.repository.listProjectAgents(project.id)
-    const toAgent = teammates.find((a) => a.id === existing.toAgentId)
-    const fromAgent = teammates.find((a) => a.id === existing.fromAgentId)
-    if (!toAgent) throw new Error(`Target agent not found: ${existing.toAgentId}`)
-
-    // Record human intervention so the consecutive-handoff sliding-window guard resets cleanly.
-    const now = Date.now()
-    const approvalMsg = createUserMessage(
-      thread.id,
-      toAgent.id,
-      `Approved handoff to @${toAgent.name}: ${existing.title}`,
-      now
-    )
-    insertMessageRow(this.deps.db, approvalMsg)
-    this.deps.broadcast({ kind: 'message_created', message: approvalMsg })
-
-    const dispatched = setHandoffStatus(this.deps.db, existing.id, 'dispatched') ?? {
-      ...existing,
-      status: 'dispatched' as const
-    }
-    this.deps.broadcast({ kind: 'handoff_updated', handoff: dispatched })
-    const agentMessage = this.startStreamingAgentMessage({
-      project,
-      thread,
-      teammates,
-      agent: toAgent,
-      prompt: buildHandoffPrompt(fromAgent?.name ?? 'Teammate', dispatched),
-      createdAt: now + 1
-    })
-    return { handoff: dispatched, agentMessage }
+    return approvePendingHandoff(this.handoffHost(), handoffId)
   }
 
   cancelHandoff(handoffId: string): HandoffEvent {
-    const existing = this.requirePendingHandoff(handoffId)
-    const cancelled = setHandoffStatus(this.deps.db, existing.id, 'cancelled') ?? {
-      ...existing,
-      status: 'cancelled' as const
-    }
-    this.deps.broadcast({ kind: 'handoff_updated', handoff: cancelled })
-    this.setThreadStatus(cancelled.threadId, 'idle')
-    return cancelled
+    return cancelPendingHandoff(this.handoffHost(), handoffId)
   }
 
   private startStreamingAgentMessage(
@@ -251,127 +344,37 @@ export class ThreadTurnRunner {
     )
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
-    void this.executeAgentTurn({ ...request, agentMessage })
+    void runStreamingAgentTurn({
+      deps: this.deps,
+      adapters: this.adapters,
+      activeTurns: this.activeTurns,
+      interactionRegistry: this.interactionRegistry,
+      params: { ...request, agentMessage },
+      onRunning: (threadId) => this.setThreadStatus(threadId, 'running'),
+      onFinished: (threadId, agentId, status, steered) =>
+        this.handleTurnFinished(threadId, agentId, status, steered)
+    })
     return agentMessage
   }
 
-  private drainNextHandoff(threadId: string): void {
-    const { thread, project } = this.resolveThreadAndProject(threadId)
-    if (thread.directAgentId) {
-      this.setThreadStatus(thread.id, 'idle')
-      return
+  private handleTurnFinished(
+    threadId: string,
+    agentId: string,
+    status: Message['status'],
+    steered: boolean
+  ): void {
+    if (status === 'done' || steered) {
+      const nextQueued = this.turnQueue.takeNextForAgent(threadId, agentId)
+      if (nextQueued) {
+        this.broadcastQueue(threadId)
+        this.startQueuedTurn(nextQueued)
+        return
+      }
     }
-    const decision = dequeueNextHandoff(this.deps.db, { threadId: thread.id })
-
-    if (decision.action === 'none') {
-      this.setThreadStatus(thread.id, 'idle')
-      return
-    }
-    if (decision.action === 'pause') {
-      this.setThreadStatus(thread.id, 'paused_guard')
-      this.deps.broadcast({
-        kind: 'handoff_updated',
-        handoff: decision.handoff,
-        guardReason: decision.guardReason
-      })
-      return
-    }
-
-    const teammates = this.deps.repository.listProjectAgents(project.id)
-    const toAgent = teammates.find((a) => a.id === decision.handoff.toAgentId)
-    const fromAgent = teammates.find((a) => a.id === decision.handoff.fromAgentId)
-    this.deps.broadcast({ kind: 'handoff_updated', handoff: decision.handoff })
-    if (!toAgent) {
-      this.setThreadStatus(thread.id, 'idle')
-      return
-    }
-    this.startStreamingAgentMessage({
-      project,
-      thread,
-      teammates,
-      agent: toAgent,
-      prompt: buildHandoffPrompt(fromAgent?.name ?? 'Teammate', decision.handoff),
-      createdAt: Date.now()
-    })
-  }
-
-  private async executeAgentTurn(params: ThreadTurnRequest): Promise<void> {
-    const { thread, agent } = params
-    let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
-    const abortController = new AbortController()
-    this.activeAbortControllers.set(message.id, {
-      threadId: thread.id,
-      controller: abortController
-    })
-    this.setThreadStatus(thread.id, 'running')
-
-    const adapter = this.adapters[agent.transport]
-    try {
-      for await (const event of adapter.runTurn(
-        buildThreadTurnInput(this.deps, params, abortController.signal)
-      )) {
-        if (abortController.signal.aborted && event.type === 'error') {
-          break
-        }
-        this.deps.broadcast({
-          kind: 'agent_event',
-          threadId: thread.id,
-          messageId: message.id,
-          agentId: agent.id,
-          event
-        })
-        if (event.type === 'session_title') {
-          const updated = this.deps.repository.applyThreadTitle(thread.id, event.title, agent.id)
-          if (updated) this.deps.broadcast({ kind: 'thread_updated', thread: updated })
-          continue
-        }
-        if (event.type === 'session_init') {
-          saveAgentSessionHandle(this.deps.db, thread.id, agent, event.nativeSessionId)
-        }
-        const pendingInteraction = eventToPendingInteraction(event, {
-          threadId: thread.id,
-          messageId: message.id,
-          agentId: agent.id
-        })
-        if (pendingInteraction) {
-          this.interactionRegistry.register(pendingInteraction, agent.transport)
-          this.deps.broadcast({ kind: 'interaction_requested', interaction: pendingInteraction })
-        }
-        message = applyUnifiedAgentEventToMessage(message, event)
-      }
-
-      if (abortController.signal.aborted) {
-        message.status = 'aborted'
-        message.completedAt = Date.now()
-      } else if (message.status === 'streaming') {
-        message.status = 'done'
-        message.completedAt = Date.now()
-      }
-    } catch (error) {
-      if (abortController.signal.aborted) {
-        message.status = 'aborted'
-        message.completedAt = Date.now()
-      } else {
-        message.status = 'error'
-        message.content = error instanceof Error ? error.message : String(error)
-        message.completedAt = Date.now()
-      }
-    } finally {
-      this.activeAbortControllers.delete(message.id)
-      for (const stale of this.interactionRegistry.clearForMessage(message.id)) {
-        this.deps.broadcast({
-          kind: 'interaction_resolved',
-          threadId: stale.threadId,
-          requestId: stale.requestId
-        })
-      }
-      updateMessageRow(this.deps.db, message)
-      this.deps.broadcast({ kind: 'message_updated', message })
-      if (message.status === 'done') {
-        this.drainNextHandoff(thread.id)
-      } else {
-        this.setThreadStatus(thread.id, 'idle')
-      }
+    if (status === 'done') {
+      drainNextThreadHandoff(this.handoffHost(), threadId)
+    } else if (!this.hasActiveTurnsInThread(threadId)) {
+      this.setThreadStatus(threadId, 'idle')
     }
   }
 }

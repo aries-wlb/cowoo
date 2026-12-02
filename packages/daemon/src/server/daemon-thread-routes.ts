@@ -204,6 +204,28 @@ export function registerThreadRoutes(
     return c.json({ aborted })
   })
 
+  app.get('/api/threads/:threadId/queue', (c) => {
+    return c.json({ queue: turnRunner.listThreadQueue(c.req.param('threadId')) })
+  })
+
+  app.post('/api/threads/:threadId/queue/:queueId/steer', async (c) => {
+    try {
+      const result = await turnRunner.steerQueuedTurn(
+        c.req.param('threadId'),
+        c.req.param('queueId')
+      )
+      return c.json(result)
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 404)
+    }
+  })
+
+  app.delete('/api/threads/:threadId/queue/:queueId', (c) => {
+    const removed = turnRunner.removeQueuedTurn(c.req.param('threadId'), c.req.param('queueId'))
+    if (!removed) return c.json({ error: 'Queued item not found' }, 404)
+    return c.json({ ok: true })
+  })
+
   app.get('/api/threads/:threadId/messages', (c) => {
     return c.json({ messages: turnRunner.listThreadMessages(c.req.param('threadId')) })
   })

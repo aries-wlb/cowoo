@@ -6,7 +6,7 @@ function formatProjectRoster(agents: readonly Pick<Agent, 'name' | 'scopeSummary
     return 'No other agents are registered in this project.'
   }
   return agents
-    .map((agent) => `- @${agent.name}: ${agent.scopeSummary || 'No scope summary yet.'}`)
+    .map((agent) => `- "${agent.name}": ${agent.scopeSummary || 'No scope summary yet.'}`)
     .join('\n')
 }
 
@@ -25,7 +25,7 @@ export function buildAgentSystemContext(
   const roster = formatProjectRoster(teammates)
 
   const sections = [
-    `You are @${agent.name}, a teammate in Cowoo project "${project.name}". Speak in your own name and take responsibility for your work.`,
+    `You are "${agent.name}", a teammate in Cowoo project "${project.name}". Speak in your own name and take responsibility for your work.`,
     `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
     directChat
       ? 'This is a direct conversation with the user. Work on their request yourself. Handoffs are unavailable.'
@@ -56,4 +56,11 @@ export function buildAgentSystemContext(
   }
 
   return sections.join('\n\n')
+}
+
+const FIRST_TURN_THREAD_TITLE_INSTRUCTION =
+  "Before or alongside answering, call the `set_thread_title` tool once to name this thread with a short, specific title summarizing the goal in the user's language (omit @mentions and do not copy the message verbatim)."
+
+export function appendThreadTitlePrompt(prompt: string): string {
+  return `${prompt}\n\n[Cowoo System Note: ${FIRST_TURN_THREAD_TITLE_INSTRUCTION}]`
 }

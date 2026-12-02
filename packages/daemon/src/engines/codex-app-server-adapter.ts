@@ -6,7 +6,11 @@ import { BROWSER_MCP_SERVER_NAME, BROWSER_MCP_TOOL_NAMES } from '../mcp/browser-
 import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
-import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
+import type {
+  AgentEngineAdapter,
+  AgentTurnImageAttachment,
+  AgentTurnInput
+} from './engine-adapter-contract.js'
 import {
   InteractionWaiterMap,
   STANDARD_APPROVAL_OPTIONS,
@@ -60,6 +64,36 @@ export function buildCodexLaunchArgs(options: {
 export class CodexAppServerAdapter implements AgentEngineAdapter {
   readonly transport = 'codex-app-server' as const
   private readonly pendingInteractions = new InteractionWaiterMap()
+  private readonly activeTurns = new Map<
+    string,
+    { client: JsonRpcStdioClient; threadId: string; turnId: string | null }
+  >()
+
+  async steerTurn(
+    turnKey: string,
+    prompt: string,
+    cwd: string,
+    images?: readonly AgentTurnImageAttachment[]
+  ): Promise<boolean> {
+    const active = this.activeTurns.get(turnKey)
+    if (!active || !active.turnId) return false
+    try {
+      await active.client.request('turn/steer', {
+        threadId: active.threadId,
+        expectedTurnId: active.turnId,
+        input: [
+          ...engineMentionInput(prompt, cwd).codex,
+          ...(images ?? []).map((image) => ({
+            type: 'localImage' as const,
+            path: image.path
+          }))
+        ]
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
@@ -81,6 +115,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       { cwd: input.cwd, env: input.env },
       {
         onNotification: (method, params) => {
+          if (method === 'turn/started' && input.turnKey) {
+            const turnId = (params as { turn?: { id?: string } } | undefined)?.turn?.id
+            const entry = this.activeTurns.get(input.turnKey)
+            if (entry && turnId) entry.turnId = turnId
+          }
           for (const evt of normalizeCodexNotification(method, params)) {
             channel.push(evt)
             if (evt.type === 'turn_complete' || (evt.type === 'error' && !evt.recoverable)) {
@@ -198,7 +237,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         channel.push({ type: 'session_init', nativeSessionId: threadId })
         if (nativeTitle?.trim()) channel.push({ type: 'session_title', title: nativeTitle })
 
-        await client.request(
+        if (input.turnKey) {
+          this.activeTurns.set(input.turnKey, { client, threadId, turnId: null })
+        }
+
+        const turnStarted = (await client.request(
           'turn/start',
           {
             threadId,
@@ -213,7 +256,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             ]
           },
           input.signal
-        )
+        )) as { turn?: { id?: string } } | undefined
+        if (input.turnKey && turnStarted?.turn?.id) {
+          const entry = this.activeTurns.get(input.turnKey)
+          if (entry) entry.turnId = turnStarted.turn.id
+        }
 
         await turnFinished
       } catch (error) {
@@ -225,6 +272,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           })
         }
       } finally {
+        if (input.turnKey) this.activeTurns.delete(input.turnKey)
         input.signal.removeEventListener('abort', onAbort)
         client.close()
         channel.close()

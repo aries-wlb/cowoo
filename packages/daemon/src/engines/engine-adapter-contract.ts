@@ -29,6 +29,7 @@ export interface CowooMcpEndpoint {
 }
 
 export interface AgentTurnInput {
+  readonly turnKey?: string
   readonly engine: EngineKind
   readonly cwd: string
   readonly prompt: string
@@ -49,4 +50,10 @@ export interface AgentEngineAdapter {
   readonly transport: TransportKind
   runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent>
   respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void>
+  steerTurn?(
+    turnKey: string,
+    prompt: string,
+    cwd: string,
+    images?: readonly AgentTurnImageAttachment[]
+  ): Promise<boolean>
 }

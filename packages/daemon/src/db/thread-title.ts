@@ -1,5 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+export function hasUserMessagesInThread(db: DatabaseSync, threadId: string): boolean {
+  return Boolean(
+    db
+      .prepare(`SELECT 1 FROM messages WHERE thread_id = ? AND sender_type = 'user' LIMIT 1`)
+      .get(threadId)
+  )
+}
+
 export function openingRequestForTitle(db: DatabaseSync, threadId: string, agentId: string) {
   const row = db
     .prepare(`SELECT m.content, m.target_agent_id FROM threads t JOIN messages m ON m.thread_id = t.id

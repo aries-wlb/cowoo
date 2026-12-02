@@ -134,7 +134,7 @@ export function executeCowooMcpTool(
           .run(parsed.data.scope_summary, Date.now(), callerAgent.id)
         deps.onIdentityUpdated?.(callerAgent.id, parsed.data.scope_summary)
         return textResult(
-          `Identity updated for @${callerAgent.name}. Project Roster scope_summary is now: "${parsed.data.scope_summary}".`
+          `Identity updated for "${callerAgent.name}". Project Roster scope_summary is now: "${parsed.data.scope_summary}".`
         )
       }
 
@@ -146,10 +146,10 @@ export function executeCowooMcpTool(
         const topic = parsed.data.topic.toLowerCase()
         if (topic === 'index' || topic === 'memory') {
           deps.memoryStore.writeMemoryIndex(callerAgent, parsed.data.content)
-          return textResult(`Updated MEMORY.md index for @${callerAgent.name}.`)
+          return textResult(`Updated MEMORY.md index for "${callerAgent.name}".`)
         }
         deps.memoryStore.writeTopicMemory(callerAgent, topic, parsed.data.content)
-        return textResult(`Saved memory topic "${topic}" for @${callerAgent.name}.`)
+        return textResult(`Saved memory topic "${topic}" for "${callerAgent.name}".`)
       }
 
       case COWOO_MCP_TOOL_NAMES.readMemory: {

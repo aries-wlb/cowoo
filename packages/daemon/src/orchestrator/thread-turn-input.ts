@@ -13,7 +13,10 @@ import type {
   AgentTurnInput
 } from '../engines/engine-adapter-contract.js'
 import { projectWorkspaceDir, threadWorkspaceDir } from '../paths/cowoo-paths.js'
-import { buildAgentSystemContext } from '../prompts/agent-system-context.js'
+import {
+  appendThreadTitlePrompt,
+  buildAgentSystemContext
+} from '../prompts/agent-system-context.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 export interface ThreadTurnRequest {
@@ -22,6 +25,7 @@ export interface ThreadTurnRequest {
   readonly teammates: readonly Agent[]
   readonly agent: Agent
   readonly prompt: string
+  readonly appendThreadTitlePrompt?: boolean
   readonly images?: readonly AgentTurnImageAttachment[]
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
@@ -31,7 +35,7 @@ export function buildThreadTurnInput(
   params: ThreadTurnRequest,
   signal: AbortSignal
 ): AgentTurnInput {
-  const { project, thread, teammates, agent, prompt } = params
+  const { project, thread, teammates, agent } = params
   const useWorktree = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
   const cwd = useWorktree
     ? threadWorkspaceDir(deps.paths, thread.id)
@@ -40,6 +44,12 @@ export function buildThreadTurnInput(
     ? thread.worktrees.map((wt) => wt.repoName)
     : project.repos.map((r) => r.name)
 
+  const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
+  const prompt =
+    params.appendThreadTitlePrompt && openingRequest
+      ? appendThreadTitlePrompt(params.prompt)
+      : params.prompt
+
   const systemContext = buildAgentSystemContext(
     deps.memoryStore,
     project,
@@ -47,7 +57,7 @@ export function buildThreadTurnInput(
     teammates,
     mountedRepoNames,
     Boolean(thread.directAgentId),
-    openingRequestForTitle(deps.db, thread.id, agent.id)
+    openingRequest
   )
   const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent)
   const engineCli = deps.engineSettingsStore?.get(agent.engine)
@@ -61,6 +71,7 @@ export function buildThreadTurnInput(
   }
 
   return {
+    turnKey: `${thread.id}:${agent.id}:${params.agentMessage.id}`,
     engine: agent.engine,
     cwd,
     prompt,

@@ -15,3 +15,23 @@ export function resolveMessageRecipient(
   if (!recipient) throw new Error(`Target agent not found in project: ${targetId}`)
   return recipient
 }
+
+export function resolveMessageRecipients(
+  thread: Thread,
+  roster: readonly Agent[],
+  targetId: string,
+  targetIds?: readonly string[]
+): Agent[] {
+  if (thread.directAgentId) {
+    return [resolveMessageRecipient(thread, roster, targetId)]
+  }
+  const rawIds = targetIds && targetIds.length > 0 ? targetIds : [targetId]
+  const seen = new Set<string>()
+  const recipients: Agent[] = []
+  for (const id of rawIds) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    recipients.push(resolveMessageRecipient(thread, roster, id))
+  }
+  return recipients
+}

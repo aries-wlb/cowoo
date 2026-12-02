@@ -1,0 +1,109 @@
+import { applyUnifiedAgentEventToMessage, type Message, type TransportKind } from '@cowoo/shared'
+import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
+import {
+  eventToPendingInteraction,
+  type PendingInteractionRegistry
+} from './pending-interaction-registry.js'
+import { saveAgentSessionHandle, updateMessageRow } from './thread-message-store.js'
+import { buildThreadTurnInput, type ThreadTurnRequest } from './thread-turn-input.js'
+import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
+
+export interface ActiveTurnRecord {
+  readonly threadId: string
+  readonly agentId: string
+  readonly transport: TransportKind
+  readonly turnKey: string
+  readonly cwd: string
+  readonly controller: AbortController
+  steered: boolean
+}
+
+export async function runStreamingAgentTurn(context: {
+  readonly deps: ThreadTurnRunnerDeps
+  readonly adapters: Record<TransportKind, AgentEngineAdapter>
+  readonly activeTurns: Map<string, ActiveTurnRecord>
+  readonly interactionRegistry: PendingInteractionRegistry
+  readonly params: ThreadTurnRequest
+  readonly onRunning: (threadId: string) => void
+  readonly onFinished: (
+    threadId: string,
+    agentId: string,
+    status: Message['status'],
+    steered: boolean
+  ) => void
+}): Promise<void> {
+  const { deps, adapters, activeTurns, interactionRegistry, params, onRunning, onFinished } =
+    context
+  const { thread, agent } = params
+  let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
+  const abortController = new AbortController()
+  const turnInput = buildThreadTurnInput(deps, params, abortController.signal)
+  const record: ActiveTurnRecord = {
+    threadId: thread.id,
+    agentId: agent.id,
+    transport: agent.transport,
+    turnKey: turnInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
+    cwd: turnInput.cwd,
+    controller: abortController,
+    steered: false
+  }
+  activeTurns.set(message.id, record)
+  onRunning(thread.id)
+
+  const adapter = adapters[agent.transport]
+  try {
+    for await (const event of adapter.runTurn(turnInput)) {
+      if (abortController.signal.aborted && event.type === 'error') break
+      deps.broadcast({
+        kind: 'agent_event',
+        threadId: thread.id,
+        messageId: message.id,
+        agentId: agent.id,
+        event
+      })
+      if (event.type === 'session_title') {
+        const updated = deps.repository.applyThreadTitle(thread.id, event.title, agent.id)
+        if (updated) deps.broadcast({ kind: 'thread_updated', thread: updated })
+        continue
+      }
+      if (event.type === 'session_init') {
+        saveAgentSessionHandle(deps.db, thread.id, agent, event.nativeSessionId)
+      }
+      const pendingInteraction = eventToPendingInteraction(event, {
+        threadId: thread.id,
+        messageId: message.id,
+        agentId: agent.id
+      })
+      if (pendingInteraction) {
+        interactionRegistry.register(pendingInteraction, agent.transport)
+        deps.broadcast({ kind: 'interaction_requested', interaction: pendingInteraction })
+      }
+      message = applyUnifiedAgentEventToMessage(message, event)
+    }
+    if (abortController.signal.aborted) {
+      message.status = 'aborted'
+      message.completedAt = Date.now()
+    } else if (message.status === 'streaming') {
+      message.status = 'done'
+      message.completedAt = Date.now()
+    }
+  } catch (error) {
+    message.status = abortController.signal.aborted ? 'aborted' : 'error'
+    if (!abortController.signal.aborted) {
+      message.content = error instanceof Error ? error.message : String(error)
+    }
+    message.completedAt = Date.now()
+  } finally {
+    activeTurns.delete(message.id)
+    for (const stale of interactionRegistry.clearForMessage(message.id)) {
+      deps.broadcast({
+        kind: 'interaction_resolved',
+        threadId: stale.threadId,
+        requestId: stale.requestId
+      })
+    }
+    updateMessageRow(deps.db, message)
+    deps.broadcast({ kind: 'message_updated', message })
+    onFinished(thread.id, agent.id, message.status, record.steered)
+  }
+}
