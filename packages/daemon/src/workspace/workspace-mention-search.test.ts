@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +41,41 @@ it('avoids infinite loops on cyclic symlinks during search', async () => {
     await writeFile(join(root, 'nested', 'target.ts'), '')
     const matches = await searchMentionPaths(workspace, 'target')
     expect(matches).toEqual([{ kind: 'file', path: 'repo/nested/target.ts' }])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('respects root, nested, and negated gitignore rules inside git repositories', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cowoo-mention-gitignore-'))
+  const workspace = { root, mounts: [{ name: 'repo', path: root, isGit: true }] }
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    await writeFile(join(root, '.gitignore'), 'dist/\n*.log\n!important.log\n')
+    await mkdir(join(root, 'dist'))
+    await writeFile(join(root, 'dist', 'bundle.js'), '')
+    await writeFile(join(root, 'debug.log'), '')
+    await writeFile(join(root, 'important.log'), '')
+    await mkdir(join(root, 'src', 'generated'), { recursive: true })
+    await writeFile(join(root, 'src', '.gitignore'), 'generated/\n')
+    await writeFile(join(root, 'src', 'app.ts'), '')
+    await writeFile(join(root, 'src', 'generated', 'schema.ts'), '')
+
+    expect(await searchMentionPaths(workspace, '')).toEqual([
+      { kind: 'folder', path: 'repo/src' },
+      { kind: 'file', path: 'repo/.gitignore' },
+      { kind: 'file', path: 'repo/important.log' }
+    ])
+
+    expect(await searchMentionPaths(workspace, 'log')).toEqual([
+      { kind: 'file', path: 'repo/important.log' }
+    ])
+    expect(await searchMentionPaths(workspace, 'bundle')).toEqual([])
+    expect(await searchMentionPaths(workspace, 'generated')).toEqual([])
+    expect(await searchMentionPaths(workspace, 'schema')).toEqual([])
+    expect(await searchMentionPaths(workspace, 'app')).toEqual([
+      { kind: 'file', path: 'repo/src/app.ts' }
+    ])
   } finally {
     await rm(root, { recursive: true, force: true })
   }

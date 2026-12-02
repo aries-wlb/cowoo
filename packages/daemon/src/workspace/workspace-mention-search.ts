@@ -1,24 +1,116 @@
+import { execFile } from 'node:child_process'
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { join, posix } from 'node:path'
+import { promisify } from 'node:util'
 import { displayWorkspacePath, type WorkspaceMention } from '@cowoo/shared'
 import { listSkillCatalog } from './skill-catalog.js'
 import type { fileWorkspace } from './workspace-file-browser.js'
 
+const execFileAsync = promisify(execFile)
+
 type Workspace = ReturnType<typeof fileWorkspace>
+type WorkspaceMount = Workspace['mounts'][number]
+
 const skipTraversal = new Set(['node_modules', '.pnpm', '.next', '.venv', '__pycache__'])
 const MAX_SEARCH_DEPTH = 12
 const MAX_VISITED_DIRS = 500
+const GIT_LS_MAX_BUFFER = 16 * 1024 * 1024
 
-export async function searchMentionPaths(
-  workspace: Workspace,
+function matchesQuery(
+  path: string,
+  name: string,
   query: string,
+  singleMountName: string | undefined
+): boolean {
+  if (!query) return true
+  const candidate = query.startsWith('./')
+    ? displayWorkspacePath(path, singleMountName)
+    : query.includes('/')
+      ? path
+      : name
+  return candidate.toLowerCase().includes(query)
+}
+
+async function listGitFiles(mountPath: string, signal?: AbortSignal): Promise<string[] | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['-C', mountPath, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      { encoding: 'utf8', maxBuffer: GIT_LS_MAX_BUFFER, signal }
+    )
+    return stdout ? stdout.split('\0').filter(Boolean) : []
+  } catch (error) {
+    if (signal?.aborted) throw error
+    return null
+  }
+}
+
+function collectGitMountMentions(
+  mount: WorkspaceMount,
+  relPaths: readonly string[],
+  query: string,
+  singleMountName: string | undefined,
+  folders: WorkspaceMention[],
+  files: WorkspaceMention[],
+  limit: number
+): void {
+  if (!query) {
+    const topFolders = new Set<string>()
+    const topFiles = new Set<string>()
+    for (const relPath of relPaths) {
+      const slash = relPath.indexOf('/')
+      if (slash === -1) topFiles.add(relPath)
+      else topFolders.add(relPath.slice(0, slash))
+    }
+    for (const name of [...topFolders].toSorted((a, b) => a.localeCompare(b))) {
+      folders.push({ kind: 'folder', path: posix.join(mount.name, name) })
+    }
+    for (const name of [...topFiles].toSorted((a, b) => a.localeCompare(b))) {
+      files.push({ kind: 'file', path: posix.join(mount.name, name) })
+    }
+    return
+  }
+
+  const folderPaths = new Set<string>()
+  const sortedFiles = [...relPaths].toSorted((a, b) => a.localeCompare(b))
+  for (const relPath of sortedFiles) {
+    let slash = relPath.indexOf('/')
+    while (slash !== -1) {
+      folderPaths.add(relPath.slice(0, slash))
+      slash = relPath.indexOf('/', slash + 1)
+    }
+  }
+
+  for (const relFolder of [...folderPaths].toSorted((a, b) => a.localeCompare(b))) {
+    if (folders.length >= limit) break
+    const path = posix.join(mount.name, relFolder)
+    const name = posix.basename(relFolder)
+    if (matchesQuery(path, name, query, singleMountName)) {
+      folders.push({ kind: 'folder', path })
+    }
+  }
+
+  for (const relFile of sortedFiles) {
+    if (files.length >= limit) break
+    const path = posix.join(mount.name, relFile)
+    const name = posix.basename(relFile)
+    if (matchesQuery(path, name, query, singleMountName)) {
+      files.push({ kind: 'file', path })
+    }
+  }
+}
+
+async function searchFallbackMount(
+  mount: WorkspaceMount,
+  query: string,
+  singleMountName: string | undefined,
+  folders: WorkspaceMention[],
+  files: WorkspaceMention[],
+  limit: number,
   signal?: AbortSignal
-): Promise<WorkspaceMention[]> {
-  const folders: WorkspaceMention[] = [],
-    files: WorkspaceMention[] = []
-  const dirs = workspace.mounts.map((m) => ({ path: m.name, directory: m.path, depth: 0 }))
+): Promise<void> {
+  const dirs = [{ path: mount.name, directory: mount.path, depth: 0 }]
   const visited = new Set<string>()
-  const limit = query ? 20 : Infinity
   for (let i = 0; i < dirs.length; i++) {
     signal?.throwIfAborted()
     const dir = dirs[i]!
@@ -38,19 +130,33 @@ export async function searchMentionPaths(
         visited.size + dirs.length - i <= MAX_VISITED_DIRS
       )
         dirs.push({ path, directory: absolute, depth: dir.depth + 1 })
-      const candidate = query.startsWith('./')
-        ? displayWorkspacePath(
-            path,
-            workspace.mounts.length === 1 ? workspace.mounts[0]?.name : undefined
-          )
-        : query.includes('/')
-          ? path
-          : entry.name
-      if (!candidate.toLowerCase().includes(query)) continue
+      if (!matchesQuery(path, entry.name, query, singleMountName)) continue
       const info = entry.isSymbolicLink() ? await stat(absolute).catch(() => null) : entry
       if (info?.isDirectory() && folders.length < limit) folders.push({ kind: 'folder', path })
       if (info?.isFile() && files.length < limit) files.push({ kind: 'file', path })
-      if (folders.length === limit && files.length === limit) return [...folders, ...files]
+      if (folders.length === limit && files.length === limit) return
+    }
+  }
+}
+
+export async function searchMentionPaths(
+  workspace: Workspace,
+  query: string,
+  signal?: AbortSignal
+): Promise<WorkspaceMention[]> {
+  const folders: WorkspaceMention[] = []
+  const files: WorkspaceMention[] = []
+  const singleMountName = workspace.mounts.length === 1 ? workspace.mounts[0]?.name : undefined
+  const limit = query ? 20 : Infinity
+
+  for (const mount of workspace.mounts) {
+    signal?.throwIfAborted()
+    if (folders.length === limit && files.length === limit) break
+    const gitFiles = await listGitFiles(mount.path, signal)
+    if (gitFiles !== null) {
+      collectGitMountMentions(mount, gitFiles, query, singleMountName, folders, files, limit)
+    } else {
+      await searchFallbackMount(mount, query, singleMountName, folders, files, limit, signal)
     }
   }
   return [...folders, ...files]
