@@ -87,6 +87,7 @@ jobs:
 
           if [[ -z "${CSC_LINK:-}" ]]; then
             echo "MAC_CSC_LINK secret not set; building unsigned macOS artifacts."
+            unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
 
