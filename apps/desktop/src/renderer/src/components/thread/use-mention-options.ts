@@ -11,7 +11,10 @@ export function useMentionOptions(
   query: string,
   pickerOpen: boolean
 ) {
-  const workspace = { projectId, threadId: threadId || null }
+  const workspace = useMemo(
+    () => ({ projectId, threadId: threadId || null }),
+    [projectId, threadId]
+  )
   const mount = useSingleMountName(workspace)
   const matches = useWorkspaceFileRequest<WorkspaceMention[]>(
     workspace,

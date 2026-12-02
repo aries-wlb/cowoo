@@ -6,9 +6,9 @@ import { useUiShellStore } from '@/state/ui-shell-store'
 import type { BrowserWorkspace } from '@/components/files/use-workspace-file-request'
 
 const mentionIcons = {
-  file: { icon: FileCode2, tone: 'text-blue-600 dark:text-blue-400' },
-  folder: { icon: Folder, tone: 'text-amber-700 dark:text-amber-400' },
-  skill: { icon: Sparkles, tone: 'text-violet-600 dark:text-violet-400' }
+  file: { icon: FileCode2, tone: 'text-brand-text' },
+  folder: { icon: Folder, tone: 'text-status-working' },
+  skill: { icon: Sparkles, tone: 'text-status-ready' }
 }
 
 export function MentionIcon({
@@ -35,7 +35,7 @@ export function ReferenceLabel({
       ? mention.description || mentionName(mention)
       : displayWorkspacePath(mention.path, mount)
   const className =
-    'inline-flex items-baseline gap-1 align-baseline font-medium text-blue-700 dark:text-blue-300'
+    'inline-flex items-baseline gap-1 align-baseline font-medium text-brand-text'
   const body = (
     <>
       <MentionIcon kind={mention.kind} className="size-[1em] self-center" />

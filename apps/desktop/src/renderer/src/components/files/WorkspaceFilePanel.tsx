@@ -45,7 +45,7 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
         )}
       </section>
     )
-  return <FileDocument file={file} tab={tab} />
+  return <FileDocument key={`${file.path}:${file.revision}`} file={file} tab={tab} />
 })
 
 function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview }) {

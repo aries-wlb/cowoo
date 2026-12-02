@@ -168,12 +168,17 @@ export const ThreadComposer = memo(function ThreadComposer({
     }
   }
 
+  const workspace = useMemo(
+    () => ({ projectId, threadId: threadId || null }),
+    [projectId, threadId]
+  )
+
   return (
     <div className="shrink-0 pb-5 pt-2">
       <div className="thread-content-column relative">
         {pickerOpen && (
           <MentionPickerPopover
-            workspace={{ projectId, threadId: threadId || null }}
+            workspace={workspace}
             options={options}
             activeIndex={clampedIndex}
             onSelect={handleSelectMention}
