@@ -19,6 +19,7 @@ import { useComposerImages } from './use-composer-images'
 import { useThreadAbort } from './use-escape-abort'
 import { ComposerActionBar } from './ComposerActionBar'
 import { ComposerImageStrip, ComposerStatusBanners } from './ComposerImageStrip'
+import { ComposerQueueDock } from './ComposerQueueDock'
 import { dispatchMentionSelection, handleComposerKeyDown } from './composer-key-handler'
 import { detectActiveMentionQuery } from './composer-mention-parser'
 import { MentionPickerPopover, type MentionOption } from './MentionPickerPopover'
@@ -100,7 +101,6 @@ export const ThreadComposer = memo(function ThreadComposer({
       !activeTarget ||
       !daemon ||
       isSending ||
-      isRunning ||
       opening.current
     )
       return
@@ -114,6 +114,8 @@ export const ThreadComposer = memo(function ThreadComposer({
       setFallbackAgentId(activeTarget.id)
       setCaret(0)
       setDismissedAtStart(null)
+      const targetAgentIds =
+        pickerAgents.length > 0 ? pickerAgents.map((agent) => agent.id) : [activeTarget.id]
       await useThreadMessagesStore
         .getState()
         .sendMessage(
@@ -121,8 +123,9 @@ export const ThreadComposer = memo(function ThreadComposer({
           id,
           activeTarget.id,
           trimmed,
-          selectedTurnReasoning(activeTarget, draftKey),
-          uploaded
+          pickerAgents.length <= 1 ? selectedTurnReasoning(activeTarget, draftKey) : undefined,
+          uploaded,
+          targetAgentIds
         )
       if (!useThreadMessagesStore.getState().errorByThread[id]) {
         clearSentDraft(draftKey, draft)
@@ -179,6 +182,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           escapeAbortArmed={escapeAbortArmed}
           error={sendError || errorMessage}
         />
+        <ComposerQueueDock threadId={threadId} agents={agents} />
 
         <div
           {...containerHandlers}
@@ -217,10 +221,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             draftKey={draftKey}
             pickerAgents={pickerAgents}
             canSend={
-              !isSending &&
-              !isRunning &&
-              Boolean(activeTarget) &&
-              (Boolean(draft.trim()) || images.length > 0)
+              !isSending && Boolean(activeTarget) && (Boolean(draft.trim()) || images.length > 0)
             }
             isRunning={isRunning}
             isAborting={isAborting}

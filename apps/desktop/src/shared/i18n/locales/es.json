@@ -138,7 +138,9 @@
     "pressEscAgainToStop": "Pulsa Esc otra vez para detener",
     "loadingMessages": "Cargando la conversación…",
     "jumpToBottom": "Ir al final",
-    "noMentionMatches": "No hay coincidencias"
+    "noMentionMatches": "No hay coincidencias",
+    "queuedHeader": "En cola ({{count}})",
+    "steer": "Guiar"
   },
   "handoff": {
     "confirmTitle": "Delegación en espera de confirmación",

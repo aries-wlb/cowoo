@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "Press Esc again to stop",
     "loadingMessages": "Loading conversation...",
     "jumpToBottom": "Jump to bottom",
-    "noMentionMatches": "No matches"
+    "noMentionMatches": "No matches",
+    "queuedHeader": "Queued ({{count}})",
+    "steer": "Steer"
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",

@@ -139,7 +139,9 @@
     "pressEscAgainToStop": "Нажмите Esc ещё раз для остановки",
     "loadingMessages": "Загрузка диалога…",
     "jumpToBottom": "Перейти в конец",
-    "noMentionMatches": "Совпадений нет"
+    "noMentionMatches": "Совпадений нет",
+    "queuedHeader": "В очереди ({{count}})",
+    "steer": "Направить"
   },
   "handoff": {
     "confirmTitle": "Передача задачи приостановлена до подтверждения",

@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "再按一次 Esc 停止目前回應",
     "loadingMessages": "正在載入對話…",
     "jumpToBottom": "跳至底部",
-    "noMentionMatches": "沒有符合的項目"
+    "noMentionMatches": "沒有符合的項目",
+    "queuedHeader": "排隊中 ({{count}})",
+    "steer": "引導"
   },
   "handoff": {
     "confirmTitle": "任務交接已暫停，等待確認",

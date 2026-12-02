@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "กด Esc อีกครั้งเพื่อหยุด",
     "loadingMessages": "กำลังโหลดการสนทนา…",
     "jumpToBottom": "ไปด้านล่างสุด",
-    "noMentionMatches": "ไม่พบรายการที่ตรงกัน"
+    "noMentionMatches": "ไม่พบรายการที่ตรงกัน",
+    "queuedHeader": "กำลังรอคิว ({{count}})",
+    "steer": "ชี้นำ"
   },
   "handoff": {
     "confirmTitle": "พักการส่งต่องานไว้เพื่อรอการยืนยัน",

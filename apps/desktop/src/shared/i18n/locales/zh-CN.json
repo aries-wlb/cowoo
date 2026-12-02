@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "再按一次 Esc 停止当前响应",
     "loadingMessages": "正在加载会话…",
     "jumpToBottom": "跳到底部",
-    "noMentionMatches": "没有匹配项"
+    "noMentionMatches": "没有匹配项",
+    "queuedHeader": "排队中 ({{count}})",
+    "steer": "引导"
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",

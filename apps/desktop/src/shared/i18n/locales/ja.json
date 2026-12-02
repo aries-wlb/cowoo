@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "もう一度 Esc を押して停止",
     "loadingMessages": "会話を読み込み中…",
     "jumpToBottom": "一番下に移動",
-    "noMentionMatches": "一致する項目がありません"
+    "noMentionMatches": "一致する項目がありません",
+    "queuedHeader": "キュー ({{count}})",
+    "steer": "ガイド"
   },
   "handoff": {
     "confirmTitle": "確認のため引き継ぎを一時停止しました",

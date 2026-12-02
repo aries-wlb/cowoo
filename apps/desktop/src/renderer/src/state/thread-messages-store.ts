@@ -1,32 +1,39 @@
 import {
   applyUnifiedAgentEventToMessage,
   type DaemonRuntimeInfo,
-  type TurnReasoning,
   type DaemonWsEvent,
   type Message,
-  type MessageImageAttachment
+  type MessageImageAttachment,
+  type QueuedTurnItem,
+  type TurnReasoning
 } from '@cowoo/shared'
 import { create } from 'zustand'
 import { daemonFetch } from '@/lib/daemon-client'
 
 export const EMPTY_MESSAGES: readonly Message[] = []
+export const EMPTY_QUEUE: readonly QueuedTurnItem[] = []
 
 interface ThreadMessagesState {
   messagesByThread: Record<string, Message[]>
+  queueByThread: Record<string, QueuedTurnItem[]>
   loadingByThread: Record<string, boolean>
   sendingByThread: Record<string, boolean>
   abortingByThread: Record<string, boolean>
   errorByThread: Record<string, string | null>
 
   loadMessages(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
+  loadQueue(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
   sendMessage(
     daemon: DaemonRuntimeInfo,
     threadId: string,
     targetAgentId: string,
     content: string,
     reasoning?: TurnReasoning,
-    attachments?: readonly MessageImageAttachment[]
+    attachments?: readonly MessageImageAttachment[],
+    targetAgentIds?: readonly string[]
   ): Promise<void>
+  steerQueuedTurn(daemon: DaemonRuntimeInfo, threadId: string, queueId: string): Promise<void>
+  removeQueuedTurn(daemon: DaemonRuntimeInfo, threadId: string, queueId: string): Promise<void>
   abortThread(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
   applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
 }
@@ -41,6 +48,7 @@ function upsertMessage(list: readonly Message[], incoming: Message): Message[] {
 
 export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => ({
   messagesByThread: {},
+  queueByThread: {},
   loadingByThread: {},
   sendingByThread: {},
   abortingByThread: {},
@@ -73,31 +81,56 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     }
   },
 
-  async sendMessage(daemon, threadId, targetAgentId, content, reasoning, attachments) {
+  async loadQueue(daemon, threadId) {
+    try {
+      const res = await daemonFetch<{ queue: QueuedTurnItem[] }>(
+        daemon,
+        `/api/threads/${threadId}/queue`
+      )
+      set((state) => ({
+        queueByThread: { ...state.queueByThread, [threadId]: res.queue }
+      }))
+    } catch {
+      /* Ignore transient queue fetch errors. */
+    }
+  },
+
+  async sendMessage(
+    daemon,
+    threadId,
+    targetAgentId,
+    content,
+    reasoning,
+    attachments,
+    targetAgentIds
+  ) {
     set((state) => ({
       sendingByThread: { ...state.sendingByThread, [threadId]: true },
       errorByThread: { ...state.errorByThread, [threadId]: null }
     }))
     try {
-      const res = await daemonFetch<{ userMessage: Message; agentMessage: Message }>(
-        daemon,
-        `/api/threads/${threadId}/messages`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            targetAgentId,
-            content,
-            reasoning,
-            ...(attachments && attachments.length > 0 ? { attachments } : {})
-          })
-        }
-      )
+      const res = await daemonFetch<{
+        userMessage: Message | null
+        agentMessage: Message | null
+        agentMessages?: Message[]
+        queuedItems?: QueuedTurnItem[]
+      }>(daemon, `/api/threads/${threadId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          targetAgentId,
+          ...(targetAgentIds && targetAgentIds.length > 0 ? { targetAgentIds } : {}),
+          content,
+          reasoning,
+          ...(attachments && attachments.length > 0 ? { attachments } : {})
+        })
+      })
       set((state) => {
-        const current = state.messagesByThread[threadId] ?? []
-        const withUser = upsertMessage(current, res.userMessage)
-        const withAgent = upsertMessage(withUser, res.agentMessage)
+        let nextList = state.messagesByThread[threadId] ?? []
+        if (res.userMessage) nextList = upsertMessage(nextList, res.userMessage)
+        const spawned = res.agentMessages ?? (res.agentMessage ? [res.agentMessage] : [])
+        for (const msg of spawned) nextList = upsertMessage(nextList, msg)
         return {
-          messagesByThread: { ...state.messagesByThread, [threadId]: withAgent },
+          messagesByThread: { ...state.messagesByThread, [threadId]: nextList },
           sendingByThread: { ...state.sendingByThread, [threadId]: false }
         }
       })
@@ -110,6 +143,18 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         }
       }))
     }
+  },
+
+  async steerQueuedTurn(daemon, threadId, queueId) {
+    await daemonFetch(daemon, `/api/threads/${threadId}/queue/${queueId}/steer`, {
+      method: 'POST'
+    })
+  },
+
+  async removeQueuedTurn(daemon, threadId, queueId) {
+    await daemonFetch(daemon, `/api/threads/${threadId}/queue/${queueId}`, {
+      method: 'DELETE'
+    })
   },
 
   async abortThread(daemon, threadId) {
@@ -141,10 +186,18 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     }
     set((state) => {
       let nextByThread = state.messagesByThread
+      let nextQueueByThread = state.queueByThread
       let mutated = false
+      let queueMutated = false
 
       for (const event of events) {
-        if (event.kind === 'message_created' || event.kind === 'message_updated') {
+        if (event.kind === 'thread_queue_updated') {
+          if (!queueMutated) {
+            nextQueueByThread = { ...nextQueueByThread }
+            queueMutated = true
+          }
+          nextQueueByThread[event.threadId] = event.queue
+        } else if (event.kind === 'message_created' || event.kind === 'message_updated') {
           if (!mutated) {
             nextByThread = { ...nextByThread }
             mutated = true
@@ -167,7 +220,12 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         }
       }
 
-      return mutated ? { messagesByThread: nextByThread } : state
+      return mutated || queueMutated
+        ? {
+            ...(mutated ? { messagesByThread: nextByThread } : {}),
+            ...(queueMutated ? { queueByThread: nextQueueByThread } : {})
+          }
+        : state
     })
   }
 }))

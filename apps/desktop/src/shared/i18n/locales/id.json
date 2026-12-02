@@ -137,7 +137,9 @@
     "pressEscAgainToStop": "Tekan Esc lagi untuk menghentikan",
     "loadingMessages": "Memuat percakapan…",
     "jumpToBottom": "Ke bagian bawah",
-    "noMentionMatches": "Tidak ada yang cocok"
+    "noMentionMatches": "Tidak ada yang cocok",
+    "queuedHeader": "Antrean ({{count}})",
+    "steer": "Arahkan"
   },
   "handoff": {
     "confirmTitle": "Penyerahan tugas dijeda untuk konfirmasi",
