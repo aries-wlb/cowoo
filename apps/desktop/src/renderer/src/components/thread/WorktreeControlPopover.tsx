@@ -1,5 +1,5 @@
 import type { Project, Thread } from '@cowoo/shared'
-import { GitBranch, Loader2, Trash2 } from 'lucide-react'
+import { ChevronDown, GitBranch, Loader2, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/class-names'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { WorktreeRepoSelector } from './WorktreeRepoSelector'
@@ -109,18 +108,16 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
-            isIsolated
-              ? 'border-brand/30 bg-brand-soft text-brand hover:bg-brand-soft/80'
-              : 'border-border bg-secondary text-foreground hover:bg-accent'
-          )}
+        <Button
+          variant="ghost"
+          size="xs"
+          data-active={isIsolated}
+          className="data-[active=true]:bg-brand-soft data-[active=true]:text-brand-text data-[state=open]:bg-accent"
         >
           <GitBranch className="size-3" />
           <span>{triggerLabel}</span>
-        </button>
+          <ChevronDown className="size-2.5 opacity-60" />
+        </Button>
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-80 space-y-4">

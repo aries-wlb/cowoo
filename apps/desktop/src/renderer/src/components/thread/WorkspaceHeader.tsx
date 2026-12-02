@@ -6,7 +6,6 @@ import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { WorktreeControlPopover } from './WorktreeControlPopover'
@@ -90,7 +89,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
         </div>
       </div>
 
-      <div className="titlebar-no-drag flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <div className="titlebar-no-drag flex shrink-0 items-center gap-1 whitespace-nowrap">
         {directAgent && directAgent.archivedAt == null && projectId && (
           <Button
             variant="ghost"
@@ -110,21 +109,18 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  data-active={rightOpen && diffDrawerOpen}
                   onClick={() =>
                     openTool({ kind: 'changes', projectId: thread.projectId, threadId: thread.id })
                   }
-                  className={cn(
-                    'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition',
-                    rightOpen && diffDrawerOpen
-                      ? 'border-brand/30 bg-brand-soft text-brand hover:bg-brand-soft/80'
-                      : 'border-border bg-secondary text-foreground hover:bg-accent'
-                  )}
+                  className="data-[active=true]:bg-brand-soft data-[active=true]:text-brand-text"
                 >
                   <FileDiff className="size-3" />
                   <span>{t('diff.toggleButton', 'Diff')}</span>
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
                 {t('diff.toggleTooltip', 'Open changes for this conversation')}
