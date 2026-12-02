@@ -59,7 +59,12 @@ jobs:
           "
 
       - name: Build packages and desktop app
-        run: pnpm build
+        env:
+          COWOO_COMMIT_HASH: ${{ github.sha }}
+        run: |
+          export COWOO_COMMIT_HASH="${COWOO_COMMIT_HASH:0:7}"
+          export COWOO_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          pnpm build
 
       - name: Run quality checks
         run: |
@@ -92,6 +97,19 @@ jobs:
           fi
 
           pnpm exec electron-builder --config electron-builder.yml --mac --publish "${PUBLISH_MODE}"
+
+      - name: Update GitHub Release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v') && (github.ref_type == 'tag' || inputs.publish == 'true')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ -f CHANGELOG.md ]]; then
+            node scripts/release-changelog.mjs "${TAG_NAME}" release-notes.md
+            if [[ -s release-notes.md ]]; then
+              gh release edit "${TAG_NAME}" --notes-file release-notes.md
+            fi
+          fi
 
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v4
