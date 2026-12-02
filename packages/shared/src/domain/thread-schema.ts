@@ -39,6 +39,11 @@ export const UpdateThreadInputSchema = z.object({
 })
 export type UpdateThreadInput = z.infer<typeof UpdateThreadInputSchema>
 
+export const BranchThreadInputSchema = z.object({
+  sourceMessageId: z.string().min(1)
+})
+export type BranchThreadInput = z.infer<typeof BranchThreadInputSchema>
+
 export const SetupThreadWorktreeInputSchema = z.object({
   repos: z.array(z.string().trim().min(1)).min(1),
   branchName: z.string().trim().min(1).max(120).optional()
