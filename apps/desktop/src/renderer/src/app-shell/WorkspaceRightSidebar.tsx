@@ -97,7 +97,7 @@ export function WorkspaceRightSidebar() {
       <Tabs.Root
         value={active}
         onValueChange={select}
-        className="flex h-full w-full flex-col bg-background before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-px before:origin-left before:bg-border/70 [@media(min-resolution:2dppx)]:before:scale-x-50"
+        className="flex h-full w-full flex-col border-l border-border bg-background"
       >
         <div className="titlebar-drag flex items-center gap-1 border-b border-border bg-background px-1.5">
           <Tabs.List

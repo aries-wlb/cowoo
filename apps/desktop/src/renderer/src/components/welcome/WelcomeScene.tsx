@@ -1,100 +1,102 @@
-import {
-  ArrowRight,
-  Check,
-  ClipboardCheck,
-  Code2,
-  FileText,
-  Folder,
-  GitBranch,
-  MessagesSquare,
-  Repeat2
-} from 'lucide-react'
+import { ChevronRight, FileCode2, FileDiff, FileText, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AgentDot, TeamScene, WorkspaceOverviewScene } from './WelcomeCollaborationScenes'
 import type { WelcomePage } from './WelcomeGuide'
 import './welcome-scene.css'
 
-export function WelcomeScene({ page }: { page: WelcomePage }) {
+function RelayScene() {
   const { t } = useTranslation()
-  const developer = t('welcomeScene.developer')
+  const dev = t('welcomeScene.developer')
   const tester = t('welcomeScene.tester')
-  const file = 'login-checklist.md'
+  return (
+    <div className="flex w-full max-w-[34rem] flex-col gap-3">
+      <div className="welcome-beat rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-foreground">
+            <span className="font-medium text-brand-text">@{dev}</span>
+            <span>{t('welcomeScene.trace')}</span>
+            <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-brand-text">
+              <FileCode2 className="size-3" />
+              auth.ts
+            </span>
+          </div>
+          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Send className="size-3" />
+          </span>
+        </div>
+      </div>
+      <div className="welcome-beat rounded-lg border border-border bg-card p-3.5 text-xs shadow-sm">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <ChevronRight className="size-3.5 rotate-90 shrink-0" />
+          <span className="font-medium text-brand-text">{t('welcomeScene.handoffStatus')}</span>
+          <span className="truncate">
+            {dev} → {tester}
+          </span>
+        </div>
+        <div className="mt-2 ml-1.5 space-y-1.5 border-l border-border pl-3">
+          <p className="text-foreground">{t('welcomeScene.handoffSummary')}</p>
+          <div className="inline-flex items-center gap-1 font-mono text-[11px] text-brand-text underline decoration-current/50 underline-offset-2">
+            <FileText className="size-3" />
+            src/auth.ts
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FilesSplitScene() {
+  const { t } = useTranslation()
+  const tester = t('welcomeScene.tester')
+  return (
+    <div className="grid h-full w-full max-w-[38rem] grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] overflow-hidden rounded-lg border border-border bg-background shadow-sm">
+      <div className="flex flex-col justify-center gap-2 p-3.5 text-xs">
+        <div className="welcome-beat flex items-start gap-2">
+          <AgentDot label={tester} accent="ready" />
+          <div className="min-w-0 space-y-1">
+            <div className="font-medium text-foreground">{tester}</div>
+            <p className="leading-relaxed text-muted-foreground">
+              {t('welcomeScene.filesReply')}{' '}
+              <span className="font-mono text-[11px] text-brand-text underline decoration-current/50 underline-offset-2">
+                login-checklist.md
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="welcome-beat flex flex-col border-l border-border bg-card">
+        <div className="flex items-center gap-1 border-b border-border bg-background px-2 py-1.5 text-[11px]">
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">
+            <FileText className="size-3 text-brand-text" />
+            login-checklist.md
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-muted-foreground">
+            <FileDiff className="size-3" />
+            {t('welcomeScene.changesTab')}
+          </span>
+        </div>
+        <div className="space-y-1.5 p-3 font-mono text-[11px] leading-relaxed">
+          <div className="font-sans text-xs font-semibold text-foreground">
+            # {t('welcomeScene.checklist')}
+          </div>
+          <div className="text-muted-foreground">- [x] {t('welcomeScene.valid')}</div>
+          <div className="text-muted-foreground">- [x] {t('welcomeScene.expired')}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function WelcomeScene({ page }: { page: WelcomePage }) {
   return (
     <div
       aria-hidden="true"
-      className="welcome-scene flex h-full items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/55 p-5"
+      className="welcome-scene flex h-full items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/55 p-4"
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-[13px] font-medium text-muted-foreground">
-          {page === 'files' ? <FileText /> : page === 'team' ? <Folder /> : <MessagesSquare />}
-          {page === 'files' ? file : t('welcomeScene.project')}
-        </div>
-        {page === 'workspace' && (
-          <div className="space-y-2 p-4 text-[13px]">
-            <div className="welcome-beat ml-auto w-fit max-w-[88%] rounded-lg bg-muted px-3 py-2">
-              {t('welcomeScene.request')}
-            </div>
-            <div className="welcome-beat flex items-center gap-2 text-brand-text">
-              <Code2 />
-              {developer}
-            </div>
-            <div className="welcome-beat ml-6 text-muted-foreground">
-              {t('welcomeScene.lookup')}
-            </div>
-          </div>
-        )}
-        {page === 'team' && (
-          <div className="grid grid-cols-2 gap-3 p-4">
-            {(
-              [
-                [developer, 'devRole', Code2],
-                [tester, 'testRole', ClipboardCheck]
-              ] as const
-            ).map(([name, role, Icon]) => (
-              <div key={role} className="welcome-beat rounded-lg border border-border p-3">
-                <Icon className="mb-2 text-brand-text" />
-                <div className="text-sm font-medium">{name}</div>
-                <div className="mt-1 text-[13px] text-muted-foreground">
-                  {t(`welcomeScene.${role}`)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {page === 'relay' && (
-          <div className="space-y-3 p-4 text-[13px]">
-            <div className="welcome-beat flex items-center gap-2">
-              <Code2 />
-              <strong>@{developer}</strong>
-              <span>{t('welcomeScene.trace')}</span>
-            </div>
-            <div className="welcome-beat flex items-center gap-2 rounded-md bg-brand-soft px-3 py-2 text-brand-text">
-              <Repeat2 />
-              {developer}
-              <ArrowRight />
-              {tester}
-            </div>
-            <div className="welcome-beat flex items-center gap-2">
-              <ClipboardCheck />
-              <strong>{tester}</strong>
-              <span>{t('welcomeScene.write')}</span>
-            </div>
-          </div>
-        )}
-        {page === 'files' && (
-          <div className="space-y-3 p-4 text-[13px]">
-            <div className="welcome-beat flex items-center gap-2 font-medium">
-              <GitBranch />
-              {t('welcomeScene.checklist')}
-            </div>
-            {['valid', 'expired'].map((key) => (
-              <div key={key} className="welcome-beat flex items-center gap-2 text-muted-foreground">
-                <Check className="text-brand-text" />
-                {t(`welcomeScene.${key}`)}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {page === 'workspace' && <WorkspaceOverviewScene />}
+      {page === 'team' && <TeamScene />}
+      {page === 'relay' && <RelayScene />}
+      {page === 'files' && <FilesSplitScene />}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import type {
 } from '@cowoo/shared'
 
 export interface CowooDesktopBridge {
+  platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
   pickFolders(): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
@@ -14,6 +15,7 @@ export interface CowooDesktopBridge {
   installUpdate(): Promise<void>
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
+  revealInFileManager(path: string): Promise<void>
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void

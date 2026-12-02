@@ -165,17 +165,20 @@ export async function searchMentionPaths(
 export async function searchWorkspaceMentions(
   workspace: Workspace,
   input: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  isSkillEnabled?: (canonicalPath: string) => boolean
 ): Promise<WorkspaceMention[]> {
   const query = input.trim().toLowerCase()
   const [catalog, paths] = await Promise.all([
-    listSkillCatalog(workspace.mounts.map((m) => m.path)),
+    listSkillCatalog(workspace.mounts.map((m) => m.path), { isEnabled: isSkillEnabled }),
     searchMentionPaths(workspace, query, signal)
   ])
   const skills = catalog
     .filter(
       (skill) =>
-        skill.name.toLowerCase().includes(query) || skill.description.toLowerCase().includes(query)
+        skill.enabled &&
+        (skill.name.toLowerCase().includes(query) ||
+          skill.description.toLowerCase().includes(query))
     )
     .map(({ name, description, path }) => ({ kind: 'skill' as const, name, description, path }))
   return [...skills, ...paths]

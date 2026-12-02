@@ -1,6 +1,6 @@
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
-import { ArrowLeft, Cpu, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, Cpu, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -35,6 +35,11 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       label: t('settings.agentsClisNav', 'Agent Engines'),
       icon: Cpu,
       badge: installedCount > 0 ? String(installedCount) : undefined
+    },
+    {
+      id: 'skills',
+      label: t('settings.skillsNav', 'Skills'),
+      icon: Sparkles
     }
   ]
 

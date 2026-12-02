@@ -1,4 +1,5 @@
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 import { UiLanguageSchema, type AppUpdateState } from '@cowoo/shared'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
@@ -157,6 +158,11 @@ ipcMain.handle('cowoo:open-external-url', async (_event, rawUrl: unknown) => {
   } catch {
     return
   }
+})
+
+ipcMain.handle('cowoo:reveal-in-file-manager', (_event, rawPath: unknown) => {
+  if (typeof rawPath !== 'string' || !isAbsolute(rawPath) || !existsSync(rawPath)) return
+  shell.showItemInFolder(rawPath)
 })
 
 void app.whenReady().then(async () => {

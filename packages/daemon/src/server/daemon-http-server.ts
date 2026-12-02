@@ -11,6 +11,7 @@ import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import { SkillSettingsStore } from '../settings/skill-settings-store.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
   generateDaemonToken,
@@ -51,6 +52,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const repository = new ProjectRepository(database.db, paths)
   const memoryStore = new AgentMemoryStore(paths)
   const engineSettingsStore = new EngineSettingsStore(paths)
+  const skillSettingsStore = new SkillSettingsStore(paths)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 
@@ -108,7 +110,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
-  registerFileBrowserRoutes(app, paths, repository)
+  registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
   registerWorkspaceRoutes(app, { repository, memoryStore })
   registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
   registerMcpRoutes(app, { db: database.db, paths, repository, memoryStore, broadcast })

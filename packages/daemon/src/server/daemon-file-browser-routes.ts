@@ -1,9 +1,10 @@
-import { listSkillCatalog } from '../workspace/skill-catalog.js'
+import { listSkillCatalog, readSkillDocument } from '../workspace/skill-catalog.js'
 import { searchWorkspaceMentions } from '../workspace/workspace-mention-search.js'
-import { SaveFileInputSchema } from '@cowoo/shared'
+import { SaveFileInputSchema, UpdateSkillEnabledInputSchema } from '@cowoo/shared'
 import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { SkillSettingsStore } from '../settings/skill-settings-store.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 import {
   readPreviewImage,
@@ -17,19 +18,53 @@ import {
 export function registerFileBrowserRoutes(
   app: Hono,
   paths: CowooPaths,
-  repository: ProjectRepository
+  repository: ProjectRepository,
+  skillSettings: SkillSettingsStore
 ): void {
+  const isSkillEnabled = (canonicalPath: string) => skillSettings.isEnabled(canonicalPath)
+
   app.get('/api/settings/skills', async (c) => {
     const projectId = c.req.query('projectId')
     const threadId = c.req.query('threadId')
-    if (!projectId && !threadId) return c.json(await listSkillCatalog([]))
+    const rawScope = c.req.query('scope')
+    const scopeFilter =
+      rawScope === 'user' || rawScope === 'workspace' ? rawScope : ('all' as const)
+    if (!projectId && !threadId) {
+      return c.json(await listSkillCatalog([], { scopeFilter, isEnabled: isSkillEnabled }))
+    }
     const project = projectId ? repository.getProjectById(projectId) : null
     const thread = threadId ? repository.getThreadById(threadId) : null
     if (!project || (threadId && thread?.projectId !== project.id))
       return c.json({ error: 'Workspace not found' }, 404)
     return c.json(
-      await listSkillCatalog(fileWorkspace(paths, project, thread).mounts.map((m) => m.path))
+      await listSkillCatalog(
+        fileWorkspace(paths, project, thread).mounts.map((m) => m.path),
+        { scopeFilter, isEnabled: isSkillEnabled }
+      )
     )
+  })
+
+  app.get('/api/settings/skills/content', async (c) => {
+    const path = c.req.query('path') ?? ''
+    if (!path) return c.json({ error: 'Missing skill path' }, 400)
+    const rawScope = c.req.query('scope')
+    const scope = rawScope === 'workspace' ? 'workspace' : 'user'
+    try {
+      return c.json(await readSkillDocument(path, { scope, isEnabled: isSkillEnabled }))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        return c.json({ error: 'Skill not found' }, 404)
+      return c.json({ error: error instanceof Error ? error.message : 'Skill unavailable' }, 400)
+    }
+  })
+
+  app.patch('/api/settings/skills', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
+    const parsed = UpdateSkillEnabledInputSchema.safeParse(body)
+    if (!parsed.success) return c.json({ error: 'Invalid skill toggle payload' }, 400)
+    const enabled = skillSettings.setEnabled(parsed.data.path, parsed.data.enabled)
+    return c.json({ path: parsed.data.path, enabled })
   })
   app.on(['GET', 'PUT'], '/api/projects/:projectId/files/:operation', async (c) => {
     const project = repository.getProjectById(c.req.param('projectId'))
@@ -58,7 +93,9 @@ export function registerFileBrowserRoutes(
         })
       }
       if (c.req.param('operation') === 'mentions')
-        return c.json(await searchWorkspaceMentions(workspace, path, c.req.raw.signal))
+        return c.json(
+          await searchWorkspaceMentions(workspace, path, c.req.raw.signal, isSkillEnabled)
+        )
       if (c.req.param('operation') === 'tree')
         return c.json({ entries: await listWorkspaceDirectory(workspace, path) })
       if (c.req.param('operation') === 'preview' && path)

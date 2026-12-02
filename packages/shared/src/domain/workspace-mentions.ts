@@ -4,9 +4,21 @@ export const SkillCatalogEntrySchema = z.object({
   name: z.string().min(1),
   description: z.string(),
   scope: z.enum(['user', 'workspace']),
-  path: z.string().min(1)
+  path: z.string().min(1),
+  enabled: z.boolean().default(true)
 })
 export type SkillCatalogEntry = z.infer<typeof SkillCatalogEntrySchema>
+
+export const SkillDocumentSchema = SkillCatalogEntrySchema.extend({
+  content: z.string()
+})
+export type SkillDocument = z.infer<typeof SkillDocumentSchema>
+
+export const UpdateSkillEnabledInputSchema = z.object({
+  path: z.string().min(1),
+  enabled: z.boolean()
+})
+export type UpdateSkillEnabledInput = z.infer<typeof UpdateSkillEnabledInputSchema>
 
 export const WorkspaceMentionSchema = z.discriminatedUnion('kind', [
   z.object({

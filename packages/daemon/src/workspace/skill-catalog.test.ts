@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { listSkillCatalog } from './skill-catalog.js'
+import { listSkillCatalog, readSkillDocument } from './skill-catalog.js'
 
 async function skill(root: string, name: string, text: string) {
   const folder = join(root, '.agents/skills', name)
@@ -33,15 +33,33 @@ it('reads immediate workspace and user skill metadata and deduplicates linked in
     )
     const entries = await listSkillCatalog([repo], user)
     expect(entries).toEqual([
-      { name: 'fallback', description: '', scope: 'user', path: fallback },
+      { name: 'fallback', description: '', scope: 'user', path: fallback, enabled: true },
       {
         name: 'Project review',
         description: 'Review changes before shipping.',
         scope: 'workspace',
-        path
+        path,
+        enabled: true
+      }
+    ])
+    expect(await listSkillCatalog([repo], { userRoot: user, scopeFilter: 'workspace' })).toEqual([
+      {
+        name: 'Project review',
+        description: 'Review changes before shipping.',
+        scope: 'workspace',
+        path,
+        enabled: true
       }
     ])
     expect((await listSkillCatalog([], user)).every((entry) => entry.scope === 'user')).toBe(true)
+    const doc = await readSkillDocument(path, { scope: 'workspace', isEnabled: () => false })
+    expect(doc).toMatchObject({
+      name: 'Project review',
+      description: 'Review changes before shipping.',
+      scope: 'workspace',
+      enabled: false
+    })
+    expect(doc.content).toContain('Body')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

@@ -4,6 +4,7 @@ import { useUiShellStore } from '@/state/ui-shell-store'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
+import { SkillsSettingsSection } from './SkillsSettingsSection'
 
 export function SettingsPage({ appearance }: { appearance: DocumentAppearance }) {
   const closeSettings = useUiShellStore((s) => s.closeSettings)
@@ -45,8 +46,10 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
                 language={language}
                 onChangeLanguage={(next) => void setLanguage(next)}
               />
-            ) : (
+            ) : activeSection === 'engines' ? (
               <EnginesSettingsSection />
+            ) : (
+              <SkillsSettingsSection />
             )}
           </div>
         </div>

@@ -7,6 +7,7 @@ import type {
 import { contextBridge, ipcRenderer } from 'electron'
 
 export interface CowooDesktopBridge {
+  platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
   pickFolders(): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
@@ -15,12 +16,14 @@ export interface CowooDesktopBridge {
   installUpdate(): Promise<void>
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
+  revealInFileManager(path: string): Promise<void>
   onOpenSettings(listener: () => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
 }
 
 const bridge: CowooDesktopBridge = {
+  platform: process.platform,
   getDaemonConnection: () => ipcRenderer.invoke('cowoo:get-daemon-connection'),
   pickFolders: () => ipcRenderer.invoke('cowoo:pick-folders'),
   setLanguage: (language) => ipcRenderer.invoke('cowoo:set-language', language),
@@ -29,6 +32,7 @@ const bridge: CowooDesktopBridge = {
   installUpdate: () => ipcRenderer.invoke('cowoo:install-update'),
   downloadImage: (url) => ipcRenderer.invoke('cowoo:download-image', url),
   openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),
+  revealInFileManager: (path) => ipcRenderer.invoke('cowoo:reveal-in-file-manager', path),
   onOpenSettings: (listener) => {
     const wrapped = () => listener()
     ipcRenderer.on('cowoo:open-settings', wrapped)

@@ -140,7 +140,6 @@ body,
   html.mac-window,
   .mac-window body,
   .mac-window #root,
-  .mac-window .window-sidebar,
   .mac-window .workspace-file-drawer[data-pinned='true'] {
     background-color: transparent;
   }

@@ -13,7 +13,7 @@ import {
   type WorkspaceToolTab
 } from './workspace-tool-tabs'
 
-export type SettingsSectionId = 'general' | 'engines'
+export type SettingsSectionId = 'general' | 'engines' | 'skills'
 
 export type ProjectEditorTarget =
   | { readonly mode: 'create' }
