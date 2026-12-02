@@ -205,6 +205,10 @@
     "acp_custom": "Custom Agent"
   },
   "settings": {
+    "archivedAgents": "Archived Agents",
+    "archivedAgentScopes": "Archived agent scope",
+    "archivedAgentsLoadError": "Could not load archived agents.",
+    "archivedAgentsEmpty": "No archived agents",
     "fontFamily": "Font",
     "font_system": "System font",
     "fontSize": "Interface font size",
@@ -325,6 +329,16 @@
     "teal": "Teal"
   },
   "agent": {
+    "archive": "Archive",
+    "archiveConfirm": "Archive {{name}}? Their chat history will be kept.",
+    "archived": "Archived",
+    "archiveBusy": "Wait for the current turn to finish and resolve any pending handoffs before archiving.",
+    "archiveError": "Could not archive this agent.",
+    "restore": "Restore Agent",
+    "restoreError": "Could not restore this agent.",
+    "viewDirectHistory": "View direct chat",
+    "noDirectHistory": "This agent has no direct chat history.",
+    "historyLoadError": "Could not load direct chat history.",
     "nameFormat": "Use 1–40 letters (A–Z), digits, spaces, hyphens or underscores.",
     "uploadAvatar": "Upload avatar image",
     "useTextAvatar": "Use text avatar",
@@ -346,6 +360,8 @@
     "modelLabel": "Model",
     "defaultModel": "Engine Default",
     "defaultModelNamed": "Default ({{model}})",
+    "createDescription": "Choose an avatar and name, then define the agent’s role in a direct chat.",
+    "welcomeMessage": "Hi! What should I be responsible for in this project? Tell me what you’d like me to own, where I should start, and any conventions I should follow. We can use that to shape my identity and responsibilities.",
     "createOnly": "Create Agent",
     "inspectorSubtitle": "Inspect or edit this role identity and Markdown memory.",
     "scopeSummary": "Agent Responsibilities",

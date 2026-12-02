@@ -50,7 +50,9 @@ export interface CowooMcpExecutorDeps {
 }
 
 function loadAgentById(db: DatabaseSync, agentId: string): Agent | null {
-  const row = db.prepare('SELECT * FROM agents WHERE id = ?').get(agentId) as AgentRow | undefined
+  const row = db
+    .prepare('SELECT * FROM agents WHERE id = ? AND archived_at IS NULL')
+    .get(agentId) as AgentRow | undefined
   return row ? rowToAgent(row) : null
 }
 
@@ -63,8 +65,8 @@ function findProjectAgentByName(
   const rows = db
     .prepare(
       `SELECT * FROM agents
-       WHERE project_id = ?
-          OR id IN (SELECT agent_id FROM project_global_agents WHERE project_id = ?)`
+       WHERE archived_at IS NULL
+         AND (project_id = ? OR id IN (SELECT agent_id FROM project_global_agents WHERE project_id = ?))`
     )
     .all(projectId, projectId) as unknown as AgentRow[]
 

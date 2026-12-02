@@ -1,8 +1,3 @@
-export interface InspectedAgentRef {
-  projectId: string
-  agentId: string
-}
-
 export type WorkspaceFileTab = {
   kind: 'file'
   projectId: string
@@ -17,13 +12,10 @@ export type WorkspaceFileTab = {
 export type WorkspaceToolTab =
   | WorkspaceFileTab
   | { kind: 'changes'; projectId: string; threadId: string }
-  | { kind: 'profile'; projectId: string; agentId?: string }
 
 export function toolTabId(tab: WorkspaceToolTab): string {
   if (tab.kind === 'file') return JSON.stringify(['file', tab.projectId, tab.threadId, tab.path])
-  return tab.kind === 'changes'
-    ? `changes/${tab.threadId}`
-    : `profile/${tab.projectId}/${tab.agentId ?? 'new'}`
+  return `changes/${tab.threadId}`
 }
 
 export interface WorkspaceTabs {

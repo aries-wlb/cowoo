@@ -111,7 +111,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
 
   registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
   registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
-  registerWorkspaceRoutes(app, { repository, memoryStore })
+  registerWorkspaceRoutes(app, { repository, memoryStore, broadcast })
   registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
   registerMcpRoutes(app, { db: database.db, paths, repository, memoryStore, broadcast })
 

@@ -1,7 +1,7 @@
 import type {
   Agent,
   DaemonRuntimeInfo,
-  CreateAgentInput,
+  CreateProjectAgentInput,
   Project,
   Thread,
   ThreadStatus,
@@ -35,9 +35,10 @@ export interface WorkspaceState {
   updateThread(threadId: string, patch: UpdateThreadInput): Promise<Thread | null>
   createAgent(
     projectId: string,
-    input: Pick<CreateAgentInput, 'name' | 'engine' | 'avatar'> & { model?: string | null }
-  ): Promise<Agent | null>
+    input: CreateProjectAgentInput & { welcomeMessage: string }
+  ): Promise<{ agent: Agent; thread: Thread }>
   updateAgentModel(agentId: string, projectId: string | null, model: string | null): Promise<void>
+  setAgentArchived(agentId: string, archived: boolean): Promise<Agent>
   upsertAgent(agent: Agent): void
   upsertThread(thread: Thread): void
   updateThreadStatus(threadId: string, status: ThreadStatus): void

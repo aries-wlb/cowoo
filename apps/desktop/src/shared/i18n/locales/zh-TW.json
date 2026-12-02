@@ -205,6 +205,10 @@
     "acp_custom": "自訂代理程式"
   },
   "settings": {
+    "archivedAgents": "已封存的代理程式",
+    "archivedAgentScopes": "已封存代理程式的範圍",
+    "archivedAgentsLoadError": "無法載入已封存的代理程式。",
+    "archivedAgentsEmpty": "沒有已封存的代理程式",
     "fontFamily": "字體",
     "font_system": "系統字體",
     "fontSize": "介面字級",
@@ -325,6 +329,16 @@
     "teal": "青色"
   },
   "agent": {
+    "archive": "封存",
+    "archiveConfirm": "要封存 {{name}} 嗎？對話記錄會保留。",
+    "archived": "已封存",
+    "archiveBusy": "請等目前的回合結束，並處理待決的交接後再封存。",
+    "archiveError": "無法封存此代理程式。",
+    "restore": "還原代理程式",
+    "restoreError": "無法還原此代理程式。",
+    "viewDirectHistory": "查看私聊",
+    "noDirectHistory": "此代理程式沒有私聊記錄。",
+    "historyLoadError": "無法載入私聊記錄。",
     "nameFormat": "名稱限 1–40 個字元，可使用英文字母、數字、空格、連字號及底線。",
     "uploadAvatar": "上傳頭像圖片",
     "useTextAvatar": "使用文字頭像",
@@ -346,6 +360,8 @@
     "modelLabel": "模型",
     "defaultModel": "引擎預設值",
     "defaultModelNamed": "預設 ({{model}})",
+    "createDescription": "選擇頭像並命名，接著在私聊中確認代理程式的角色。",
+    "welcomeMessage": "你好！你希望我在這個專案中負責什麼？可以告訴我我該負責哪些工作、從哪裡開始，以及有哪些約定需要遵守。我們可以一起釐清我的角色與職責。",
     "createOnly": "建立代理程式",
     "inspectorSubtitle": "查看或編輯此角色的身分與 Markdown 記憶。",
     "scopeSummary": "代理程式職責",

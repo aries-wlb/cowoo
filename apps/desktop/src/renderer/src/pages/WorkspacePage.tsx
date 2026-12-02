@@ -1,3 +1,4 @@
+import { AgentProfileDialog } from '@/components/agents/AgentProfileDialog'
 import { AppLoadingScreen } from '@/app-shell/AppLoadingScreen'
 import { ProjectEditorDialog } from '@/components/projects/ProjectEditorDialog'
 import { WorkspaceSidebar } from '@/components/sidebar/WorkspaceSidebar'
@@ -20,6 +21,7 @@ export function WorkspacePage() {
       <ThreadWorkspace />
       <WorkspaceRightSidebar />
       <ProjectEditorDialog />
+      <AgentProfileDialog />
     </div>
   )
 }

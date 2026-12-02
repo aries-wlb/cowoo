@@ -146,6 +146,11 @@ export class CowooDatabase {
       this.db.exec('ALTER TABLE threads ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0')
       this.db.prepare('INSERT INTO schema_migrations VALUES (4, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 5').get()) return
+      this.db.exec('ALTER TABLE agents ADD COLUMN archived_at INTEGER')
+      this.db.prepare('INSERT INTO schema_migrations VALUES (5, ?)').run(Date.now())
+    })
   }
 
   close(): void {

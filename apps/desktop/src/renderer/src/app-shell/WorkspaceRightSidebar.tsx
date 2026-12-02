@@ -1,10 +1,9 @@
 import { FloatingFileTree } from '@/components/files/FloatingFileTree'
 import { WorkspaceFilePanel } from '@/components/files/WorkspaceFilePanel'
-import { FileText, FileDiff, PanelRightClose, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { FileText, FileDiff, PanelRightClose, Plus, X } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AgentProfilePanel } from '@/components/agents/AgentProfilePanel'
 import { GitDiffDrawer } from '@/components/thread/GitDiffDrawer'
 import { Button } from '@/components/ui/button'
 import { useUiShellStore } from '@/state/ui-shell-store'
@@ -16,13 +15,11 @@ import { WorkspaceToolsHome } from './WorkspaceToolsHome'
 const ToolTab = memo(function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
   const { t } = useTranslation()
   const name = useWorkspaceStore((s) =>
-    tab.kind === 'profile'
-      ? s.agentsByProject[tab.projectId]?.find((a) => a.id === tab.agentId)?.name
-      : tab.kind === 'changes'
-        ? s.threadsByProject[tab.projectId]?.find((thread) => thread.id === tab.threadId)?.title
-        : tab.path.split(/[\\/]/).pop()
+    tab.kind === 'changes'
+      ? s.threadsByProject[tab.projectId]?.find((thread) => thread.id === tab.threadId)?.title
+      : tab.path.split(/[\\/]/).pop()
   )
-  const label = tab.kind === 'changes' ? t('diff.title') : (name ?? t('sidebar.addAgent'))
+  const label = tab.kind === 'changes' ? t('diff.title') : (name ?? tab.path)
   const title =
     tab.kind === 'file' ? tab.path : tab.kind === 'changes' && name ? `${label} · ${name}` : label
   const id = toolTabId(tab)
@@ -47,13 +44,7 @@ const ToolTab = memo(function ToolTab({ tab }: { tab: WorkspaceToolTab }) {
           }}
           className={`max-w-36 gap-1.5 px-2 ${preview ? 'italic [app-region:no-drag]' : '[app-region:drag] data-[state=inactive]:[app-region:no-drag]'}`}
         >
-          {tab.kind === 'file' ? (
-            <FileText />
-          ) : tab.kind === 'changes' ? (
-            <FileDiff />
-          ) : (
-            <SlidersHorizontal />
-          )}
+          {tab.kind === 'file' ? <FileText /> : <FileDiff />}
           <span className="truncate">
             {tab.kind === 'file' && tab.dirty ? `• ${label}` : label}
           </span>
@@ -149,8 +140,6 @@ export function WorkspaceRightSidebar() {
             >
               {tab.kind === 'file' ? (
                 <WorkspaceFilePanel tab={tab} />
-              ) : tab.kind === 'profile' ? (
-                <AgentProfilePanel projectId={tab.projectId} agentId={tab.agentId} />
               ) : (
                 <GitDiffDrawer
                   projectId={tab.projectId}

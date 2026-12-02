@@ -28,6 +28,7 @@ export interface AgentRow {
   project_id: string | null
   name: string
   scope_summary: string
+  archived_at: number | null
   engine: EngineKind
   transport: TransportKind
   model: string | null
@@ -82,6 +83,7 @@ export function rowToAgent(row: AgentRow): Agent {
     projectId: row.project_id,
     name: row.name,
     scopeSummary: row.scope_summary,
+    archivedAt: row.archived_at,
     engine: row.engine,
     transport: row.transport,
     model: row.model,

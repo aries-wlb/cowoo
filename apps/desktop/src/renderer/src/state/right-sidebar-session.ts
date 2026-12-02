@@ -12,7 +12,6 @@ function isToolTab(value: unknown): value is WorkspaceToolTab {
     !('kind' in value)
   )
     return false
-  if (value.kind === 'profile') return !('agentId' in value) || typeof value.agentId === 'string'
   if (!('threadId' in value)) return false
   if (value.kind === 'changes') return typeof value.threadId === 'string'
   return (

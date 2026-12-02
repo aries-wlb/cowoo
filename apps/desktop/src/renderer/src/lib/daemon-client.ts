@@ -1,5 +1,14 @@
 import type { DaemonRuntimeInfo } from '@cowoo/shared'
 
+export class DaemonRequestError extends Error {
+  constructor(
+    readonly status: number,
+    detail: string
+  ) {
+    super(`Daemon ${status}: ${detail}`)
+  }
+}
+
 export async function daemonResponse(
   daemon: DaemonRuntimeInfo,
   path: string,
@@ -15,7 +24,7 @@ export async function daemonResponse(
   })
   if (!response.ok) {
     const text = await response.text()
-    throw new Error(`Daemon ${response.status}: ${text}`)
+    throw new DaemonRequestError(response.status, text)
   }
   return response
 }

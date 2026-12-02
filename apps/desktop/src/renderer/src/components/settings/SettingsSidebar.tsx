@@ -1,6 +1,6 @@
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
-import { ArrowLeft, Cpu, Info, Palette, Sparkles } from 'lucide-react'
+import { Archive, ArrowLeft, Cpu, Info, Palette, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
@@ -43,7 +43,8 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       id: 'skills',
       label: t('settings.skillsNav', 'Skills'),
       icon: Sparkles
-    }
+    },
+    { id: 'archivedAgents', label: t('settings.archivedAgents', 'Archived Agents'), icon: Archive }
   ]
 
   const aboutItem: NavItem = {

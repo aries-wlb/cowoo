@@ -12,7 +12,7 @@ export function WorkspaceToolsHome() {
   const agents = useWorkspaceStore((s) =>
     projectId ? (s.agentsByProject[projectId] ?? EMPTY_AGENTS) : EMPTY_AGENTS
   )
-  const openTool = useUiShellStore((s) => s.openTool)
+  const { openTool, openCreateAgent, inspectAgent } = useUiShellStore.getState()
   const actionClass =
     'h-20 flex-col items-start justify-between rounded-xl bg-muted/65 p-3 text-xs font-medium hover:bg-accent'
   return (
@@ -33,7 +33,7 @@ export function WorkspaceToolsHome() {
           className={actionClass}
           variant="ghost"
           disabled={!projectId}
-          onClick={() => projectId && openTool({ kind: 'profile', projectId })}
+          onClick={() => projectId && openCreateAgent(projectId)}
         >
           <UserRoundPlus />
           {t('sidebar.addAgent')}
@@ -43,23 +43,25 @@ export function WorkspaceToolsHome() {
         <h2 className="mb-2 px-2 text-xs font-medium text-muted-foreground">
           {t('sidebar.agents')}
         </h2>
-        {agents.map((agent) => (
-          <Button
-            key={agent.id}
-            variant="ghost"
-            className="h-12 w-full justify-start gap-3 rounded-lg px-2 text-left"
-            onClick={() => projectId && openTool({ kind: 'profile', projectId, agentId: agent.id })}
-          >
-            <AgentAvatar agent={agent} size="sm" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm">{agent.name}</span>
-              <span className="truncate text-xs font-normal text-muted-foreground">
-                {t(`engineNames.${agent.engine}`)}
-                {agent.model && ` · ${agent.model}`}
+        {agents
+          .filter((agent) => agent.archivedAt == null)
+          .map((agent) => (
+            <Button
+              key={agent.id}
+              variant="ghost"
+              className="h-12 w-full justify-start gap-3 rounded-lg px-2 text-left"
+              onClick={() => projectId && inspectAgent({ projectId, agentId: agent.id })}
+            >
+              <AgentAvatar agent={agent} size="sm" />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm">{agent.name}</span>
+                <span className="truncate text-xs font-normal text-muted-foreground">
+                  {t(`engineNames.${agent.engine}`)}
+                  {agent.model && ` · ${agent.model}`}
+                </span>
               </span>
-            </span>
-          </Button>
-        ))}
+            </Button>
+          ))}
         {!projectId && (
           <Button
             variant="ghost"

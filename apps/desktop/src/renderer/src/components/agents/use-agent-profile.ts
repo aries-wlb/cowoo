@@ -1,8 +1,7 @@
 import { readAvatarAppearance, type Agent, type EngineKind } from '@cowoo/shared'
 import { useEffect, useRef, useState } from 'react'
-import { daemonFetch } from '@/lib/daemon-client'
+import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
-import { toolTabId } from '@/state/workspace-tool-tabs'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 interface ProfileMemory {
@@ -35,9 +34,9 @@ export function useAgentProfile(projectId: string, agentId?: string) {
   const [scope, setScope] = useState('')
   const [ready, setReady] = useState(!agentId)
   const [saving, setSaving] = useState(false)
+  const [archiveError, setArchiveError] = useState<'busy' | 'failed' | null>(null)
   const [error, setError] = useState('')
   const baseline = useRef<ProfileMemory | null>(null)
-  const savedId = useRef(agentId)
   useEffect(() => {
     if (!daemon || !agentId) return
     let active = true
@@ -62,25 +61,25 @@ export function useAgentProfile(projectId: string, agentId?: string) {
       active = false
     }
   }, [daemon, agentId])
-  const close = () =>
-    useUiShellStore.getState().closeTool(toolTabId({ kind: 'profile', projectId, agentId }))
-  async function save() {
-    if (!daemon || !ready || !selectedEngine || saving) return
+  const close = useUiShellStore((s) => s.closeAgentEditor)
+  async function save(welcomeMessage: string) {
+    if (!daemon || !ready || saving) return
     setSaving(true)
     setError('')
+    setArchiveError(null)
     try {
       const workspace = useWorkspaceStore.getState()
-      const fields = { name: name.trim(), avatar, engine: selectedEngine, model }
-      const agent = savedId.current
-        ? (
-            await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${savedId.current}`, {
-              method: 'PATCH',
-              body: JSON.stringify(fields)
-            })
-          ).agent
-        : await workspace.createAgent(projectId, fields)
-      if (!agent) throw new Error('Agent unavailable')
-      savedId.current = agent.id
+      const fields = { name: name.trim(), avatar, engine: selectedEngine ?? 'claude', model }
+      if (!agentId) {
+        const { thread } = await workspace.createAgent(projectId, { ...fields, welcomeMessage })
+        workspace.selectThread(projectId, thread.id)
+        close()
+        return
+      }
+      const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(fields)
+      })
       workspace.upsertAgent(agent)
       const before = baseline.current
       const patch = {
@@ -98,7 +97,6 @@ export function useAgentProfile(projectId: string, agentId?: string) {
         workspace.upsertAgent(data.agent)
       }
       if (!agent.projectId) await workspace.loadProjectChildren(projectId)
-      if (!agentId) workspace.openDirectChat(projectId, agent.id)
       close()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -106,8 +104,27 @@ export function useAgentProfile(projectId: string, agentId?: string) {
       setSaving(false)
     }
   }
+  async function archive() {
+    if (!agentId || saving) return
+    setSaving(true)
+    setError('')
+    setArchiveError(null)
+    try {
+      await useWorkspaceStore.getState().setAgentArchived(agentId, true)
+      close()
+    } catch (failure) {
+      setArchiveError(
+        failure instanceof DaemonRequestError && failure.status === 409 ? 'busy' : 'failed'
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return {
     original,
+    archive,
+    archiveError,
     name,
     setName,
     avatar,

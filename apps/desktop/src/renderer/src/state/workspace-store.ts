@@ -1,4 +1,4 @@
-import type { Agent, Project, Thread } from '@cowoo/shared'
+import type { Agent, Project, SetAgentArchivedInput, Thread } from '@cowoo/shared'
 import type { WorkspaceState } from './workspace-state'
 import { create } from 'zustand'
 import { createThreadActions } from './workspace-thread-actions'
@@ -140,8 +140,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
 
   async createAgent(projectId, input) {
     const daemon = get().daemon
-    if (!daemon) return null
-    const { agent } = await daemonFetch<{ agent: Agent }>(
+    if (!daemon) throw new Error('Daemon unavailable')
+    const result = await daemonFetch<{ agent: Agent; thread: Thread }>(
       daemon,
       `/api/projects/${projectId}/agents`,
       {
@@ -149,8 +149,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
         body: JSON.stringify(input)
       }
     )
-    get().upsertAgent(agent)
-    return agent
+    get().upsertAgent(result.agent)
+    get().upsertThread(result.thread)
+    return result
   },
 
   async updateAgentModel(agentId, projectId, model) {
@@ -164,16 +165,33 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     if (projectId && !agent.projectId) await get().loadProjectChildren(projectId)
   },
 
+  async setAgentArchived(agentId, archived) {
+    const daemon = get().daemon
+    if (!daemon) throw new Error('Daemon unavailable')
+    const input: SetAgentArchivedInput = { archived }
+    const { agent } = await daemonFetch<{ agent: Agent }>(
+      daemon,
+      `/api/agents/${agentId}/archive`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    )
+    get().upsertAgent(agent)
+    return agent
+  },
+
   upsertAgent(agent) {
-    if (!agent.projectId) return
-    const projectId = agent.projectId
     set((state) => {
-      const existing = state.agentsByProject[projectId]
-      return existing
-        ? {
-            agentsByProject: { ...state.agentsByProject, [projectId]: upsertById(existing, agent) }
-          }
-        : state
+      const agentsByProject = { ...state.agentsByProject }
+      const projects = agent.projectId ? [agent.projectId] : Object.keys(agentsByProject)
+      for (const id of projects) {
+        const agents = agentsByProject[id]
+        if (agents && (agent.projectId || agents.some((item) => item.id === agent.id))) {
+          agentsByProject[id] = upsertById(agents, agent)
+        }
+      }
+      return { agentsByProject }
     })
   },
 

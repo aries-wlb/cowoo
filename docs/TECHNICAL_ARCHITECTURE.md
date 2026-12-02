@@ -139,6 +139,8 @@ export type UnifiedAgentEvent =
 
 ### 3.2 Three Underlying Transports
 
+The project agent creation endpoint accepts optional `welcomeMessage` text. When supplied, the daemon creates the agent, its direct thread, and a completed welcome message in one SQLite transaction, then returns the agent and thread. The next user message starts or resumes the engine session through the normal turn runner.
+
 Cowoo's agent-facing prompt sources live in [`packages/daemon/src/prompts/`](../packages/daemon/src/prompts/). `agent-system-context.ts` builds the per-turn context and optional naming instruction. `learn-prompt.ts` handles `/learn`. `handoff-prompt.ts` formats both sides of an async relay. `cowoo-mcp-tool-catalog.ts` defines the tool and parameter descriptions exposed to engines. The adapters deliver the assembled context through their native transports.
 
 Assistant replies persist ordered text and tool steps. Adjacent text chunks from the same engine message form one step, and the latest text step supplies the visible reply. Earlier text is available alongside tool calls in the collapsed execution trace. Existing messages without text steps retain their stored body.
@@ -150,6 +152,8 @@ Authenticated `GET /api/projects/:projectId/files/mentions` searches mounted rep
 Task threads store a `pinned` flag in SQLite (migration 4). Project thread lists place pinned threads first. Deleting an inactive task thread cascades to its conversation, handoffs, and session records, preserves files and Git worktrees, and emits `thread_deleted` to connected clients.
 
 SQLite enforces one direct thread per `(project_id, direct_agent_id)` with a partial unique index. `POST /api/projects/:projectId/agents/:agentId/direct-thread` verifies project membership and returns or creates that thread transactionally. Direct conversations use the project workspace policy, a fixed human-message recipient, and no MCP handoff tool. Agent avatar preferences live in `config_json.avatar` as text, an optional palette index, and an optional 128-pixel WebP thumbnail. Legacy string values supply the avatar text. Identity and memory remain agent-scoped Markdown files.
+
+The nullable `agents.archived_at` timestamp records archive state while preserving the agent, messages, threads, native sessions, and Markdown files. The project roster endpoint includes archived records for historical rendering. The daemon excludes them from turn routing and MCP handoff lookup. `PATCH /api/agents/:agentId/archive` accepts `{ archived: boolean }` and broadcasts `agent_updated`. It rejects built-in agents and blocks archiving while a turn or unresolved handoff involves the agent. `GET /api/settings/archived-agents` supplies the Global and project archive lists.
 
 Task threads start unnamed. Cowoo instructs the first addressed agent to summarize the opening request in the user's language using `set_thread_title({ title })` during its regular turn. Only the first addressed agent may name a pending or legacy prompt-titled task thread. A native session title can also supply the summary. The first accepted title is persisted with `title_source = 'native'` and broadcast through `thread_updated`. Direct chats and manually named threads are excluded.
 

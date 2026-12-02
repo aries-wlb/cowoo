@@ -92,7 +92,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
       </div>
 
       <div className="titlebar-no-drag flex shrink-0 items-center gap-2 whitespace-nowrap">
-        {directAgent && projectId && (
+        {directAgent && directAgent.archivedAt == null && projectId && (
           <Button
             variant="ghost"
             size="icon-sm"

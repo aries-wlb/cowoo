@@ -48,25 +48,34 @@ export function AgentContactPopover({ agent, children, threadId }: AgentContactP
           <AgentAvatar agent={agent} />
           <div className="min-w-0 flex-1">
             <p className="break-words text-sm font-semibold">{agent.name}</p>
+            {agent.archivedAt != null && (
+              <p className="text-xs font-medium text-muted-foreground">
+                {t('agent.archived', 'Archived')}
+              </p>
+            )}
             <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">
               {agent.scopeSummary.trim() || t('agent.scopeUnset')}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            className="flex-1"
-            variant="secondary"
-            size="sm"
-            onClick={() => select(false)}
-          >
-            <MessageCircle />
-            {t('agent.directChat')}
-          </Button>
-          <Button className="flex-1" variant="outline" size="sm" onClick={() => select(true)}>
-            <Settings2 />
-            {t('agent.configure')}
-          </Button>
+          {agent.archivedAt == null && (
+            <>
+              <Button
+                className="flex-1"
+                variant="secondary"
+                size="sm"
+                onClick={() => select(false)}
+              >
+                <MessageCircle />
+                {t('agent.directChat')}
+              </Button>
+              <Button className="flex-1" variant="outline" size="sm" onClick={() => select(true)}>
+                <Settings2 />
+                {t('agent.configure')}
+              </Button>
+            </>
+          )}
           {threadId && <ContextUsageRing agent={agent} threadId={threadId} />}
         </div>
         <Primitive.Arrow className="fill-popover stroke-border" />

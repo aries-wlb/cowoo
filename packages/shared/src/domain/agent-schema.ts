@@ -59,6 +59,7 @@ export const AgentSchema = z.object({
   projectId: z.string().nullable(),
   name: z.string().min(1),
   scopeSummary: z.string(),
+  archivedAt: z.number().int().nullable().optional(),
   engine: EngineKindSchema,
   transport: TransportKindSchema,
   model: z.string().nullable(),
@@ -67,6 +68,9 @@ export const AgentSchema = z.object({
   updatedAt: z.number().int()
 })
 export type Agent = z.infer<typeof AgentSchema>
+
+export const SetAgentArchivedInputSchema = z.object({ archived: z.boolean() })
+export type SetAgentArchivedInput = z.infer<typeof SetAgentArchivedInputSchema>
 
 export const AvatarAppearanceSchema = z.object({
   text: z.string().trim().max(16),
@@ -103,6 +107,14 @@ export const CreateAgentInputSchema = z.object({
   config: z.record(z.string(), z.unknown()).default({})
 })
 export type CreateAgentInput = z.infer<typeof CreateAgentInputSchema>
+
+export const CreateProjectAgentInputSchema = CreateAgentInputSchema.omit({
+  scope: true,
+  projectId: true
+}).extend({
+  welcomeMessage: z.string().trim().min(1).max(2000).optional()
+})
+export type CreateProjectAgentInput = z.input<typeof CreateProjectAgentInputSchema>
 
 export const EngineProbeStatusSchema = z.object({
   engine: EngineKindSchema,

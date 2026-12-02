@@ -205,6 +205,10 @@
     "acp_custom": "自定义智能体"
   },
   "settings": {
+    "archivedAgents": "已归档智能体",
+    "archivedAgentScopes": "已归档智能体的范围",
+    "archivedAgentsLoadError": "无法加载已归档智能体。",
+    "archivedAgentsEmpty": "暂无已归档智能体",
     "fontFamily": "字体",
     "font_system": "系统字体",
     "fontSize": "界面字号",
@@ -325,6 +329,16 @@
     "teal": "青色"
   },
   "agent": {
+    "archive": "归档",
+    "archiveConfirm": "归档 {{name}}？聊天记录会保留。",
+    "archived": "已归档",
+    "archiveBusy": "请等当前轮次结束，并处理待定的交接后再归档。",
+    "archiveError": "无法归档此智能体。",
+    "restore": "恢复智能体",
+    "restoreError": "无法恢复此智能体。",
+    "viewDirectHistory": "查看私聊",
+    "noDirectHistory": "此智能体没有私聊记录。",
+    "historyLoadError": "无法加载私聊记录。",
     "nameFormat": "名称限 1–40 个字符，可使用英文字母、数字、空格、短横线和下划线。",
     "uploadAvatar": "上传头像图片",
     "useTextAvatar": "使用文字头像",
@@ -346,6 +360,8 @@
     "modelLabel": "模型",
     "defaultModel": "引擎默认值",
     "defaultModelNamed": "默认 ({{model}})",
+    "createDescription": "选择头像并命名，然后在私聊中确定智能体的角色。",
+    "welcomeMessage": "你好！你希望我在这个项目中负责什么？可以告诉我我该负责哪些工作、从哪里开始，以及有哪些约定需要遵守。我们可以一起明确我的角色和职责。",
     "createOnly": "创建智能体",
     "inspectorSubtitle": "查看或编辑角色身份和 Markdown 记忆。",
     "scopeSummary": "智能体职责",

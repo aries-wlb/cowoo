@@ -1,3 +1,4 @@
+import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
 import { randomUUID } from 'node:crypto'
 import { openingRequestForTitle } from './thread-title.js'
 import type { DatabaseSync } from 'node:sqlite'
@@ -15,6 +16,7 @@ import type {
   UpdateThreadInput,
   WorktreeRef
 } from '@cowoo/shared'
+import { insertMessageRow } from '../orchestrator/thread-message-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import { inspectRepoPaths, provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import {
@@ -118,16 +120,24 @@ export class ProjectRepository {
     }
   }
 
-  listProjectAgents(projectId: string): Agent[] {
+  listProjectAgents(projectId: string, includeArchived = false): Agent[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM agents
-         WHERE project_id = ?
-            OR id IN (SELECT agent_id FROM project_global_agents WHERE project_id = ?)
+         WHERE (project_id = ? OR id IN (SELECT agent_id FROM project_global_agents WHERE project_id = ?))
+           AND (? OR archived_at IS NULL)
          ORDER BY CASE scope WHEN 'builtin' THEN 0 WHEN 'project' THEN 1 ELSE 2 END, name ASC`
       )
-      .all(projectId, projectId) as unknown as AgentRow[]
+      .all(projectId, projectId, Number(includeArchived)) as unknown as AgentRow[]
     return rows.map(rowToAgent)
+  }
+
+  listArchivedAgents(): Agent[] {
+    return listArchivedAgents(this.db)
+  }
+
+  setAgentArchived(agentId: string, archived: boolean) {
+    return setAgentArchived(this.db, (id) => this.getAgentById(id), agentId, archived)
   }
 
   getAgentById(agentId: string): Agent | null {
@@ -212,6 +222,37 @@ export class ProjectRepository {
     }
   }
 
+  createAgentWithWelcome(
+    projectId: string,
+    input: CreateAgentInput,
+    welcomeMessage: string
+  ): { agent: Agent; thread: Thread } {
+    return withTransaction(this.db, () => {
+      const agent = this.createAgent(input)
+      const thread = this.createDirectThread(projectId, agent)
+      insertMessageRow(this.db, {
+        id: randomUUID(),
+        threadId: thread.id,
+        senderType: 'agent',
+        senderAgentId: agent.id,
+        targetAgentId: null,
+        content: welcomeMessage,
+        steps: [],
+        status: 'done',
+        usage: null,
+        createdAt: thread.createdAt,
+        completedAt: null
+      })
+      return { agent, thread }
+    })
+  }
+
+  private createDirectThread(projectId: string, agent: Agent): Thread {
+    const thread = this.createThread({ projectId, title: agent.name, autoRelay: false })
+    this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agent.id, thread.id)
+    return { ...thread, directAgentId: agent.id }
+  }
+
   getOrCreateDirectThread(projectId: string, agentId: string): Thread | null {
     return withTransaction(this.db, () => {
       const agent = this.listProjectAgents(projectId).find((item) => item.id === agentId)
@@ -220,9 +261,7 @@ export class ProjectRepository {
         .prepare('SELECT * FROM threads WHERE project_id = ? AND direct_agent_id = ?')
         .get(projectId, agentId) as ThreadRow | undefined
       if (row) return rowToThread(row)
-      const thread = this.createThread({ projectId, title: agent.name, autoRelay: false })
-      this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agentId, thread.id)
-      return { ...thread, directAgentId: agentId }
+      return this.createDirectThread(projectId, agent)
     })
   }
 

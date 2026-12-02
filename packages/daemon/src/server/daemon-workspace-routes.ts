@@ -1,5 +1,7 @@
 import {
-  CreateAgentInputSchema,
+  CreateProjectAgentInputSchema,
+  SetAgentArchivedInputSchema,
+  type DaemonWsEvent,
   CreateProjectInputSchema,
   UpdateAgentInputSchema
 } from '@cowoo/shared'
@@ -20,9 +22,10 @@ export function registerWorkspaceRoutes(
   deps: {
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
+    readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { repository, memoryStore } = deps
+  const { repository, memoryStore, broadcast } = deps
 
   app.get('/api/projects', (c) => {
     return c.json({ projects: repository.listProjects() })
@@ -44,26 +47,46 @@ export function registerWorkspaceRoutes(
   })
 
   app.get('/api/projects/:projectId/agents', (c) => {
-    return c.json({ agents: repository.listProjectAgents(c.req.param('projectId')) })
+    return c.json({ agents: repository.listProjectAgents(c.req.param('projectId'), true) })
   })
 
   app.post('/api/projects/:projectId/agents', async (c) => {
     const body = await readJsonBody(c)
     if (!body.ok) return body.response
-    const parsed = CreateAgentInputSchema.safeParse({
-      ...body.data,
-      scope: 'project',
-      projectId: c.req.param('projectId')
-    })
+    const parsed = CreateProjectAgentInputSchema.safeParse(body.data)
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
     try {
-      const agent = repository.createAgent(parsed.data)
-      return c.json({ agent }, 201)
+      const projectId = c.req.param('projectId')
+      const { welcomeMessage, ...fields } = parsed.data
+      const input = { ...fields, scope: 'project' as const, projectId }
+      const result = welcomeMessage
+        ? repository.createAgentWithWelcome(projectId, input, welcomeMessage)
+        : { agent: repository.createAgent(input) }
+      return c.json(result, 201)
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
+  })
+
+  app.get('/api/settings/archived-agents', (c) =>
+    c.json({ agents: repository.listArchivedAgents() })
+  )
+
+  app.patch('/api/agents/:agentId/archive', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = SetAgentArchivedInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    const result = repository.setAgentArchived(c.req.param('agentId'), parsed.data.archived)
+    if ('error' in result) {
+      if (result.error === 'not_found') return c.json(result, 404)
+      if (result.error === 'builtin') return c.json(result, 403)
+      return c.json(result, 409)
+    }
+    broadcast({ kind: 'agent_updated', agent: result.agent })
+    return c.json(result)
   })
 
   app.patch('/api/agents/:agentId', async (c) => {

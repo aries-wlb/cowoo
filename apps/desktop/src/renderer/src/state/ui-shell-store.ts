@@ -6,18 +6,22 @@ import { setRendererUiLanguage } from '@/i18n/renderer-i18n'
 import {
   closeToolTab,
   openToolTab,
-  type InspectedAgentRef,
   type WorkspaceTabs,
   type WorkspaceFileTab,
   toolTabId,
   type WorkspaceToolTab
 } from './workspace-tool-tabs'
 
-export type SettingsSectionId = 'appearance' | 'engines' | 'skills' | 'about'
+export type SettingsSectionId = 'appearance' | 'engines' | 'skills' | 'archivedAgents' | 'about'
 
 export type ProjectEditorTarget =
   | { readonly mode: 'create' }
   | { readonly mode: 'edit'; readonly projectId: string }
+
+export interface AgentEditorTarget {
+  projectId: string
+  agentId?: string
+}
 
 interface UiShellState extends WorkspaceTabs {
   sidebarOpen: boolean
@@ -48,12 +52,14 @@ interface UiShellState extends WorkspaceTabs {
   openEditProject(projectId: string): void
   closeProjectEditor(): void
   openCreateAgent(projectId: string): void
-  inspectAgent(ref: InspectedAgentRef): void
+  agentEditor: AgentEditorTarget | null
+  inspectAgent(ref: Required<AgentEditorTarget>): void
+  closeAgentEditor(): void
 }
 
 const LANGUAGE_STORAGE_KEY = 'cowoo.ui.language'
 
-export const useUiShellStore = create<UiShellState>((set, get) => ({
+export const useUiShellStore = create<UiShellState>((set) => ({
   sidebarOpen: true,
   updateFileTab: (id, patch) =>
     set((s) => {
@@ -102,8 +108,10 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
   openCreateProject: () => set({ projectEditor: { mode: 'create' } }),
   openEditProject: (projectId) => set({ projectEditor: { mode: 'edit', projectId } }),
   closeProjectEditor: () => set({ projectEditor: null }),
-  openCreateAgent: (projectId) => get().openTool({ kind: 'profile', projectId }),
-  inspectAgent: (ref) => get().openTool({ kind: 'profile', ...ref })
+  agentEditor: null,
+  openCreateAgent: (projectId) => set({ agentEditor: { projectId } }),
+  inspectAgent: (ref) => set({ agentEditor: ref }),
+  closeAgentEditor: () => set({ agentEditor: null })
 }))
 
 useUiShellStore.subscribe((state, previous) => {

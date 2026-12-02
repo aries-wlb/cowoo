@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { CreateAgentInputSchema } from '@cowoo/shared'
+import { listThreadMessagesFromDb } from '../orchestrator/thread-message-store.js'
 import { resolveCowooPaths } from '../paths/cowoo-paths.js'
 import { CowooDatabase } from './cowoo-database.js'
 import { ProjectRepository } from './project-repository.js'
@@ -37,6 +39,78 @@ describe('ProjectRepository', () => {
       expect(repo.getOrCreateDirectThread('other', agent!.id)).toBeNull()
       expect(repo.deleteTaskThread(thread.id)).toBe(false)
       expect(repo.updateThread(thread.id, { autoRelay: true })?.autoRelay).toBe(false)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('creates the agent, reusable direct thread, and welcome message atomically', () => {
+    const db = new CowooDatabase(':memory:')
+    try {
+      const repo = new ProjectRepository(db.db, resolveCowooPaths())
+      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      const input = CreateAgentInputSchema.parse({
+        scope: 'project',
+        projectId: 'p',
+        name: 'Frontend',
+        engine: 'claude'
+      })
+      const welcome = 'What should I own in this project?'
+      const { agent, thread } = repo.createAgentWithWelcome('p', input, welcome)
+
+      expect(repo.getOrCreateDirectThread('p', agent.id)?.id).toBe(thread.id)
+      expect(listThreadMessagesFromDb(db.db, thread.id)).toMatchObject([
+        { senderType: 'agent', senderAgentId: agent.id, content: welcome, status: 'done' }
+      ])
+
+      db.db.exec(`
+        CREATE TRIGGER reject_welcome BEFORE INSERT ON messages
+        BEGIN SELECT RAISE(ABORT, 'Failed to store welcome'); END;
+      `)
+      expect(() =>
+        repo.createAgentWithWelcome('p', { ...input, name: 'Backend' }, welcome)
+      ).toThrow('Failed to store welcome')
+      expect(repo.listProjectAgents('p').map((item) => item.id)).toEqual([agent.id])
+      expect(repo.listProjectThreads('p').map((item) => item.id)).toEqual([thread.id])
+    } finally {
+      db.close()
+    }
+  })
+
+  it('archives agents without deleting direct history and restores them to the active roster', () => {
+    const db = new CowooDatabase(':memory:')
+    try {
+      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      const repo = new ProjectRepository(db.db, resolveCowooPaths())
+      const { agent, thread } = repo.createAgentWithWelcome(
+        'p',
+        CreateAgentInputSchema.parse({
+          scope: 'project',
+          projectId: 'p',
+          name: 'Frontend',
+          engine: 'claude'
+        }),
+        'What should I own?'
+      )
+      db.db.prepare("UPDATE messages SET status = 'streaming' WHERE thread_id = ?").run(thread.id)
+      expect(repo.setAgentArchived(agent.id, true)).toEqual({ error: 'busy' })
+      db.db.prepare("UPDATE messages SET status = 'done' WHERE thread_id = ?").run(thread.id)
+
+      expect(repo.setAgentArchived(agent.id, true)).toMatchObject({
+        agent: { archivedAt: expect.any(Number) }
+      })
+      expect(repo.listProjectAgents('p')).toEqual([])
+      expect(repo.listProjectAgents('p', true)).toMatchObject([{ id: agent.id }])
+      expect(repo.listArchivedAgents()).toMatchObject([{ id: agent.id }])
+      expect(repo.getOrCreateDirectThread('p', agent.id)).toBeNull()
+      expect(listThreadMessagesFromDb(db.db, thread.id)).toMatchObject([
+        { senderAgentId: agent.id, content: 'What should I own?' }
+      ])
+
+      expect(repo.setAgentArchived(agent.id, false)).toMatchObject({ agent: { archivedAt: null } })
+      expect(repo.listArchivedAgents()).toEqual([])
+      expect(repo.listProjectAgents('p')).toMatchObject([{ id: agent.id }])
+      expect(repo.getOrCreateDirectThread('p', agent.id)?.id).toBe(thread.id)
     } finally {
       db.close()
     }

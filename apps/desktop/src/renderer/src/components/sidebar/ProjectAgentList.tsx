@@ -34,37 +34,39 @@ export const ProjectAgentList = memo(function ProjectAgentList({
           <Plus className="size-3.5" />
         </Button>
       </div>
-      {agents.map((agent) => (
-        <div
-          key={agent.id}
-          className={cn(
-            'group flex items-center rounded-lg pr-2',
-            activeId === agent.id
-              ? 'bg-brand-soft font-semibold text-brand-text'
-              : 'hover:bg-sidebar-accent'
-          )}
-        >
-          <button
-            type="button"
-            aria-current={activeId === agent.id ? 'page' : undefined}
-            className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-[13px]"
-            onClick={() => openChat(projectId, agent.id)}
+      {agents
+        .filter((agent) => agent.archivedAt == null)
+        .map((agent) => (
+          <div
+            key={agent.id}
+            className={cn(
+              'group flex items-center rounded-lg pr-2',
+              activeId === agent.id
+                ? 'bg-brand-soft font-semibold text-brand-text'
+                : 'hover:bg-sidebar-accent'
+            )}
           >
-            <AgentAvatar agent={agent} size="sm" className="size-7" />
-            <span className="truncate">{agent.name}</span>
-          </button>
-          <Button
-            variant="ghost-sidebar"
-            size="icon-sm"
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-            aria-label={t('agent.configureNamed', { name: agent.name })}
-            title={t('agent.configureNamed', { name: agent.name })}
-            onClick={() => configure({ projectId, agentId: agent.id })}
-          >
-            <Settings2 className="size-3.5" />
-          </Button>
-        </div>
-      ))}
+            <button
+              type="button"
+              aria-current={activeId === agent.id ? 'page' : undefined}
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-[13px]"
+              onClick={() => openChat(projectId, agent.id)}
+            >
+              <AgentAvatar agent={agent} size="sm" className="size-7" />
+              <span className="truncate">{agent.name}</span>
+            </button>
+            <Button
+              variant="ghost-sidebar"
+              size="icon-sm"
+              className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+              aria-label={t('agent.configureNamed', { name: agent.name })}
+              title={t('agent.configureNamed', { name: agent.name })}
+              onClick={() => configure({ projectId, agentId: agent.id })}
+            >
+              <Settings2 className="size-3.5" />
+            </Button>
+          </div>
+        ))}
     </div>
   )
 })

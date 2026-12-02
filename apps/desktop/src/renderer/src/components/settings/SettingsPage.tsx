@@ -1,6 +1,7 @@
 import type { DocumentAppearance } from '@/app-shell/use-document-theme'
 import { useEffect } from 'react'
 import { useUiShellStore } from '@/state/ui-shell-store'
+import { ArchivedAgentsSettingsSection } from './ArchivedAgentsSettingsSection'
 import { AboutSettingsSection } from './AboutSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
@@ -51,6 +52,8 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
               <EnginesSettingsSection />
             ) : activeSection === 'skills' ? (
               <SkillsSettingsSection />
+            ) : activeSection === 'archivedAgents' ? (
+              <ArchivedAgentsSettingsSection />
             ) : (
               <AboutSettingsSection />
             )}

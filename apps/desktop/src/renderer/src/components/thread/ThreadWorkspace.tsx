@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
@@ -9,13 +10,15 @@ import { ThreadComposer } from './ThreadComposer'
 import { WorkspaceHeader } from './WorkspaceHeader'
 
 export function ThreadWorkspace() {
+  const { t } = useTranslation()
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
   const activeThreadId = useWorkspaceStore((s) => s.activeThreadId)
   const directAgent = useWorkspaceStore((s) => {
     if (!activeProjectId) return undefined
     const id =
       s.pendingDirectAgentId ??
-      s.threadsByProject[activeProjectId]?.find((t) => t.id === activeThreadId)?.directAgentId
+      s.threadsByProject[activeProjectId]?.find((thread) => thread.id === activeThreadId)
+        ?.directAgentId
     return s.agentsByProject[activeProjectId]?.find((a) => a.id === id)
   })
   const daemon = useWorkspaceStore((s) => s.daemon)
@@ -47,14 +50,22 @@ export function ThreadWorkspace() {
         {activeProjectId && activeThreadId && daemon && (
           <InteractionBannerDock projectId={activeProjectId} threadId={activeThreadId} />
         )}
-        {activeProjectId && daemon && (activeThreadId || directAgent) && (
-          <ThreadComposer
-            key={directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}
-            directAgent={directAgent}
-            projectId={activeProjectId}
-            threadId={activeThreadId ?? ''}
-          />
+        {directAgent?.archivedAt != null && (
+          <p className="border-t border-border px-4 py-3 text-center text-sm text-muted-foreground">
+            {t('agent.archived', 'Archived')}
+          </p>
         )}
+        {directAgent?.archivedAt == null &&
+          activeProjectId &&
+          daemon &&
+          (activeThreadId || directAgent) && (
+            <ThreadComposer
+              key={directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}
+              directAgent={directAgent}
+              projectId={activeProjectId}
+              threadId={activeThreadId ?? ''}
+            />
+          )}
       </div>
     </main>
   )
