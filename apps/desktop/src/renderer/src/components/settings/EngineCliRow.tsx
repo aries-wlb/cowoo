@@ -187,7 +187,7 @@ export const EngineCliRow = memo(function EngineCliRow({
               value={envDraft}
               onChange={(event) => setEnvDraft(event.target.value)}
               placeholder="HTTP_PROXY=http://127.0.0.1:7890"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full rounded-md border border-input bg-muted/45 px-2.5 py-1.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </FormField>
 

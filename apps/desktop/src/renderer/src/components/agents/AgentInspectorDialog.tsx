@@ -147,7 +147,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
             rows={4}
             value={identityMd}
             onChange={(event) => setIdentityMd(event.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-md border border-input bg-muted/45 px-2.5 py-1.5 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </FormField>
 
@@ -157,7 +157,7 @@ function AgentInspectorBody({ target }: { readonly target: InspectedAgentRef }) 
             rows={5}
             value={memoryIndexMd}
             onChange={(event) => setMemoryIndexMd(event.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-md border border-input bg-muted/45 px-2.5 py-1.5 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           {topics.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">

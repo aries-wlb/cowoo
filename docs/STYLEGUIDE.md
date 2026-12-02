@@ -60,7 +60,7 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 
 ## 5. Radius, Elevation & Group-Chat Primitives
 
-* **Radii**: Controls and rows use `rounded-md`; cards, composer, and dialogs use `rounded-xl`; status/mode pills use `rounded-full`.
+* **Radii**: Use the shared 12px, 14px, and 16px radii (`rounded-md`, `rounded-lg`, `rounded-xl`) for controls, rounded rows, and panels respectively. Switches and pills use `rounded-full`. Form fields use a subtle fill and `border-input`, with a distinct focus ring.
 * **Elevation (Max 3 Tiers)**:
   1. `1px border` hairline — default for chrome, panels, and dividers.
   2. `border + shadow-xs` — composer box, handoff cards, embedded status cards.
