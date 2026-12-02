@@ -86,12 +86,3 @@ export class AgentMemoryStore {
     return true
   }
 }
-
-export function formatProjectRoster(agents: readonly Pick<Agent, 'name' | 'scopeSummary'>[]): string {
-  if (agents.length === 0) {
-    return 'No other agents are registered in this project.'
-  }
-  return agents
-    .map((agent) => `- @${agent.name}: ${agent.scopeSummary || 'No scope summary yet.'}`)
-    .join('\n')
-}

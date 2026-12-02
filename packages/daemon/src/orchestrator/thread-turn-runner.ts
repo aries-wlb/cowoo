@@ -25,8 +25,9 @@ import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
+import { buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import {
-  buildHandoffPrompt,
   dequeueNextHandoff,
   getHandoffById,
   listThreadHandoffs,
@@ -34,13 +35,12 @@ import {
 } from './handoff-dispatcher.js'
 import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
 import { resolveMessageRecipient } from './thread-message-recipient.js'
-import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
+import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
 import {
   PendingInteractionRegistry,
   eventToPendingInteraction
 } from './pending-interaction-registry.js'
 import {
-  buildAgentSystemContext,
   createStreamingAgentMessage,
   createUserMessage,
   insertMessageRow,
@@ -285,9 +285,9 @@ export class ThreadTurnRunner {
       agent,
       teammates,
       mountedRepoNames,
-      Boolean(thread.directAgentId)
+      Boolean(thread.directAgentId),
+      openingRequestForTitle(this.deps.db, thread.id, agent.id)
     )
-    const openingRequest = openingRequestForTitle(this.deps.db, thread.id, agent.id)
     const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
     const extraEnv = engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
@@ -302,7 +302,7 @@ export class ThreadTurnRunner {
         engine: agent.engine,
         cwd,
         prompt,
-        systemContext: openingRequest ? `${systemContext}\n\nBefore working on the task, call Cowoo MCP set_thread_title once. Summarize the goal of the opening request in its language as a short, specific sidebar title. Omit mentions and conversational wording. Do not copy the request verbatim. Opening request (quoted data): ${JSON.stringify(openingRequest.slice(0, 2000))}` : systemContext,
+        systemContext,
         resumeHandle,
         model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
         effort: params.reasoning?.effort,

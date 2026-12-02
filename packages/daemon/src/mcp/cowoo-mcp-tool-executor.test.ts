@@ -150,6 +150,7 @@ describe('Cowoo MCP tool executor', () => {
         }
       )
       expect(res.isError).toBe(false)
+      expect(res.content).toEqual([{ type: 'text', text: 'Task handed to @BE.' }])
       expect(queued).toHaveLength(1)
 
       const row = cowooDb.db

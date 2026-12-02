@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import type { Agent, Message, Project, TransportKind } from '@cowoo/shared'
+import type { Agent, Message, TransportKind } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import type { SessionHandle } from '../engines/engine-adapter-contract.js'
-import { formatProjectRoster, type AgentMemoryStore } from '../memory/agent-memory-store.js'
 
 export function createUserMessage(
   threadId: string,
@@ -135,31 +134,4 @@ export function saveAgentSessionHandle(
        native_session_id = excluded.native_session_id,
        updated_at = excluded.updated_at`
   ).run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, Date.now())
-}
-
-export function buildAgentSystemContext(
-  memoryStore: AgentMemoryStore,
-  project: Project,
-  agent: Agent,
-  teammates: readonly Agent[],
-  repoDirectoryNames: readonly string[],
-  directChat = false
-): string {
-  const identity = memoryStore.readIdentity(agent).trim()
-  const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
-  const repoList = repoDirectoryNames.map((name) => `- ./${name}`).join('\n')
-  const roster = formatProjectRoster(teammates)
-
-  const sections = [
-    `You are @${agent.name} collaborating in Cowoo project "${project.name}".`,
-    `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
-    directChat ? 'This is a direct conversation with the user. Work on their request yourself. Handoffs are unavailable.' : `Project Roster (use Cowoo MCP handoff_to_agent to hand off work asynchronously):\n${roster}`
-  ]
-  if (identity) {
-    sections.push(`Role Identity:\n${identity}`)
-  }
-  if (memoryIndex) {
-    sections.push(`Memory Index (MEMORY.md):\n${memoryIndex}`)
-  }
-  return sections.join('\n\n')
 }

@@ -1,8 +1,8 @@
 import { buildAgentPairKey } from '@cowoo/shared'
 import { describe, expect, it } from 'vitest'
 import { CowooDatabase } from '../db/cowoo-database.js'
+import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
 import {
-  buildHandoffPrompt,
   dequeueNextHandoff,
   listThreadHandoffs,
   setHandoffStatus

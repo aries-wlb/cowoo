@@ -93,6 +93,7 @@ Creating a specialized agent should require minimal ceremony—no hand-authoring
 
 ### 4.2 Incremental Evolution & Portability
 * **In-Flow Learning**: When corrected during normal work (e.g., *"Always use React Query instead of raw fetch"*), an agent can update its own memory via Cowoo MCP. The UI displays a subtle collapsible notice (`FE updated memory · api-client`) so users can inspect, edit, or revert changes.
+* **Everyday learning**: Agents maintain their identity when ongoing responsibilities become clear and merge verified, reusable knowledge into their own notes during regular turns. Notes distinguish confirmed decisions awaiting release from deployed behavior. An agent without an identity can ask the user to clarify ownership while continuing clear work.
 * **Re-Learning**: After major refactors, users can invoke `/learn <focus>` on any agent for an incremental refresh.
 * **Engine Portability**: Because Cowoo owns the memory store and disables engine-native auto-memory per subprocess, switching an agent's underlying engine (e.g., Claude Code to Codex) retains 100% of its learned project knowledge.
 
@@ -117,6 +118,7 @@ Each agent turn in the Thread renders in three structured parts:
 * **Roster Injection**: Every agent turn receives a compact Project Roster (`@name: scope_summary`) in system context so teammates know who owns what without wasting extra tool calls.
 * **Async Relay (Non-Blocking)**:
   * Example: `@QA` discovers a frontend bug and calls Cowoo MCP's `handoff_to_agent` targeting `FE`.
+  * After a successful handoff, the sender tells the user who received the task in one short sentence. The recipient receives a self-contained brief covering the user's goal, the requested work and deliverable, relevant findings and constraints, and any supporting file references. The sender's conversation history and tool results are private to its session.
   * Cowoo immediately enqueues the handoff and returns confirmation so `@QA` concludes its turn cleanly—preventing suspended processes and nested deadlocks.
   * Cowoo inserts a collapsed timeline entry (`QA → FE`) and dispatches `@FE` next.
 * **Unified Context Passing (3 Modes in One Tool)**:

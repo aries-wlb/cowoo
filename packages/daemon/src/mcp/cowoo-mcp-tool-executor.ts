@@ -1,3 +1,4 @@
+import { handoffConfirmation } from '../prompts/handoff-prompt.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
@@ -23,9 +24,9 @@ import {
   BASE_COWOO_MCP_TOOLS,
   WORKTREE_COWOO_MCP_TOOL,
   type CowooMcpToolDefinition
-} from './cowoo-mcp-tool-catalog.js'
+} from '../prompts/cowoo-mcp-tool-catalog.js'
 
-export type { CowooMcpToolDefinition } from './cowoo-mcp-tool-catalog.js'
+export type { CowooMcpToolDefinition } from '../prompts/cowoo-mcp-tool-catalog.js'
 
 export interface CowooMcpCallerContext {
   readonly projectId: string
@@ -231,9 +232,7 @@ export function executeCowooMcpTool(
           )
 
         deps.onHandoffQueued?.(handoff)
-        return textResult(
-          `Handoff queued for @${target.name} ("${handoff.title}"). Finish your current turn cleanly; Cowoo will dispatch @${target.name} asynchronously.`
-        )
+        return textResult(handoffConfirmation(target.name))
       }
 
       case COWOO_MCP_TOOL_NAMES.setupThreadWorktree: {

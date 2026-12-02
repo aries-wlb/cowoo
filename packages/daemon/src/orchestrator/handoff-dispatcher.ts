@@ -31,19 +31,6 @@ export function setHandoffStatus(
   return getHandoffById(db, handoffId)
 }
 
-export function buildHandoffPrompt(fromAgentName: string, handoff: HandoffEvent): string {
-  const sections = [
-    `[Cowoo Async Handoff from @${fromAgentName}]`,
-    `Task: ${handoff.title}`,
-    '',
-    handoff.content
-  ]
-  if (handoff.refs.length > 0) {
-    sections.push('', 'Referenced paths / notes:', ...handoff.refs.map((ref) => `- ${ref}`))
-  }
-  return sections.join('\n')
-}
-
 export function dequeueNextHandoff(
   db: DatabaseSync,
   input: {
