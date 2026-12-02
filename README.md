@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./apps/desktop/resources/icons/linux/256x256.png" width="112" height="112" alt="Cowoo app icon">
+  <img src="./apps/desktop/resources/icons/cowoo-mac.png" width="160" height="160" alt="Cowoo app icon">
 </p>
 
 <h1 align="center">Cowoo</h1>

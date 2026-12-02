@@ -4,16 +4,47 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cowoo</title>
+    <style>
+      .workspace-loading-mark {
+        display: grid;
+        justify-items: center;
+        gap: 0.75rem;
+      }
+      .workspace-loading-spinner {
+        box-sizing: border-box;
+        display: block;
+        width: 1.75rem;
+        height: 1.75rem;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+      }
+      .bootstrap-loading-mark {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: max-content;
+        height: max-content;
+        color: GrayText;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .workspace-loading-spinner {
+          animation: workspace-spinner-rotate 0.8s linear infinite;
+        }
+      }
+      @keyframes workspace-spinner-rotate {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body class="bg-background text-foreground antialiased">
     <div id="root">
-      <img
-        src="../../resources/icons/linux/128x128.png"
-        width="48"
-        height="48"
-        alt="Cowoo"
-        style="position: fixed; inset: 0; margin: auto"
-      />
+      <div class="workspace-loading-mark bootstrap-loading-mark">
+        <img src="../../resources/icons/cowoo-mac.png" width="72" height="72" alt="Cowoo" />
+        <span class="workspace-loading-spinner" aria-hidden="true"></span>
+      </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
