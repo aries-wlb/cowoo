@@ -103,7 +103,7 @@ export const MessageItem = memo(function MessageItem({
     content.push(linkMessageText(message.content.slice(end), workspace, renderText))
     return (
       <div className="flex justify-end py-2">
-        <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 px-4 py-2.5 text-sm leading-relaxed text-foreground">
+        <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 p-3 text-sm leading-relaxed text-foreground">
           <MessageAttachmentGallery
             threadId={message.threadId}
             attachments={message.attachments ?? []}

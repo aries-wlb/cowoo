@@ -21,6 +21,7 @@ const AttachmentThumb = memo(function AttachmentThumb({
     if (!daemon) return
     const abort = new AbortController()
     let objectUrl: string | null = null
+
     void fetch(
       `http://${daemon.host}:${daemon.port}/api/threads/${threadId}/attachments/${attachment.id}`,
       {
@@ -35,6 +36,7 @@ const AttachmentThumb = memo(function AttachmentThumb({
         setUrl(objectUrl)
       })
       .catch(() => undefined)
+
     return () => {
       abort.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
@@ -50,7 +52,7 @@ const AttachmentThumb = memo(function AttachmentThumb({
       <button
         type="button"
         onClick={() => setPreviewOpen(true)}
-        className="group relative overflow-hidden rounded-xl border border-border bg-background/60 transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-ring"
+        className="group relative overflow-hidden rounded-md border border-border bg-background/60 transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <img
           src={url}
