@@ -22,7 +22,7 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
   }, [closeSettings])
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
+    <div className="flex h-screen w-screen overflow-hidden text-foreground">
       <SettingsSidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
@@ -33,7 +33,7 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
         <div aria-hidden="true" className="titlebar-drag shrink-0" />
 
         <div className="flex-1 overflow-y-auto px-8 py-6">
-          <div className="mx-auto max-w-[740px]">
+          <div className="mx-auto max-w-[740px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150">
             {activeSection === 'general' ? (
               <GeneralSettingsSection
                 appearance={appearance}
