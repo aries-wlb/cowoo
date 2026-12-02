@@ -8,12 +8,12 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
       .toEqual([{ type: 'session_title', title: 'Fix startup' }])
   })
 
-  it('preapproves only scoped Cowoo learning tools when automatic approval is enabled', () => {
+  it('preapproves all built-in Cowoo tools when automatic approval is enabled', () => {
     const mcpSpec = { name: 'cowoo' as const, command: 'node', args: ['shim'], env: {} }
     const approvals = (enabled: boolean) => buildCodexLaunchArgs({ mcpSpec, autoApprovePermissions: enabled })
       .filter((arg) => arg.includes('.approval_mode='))
     expect(approvals(false)).toEqual([])
-    expect(approvals(true)).toEqual(['list_memories', 'read_memory', 'write_memory', 'update_identity']
+    expect(approvals(true).toSorted()).toEqual(['delete_memory', 'handoff_to_agent', 'list_memories', 'read_memory', 'setup_thread_worktree', 'update_identity', 'write_memory']
       .map((tool) => `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`))
   })
 

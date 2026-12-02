@@ -32,8 +32,7 @@ export function buildCodexLaunchArgs(options: {
   if (options.mcpSpec) {
     if (options.autoApprovePermissions) {
       // With approvalPolicy=never, Codex rejects MCP calls that would prompt before invoking Cowoo.
-      const { listMemories, readMemory, writeMemory, updateIdentity } = COWOO_MCP_TOOL_NAMES
-      for (const tool of [listMemories, readMemory, writeMemory, updateIdentity]) {
+      for (const tool of Object.values(COWOO_MCP_TOOL_NAMES)) {
         args.push('-c', `mcp_servers.cowoo.tools.${tool}.approval_mode="approve"`)
       }
     }
