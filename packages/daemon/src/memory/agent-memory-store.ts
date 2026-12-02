@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import type { Agent } from '@cowoo/shared'
 import { agentRootDir, type CowooPaths } from '../paths/cowoo-paths.js'
@@ -30,17 +38,15 @@ export class AgentMemoryStore {
   }
 
   readIdentity(agent: Pick<Agent, 'id' | 'scope' | 'projectId'>): string {
-    const file = join(
-      agentRootDir(this.paths, agent.scope, agent.id, agent.projectId),
-      'identity.md'
-    )
+    const dir = agentRootDir(this.paths, agent.scope, agent.id, agent.projectId)
+    const file = identityFile(dir)
     return existsSync(file) ? readFileSync(file, 'utf8') : ''
   }
 
   writeIdentity(agent: Pick<Agent, 'id' | 'scope' | 'projectId'>, content: string): void {
     const dir = agentRootDir(this.paths, agent.scope, agent.id, agent.projectId)
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'identity.md'), content, 'utf8')
+    writeFileSync(identityFile(dir), content, 'utf8')
   }
 
   readMemoryIndex(agent: Pick<Agent, 'id' | 'scope' | 'projectId'>): string {
@@ -88,4 +94,15 @@ export class AgentMemoryStore {
     rmSync(file)
     return true
   }
+}
+
+function identityFile(dir: string): string {
+  const file = join(dir, 'IDENTITY.md')
+  const legacy = join(dir, 'identity.md')
+  if (existsSync(legacy)) {
+    // Directory entries preserve the actual spelling on case-insensitive volumes.
+    const names = readdirSync(dir)
+    if (names.includes('identity.md') && !names.includes('IDENTITY.md')) renameSync(legacy, file)
+  }
+  return file
 }

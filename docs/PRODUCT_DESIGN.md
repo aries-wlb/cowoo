@@ -87,7 +87,7 @@ Creating a specialized agent should require minimal ceremony—no hand-authoring
 1. Choose a name and engine in the right sidebar. Names can include spaces, and mentions match the longest complete agent name in the project roster. The mention picker appends a comma when a selected name also starts a longer name, so subsequent text cannot change the recipient. Saving the profile opens the agent's direct chat.
 2. When the user sends `/learn` in chat, Cowoo launches the agent inside the project workspace with a structured learning prompt and the Cowoo MCP memory tools.
 3. **Human-Readable Artifacts**: Through Cowoo MCP, the agent writes editable Markdown artifacts:
-   * **Identity (`identity.md` + one-line `scope_summary`)**: Defines responsibilities and boundaries. Updating `scope_summary` automatically refreshes the Project Roster visible to every teammate.
+   * **Identity (`IDENTITY.md` + one-line `scope_summary`)**: Defines responsibilities and boundaries. Updating `scope_summary` automatically refreshes the Project Roster visible to every teammate.
    * **Structured Memory (`memory/MEMORY.md` + topic notes)**: `MEMORY.md` stays concise as an always-injected index; detailed topic files are loaded on demand via MCP to avoid context bloat.
 4. **Summary Confirmation**: The agent replies with a concise summary of its role and findings for the developer to review or refine.
 

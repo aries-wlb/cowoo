@@ -37,14 +37,14 @@ export function AgentDocumentTabs({
               className="h-8 shrink-0 gap-1.5 rounded-none border-r border-border px-3 font-mono font-normal text-muted-foreground focus-visible:-outline-offset-2 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_2px_0_var(--brand)]"
             >
               <FileText aria-hidden="true" className="size-3.5 opacity-70" />
-              {key === 'identity' ? 'identity.md' : 'MEMORY.md'}
+              {key === 'identity' ? 'IDENTITY.md' : 'MEMORY.md'}
             </Button>
           </Tabs.Trigger>
         ))}
       </Tabs.List>
       <Tabs.Content value="identity">
         <textarea
-          aria-label="identity.md"
+          aria-label="IDENTITY.md"
           rows={12}
           className={areaClass}
           value={identity}

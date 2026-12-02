@@ -92,7 +92,7 @@ cowoo/
 │           ├── paths/            # Canonical ~/.cowoo/ directory resolution
 │           ├── db/               # node:sqlite database, migrations, repositories
 │           ├── workspace/        # Project symlink & Thread worktree provisioning
-│           ├── memory/           # Sandboxed identity.md / MEMORY.md store & Roster builder
+│           ├── memory/           # Sandboxed IDENTITY.md / MEMORY.md store & Roster builder
 │           ├── engines/          # AgentEngineAdapter contract, CLI probe, 3 transport adapters
 │           ├── mcp/              # Cowoo MCP tool contracts, HTTP endpoint & stdio shim
 │           ├── orchestrator/     # @mention routing, Async Relay queue, sliding-window rate limiter
@@ -117,7 +117,7 @@ All engines implement `AgentEngineAdapter` and emit `UnifiedAgentEvent`:
 export interface AgentTurnInput {
   readonly cwd: string
   readonly prompt: string
-  readonly systemContext: string           // identity.md + MEMORY.md + Project Roster
+  readonly systemContext: string           // IDENTITY.md + MEMORY.md + Project Roster
   readonly resumeHandle?: SessionHandle    // { transport, engine, nativeSessionId }
   readonly mcpServer: CowooMcpEndpoint     // scoped to projectId/threadId/agentId
   readonly env?: Record<string, string>    // includes native auto-memory isolation flags
@@ -184,7 +184,7 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 ├── daemon.json                            # Active daemon host, port, PID, Bearer token (0600)
 ├── agents/                                # Global Agents (e.g. @PR)
 │   └── {agent_id}/
-│       ├── identity.md
+│       ├── IDENTITY.md
 │       └── memory/
 │           ├── MEMORY.md                  # Concise always-injected index (~200 lines max)
 │           └── {topic}.md                 # On-demand topic notes via MCP
@@ -195,7 +195,7 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 │       │   └── shop-be -> /path/to/be     # Directory symlink
 │       └── agents/                        # Project Agents (e.g. @FE, @BE, @QA)
 │           └── {agent_id}/
-│               ├── identity.md
+│               ├── IDENTITY.md
 │               └── memory/
 │                   ├── MEMORY.md
 │                   └── {topic}.md
