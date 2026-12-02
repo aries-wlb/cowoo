@@ -3,8 +3,13 @@ import {
   type DaemonRuntimeInfo,
   type MessageImageAttachment
 } from '@cowoo/shared'
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { create } from 'zustand'
+import {
+  readStoredDraftImages,
+  writeStoredDraftImages,
+  type StoredDraftImage
+} from '@/state/composer-draft-images'
 
 const MAX_IMAGES_PER_MESSAGE = 8
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -13,7 +18,7 @@ const EMPTY_IMAGES: readonly PendingComposerImage[] = []
 
 export interface PendingComposerImage {
   readonly localId: string
-  readonly file: File
+  readonly file: Blob
   readonly previewUrl: string
   readonly name: string
   readonly mimeType: string
@@ -21,6 +26,18 @@ export interface PendingComposerImage {
 }
 
 const useDraftImagesStore = create<Record<string, PendingComposerImage[]>>(() => ({}))
+const hydratedKeys = new Set<string>()
+const dirtyKeys = new Set<string>()
+
+function toStoredItems(items: readonly PendingComposerImage[]): StoredDraftImage[] {
+  return items.map(({ localId, name, mimeType, size, file }) => ({
+    localId,
+    name,
+    mimeType,
+    size,
+    file
+  }))
+}
 
 function normalizeMime(file: File): string | null {
   const raw = file.type.trim().toLowerCase()
@@ -43,6 +60,25 @@ export function extractImageFilesFromClipboard(data: DataTransfer | null): File[
 
 export function useComposerImages(draftKey: string, onError: (message: string) => void) {
   const images = useDraftImagesStore((state) => state[draftKey] ?? EMPTY_IMAGES)
+
+  useEffect(() => {
+    if (hydratedKeys.has(draftKey)) return
+    hydratedKeys.add(draftKey)
+    let cancelled = false
+
+    void readStoredDraftImages(draftKey).then((stored) => {
+      if (cancelled || dirtyKeys.has(draftKey) || stored.length === 0) return
+      const restored: PendingComposerImage[] = stored.map((item) => ({
+        ...item,
+        previewUrl: URL.createObjectURL(item.file)
+      }))
+      useDraftImagesStore.setState({ [draftKey]: restored })
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [draftKey])
 
   const addFiles = useCallback(
     (incoming: readonly File[]) => {
@@ -77,9 +113,10 @@ export function useComposerImages(draftKey: string, onError: (message: string) =
 
       if (accepted.length > 0) {
         onError('')
-        useDraftImagesStore.setState((state) => ({
-          [draftKey]: [...(state[draftKey] ?? []), ...accepted]
-        }))
+        dirtyKeys.add(draftKey)
+        const next = [...(useDraftImagesStore.getState()[draftKey] ?? []), ...accepted]
+        useDraftImagesStore.setState({ [draftKey]: next })
+        void writeStoredDraftImages(draftKey, toStoredItems(next))
       }
     },
     [draftKey, onError]
@@ -87,20 +124,23 @@ export function useComposerImages(draftKey: string, onError: (message: string) =
 
   const removeImage = useCallback(
     (localId: string) => {
+      dirtyKeys.add(draftKey)
       const prev = useDraftImagesStore.getState()[draftKey] ?? []
       const target = prev.find((item) => item.localId === localId)
       if (target) URL.revokeObjectURL(target.previewUrl)
-      useDraftImagesStore.setState({
-        [draftKey]: prev.filter((item) => item.localId !== localId)
-      })
+      const next = prev.filter((item) => item.localId !== localId)
+      useDraftImagesStore.setState({ [draftKey]: next })
+      void writeStoredDraftImages(draftKey, toStoredItems(next))
     },
     [draftKey]
   )
 
   const clearImages = useCallback(() => {
+    dirtyKeys.add(draftKey)
     const prev = useDraftImagesStore.getState()[draftKey] ?? []
     for (const item of prev) URL.revokeObjectURL(item.previewUrl)
     useDraftImagesStore.setState({ [draftKey]: [] })
+    void writeStoredDraftImages(draftKey, [])
   }, [draftKey])
 
   const uploadAll = useCallback(
