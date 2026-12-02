@@ -1,27 +1,92 @@
 import type { ThemePreference } from '@cowoo/shared'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
-const THEME_STORAGE_KEY = 'cowoo.theme'
+export const ACCENT_COLORS = {
+  blue: 'oklch(0.488 0.243 264.376)',
+  violet: 'oklch(0.49 0.21 300)',
+  teal: 'oklch(0.47 0.085 183)',
+  rose: 'oklch(0.50 0.18 8)'
+}
+export type AccentColor = keyof typeof ACCENT_COLORS
+export const isMac = navigator.platform.startsWith('Mac')
 
-function readSavedTheme(): ThemePreference {
-  const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
-  return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system'
+function usePreference<T>(key: string, read: (stored: string | null) => T) {
+  const [value, setValue] = useState(() => read(localStorage.getItem(key)))
+  useEffect(() => {
+    localStorage.setItem(key, String(value))
+  }, [key, value])
+  return [value, setValue] as const
 }
 
-export function useDocumentTheme(): [ThemePreference, (next: ThemePreference) => void] {
-  const [theme, setTheme] = useState<ThemePreference>(readSavedTheme)
+export function validFontSize(value: number) {
+  return Number.isInteger(value) && value >= 10 && value <= 32
+}
+
+function useFontSize(key: string, fallback: number) {
+  return usePreference(key, (stored) => (validFontSize(Number(stored)) ? Number(stored) : fallback))
+}
+
+export function useDocumentTheme() {
+  const [theme, setTheme] = usePreference<ThemePreference>('cowoo.theme', (v) =>
+    v === 'dark' || v === 'light' ? v : 'system'
+  )
+  const [accent, setAccent] = usePreference<AccentColor>('cowoo.accent', (v) =>
+    v && Object.hasOwn(ACCENT_COLORS, v) ? (v as AccentColor) : 'blue'
+  )
+  const [font, setFont] = usePreference('cowoo.fontFamily', (v) => {
+    if (v !== null) return v
+    const previous = localStorage.getItem('cowoo.font')
+    if (previous === 'mono') return 'ui-monospace, Menlo, Consolas, monospace'
+    if (previous === 'serif') return 'ui-serif, Georgia, serif'
+    return ''
+  })
+  const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 14)
+  const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 15)
+  const [codeSize, setCodeSize] = useFontSize('cowoo.codeSize', 12)
+  const [smoothing, setSmoothing] = usePreference('cowoo.fontSmoothing', (v) => v !== 'false')
+
+  useLayoutEffect(() => {
+    const style = document.documentElement.style
+    const family = font.trim()
+    style.setProperty(
+      '--ui-font',
+      family && CSS.supports('font-family', family) ? `${family}, var(--system-font)` : ''
+    )
+    style.setProperty('--ui-type-scale', String(fontSize / 14))
+    style.setProperty('--content-size', `${contentSize}px`)
+    style.setProperty('--code-size', `${codeSize}px`)
+    style.setProperty('--brand', ACCENT_COLORS[accent])
+    style.setProperty('--font-smoothing', isMac && smoothing ? 'antialiased' : 'auto')
+  }, [font, fontSize, contentSize, codeSize, accent, smoothing])
 
   useEffect(() => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
     const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      const useDark = theme === 'dark' || (theme === 'system' && media.matches)
-      document.documentElement.classList.toggle('dark', useDark)
-    }
+    const apply = () =>
+      document.documentElement.classList.toggle(
+        'dark',
+        theme === 'dark' || (theme === 'system' && media.matches)
+      )
     apply()
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
   }, [theme])
 
-  return [theme, setTheme]
+  return {
+    theme,
+    setTheme,
+    font,
+    setFont,
+    fontSize,
+    setFontSize,
+    contentSize,
+    setContentSize,
+    codeSize,
+    setCodeSize,
+    smoothing,
+    setSmoothing,
+    accent,
+    setAccent
+  }
 }
+
+export type DocumentAppearance = ReturnType<typeof useDocumentTheme>

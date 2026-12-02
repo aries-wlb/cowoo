@@ -195,7 +195,7 @@ export const ThreadComposer = memo(function ThreadComposer({
               'workspace.composerPlaceholder',
               'Type @ anywhere to mention an agent, or send a message...'
             )}
-            className="min-h-[48px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
+            className="chat-content min-h-[48px] max-h-[240px] w-full resize-none bg-transparent px-1 py-0.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
 
           <ComposerActionBar

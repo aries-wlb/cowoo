@@ -46,7 +46,7 @@ export const MessageItem = memo(function MessageItem({
 
     return (
       <div className="flex justify-end py-2">
-        <div className="max-w-[82%] rounded-2xl bg-muted/85 px-4 py-2.5 text-sm leading-relaxed text-foreground">
+        <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 px-4 py-2.5 text-sm leading-relaxed text-foreground">
           {target && !hasInlineTarget && (
             <span className="mr-1.5">
               <AgentMentionLink agent={target} />
@@ -110,8 +110,8 @@ export const MessageItem = memo(function MessageItem({
           <div
             className={
               message.status === 'error'
-                ? 'select-text rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive'
-                : 'prose-cowoo select-text text-sm leading-[1.65] text-foreground'
+                ? 'chat-content select-text rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive'
+                : 'chat-content prose-cowoo select-text text-sm leading-[1.65] text-foreground'
             }
           >
             {message.status === 'error' ? (

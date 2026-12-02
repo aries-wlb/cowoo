@@ -1,11 +1,12 @@
-import {
-  SUPPORTED_UI_LOCALES,
-  type SupportedUiLocale,
-  type ThemePreference,
-  type UiLanguage
-} from '@cowoo/shared'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { SUPPORTED_UI_LOCALES, type SupportedUiLocale, type UiLanguage } from '@cowoo/shared'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import {
+  ACCENT_COLORS,
+  isMac,
+  type AccentColor,
+  type DocumentAppearance
+} from '@/app-shell/use-document-theme'
 import {
   Select,
   SelectContent,
@@ -13,115 +14,101 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { cn } from '@/lib/class-names'
+import { Switch } from '@/components/ui/switch'
 import { SettingsGroup, SettingsRow, SettingsSection } from './SettingsGroup'
+import { ThemeModePicker } from './ThemeModePicker'
+import { TypographySettings } from './TypographySettings'
 
 interface GeneralSettingsSectionProps {
-  readonly theme: ThemePreference
+  readonly appearance: DocumentAppearance
   readonly language: UiLanguage
-  onChangeTheme(theme: ThemePreference): void
   onChangeLanguage(language: UiLanguage): void
 }
 
-const THEME_OPTIONS: ReadonlyArray<{
-  value: ThemePreference
-  icon: typeof Sun
-  fallback: string
-  i18nKey: string
-}> = [
-  { value: 'system', icon: Monitor, i18nKey: 'settings.themeSystem', fallback: 'System' },
-  { value: 'light', icon: Sun, i18nKey: 'settings.themeLight', fallback: 'Light' },
-  { value: 'dark', icon: Moon, i18nKey: 'settings.themeDark', fallback: 'Dark' }
-]
-
 const LANGUAGE_LABELS = {
-  en: { key: 'settings.languageEnglish', fallback: 'English' },
-  'zh-CN': { key: 'settings.languageChinese', fallback: 'Simplified Chinese' },
-  'zh-TW': { key: 'settings.languageTraditionalChinese', fallback: 'Traditional Chinese' }
-} satisfies Record<SupportedUiLocale, { key: string; fallback: string }>
+  en: 'settings.languageEnglish',
+  'zh-CN': 'settings.languageChinese',
+  'zh-TW': 'settings.languageTraditionalChinese'
+} satisfies Record<SupportedUiLocale, string>
 
 export function GeneralSettingsSection({
-  theme,
+  appearance,
   language,
-  onChangeTheme,
   onChangeLanguage
 }: GeneralSettingsSectionProps) {
   const { t } = useTranslation()
-
   return (
-    <SettingsSection
-      title={t('settings.general', 'General')}
-      description={t(
-        'settings.generalDesc',
-        'Configure appearance, display language, and workspace defaults.'
-      )}
-    >
-      <SettingsGroup
-        title={t('settings.appearance', 'Appearance')}
-        description={t(
-          'settings.appearanceHelp',
-          'Choose how Cowoo adapts to your desktop color scheme.'
-        )}
-      >
+    <SettingsSection title={t('settings.general')}>
+      <SettingsGroup title={t('settings.interfaceGroup')}>
         <SettingsRow
-          label={t('settings.themeLabel', 'Theme')}
-          description={t('settings.themeDesc', 'Sync with macOS or lock light or dark mode.')}
+          label={t('settings.themeLabel')}
+          control={<ThemeModePicker value={appearance.theme} onChange={appearance.setTheme} />}
+        />
+        <SettingsRow
+          label={t('settings.accentColor')}
           control={
-            <div className="inline-flex rounded-lg border border-border bg-muted p-0.5">
-              {THEME_OPTIONS.map(({ value, icon: Icon, i18nKey, fallback }) => {
-                const active = theme === value
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => onChangeTheme(value)}
-                    className={cn(
-                      'inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition',
-                      active
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Icon className="size-3.5" />
-                    <span>{t(i18nKey, fallback)}</span>
-                  </button>
-                )
-              })}
+            <div
+              className="flex items-center gap-2 rounded-full border border-border px-2 py-1.5"
+              role="group"
+              aria-label={t('settings.accentColor')}
+            >
+              {(Object.keys(ACCENT_COLORS) as AccentColor[]).map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  aria-pressed={appearance.accent === color}
+                  aria-label={t(`settings.accent_${color}`)}
+                  title={t(`settings.accent_${color}`)}
+                  className="grid size-6 place-items-center rounded-full text-white transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  style={{ backgroundColor: ACCENT_COLORS[color] }}
+                  onClick={() => appearance.setAccent(color)}
+                >
+                  {appearance.accent === color && <Check className="size-3.5" />}
+                </button>
+              ))}
             </div>
           }
         />
-
         <SettingsRow
-          label={t('settings.language', 'Language')}
-          description={t(
-            'settings.languageHelp',
-            'Interface language across menus and workspace views.'
-          )}
+          label={t('settings.language')}
           control={
             <Select
               value={language}
               onValueChange={(value) => onChangeLanguage(value as UiLanguage)}
             >
-              <SelectTrigger className="w-[210px]">
+              <SelectTrigger aria-label={t('settings.language')} className="w-52">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="system">
-                  {t('settings.languageSystem', 'System Default')}
-                </SelectItem>
-                {SUPPORTED_UI_LOCALES.map((locale) => {
-                  const { key, fallback } = LANGUAGE_LABELS[locale]
-                  return (
-                    <SelectItem key={locale} value={locale}>
-                      {t(key, fallback)}
-                    </SelectItem>
-                  )
-                })}
+                <SelectItem value="system">{t('settings.languageSystem')}</SelectItem>
+                {SUPPORTED_UI_LOCALES.map((locale) => (
+                  <SelectItem key={locale} value={locale}>
+                    {t(LANGUAGE_LABELS[locale])}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }
         />
       </SettingsGroup>
+      <SettingsGroup title={t('settings.typographyGroup')}>
+        <TypographySettings appearance={appearance} />
+      </SettingsGroup>
+      {isMac && (
+        <SettingsGroup title={t('settings.advanced')}>
+          <SettingsRow
+            label={t('settings.fontSmoothing')}
+            description={t('settings.fontSmoothingHint')}
+            control={
+              <Switch
+                aria-label={t('settings.fontSmoothing')}
+                checked={appearance.smoothing}
+                onCheckedChange={appearance.setSmoothing}
+              />
+            }
+          />
+        </SettingsGroup>
+      )}
     </SettingsSection>
   )
 }

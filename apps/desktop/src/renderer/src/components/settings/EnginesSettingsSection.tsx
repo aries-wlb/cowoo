@@ -41,10 +41,6 @@ export function EnginesSettingsSection() {
   return (
     <SettingsSection
       title={t('settings.agentsClisNav', 'Agents & CLIs')}
-      description={t(
-        'settings.enginesHelp',
-        'Manage locally installed coding CLIs, enable or disable engines, and configure launch overrides without storing third-party API keys.'
-      )}
       headerAction={
         <Button variant="secondary" size="sm" disabled={refreshing} onClick={handleRefresh}>
           <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
@@ -53,13 +49,7 @@ export function EnginesSettingsSection() {
       }
     >
       {installed.length > 0 && (
-        <SettingsGroup
-          title={t('settings.installedClis', 'Installed on this machine')}
-          description={t(
-            'settings.installedClisDesc',
-            'Detected in PATH or configured via a custom executable path. Click a row to edit parameters.'
-          )}
-        >
+        <SettingsGroup title={t('settings.installedClis', 'Installed on this machine')}>
           {installed.map((probe) => (
             <EngineCliRow
               key={probe.engine}
@@ -73,13 +63,7 @@ export function EnginesSettingsSection() {
       )}
 
       {additional.length > 0 && (
-        <SettingsGroup
-          title={t('settings.supportedClis', 'Additional supported CLIs')}
-          description={t(
-            'settings.supportedClisDesc',
-            'Install a CLI locally or expand a row to point Cowoo at a custom binary.'
-          )}
-        >
+        <SettingsGroup title={t('settings.supportedClis', 'Additional supported CLIs')}>
           {additional.map((probe) => (
             <EngineCliRow
               key={probe.engine}

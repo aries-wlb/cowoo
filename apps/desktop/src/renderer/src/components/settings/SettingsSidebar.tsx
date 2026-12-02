@@ -1,4 +1,5 @@
 import { ArrowLeft, Cpu, SlidersHorizontal } from 'lucide-react'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
@@ -13,11 +14,7 @@ interface SettingsSidebarProps {
   onBack(): void
 }
 
-export function SettingsSidebar({
-  activeSection,
-  onSelectSection,
-  onBack
-}: SettingsSidebarProps) {
+export function SettingsSidebar({ activeSection, onSelectSection, onBack }: SettingsSidebarProps) {
   const { t } = useTranslation()
   const installedCount = useEngineSettingsStore(
     (s) => s.engines.filter((engine) => engine.available).length
@@ -57,31 +54,35 @@ export function SettingsSidebar({
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-2">
-        <div className="mb-1.5 px-2.5">
-          <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
-        </div>
         {items.map(({ id, label, icon: Icon, badge }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onSelectSection(id)}
-            className={cn(
-              'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
-              activeSection === id
-                ? 'bg-sidebar-accent font-medium text-foreground'
-                : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+          <Fragment key={id}>
+            {id === 'engines' && (
+              <div className="px-2.5 pt-4 pb-1">
+                <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
+              </div>
             )}
-          >
-            <span className="inline-flex min-w-0 items-center gap-2.5">
-              <Icon className="size-4 shrink-0" />
-              <span className="truncate">{label}</span>
-            </span>
-            {badge && (
-              <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                {badge}
+            <button
+              aria-current={activeSection === id ? 'page' : undefined}
+              type="button"
+              onClick={() => onSelectSection(id)}
+              className={cn(
+                'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
+                activeSection === id
+                  ? 'bg-sidebar-accent font-medium text-foreground'
+                  : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+              )}
+            >
+              <span className="inline-flex min-w-0 items-center gap-2.5">
+                <Icon className="size-4 shrink-0" />
+                <span className="truncate">{label}</span>
               </span>
-            )}
-          </button>
+              {badge && (
+                <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  {badge}
+                </span>
+              )}
+            </button>
+          </Fragment>
         ))}
       </nav>
     </aside>

@@ -7,7 +7,7 @@ This document defines Cowoo's visual language, semantic color roles, typography 
 ## 1. Visual Identity
 
 Cowoo is **quiet, cool-neutral, and anchored by a single cobalt-indigo brand hue (`264.376°` in OKLCH)**:
-* **Brand Accent**: `oklch(0.488 0.243 264.376)` — used strictly for primary affirmative actions, active focus/selection halos, `@mention` identity accents, and the Cowoo brand mark.
+* **Brand Accent**: Blue (`oklch(0.488 0.243 264.376)`) is the default. Users can select blue, violet, teal, or rose for primary actions, focus rings, and mentions. Status colors keep their semantic meaning.
 * **Cool-Tinted Neutrals**: All neutral surfaces (`background`, `sidebar`, `card`, `muted`, `border`, `foreground`) carry a whisper of chroma (`0.005–0.018`) along hue `264.376°`, unifying chrome and brand accent seamlessly across Light and Dark themes.
 * **State Color Restraint**: Non-brand colors are reserved strictly for semantic states (ready/success, agent working, attention/guard/approval, destructive/error, git diff added/removed). Never use raw palette colors for decoration.
 
@@ -35,6 +35,8 @@ Never hardcode hex or raw Tailwind palette classes (`bg-zinc-900`, `text-blue-50
 ---
 
 ## 3. Typography Scale
+
+General settings accept a CSS font family list and independent interface, message, and code sizes (14px, 15px, and 12px by default). Empty font input uses the system font. Keep window controls at native size and code monospace. macOS users can choose native font smoothing.
 
 System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif`) for chrome and prose; monospace (`SF Mono, ui-monospace, Menlo, Consolas, monospace`) strictly for code, file paths, branch names, and command output.
 
@@ -68,9 +70,10 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 * **Execution Trace Fold**: Active agent turns stream steps live; completed turns auto-collapse into a single compact row with the fold chevron leading on the left.
 * **Handoff & Guard Cards**: Outgoing handoffs render as bordered cards (`@From -> @To`) with expandable Markdown detail. Rate-limit guard pauses and permission requests use `--status-attention` border tint and explicit `Continue` / `Cancel` controls.
 * **Quiet Back-Out Path**: `Cancel`, `Close`, and `Dismiss` always use neutral ghost/secondary styling—never red `destructive`.
-* **Pointer Cursor Rule (Mandatory)**: Every interactive control (`button`, `[role="button"]`, `select`, `a[href]`, `summary`, clickable rows, toggles, and `label[for]`) MUST use `cursor: pointer` (enforced globally in `app.css`); disabled controls use `cursor: not-allowed`.
-* **Full-Window Settings**: Settings open full-window inside the app (never as a cramped modal overlay), with a dedicated left navigation sidebar (`Back` button to the right of macOS traffic lights, `Esc` to exit) and a centered content column (`max-w-[720px]`) using grouped bordered cards.
 * **Text Selection**: Keep desktop controls and navigation unselectable. Allow selection in editable fields, message bodies, code, and copyable paths. Use `select-text` on the content itself.
+* **Pointer Cursor Rule (Mandatory)**: Every interactive control (`button`, `[role="button"]`, `select`, `a[href]`, `summary`, clickable rows, toggles, and `label[for]`) MUST use `cursor: pointer` (enforced globally in `app.css`); disabled controls use `cursor: not-allowed`.
+* **Settings Copy**: Use group titles, control labels, and visible state to explain settings. Add helper text only when users need it to make a decision, such as granting tool permissions.
+* **Full-Window Settings**: Settings open full-window inside the app (never as a cramped modal overlay), with a dedicated left navigation sidebar (`Back` button to the right of macOS traffic lights, `Esc` to exit) and a centered content column (`max-w-[720px]`) using grouped bordered cards.
 
 ---
 

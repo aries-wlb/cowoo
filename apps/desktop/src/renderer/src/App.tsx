@@ -11,7 +11,7 @@ export function App() {
   const settingsOpen = useUiShellStore((s) => s.settingsOpen)
   const openSettings = useUiShellStore((s) => s.openSettings)
   const toggleSidebar = useUiShellStore((s) => s.toggleSidebar)
-  const [theme, setTheme] = useDocumentTheme()
+  const appearance = useDocumentTheme()
 
   useDesktopMenuEvents({
     onOpenSettings: openSettings,
@@ -25,7 +25,7 @@ export function App() {
         <WorkspacePage />
       </Activity>
       <Activity mode={settingsOpen ? 'visible' : 'hidden'}>
-        <SettingsPage theme={theme} onChangeTheme={setTheme} />
+        <SettingsPage appearance={appearance} />
       </Activity>
     </TooltipProvider>
   )

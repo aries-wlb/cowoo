@@ -33,15 +33,23 @@
   --color-destructive: var(--destructive);
 }
 
-/* Light theme (default) — pure neutral grays with brand accent oklch(0.488 0.243 264.376). */
+@utility text-* {
+  font-size: calc(--value(--text-*, [length]) * var(--ui-type-scale));
+}
+
 :root {
   --app-header-height: 38px;
   --radius: 0.625rem;
+  --ui-type-scale: 1;
+  --content-size: 15px;
+  --code-size: 12px;
+  --ui-font: var(--system-font);
+  --system-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --brand: oklch(0.488 0.243 264.376);
-  --primary: oklch(0.488 0.243 264.376);
+  --primary: var(--brand);
   --primary-foreground: oklch(0.985 0 0);
-  --brand-soft: oklch(0.488 0.243 264.376 / 0.11);
-  --brand-text: oklch(0.44 0.23 264.376);
+  --brand-soft: oklch(from var(--brand) l c h / 0.11);
+  --brand-text: oklch(from var(--brand) 0.44 c h);
   --background: oklch(0.995 0 0);
   --foreground: oklch(0.145 0 0);
   --sidebar: oklch(0.972 0 0);
@@ -59,7 +67,7 @@
   --accent-foreground: oklch(0.16 0 0);
   --border: rgb(0 0 0 / 7%);
   --input: rgb(0 0 0 / 5.5%);
-  --ring: oklch(0.488 0.243 264.376 / 0.55);
+  --ring: oklch(from var(--brand) l c h / 0.55);
   --status-ready: oklch(0.59 0.175 151);
   --status-working: oklch(0.72 0.17 75);
   --status-attention: oklch(0.64 0.205 42);
@@ -67,11 +75,8 @@
 }
 
 :root.dark {
-  --brand: oklch(0.488 0.243 264.376);
-  --primary: oklch(0.488 0.243 264.376);
-  --primary-foreground: oklch(0.985 0 0);
-  --brand-soft: oklch(0.488 0.243 264.376 / 0.22);
-  --brand-text: oklch(0.72 0.17 264.376);
+  --brand-soft: oklch(from var(--brand) l c h / 0.22);
+  --brand-text: oklch(from var(--brand) 0.75 calc(c * 0.7) h);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.96 0 0);
   --sidebar: oklch(0.175 0 0);
@@ -89,7 +94,7 @@
   --accent-foreground: oklch(0.96 0 0);
   --border: rgb(255 255 255 / 6%);
   --input: rgb(255 255 255 / 7%);
-  --ring: oklch(0.62 0.21 264.376 / 0.65);
+  --ring: oklch(from var(--brand) 0.65 c h / 0.65);
   --status-ready: oklch(0.67 0.18 151);
   --status-working: oklch(0.79 0.165 78);
   --status-attention: oklch(0.7 0.19 45);
@@ -124,14 +129,19 @@ body,
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font-family: var(--ui-font);
+  -webkit-font-smoothing: var(--font-smoothing, auto);
 }
 
 /* Never override font-size on html so Tailwind rem scale stays at standard 1rem = 16px. */
 body {
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-type-scale));
   line-height: 1.5;
+  user-select: none;
+}
+
+:where(input, textarea, [contenteditable]:not([contenteditable="false"]), pre, code) {
+  user-select: text;
 }
 
 .titlebar-drag {
@@ -140,11 +150,6 @@ body {
   -webkit-app-region: drag;
   user-select: none;
 }
-  user-select: none;
-}
-
-:where(input, textarea, [contenteditable]:not([contenteditable="false"]), pre, code) {
-  user-select: text;
 
 .titlebar-no-drag {
   -webkit-app-region: no-drag;
@@ -153,6 +158,14 @@ body {
 .traffic-light-pad {
   width: 84px;
   flex-shrink: 0;
+}
+
+.chat-content {
+  font-size: var(--content-size);
+}
+
+pre, pre code {
+  font-size: var(--code-size);
 }
 
 .prose-cowoo > * + * {
@@ -169,15 +182,15 @@ body {
 }
 
 .prose-cowoo h1 {
-  font-size: 1.05rem;
+  font-size: 1.2em;
 }
 
 .prose-cowoo h2 {
-  font-size: 0.975rem;
+  font-size: 1.12em;
 }
 
 .prose-cowoo h3 {
-  font-size: 0.9rem;
+  font-size: 1.04em;
 }
 
 .prose-cowoo pre {
@@ -188,7 +201,7 @@ body {
   background: var(--muted);
   padding: 0.75rem 0.9rem;
   font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: var(--code-size);
   line-height: 1.55;
 }
 
@@ -197,7 +210,7 @@ body {
   background: var(--muted);
   padding: 0.12rem 0.38rem;
   font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: var(--code-size);
 }
 
 .prose-cowoo ul,

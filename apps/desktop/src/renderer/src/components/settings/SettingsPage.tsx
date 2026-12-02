@@ -1,16 +1,11 @@
-import type { ThemePreference } from '@cowoo/shared'
+import type { DocumentAppearance } from '@/app-shell/use-document-theme'
 import { useEffect, useState } from 'react'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar, type SettingsSectionId } from './SettingsSidebar'
 
-interface SettingsPageProps {
-  readonly theme: ThemePreference
-  onChangeTheme(theme: ThemePreference): void
-}
-
-export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
+export function SettingsPage({ appearance }: { appearance: DocumentAppearance }) {
   const closeSettings = useUiShellStore((s) => s.closeSettings)
   const language = useUiShellStore((s) => s.language)
   const setLanguage = useUiShellStore((s) => s.setLanguage)
@@ -41,9 +36,8 @@ export function SettingsPage({ theme, onChangeTheme }: SettingsPageProps) {
           <div className="mx-auto max-w-[740px]">
             {activeSection === 'general' ? (
               <GeneralSettingsSection
-                theme={theme}
+                appearance={appearance}
                 language={language}
-                onChangeTheme={onChangeTheme}
                 onChangeLanguage={(next) => void setLanguage(next)}
               />
             ) : (
