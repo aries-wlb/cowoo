@@ -21,7 +21,8 @@ export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceTools
   )
   const { openTool, openCreateAgent, inspectAgent } = useUiShellStore.getState()
   const actionClass =
-    'h-20 min-w-0 flex-col items-start justify-between rounded-xl bg-muted/65 px-2 py-3 text-left text-xs leading-tight font-medium whitespace-normal hover:bg-accent'
+    'h-20 min-w-0 flex-col items-start justify-between rounded-xl bg-muted/65 p-3 text-left text-xs leading-tight font-medium whitespace-normal hover:bg-accent'
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-5 pt-8">
       <div className="grid grid-cols-3 gap-2">
