@@ -12,7 +12,7 @@ interface ProfileMemory {
   topics: string[]
 }
 
-export function useAgentProfile(projectId: string, agentId?: string, excerpt?: string) {
+export function useAgentProfile(projectId: string, agentId?: string) {
   const daemon = useWorkspaceStore((s) => s.daemon)
   const original = useWorkspaceStore((s) =>
     s.agentsByProject[projectId]?.find((a) => a.id === agentId)
@@ -106,12 +106,6 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
       setSaving(false)
     }
   }
-  function appendExcerpt(field: 'identity' | 'memory') {
-    if (!excerpt) return
-    const add = field === 'identity' ? setIdentity : setMemory
-    add((text) => [text, excerpt].filter(Boolean).join('\n\n'))
-    useUiShellStore.getState().inspectAgent({ projectId, agentId: agentId! })
-  }
   return {
     original,
     name,
@@ -135,7 +129,6 @@ export function useAgentProfile(projectId: string, agentId?: string, excerpt?: s
     saving,
     error,
     close,
-    save,
-    appendExcerpt
+    save
   }
 }

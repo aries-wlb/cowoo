@@ -7,8 +7,6 @@ const areaClass =
   'block w-full resize-y bg-card p-3 font-mono text-xs leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 interface DocumentTabsProps {
-  documentTab: string
-  setDocumentTab(value: string): void
   identity: string
   setIdentity(value: string): void
   memory: string
@@ -17,8 +15,6 @@ interface DocumentTabsProps {
 }
 
 export function AgentDocumentTabs({
-  documentTab,
-  setDocumentTab,
   identity,
   setIdentity,
   memory,
@@ -28,9 +24,8 @@ export function AgentDocumentTabs({
   const { t } = useTranslation()
   return (
     <Tabs.Root
-      value={documentTab}
-      onValueChange={setDocumentTab}
-      className="overflow-hidden rounded-lg border border-border bg-card"
+      defaultValue="identity"
+      className="overflow-hidden border border-border bg-card"
     >
       <Tabs.List
         aria-label={t('agent.profileDocuments')}

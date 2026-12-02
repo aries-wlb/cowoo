@@ -18,16 +18,13 @@ import { ModelSelect } from './ModelSelect'
 
 export function AgentProfilePanel({
   projectId,
-  agentId,
-  excerpt
+  agentId
 }: {
   projectId: string
   agentId?: string
-  excerpt?: string
 }) {
   const { t } = useTranslation()
   const formId = useId()
-  const [documentTab, setDocumentTab] = useState('identity')
   const [nameTouched, setNameTouched] = useState(false)
   const [uploading, setUploading] = useState(false)
   const {
@@ -53,9 +50,8 @@ export function AgentProfilePanel({
     saving,
     error,
     close,
-    save,
-    appendExcerpt
-  } = useAgentProfile(projectId, agentId, excerpt)
+    save
+  } = useAgentProfile(projectId, agentId)
   const validName = CreateAgentInputSchema.shape.name.safeParse(name).success
   const showNameError = nameTouched && !validName
   const label = agentId
@@ -136,38 +132,7 @@ export function AgentProfilePanel({
             onChange={(e) => setScope(e.target.value)}
           />
         </FormField>
-        {excerpt && (
-          <div className="space-y-2 rounded-lg bg-muted p-2">
-            <blockquote className="line-clamp-3 select-text text-xs">{excerpt}</blockquote>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setDocumentTab('identity')
-                  appendExcerpt('identity')
-                }}
-              >
-                {t('agent.addIdentity')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setDocumentTab('memory')
-                  appendExcerpt('memory')
-                }}
-              >
-                {t('agent.addMemory')}
-              </Button>
-            </div>
-          </div>
-        )}
         <AgentDocumentTabs
-          documentTab={documentTab}
-          setDocumentTab={setDocumentTab}
           identity={identity}
           setIdentity={setIdentity}
           memory={memory}

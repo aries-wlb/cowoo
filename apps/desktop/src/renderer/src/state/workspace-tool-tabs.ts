@@ -1,12 +1,11 @@
 export interface InspectedAgentRef {
   projectId: string
   agentId: string
-  excerpt?: string
 }
 
 export type WorkspaceToolTab =
   | { kind: 'changes'; projectId: string; threadId: string }
-  | { kind: 'profile'; projectId: string; agentId?: string; excerpt?: string }
+  | { kind: 'profile'; projectId: string; agentId?: string }
 
 export function toolTabId(tab: WorkspaceToolTab): string {
   return tab.kind === 'changes'

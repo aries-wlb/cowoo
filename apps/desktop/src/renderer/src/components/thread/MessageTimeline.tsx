@@ -160,6 +160,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                 return (
                   <div
                     key={virtualRow.key}
+                    className="group/message"
                     data-index={virtualRow.index}
                     ref={virtualizer.measureElement}
                     style={{
@@ -179,7 +180,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                     {directAgent && projectId && message.content && message.status === 'done' && (
                       <DirectMessageActions
                         projectId={projectId}
-                        agent={directAgent}
+                        className={message.senderType === 'user' ? 'justify-end' : message.senderAgentId && agentsById.has(message.senderAgentId) ? 'pl-10' : undefined}
                         content={message.content}
                       />
                     )}

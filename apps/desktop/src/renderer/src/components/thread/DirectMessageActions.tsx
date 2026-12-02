@@ -1,62 +1,56 @@
-import type { Agent } from '@cowoo/shared'
-import { BookmarkPlus, MessageSquarePlus } from 'lucide-react'
+import { MessageSquarePlus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { useUiShellStore } from '@/state/ui-shell-store'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
 export function DirectMessageActions({
   projectId,
-  agent,
-  content
+  content,
+  className
 }: {
+  className?: string
   projectId: string
-  agent: Agent
   content: string
 }) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const taskLabel = t('agent.startTask')
   return (
-    <div className="flex justify-end gap-1">
+    <div className={cn('flex items-center gap-1', className)}>
       {error && (
         <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        title={t('agent.saveFeedback')}
-        aria-label={t('agent.saveFeedback')}
-        onClick={() =>
-          useUiShellStore
-            .getState()
-            .inspectAgent({ projectId, agentId: agent.id, excerpt: content })
-        }
-      >
-        <BookmarkPlus className="size-3.5" />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        disabled={busy}
-        title={t('agent.startTask')}
-        aria-label={t('agent.startTask')}
-        onClick={async () => {
-          setBusy(true)
-          try {
-            await useWorkspaceStore.getState().createThread(projectId, undefined, content)
-          } catch (e) {
-            setError(String(e))
-          } finally {
-            setBusy(false)
-          }
-        }}
-      >
-        <MessageSquarePlus className="size-3.5" />
-      </Button>
+      <div className="pointer-events-none flex gap-1 opacity-0 group-hover/message:pointer-events-auto group-hover/message:opacity-100 group-focus-within/message:pointer-events-auto group-focus-within/message:opacity-100">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={busy}
+              aria-label={taskLabel}
+              onClick={async () => {
+                setBusy(true)
+                try {
+                  await useWorkspaceStore.getState().createThread(projectId, undefined, content)
+                } catch (e) {
+                  setError(String(e))
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              <MessageSquarePlus className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{taskLabel}</TooltipContent>
+        </Tooltip>
+      </div>
     </div>
   )
 }

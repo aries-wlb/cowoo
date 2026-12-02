@@ -120,7 +120,6 @@ export function WorkspaceRightSidebar() {
                 <AgentProfilePanel
                   projectId={tab.projectId}
                   agentId={tab.agentId}
-                  excerpt={tab.excerpt}
                 />
               ) : (
                 <GitDiffDrawer
