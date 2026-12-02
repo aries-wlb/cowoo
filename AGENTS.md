@@ -57,6 +57,8 @@ This document is for Coding Agents working on the Cowoo repository. Read these r
 
 ## 4. Code Style, Naming & Verification
 
+* **Formatting**: Run `pnpm format` before committing code changes and review the resulting diff before staging.
+
 * **Concrete Domain Naming**: Never create generic dumping-ground files such as `utils.ts`, `helpers.ts`, `common.ts`, or `misc.ts`. Name modules after their concrete domain concept (e.g., `handoff-rate-limiter.ts`, `workspace-provisioner.ts`, `agent-memory-store.ts`).
 * **Frontend Modularity & Primitives**: Follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md) strictly—keep every renderer file under `220` non-blank lines (enforced by `oxlint` `max-lines`), split UI by feature folder (`sidebar/`, `thread/`, `settings/`, `app-shell/`), and reuse CVA primitives from `apps/desktop/src/renderer/src/components/ui/` with `cn()`. Never build monolithic `App.tsx` components.
 * **Single Source of Truth**: Define shared domain models, API payloads, and event schemas once in `packages/shared` using Zod. Never duplicate types across `daemon` and `desktop`.
