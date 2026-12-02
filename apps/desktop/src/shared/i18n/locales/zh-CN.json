@@ -194,6 +194,7 @@
     "enginesNav": "引擎",
     "agentsClisNav": "Agent 引擎",
     "close": "关闭",
+    "codeFontFamily": "代码字体",
     "fontFamilyHint": "多个字体名用逗号分隔，留空使用系统字体。",
     "fontSizeHint": "用于菜单、侧边栏和控件。",
     "contentFontSizeHint": "用于聊天消息和消息输入框。",

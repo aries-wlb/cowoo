@@ -194,6 +194,7 @@
     "enginesNav": "Engines",
     "agentsClisNav": "Agent Engines",
     "close": "Close",
+    "codeFontFamily": "Code font family",
     "fontFamilyHint": "Separate font names with commas, or leave blank to use the system font.",
     "fontSizeHint": "Menus, sidebars, and controls.",
     "contentFontSizeHint": "Chat messages and the message editor.",

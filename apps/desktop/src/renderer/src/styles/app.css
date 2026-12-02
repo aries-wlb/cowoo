@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 
 @theme inline {
+  --font-mono: var(--code-font);
   --radius-md: 0.75rem;
   --radius-lg: 0.875rem;
   --radius-xl: 1rem;
@@ -41,7 +42,9 @@
   --app-header-height: 38px;
   --radius: 0.625rem;
   --ui-type-scale: 1;
-  --content-size: 15px;
+  --content-size: 14px;
+  --system-mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --code-font: var(--system-mono);
   --code-size: 12px;
   --ui-font: var(--system-font);
   --system-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
@@ -133,9 +136,6 @@ body,
   -webkit-font-smoothing: var(--font-smoothing, auto);
 }
 
-/* Never override font-size on html so Tailwind rem scale stays at standard 1rem = 16px. */
-body {
-  font-size: calc(14px * var(--ui-type-scale));
 @media (prefers-reduced-transparency: no-preference) {
   html.mac-window, .mac-window body, .mac-window #root {
     background-color: transparent;
@@ -146,6 +146,9 @@ body {
   }
 }
 
+/* Never override font-size on html so Tailwind rem scale stays at standard 1rem = 16px. */
+body {
+  font-size: calc(14px * var(--ui-type-scale));
   line-height: 1.5;
   user-select: none;
 }
@@ -170,17 +173,18 @@ body {
   flex-shrink: 0;
 }
 
-.chat-content {
-  font-size: var(--content-size);
-}
 /* Size both columns against the conversation pane, including when the timeline has a scrollbar. */
 .thread-content-column {
   width: min(48rem, calc(100cqw - 6rem));
   margin-inline-start: max(3rem, calc((100cqw - 48rem) / 2));
 }
 
+.chat-content {
+  font-size: var(--content-size);
+}
 
 pre, pre code {
+  font-family: var(--code-font);
   font-size: var(--code-size);
 }
 
@@ -216,7 +220,7 @@ pre, pre code {
   border: 1px solid var(--border);
   background: var(--muted);
   padding: 0.75rem 0.9rem;
-  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--code-font);
   font-size: var(--code-size);
   line-height: 1.55;
 }
@@ -225,7 +229,7 @@ pre, pre code {
   border-radius: 0.3rem;
   background: var(--muted);
   padding: 0.12rem 0.38rem;
-  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--code-font);
   font-size: var(--code-size);
 }
 

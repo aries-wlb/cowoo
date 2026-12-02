@@ -36,7 +36,7 @@ Never hardcode hex or raw Tailwind palette classes (`bg-zinc-900`, `text-blue-50
 
 ## 3. Typography Scale
 
-General settings accept a CSS font family list and independent interface, message, and code sizes (14px, 15px, and 12px by default). Empty font input uses the system font. Keep window controls at native size and code monospace. macOS users can choose native font smoothing.
+General settings accept separate interface and code font family lists and independent interface, message, and code sizes (14px, 14px, and 12px by default). Empty font input uses the system font. Keep window controls at native size and code monospace. macOS users can choose native font smoothing.
 
 System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif`) for chrome and prose; monospace (`SF Mono, ui-monospace, Menlo, Consolas, monospace`) strictly for code, file paths, branch names, and command output.
 

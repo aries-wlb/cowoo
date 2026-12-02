@@ -12,21 +12,29 @@ export function TypographySettings({ appearance }: { appearance: DocumentAppeara
   ] as const
   return (
     <>
-      <SettingsRow
-        label={t('settings.fontFamily')}
-        description={t('settings.fontFamilyHint')}
-        control={
-          <Input
-            type="text"
-            aria-label={t('settings.fontFamily')}
-            placeholder={t('settings.font_system')}
-            value={appearance.font}
-            onChange={(event) => appearance.setFont(event.target.value)}
-            spellCheck={false}
-            className="w-52"
-          />
-        }
-      />
+      {(
+        [
+          ['fontFamily', appearance.font, appearance.setFont],
+          ['codeFontFamily', appearance.codeFont, appearance.setCodeFont]
+        ] as const
+      ).map(([key, value, setValue]) => (
+        <SettingsRow
+          key={key}
+          label={t(`settings.${key}`)}
+          description={t('settings.fontFamilyHint')}
+          control={
+            <Input
+              type="text"
+              aria-label={t(`settings.${key}`)}
+              placeholder={t('settings.font_system')}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              spellCheck={false}
+              className="w-52"
+            />
+          }
+        />
+      ))}
       {sizes.map(([key, value, setValue]) => (
         <SettingsRow
           key={key}

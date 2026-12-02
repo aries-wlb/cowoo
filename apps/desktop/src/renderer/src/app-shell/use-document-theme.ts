@@ -40,25 +40,28 @@ export function useDocumentTheme() {
     if (previous === 'serif') return 'ui-serif, Georgia, serif'
     return ''
   })
+  const [codeFont, setCodeFont] = usePreference('cowoo.codeFontFamily', (v) => v ?? '')
   const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 14)
-  const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 15)
+  const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 14)
   const [codeSize, setCodeSize] = useFontSize('cowoo.codeSize', 12)
   const [smoothing, setSmoothing] = usePreference('cowoo.fontSmoothing', (v) => v !== 'false')
 
   useLayoutEffect(() => {
-    const style = document.documentElement.style
     document.documentElement.classList.toggle('mac-window', isMac)
+    const style = document.documentElement.style
     const family = font.trim()
     style.setProperty(
       '--ui-font',
       family && CSS.supports('font-family', family) ? `${family}, var(--system-font)` : ''
     )
+    const mono = codeFont.trim()
+    style.setProperty('--code-font', mono && CSS.supports('font-family', mono) ? `${mono}, var(--system-mono)` : '')
     style.setProperty('--ui-type-scale', String(fontSize / 14))
     style.setProperty('--content-size', `${contentSize}px`)
     style.setProperty('--code-size', `${codeSize}px`)
     style.setProperty('--brand', ACCENT_COLORS[accent])
     style.setProperty('--font-smoothing', isMac && smoothing ? 'antialiased' : 'auto')
-  }, [font, fontSize, contentSize, codeSize, accent, smoothing])
+  }, [font, codeFont, fontSize, contentSize, codeSize, accent, smoothing])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -77,6 +80,8 @@ export function useDocumentTheme() {
     setTheme,
     font,
     setFont,
+    codeFont,
+    setCodeFont,
     fontSize,
     setFontSize,
     contentSize,
