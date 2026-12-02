@@ -34,8 +34,7 @@ export function ReferenceLabel({
     mention.kind === 'skill'
       ? mention.description || mentionName(mention)
       : displayWorkspacePath(mention.path, mount)
-  const className =
-    'inline-flex items-baseline gap-1 align-baseline font-medium text-brand-text'
+  const className = 'inline-flex items-baseline gap-1 align-baseline font-medium text-brand-text'
   const body = (
     <>
       <MentionIcon kind={mention.kind} className="size-[1em] self-center" />

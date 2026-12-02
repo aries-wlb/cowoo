@@ -15,9 +15,9 @@ export function useThreadAbort(options: {
   const isThreadRunning = useWorkspaceStore((s) =>
     Boolean(
       threadId &&
-        s.threadsByProject[projectId]?.some(
-          (item) => item.id === threadId && item.status === 'running'
-        )
+      s.threadsByProject[projectId]?.some(
+        (item) => item.id === threadId && item.status === 'running'
+      )
     )
   )
   const hasStreamingMessage = useThreadMessagesStore((s) =>

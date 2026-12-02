@@ -49,7 +49,11 @@ export function SkillsSettingsSection() {
       })
       .catch((err) => {
         if (abort.signal.aborted) return
-        setError(err instanceof Error ? err.message : t('settings.skillsLoadError', 'Failed to load skills'))
+        setError(
+          err instanceof Error
+            ? err.message
+            : t('settings.skillsLoadError', 'Failed to load skills')
+        )
         setLoading(false)
       })
     return () => abort.abort()

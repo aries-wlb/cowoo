@@ -171,11 +171,7 @@ export const ThreadComposer = memo(function ThreadComposer({
         )}
 
         {escapeAbortArmed && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mb-2 flex justify-center"
-          >
+          <div role="status" aria-live="polite" className="mb-2 flex justify-center">
             <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground shadow-sm">
               {t('workspace.pressEscAgainToStop', 'Press Esc again to stop')}
             </span>

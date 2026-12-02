@@ -37,9 +37,7 @@ export function SkillDetailDialog({
   const { t } = useTranslation()
   const revealLabel = useRevealLabel()
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const fallbackProjectId = useWorkspaceStore(
-    (s) => s.activeProjectId ?? s.projects[0]?.id ?? null
-  )
+  const fallbackProjectId = useWorkspaceStore((s) => s.activeProjectId ?? s.projects[0]?.id ?? null)
   const [doc, setDoc] = useState<SkillDocument | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

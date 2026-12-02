@@ -125,7 +125,10 @@ export function TeamScene() {
       </div>
       <div className="grid grid-cols-2 gap-3">
         {members.map((m) => (
-          <div key={m.name} className="welcome-beat rounded-lg border border-border bg-background p-3">
+          <div
+            key={m.name}
+            className="welcome-beat rounded-lg border border-border bg-background p-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AgentDot label={m.name} accent={m.accent} />

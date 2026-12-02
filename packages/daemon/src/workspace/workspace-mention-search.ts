@@ -170,7 +170,10 @@ export async function searchWorkspaceMentions(
 ): Promise<WorkspaceMention[]> {
   const query = input.trim().toLowerCase()
   const [catalog, paths] = await Promise.all([
-    listSkillCatalog(workspace.mounts.map((m) => m.path), { isEnabled: isSkillEnabled }),
+    listSkillCatalog(
+      workspace.mounts.map((m) => m.path),
+      { isEnabled: isSkillEnabled }
+    ),
     searchMentionPaths(workspace, query, signal)
   ])
   const skills = catalog
