@@ -218,6 +218,8 @@
     "backToWorkspace": "Back to app",
     "workspaceGroup": "Workspace",
     "general": "General",
+    "appearance": "Appearance",
+    "about": "About",
     "enginesNav": "Engines",
     "agentsClisNav": "Agent Engines",
     "close": "Close",

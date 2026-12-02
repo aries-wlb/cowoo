@@ -1,5 +1,3 @@
-import { Button } from '@/components/ui/button'
-import { useUiShellStore } from '@/state/ui-shell-store'
 import { SUPPORTED_UI_LOCALES, type SupportedUiLocale, type UiLanguage } from '@cowoo/shared'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +15,6 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { AppUpdateRow } from './AppUpdateRow'
 import { SettingsGroup, SettingsRow, SettingsSection } from './SettingsGroup'
 import { ThemeModePicker } from './ThemeModePicker'
 import { TypographySettings } from './TypographySettings'
@@ -41,7 +38,7 @@ export function GeneralSettingsSection({
 }: GeneralSettingsSectionProps) {
   const { t } = useTranslation()
   return (
-    <SettingsSection title={t('settings.general')}>
+    <SettingsSection title={t('settings.appearance', 'Appearance')}>
       <SettingsGroup title={t('settings.interfaceGroup')}>
         <SettingsRow
           label={t('settings.themeLabel')}
@@ -112,19 +109,6 @@ export function GeneralSettingsSection({
           />
         </SettingsGroup>
       )}
-      <SettingsGroup title={t('updates.groupTitle', 'Updates')}>
-        <AppUpdateRow />
-      </SettingsGroup>
-      <SettingsGroup title={t('welcome.help')}>
-        <SettingsRow
-          label={t('welcome.name')}
-          control={
-            <Button variant="outline" onClick={useUiShellStore.getState().openWelcome}>
-              {t('welcome.replay')}
-            </Button>
-          }
-        />
-      </SettingsGroup>
     </SettingsSection>
   )
 }

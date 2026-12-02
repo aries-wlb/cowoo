@@ -1,19 +1,24 @@
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
-import { ArrowLeft, Cpu, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { Fragment } from 'react'
+import { ArrowLeft, Cpu, Info, Palette, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
 import { cn } from '@/lib/class-names'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
-
 import type { SettingsSectionId } from '@/state/ui-shell-store'
 
 interface SettingsSidebarProps {
   readonly activeSection: SettingsSectionId
   onSelectSection(section: SettingsSectionId): void
   onBack(): void
+}
+
+interface NavItem {
+  readonly id: SettingsSectionId
+  readonly label: string
+  readonly icon: typeof Cpu
+  readonly badge?: string
 }
 
 export function SettingsSidebar({ activeSection, onSelectSection, onBack }: SettingsSidebarProps) {
@@ -23,13 +28,11 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
     (s) => s.engines.filter((engine) => engine.available).length
   )
 
-  const items: ReadonlyArray<{
-    id: SettingsSectionId
-    label: string
-    icon: typeof Cpu
-    badge?: string
-  }> = [
-    { id: 'general', label: t('settings.general', 'General'), icon: SlidersHorizontal },
+  const generalItems: readonly NavItem[] = [
+    { id: 'appearance', label: t('settings.appearance', 'Appearance'), icon: Palette }
+  ]
+
+  const workspaceItems: readonly NavItem[] = [
     {
       id: 'engines',
       label: t('settings.agentsClisNav', 'Agent Engines'),
@@ -42,6 +45,39 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       icon: Sparkles
     }
   ]
+
+  const aboutItem: NavItem = {
+    id: 'about',
+    label: t('settings.about', 'About'),
+    icon: Info
+  }
+
+  function renderNavButton({ id, label, icon: Icon, badge }: NavItem) {
+    return (
+      <button
+        key={id}
+        aria-current={activeSection === id ? 'page' : undefined}
+        type="button"
+        onClick={() => onSelectSection(id)}
+        className={cn(
+          'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
+          activeSection === id
+            ? 'bg-brand-soft font-medium text-brand-text'
+            : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+        )}
+      >
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <Icon className="size-4 shrink-0" />
+          <span className="truncate">{label}</span>
+        </span>
+        {badge && (
+          <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+            {badge}
+          </span>
+        )}
+      </button>
+    )
+  }
 
   return (
     <aside
@@ -65,36 +101,18 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-2">
-        {items.map(({ id, label, icon: Icon, badge }) => (
-          <Fragment key={id}>
-            {id === 'engines' && (
-              <div className="px-2.5 pt-4 pb-1">
-                <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
-              </div>
-            )}
-            <button
-              aria-current={activeSection === id ? 'page' : undefined}
-              type="button"
-              onClick={() => onSelectSection(id)}
-              className={cn(
-                'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
-                activeSection === id
-                  ? 'bg-brand-soft font-medium text-brand-text'
-                  : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
-              )}
-            >
-              <span className="inline-flex min-w-0 items-center gap-2.5">
-                <Icon className="size-4 shrink-0" />
-                <span className="truncate">{label}</span>
-              </span>
-              {badge && (
-                <span className="rounded-full bg-background/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                  {badge}
-                </span>
-              )}
-            </button>
-          </Fragment>
-        ))}
+        <div className="px-2.5 pt-1 pb-1">
+          <SectionLabel>{t('settings.general', 'General')}</SectionLabel>
+        </div>
+        {generalItems.map(renderNavButton)}
+
+        <div className="px-2.5 pt-4 pb-1">
+          <SectionLabel>{t('settings.workspaceGroup', 'Workspace')}</SectionLabel>
+        </div>
+        {workspaceItems.map(renderNavButton)}
+
+        <div className="my-3 border-t border-border" />
+        {renderNavButton(aboutItem)}
       </nav>
       <LeftSidebarSeparator {...sidebar} />
     </aside>

@@ -13,7 +13,7 @@ import {
   type WorkspaceToolTab
 } from './workspace-tool-tabs'
 
-export type SettingsSectionId = 'general' | 'engines' | 'skills'
+export type SettingsSectionId = 'appearance' | 'engines' | 'skills' | 'about'
 
 export type ProjectEditorTarget =
   | { readonly mode: 'create' }
@@ -84,7 +84,7 @@ export const useUiShellStore = create<UiShellState>((set, get) => ({
     localStorage.setItem('cowoo.welcome.seen', 'true')
     set({ welcomeOpen: false })
   },
-  settingsSection: 'general',
+  settingsSection: 'appearance',
   selectSettingsSection: (settingsSection) => set({ settingsSection }),
   settingsOpen: false,
   language: UiLanguageSchema.catch('system').parse(localStorage.getItem(LANGUAGE_STORAGE_KEY)),

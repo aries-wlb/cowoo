@@ -1,6 +1,7 @@
 import type { DocumentAppearance } from '@/app-shell/use-document-theme'
 import { useEffect } from 'react'
 import { useUiShellStore } from '@/state/ui-shell-store'
+import { AboutSettingsSection } from './AboutSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
@@ -40,7 +41,7 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
 
         <div className="flex-1 overflow-y-auto px-8 py-6">
           <div className="mx-auto max-w-[740px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150">
-            {activeSection === 'general' ? (
+            {activeSection === 'appearance' ? (
               <GeneralSettingsSection
                 appearance={appearance}
                 language={language}
@@ -48,8 +49,10 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
               />
             ) : activeSection === 'engines' ? (
               <EnginesSettingsSection />
-            ) : (
+            ) : activeSection === 'skills' ? (
               <SkillsSettingsSection />
+            ) : (
+              <AboutSettingsSection />
             )}
           </div>
         </div>
