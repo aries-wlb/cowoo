@@ -18,6 +18,25 @@ afterEach(() => {
 })
 
 describe('ProjectRepository', () => {
+  it('reuses the direct thread for a project member and keeps relay disabled', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cowoo-direct-'))
+    tempDirs.push(root)
+    const paths = resolveCowooPaths(join(root, '.cowoo'))
+    const db = new CowooDatabase(paths.dbFile)
+    try {
+      const repo = new ProjectRepository(db.db, paths)
+      const project = repo.createProject({ name: 'Demo', repoPaths: [], defaultWorkspaceMode: 'local' })
+      const [agent] = repo.listProjectAgents(project.id)
+      const thread = repo.getOrCreateDirectThread(project.id, agent!.id)!
+      expect(thread.directAgentId).toBe(agent!.id)
+      expect(repo.getOrCreateDirectThread(project.id, agent!.id)?.id).toBe(thread.id)
+      expect(repo.getOrCreateDirectThread('other', agent!.id)).toBeNull()
+      expect(repo.updateThread(thread.id, { autoRelay: true })?.autoRelay).toBe(false)
+    } finally {
+      db.close()
+    }
+  })
+
   it('lets only the first addressed session replace a provisional title and preserves explicit titles', () => {
     const db = new CowooDatabase(':memory:')
     try {

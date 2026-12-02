@@ -139,6 +139,8 @@ export type UnifiedAgentEvent =
 
 ### 3.2 Three Underlying Transports
 
+SQLite enforces one direct thread per `(project_id, direct_agent_id)` with a partial unique index. `POST /api/projects/:projectId/agents/:agentId/direct-thread` verifies project membership and returns or creates that thread transactionally. Direct conversations use the project workspace policy, a fixed human-message recipient, and no MCP handoff tool. Agent avatar preferences live in `config_json.avatar` as text, an optional palette index, and an optional 128-pixel WebP thumbnail. Legacy string values supply the avatar text. Identity and memory remain agent-scoped Markdown files.
+
 New threads start unnamed. The daemon stores the first human message as a provisional title and accepts `session_title` updates from the first addressed agent. Codex supplies thread names, ACP can send `session_info_update`, and Claude provides session metadata through the SDK. SQLite records `threads.title_source` (`pending`, `prompt`, `native`, or `manual`). Explicit titles take precedence. Changes reach the sidebar and header through `thread_updated`.
 
 | Transport | Initial Engines | Launch & Protocol | Session Resume | Native Auto-Memory Isolation |
@@ -243,6 +245,7 @@ CREATE TABLE threads (
   id              TEXT PRIMARY KEY,
   project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title           TEXT NOT NULL,
+  direct_agent_id TEXT REFERENCES agents(id) ON DELETE CASCADE,
   title_source    TEXT NOT NULL DEFAULT 'manual',
   workspace_mode  TEXT NOT NULL DEFAULT 'local',
   worktrees_json  TEXT NOT NULL DEFAULT '[]',

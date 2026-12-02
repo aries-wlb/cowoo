@@ -15,6 +15,7 @@ export type WorktreeRef = z.infer<typeof WorktreeRefSchema>
 export const ThreadSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1),
+  directAgentId: z.string().optional(),
   title: z.string().min(1),
   workspaceMode: WorkspaceModeSchema,
   worktrees: z.array(WorktreeRefSchema),

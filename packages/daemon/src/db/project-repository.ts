@@ -6,7 +6,7 @@ import type {
   CreateAgentInput,
   CreateProjectInput,
   CreateThreadInput,
-  EngineKind,
+  UpdateAgentInput,
   Project,
   Thread,
   ThreadStatus,
@@ -144,7 +144,7 @@ export class ProjectRepository {
 
   updateAgentConfig(
     agentId: string,
-    patch: { readonly model?: string | null; readonly engine?: EngineKind }
+    patch: UpdateAgentInput
   ): Agent | null {
     const existing = this.getAgentById(agentId)
     if (!existing) {
@@ -153,15 +153,17 @@ export class ProjectRepository {
     const nextEngine = patch.engine ?? existing.engine
     const nextTransport = ENGINE_PRESETS[nextEngine].transport
     const nextModel = patch.model === undefined ? existing.model : patch.model
+    const nextConfig = patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
     this.db
-      .prepare('UPDATE agents SET engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?')
-      .run(nextEngine, nextTransport, nextModel, Date.now(), agentId)
+      .prepare('UPDATE agents SET name = ?, config_json = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?')
+      .run(patch.name ?? existing.name, JSON.stringify(nextConfig), nextEngine, nextTransport, nextModel, Date.now(), agentId)
     return this.getAgentById(agentId)
   }
 
   createAgent(input: CreateAgentInput): Agent {
     const now = Date.now()
     const id = randomUUID()
+    const config = { ...input.config, ...(input.avatar ? { avatar: input.avatar } : {}) }
     const transport = ENGINE_PRESETS[input.engine].transport
     const projectId = input.scope === 'project' ? input.projectId : null
     if (input.scope === 'project' && !projectId) {
@@ -181,7 +183,7 @@ export class ProjectRepository {
         input.engine,
         transport,
         input.model,
-        JSON.stringify(input.config),
+        JSON.stringify(config),
         now,
         now
       )
@@ -195,10 +197,22 @@ export class ProjectRepository {
       engine: input.engine,
       transport,
       model: input.model,
-      config: input.config,
+      config,
       createdAt: now,
       updatedAt: now
     }
+  }
+
+  getOrCreateDirectThread(projectId: string, agentId: string): Thread | null {
+    return withTransaction(this.db, () => {
+      const agent = this.listProjectAgents(projectId).find((item) => item.id === agentId)
+      if (!agent) return null
+      const row = this.db.prepare('SELECT * FROM threads WHERE project_id = ? AND direct_agent_id = ?').get(projectId, agentId) as ThreadRow | undefined
+      if (row) return rowToThread(row)
+      const thread = this.createThread({ projectId, title: agent.name, autoRelay: false })
+      this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agentId, thread.id)
+      return { ...thread, directAgentId: agentId }
+    })
   }
 
   listProjectThreads(projectId: string): Thread[] {
@@ -221,7 +235,7 @@ export class ProjectRepository {
       return null
     }
     const nextTitle = patch.title ?? existing.title
-    const nextAutoRelay = patch.autoRelay ?? existing.autoRelay
+    const nextAutoRelay = existing.directAgentId ? false : patch.autoRelay ?? existing.autoRelay
     this.db
       .prepare(`UPDATE threads SET title = ?, title_source = CASE WHEN ? THEN 'manual' ELSE title_source END,
         auto_relay = ?, updated_at = ? WHERE id = ?`)

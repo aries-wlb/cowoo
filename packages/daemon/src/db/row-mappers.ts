@@ -37,6 +37,7 @@ export interface AgentRow {
 }
 
 export interface ThreadRow {
+  direct_agent_id: string | null
   id: string
   project_id: string
   title: string
@@ -93,6 +94,7 @@ export function rowToThread(row: ThreadRow): Thread {
   return {
     id: row.id,
     projectId: row.project_id,
+    ...(row.direct_agent_id ? { directAgentId: row.direct_agent_id } : {}),
     title: row.title,
     workspaceMode: row.workspace_mode,
     worktrees: JSON.parse(row.worktrees_json) as Thread['worktrees'],

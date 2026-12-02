@@ -54,6 +54,18 @@ export const AgentSchema = z.object({
 })
 export type Agent = z.infer<typeof AgentSchema>
 
+export const AvatarAppearanceSchema = z.object({
+  text: z.string().trim().max(16),
+  tone: z.number().int().min(0).max(4).optional(),
+  image: z.string().max(64 * 1024).regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/).optional()
+})
+export type AvatarAppearance = z.infer<typeof AvatarAppearanceSchema>
+
+export function readAvatarAppearance(value: unknown): AvatarAppearance {
+  if (typeof value === 'string') return { text: value }
+  return AvatarAppearanceSchema.safeParse(value).data ?? { text: '' }
+}
+
 export const CreateAgentInputSchema = z.object({
   scope: z.enum(['project', 'global']),
   projectId: z.string().nullable().default(null),
@@ -65,6 +77,7 @@ export const CreateAgentInputSchema = z.object({
     .regex(/^[A-Za-z0-9_-]+$/, 'Agent name may only contain letters, digits, hyphens, and underscores'),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().default(null),
+  avatar: z.union([z.string().trim().max(16), AvatarAppearanceSchema]).optional(),
   learnPrompt: z.string().trim().optional(),
   config: z.record(z.string(), z.unknown()).default({})
 })
@@ -95,6 +108,8 @@ export const EngineModelCatalogSchema = z.object({
 export type EngineModelCatalog = z.infer<typeof EngineModelCatalogSchema>
 
 export const UpdateAgentInputSchema = z.object({
+  name: CreateAgentInputSchema.shape.name.optional(),
+  avatar: CreateAgentInputSchema.shape.avatar,
   model: z.string().trim().min(1).nullable().optional(),
   engine: EngineKindSchema.optional()
 })

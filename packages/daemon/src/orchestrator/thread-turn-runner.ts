@@ -29,6 +29,7 @@ import {
   listThreadHandoffs,
   setHandoffStatus
 } from './handoff-dispatcher.js'
+import { resolveMessageRecipient } from './thread-message-recipient.js'
 import { buildLearnPrompt, extractLearnCommand } from './learn-prompt-builder.js'
 import {
   PendingInteractionRegistry,
@@ -119,10 +120,7 @@ export class ThreadTurnRunner {
   }): { readonly userMessage: Message; readonly agentMessage: Message } {
     const { thread, project } = this.resolveThreadAndProject(input.threadId)
     const teammates = this.deps.repository.listProjectAgents(project.id)
-    const targetAgent = teammates.find((agent) => agent.id === input.targetAgentId)
-    if (!targetAgent) {
-      throw new Error(`Target agent not found in project: ${input.targetAgentId}`)
-    }
+    const targetAgent = resolveMessageRecipient(thread, teammates, input.targetAgentId)
 
     const now = Date.now()
     const userMessage = createUserMessage(thread.id, targetAgent.id, input.content, now)
@@ -291,7 +289,8 @@ export class ThreadTurnRunner {
       project,
       agent,
       teammates,
-      mountedRepoNames
+      mountedRepoNames,
+      Boolean(thread.directAgentId)
     )
     const resumeHandle = loadAgentSessionHandle(this.deps.db, thread.id, agent)
     const engineCli = this.deps.engineSettingsStore?.get(agent.engine)

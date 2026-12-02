@@ -142,7 +142,8 @@ export function buildAgentSystemContext(
   project: Project,
   agent: Agent,
   teammates: readonly Agent[],
-  repoDirectoryNames: readonly string[]
+  repoDirectoryNames: readonly string[],
+  directChat = false
 ): string {
   const identity = memoryStore.readIdentity(agent).trim()
   const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
@@ -152,7 +153,7 @@ export function buildAgentSystemContext(
   const sections = [
     `You are @${agent.name} collaborating in Cowoo project "${project.name}".`,
     `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
-    `Project Roster (use Cowoo MCP handoff_to_agent to hand off work asynchronously):\n${roster}`
+    directChat ? 'This is a direct conversation with the user. Work on their request yourself. Handoffs are unavailable.' : `Project Roster (use Cowoo MCP handoff_to_agent to hand off work asynchronously):\n${roster}`
   ]
   if (identity) {
     sections.push(`Role Identity:\n${identity}`)

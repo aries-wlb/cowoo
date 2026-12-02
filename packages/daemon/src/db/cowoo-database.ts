@@ -132,6 +132,12 @@ export class CowooDatabase {
       `)
       record.run(2, Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 3').get()) return
+      this.db.exec(`ALTER TABLE threads ADD COLUMN direct_agent_id TEXT REFERENCES agents(id) ON DELETE CASCADE;
+        CREATE UNIQUE INDEX idx_direct_thread ON threads(project_id, direct_agent_id) WHERE direct_agent_id IS NOT NULL`)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (3, ?)').run(Date.now())
+    })
   }
 
   close(): void {

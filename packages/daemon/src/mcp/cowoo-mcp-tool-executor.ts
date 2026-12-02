@@ -81,10 +81,9 @@ export function listCowooMcpToolsForCaller(
   caller: CowooMcpCallerContext
 ): CowooMcpToolDefinition[] {
   const agent = loadAgentById(db, caller.agentId)
-  if (agent?.scope === 'builtin') {
-    return [...BASE_COWOO_MCP_TOOLS, WORKTREE_COWOO_MCP_TOOL]
-  }
-  return [...BASE_COWOO_MCP_TOOLS]
+  const isDirect = db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(caller.threadId)
+  const tools = BASE_COWOO_MCP_TOOLS.filter(tool => !isDirect || tool.name !== COWOO_MCP_TOOL_NAMES.handoffToAgent)
+  return agent?.scope === 'builtin' ? [...tools, WORKTREE_COWOO_MCP_TOOL] : tools
 }
 
 export function executeCowooMcpTool(
@@ -170,6 +169,9 @@ export function executeCowooMcpTool(
       }
 
       case COWOO_MCP_TOOL_NAMES.handoffToAgent: {
+        if (deps.db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(caller.threadId)) {
+          return textResult('Handoffs are unavailable in direct conversations.', true)
+        }
         const parsed = HandoffToAgentToolInputSchema.safeParse(rawArgs)
         if (!parsed.success) {
           return textResult(`Invalid arguments: ${parsed.error.message}`, true)
