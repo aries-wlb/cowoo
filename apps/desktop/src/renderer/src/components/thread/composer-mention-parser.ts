@@ -31,14 +31,15 @@ export function detectActiveMentionQuery(
   return { start: atIndex, end: safeCaret, query }
 }
 
-/** Finds the first valid @Agent mention anywhere in the draft text. */
-export function findMentionedAgent(text: string, agents: readonly Agent[]): Agent | null {
-  if (!text || agents.length === 0) {
-    return null
+export function findMentionedAgents(text: string, agents: readonly Agent[]): Agent[] {
+  const pattern = text && agentMentionPattern(agents.map((agent) => agent.name))
+  if (!pattern) return []
+  const mentioned = new Set<Agent>()
+  for (const match of text.matchAll(pattern)) {
+    const agent = agents.find((item) => item.name.toLowerCase() === match[1]?.toLowerCase())
+    if (agent) mentioned.add(agent)
   }
-  const pattern = agentMentionPattern(agents.map((agent) => agent.name))
-  const name = pattern?.exec(text)?.[1]?.toLowerCase()
-  return agents.find((agent) => agent.name.toLowerCase() === name) ?? null
+  return [...mentioned]
 }
 
 /** Replaces the active @query span (or inserts at caret) with "@AgentName ". */

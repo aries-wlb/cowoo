@@ -1,7 +1,8 @@
 import type { Agent, EngineModelCatalog } from '@cowoo/shared'
 import { ArrowUp, AtSign } from 'lucide-react'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MentionedAgentModelMenu } from './MentionedAgentModelMenu'
 import { ComposerModelPicker } from './ComposerModelPicker'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -11,6 +12,7 @@ interface ComposerActionBarProps {
   readonly draftKey: string
   readonly threadId: string
   readonly activeTarget: Agent | null
+  readonly pickerAgents: readonly Agent[]
   readonly catalog?: EngineModelCatalog
   readonly canSend: boolean
   onToggleMentionPicker?(): void
@@ -22,6 +24,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
   draftKey,
   threadId,
   activeTarget,
+  pickerAgents,
   catalog,
   canSend,
   onToggleMentionPicker,
@@ -37,15 +40,6 @@ export const ComposerActionBar = memo(function ComposerActionBar({
     const resolvedId = activeTarget.model ?? catalog.defaultModel
     return catalog.models.find((m) => m.id === resolvedId)?.contextWindow
   }, [activeTarget, catalog])
-
-  const handleModelChange = useCallback(
-    (model: string | null) => {
-      if (activeTarget) {
-        onChangeModel(activeTarget, model)
-      }
-    },
-    [activeTarget, onChangeModel]
-  )
 
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
@@ -72,8 +66,10 @@ export const ComposerActionBar = memo(function ComposerActionBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        {activeTarget && (
-          <ComposerModelPicker agent={activeTarget} draftKey={draftKey} catalog={catalog} onChange={handleModelChange}/>
+        {pickerAgents.length > 1 ? (
+          <MentionedAgentModelMenu agents={pickerAgents} draftKey={draftKey} onChange={onChangeModel} />
+        ) : pickerAgents[0] && (
+          <ComposerModelPicker agent={pickerAgents[0]} draftKey={draftKey} onChange={onChangeModel} />
         )}
 
         <ContextUsageRing

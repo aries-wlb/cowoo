@@ -10,7 +10,7 @@ import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ComposerActionBar } from './ComposerActionBar'
 import {
   detectActiveMentionQuery,
-  findMentionedAgent,
+  findMentionedAgents,
   insertAgentMention
 } from './composer-mention-parser'
 import { MentionPickerPopover } from './MentionPickerPopover'
@@ -61,20 +61,12 @@ export const ThreadComposer = memo(function ThreadComposer({
   const clampedIndex =
     filteredAgents.length > 0 ? Math.min(activeMentionIndex, filteredAgents.length - 1) : 0
 
-  const mentionedAgent = useMemo(() => findMentionedAgent(draft, agents), [draft, agents])
-  const activeTarget = useMemo(() => {
-    if (directAgent) return directAgent
-    if (mentionedAgent) {
-      return mentionedAgent
-    }
-    if (fallbackAgentId) {
-      const found = agents.find((a) => a.id === fallbackAgentId)
-      if (found) {
-        return found
-      }
-    }
-    return agents.find((a) => a.scope !== 'builtin') ?? agents[0] ?? null
-  }, [directAgent, mentionedAgent, fallbackAgentId, agents])
+  const pickerAgents = useMemo(() => directAgent ? [directAgent] : findMentionedAgents(draft, agents), [directAgent, draft, agents])
+  const mentionedAgent = pickerAgents[0]
+  const activeTarget = useMemo(() => (
+    directAgent ?? mentionedAgent ?? agents.find((agent) => agent.id === fallbackAgentId) ??
+    agents.find((agent) => agent.scope !== 'builtin') ?? agents[0] ?? null
+  ), [directAgent, mentionedAgent, fallbackAgentId, agents])
 
   useLayoutEffect(() => {
     const el = textareaRef.current
@@ -135,9 +127,11 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const handleChangeModel = useCallback(
     (agent: Agent, model: string | null) => {
-      void updateAgentModel(agent.id, agent.projectId, model)
+      void updateAgentModel(agent.id, projectId, model).catch((error) => {
+        setSendError(error instanceof Error ? error.message : String(error))
+      })
     },
-    [updateAgentModel]
+    [projectId, updateAgentModel]
   )
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -226,6 +220,7 @@ export const ThreadComposer = memo(function ThreadComposer({
             draftKey={draftKey}
             threadId={threadId}
             activeTarget={activeTarget}
+            pickerAgents={pickerAgents}
             catalog={activeTarget ? modelCatalogs[activeTarget.engine] : undefined}
             canSend={!isSending && Boolean(activeTarget) && Boolean(draft.trim())}
             onToggleMentionPicker={directAgent ? undefined : handleToggleMentionPicker}

@@ -2,7 +2,7 @@ import { containsAgentMention } from '@cowoo/shared'
 import { describe, expect, it } from 'vitest'
 import {
   detectActiveMentionQuery,
-  findMentionedAgent,
+  findMentionedAgents,
   insertAgentMention
 } from './composer-mention-parser'
 
@@ -10,7 +10,7 @@ const AGENTS = [
   { id: '1', name: 'Cowoo' },
   { id: '2', name: 'FE' },
   { id: '3', name: 'BE' }
-] as unknown as Parameters<typeof findMentionedAgent>[1]
+] as unknown as Parameters<typeof findMentionedAgents>[1]
 
 describe('composer-mention-parser', () => {
   it('detects @query at start or mid-sentence', () => {
@@ -24,20 +24,21 @@ describe('composer-mention-parser', () => {
   })
 
   it('finds @Agent anywhere in message regardless of case', () => {
-    expect(findMentionedAgent('can you @fe review this?', AGENTS)?.id).toBe('2')
-    expect(findMentionedAgent('/learn @Cowoo check git', AGENTS)?.id).toBe('1')
-    expect(findMentionedAgent('no mentions here', AGENTS)).toBeNull()
+    expect(findMentionedAgents('can you @fe review this?', AGENTS)).toEqual([AGENTS[1]])
+    expect(findMentionedAgents('/learn @Cowoo check git', AGENTS)).toEqual([AGENTS[0]])
+    expect(findMentionedAgents('no mentions here', AGENTS)).toEqual([])
+    expect(findMentionedAgents('@BE ask @fe and @be, then @Cowoo', AGENTS)).toEqual([AGENTS[2], AGENTS[1], AGENTS[0]])
   })
 
   it('prefers the full multiword name over an agent sharing its first word', () => {
     const agents = [{ ...AGENTS[0]!, name: 'Skill' }, { ...AGENTS[1]!, name: 'Skill Expert' }]
     expect(detectActiveMentionQuery('@Skill Ex', 9, agents)?.query).toBe('Skill Ex')
     for (const roster of [agents, agents.toReversed()]) {
-      expect(findMentionedAgent('ask @skill expert, please', roster)?.id).toBe(agents[1]!.id)
-      expect(findMentionedAgent('@Skill please check', roster)?.id).toBe(agents[0]!.id)
+      expect(findMentionedAgents('ask @skill expert, please', roster)[0]?.id).toBe(agents[1]!.id)
+      expect(findMentionedAgents('@Skill please check', roster)[0]?.id).toBe(agents[0]!.id)
       const picked = insertAgentMention('@sk', 'Skill', { start: 0, end: 3 }, roster)
       expect(picked.nextText).toBe('@Skill, ')
-      expect(findMentionedAgent(`${picked.nextText}Expert mode`, roster)?.id).toBe(agents[0]!.id)
+      expect(findMentionedAgents(`${picked.nextText}Expert mode`, roster)[0]?.id).toBe(agents[0]!.id)
     }
     expect(detectActiveMentionQuery('@Skill Expert ', 14, agents)).toBeNull()
     expect(containsAgentMention('ask @C++ Hero for help', 'C++ Hero')).toBe(true)

@@ -1,4 +1,4 @@
-import type { Agent, EngineModelCatalog } from '@cowoo/shared'
+import type { Agent } from '@cowoo/shared'
 import { RadioGroup } from 'radix-ui'
 import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,16 +14,15 @@ import { useEngineSettingsStore } from '@/state/engine-settings-store'
 
 export function ComposerModelPicker({
   agent,
-  catalog,
   draftKey,
   onChange
 }: {
   agent: Agent
-  catalog?: EngineModelCatalog
   draftKey: string
-  onChange(model: string | null): void
+  onChange(agent: Agent, model: string | null): void
 }) {
   const { t } = useTranslation()
+  const catalog = useEngineSettingsStore((s) => s.modelCatalogs[agent.engine])
   const engineDefault = useEngineSettingsStore((s) => s.engineSettings[agent.engine].defaultModel)
   const { model, key } = composerReasoningModel(agent, catalog, draftKey, engineDefault)
   const chosen = useComposerEfforts((s) => s[key])
@@ -35,7 +34,7 @@ export function ComposerModelPicker({
       value={agent.model}
       catalog={engineDefault && catalog ? { ...catalog, defaultModel: engineDefault } : catalog}
       align="end"
-      onChange={onChange}
+      onChange={(nextModel) => onChange(agent, nextModel)}
       triggerClassName={
         levels?.length
           ? 'h-8 w-full border-none bg-transparent px-2 text-[13px] shadow-none hover:bg-accent'
