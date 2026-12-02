@@ -21,6 +21,7 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
     expect(approvals(false)).toEqual([])
     expect(approvals(true).toSorted()).toEqual(
       [
+        'create_agent',
         'delete_memory',
         'handoff_to_agent',
         'list_memories',

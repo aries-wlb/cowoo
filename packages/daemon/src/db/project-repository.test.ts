@@ -191,7 +191,7 @@ describe('ProjectRepository', () => {
       })
 
       expect(repo.getProjectById(created.id)?.name).toBe('beasy')
-      expect(repo.listProjectAgents(created.id).map((a) => a.name)).toEqual(['Cowoo'])
+      expect(repo.listProjectAgents(created.id).map((a) => a.name)).toEqual(['Manager'])
       expect(existsSync(join(paths.projectsDir, created.id, 'workspace', 'frontend'))).toBe(true)
 
       const updated = repo.updateProject(created.id, {

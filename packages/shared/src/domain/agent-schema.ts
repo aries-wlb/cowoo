@@ -161,6 +161,19 @@ export const CreateProjectAgentInputSchema = CreateAgentInputSchema.omit({
 })
 export type CreateProjectAgentInput = z.input<typeof CreateProjectAgentInputSchema>
 
+export const CreateManagedAgentInputSchema = CreateAgentInputSchema.pick({
+  name: true,
+  engine: true,
+  model: true
+})
+  .extend({
+    engine: EngineKindSchema.optional(),
+    scope_summary: z.string().trim().min(1).max(160),
+    identity_md: z.string().trim().min(1).max(12000)
+  })
+  .strict()
+export type CreateManagedAgentInput = z.output<typeof CreateManagedAgentInputSchema>
+
 export const EngineProbeStatusSchema = z.object({
   engine: EngineKindSchema,
   transport: TransportKindSchema,

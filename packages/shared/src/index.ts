@@ -1,4 +1,5 @@
 export * from './domain/project-schema.js'
+export * from './domain/project-creation-schema.js'
 export * from './domain/agent-schema.js'
 export * from './domain/engine-settings-schema.js'
 export * from './domain/thread-schema.js'

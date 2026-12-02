@@ -16,17 +16,16 @@ export function registerProjectAndSettingsRoutes(
   app: Hono,
   repository: ProjectRepository,
   engineSettingsStore: EngineSettingsStore
-): void {
+): () => ReturnType<typeof probeInstalledEngines> {
   let probes: ReturnType<typeof probeInstalledEngines> | undefined
   const refreshProbes = () => {
-    const pending = probeInstalledEngines(engineSettingsStore.getAll())
-    probes = pending.catch((err) => {
+    const pending = probeInstalledEngines(engineSettingsStore.getAll()).catch((err) => {
       if (probes === pending) {
         probes = undefined
       }
       throw err
     })
-    return probes
+    return (probes = pending)
   }
 
   app.post('/api/projects/inspect-paths', async (c) => {
@@ -99,4 +98,6 @@ export function registerProjectAndSettingsRoutes(
     const engines = await refreshProbes()
     return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
+
+  return () => probes ?? refreshProbes()
 }

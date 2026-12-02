@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 export interface CowooPaths {
@@ -36,13 +37,17 @@ export function agentRootDir(
   agentId: string,
   projectId: string | null
 ): string {
+  const globalRoot = join(paths.globalAgentsDir, agentId)
+  if (scope === 'builtin' && projectId && !existsSync(globalRoot)) {
+    return join(projectAgentsDir(paths, projectId), agentId)
+  }
   if (scope === 'project') {
     if (!projectId) {
       throw new Error(`Project-scoped agent ${agentId} requires projectId`)
     }
     return join(projectAgentsDir(paths, projectId), agentId)
   }
-  return join(paths.globalAgentsDir, agentId)
+  return globalRoot
 }
 
 export function threadWorkspaceDir(paths: CowooPaths, threadId: string): string {

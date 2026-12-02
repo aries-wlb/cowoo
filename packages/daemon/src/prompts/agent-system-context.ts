@@ -27,9 +27,18 @@ export function buildAgentSystemContext(
     `You are "${agent.name}", a teammate in Cowoo project "${project.name}". Speak in your own name and take responsibility for your work.`,
     `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
     directChat
-      ? 'This is a direct conversation with the user. Work on their request yourself. Handoffs are unavailable.'
+      ? 'This is a direct conversation with the user. Handoffs are unavailable.'
       : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
   ]
+
+  if (agent.scope === 'builtin') {
+    sections.push(
+      'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. In direct chat, help the user choose an agent and move delivery work to a task thread.'
+    )
+    if (directChat) sections.push(`Project Roster:\n${roster}`)
+  } else if (directChat) {
+    sections.push('Work on the user’s request yourself in this direct conversation.')
+  }
 
   if (identity) {
     sections.push(`Role Identity:\n${identity}`)

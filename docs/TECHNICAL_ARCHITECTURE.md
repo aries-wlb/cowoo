@@ -50,7 +50,7 @@
 │  ┌───────────┴──────────────────────┴────────────────────┴───────────┐  │
 │  │  Built-in Cowoo MCP Server (HTTP + stdio shim)                    │  │
 │  │  - update_identity / write_memory / read_memory / delete_memory   │  │
-│  │  - handoff_to_agent / setup_thread_worktree (@Cowoo only)         │  │
+│  │  - handoff_to_agent / coordinator tools (worktrees, agents)      │  │
 │  └───────────────────────────┬───────────────────────────────────────┘  │
 │                              ▼                                          │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
@@ -153,6 +153,8 @@ Task threads store a `pinned` flag in SQLite (migration 4). Project thread lists
 
 SQLite enforces one direct thread per `(project_id, direct_agent_id)` with a partial unique index. `POST /api/projects/:projectId/agents/:agentId/direct-thread` verifies project membership and returns or creates that thread transactionally. Direct conversations use the project workspace policy, a fixed human-message recipient, and no MCP handoff tool. Agent avatar preferences live in `config_json.avatar` as text, an optional palette index, and an optional 128-pixel WebP thumbnail. Avatar text accepts up to four Unicode grapheme clusters. Palette indices remain stable as colors are added. Legacy strings and stored avatar objects with longer text display their first four characters. Identity and memory remain agent-scoped Markdown files.
 
+`POST /api/projects` accepts an empty `repoPaths` array and returns `{ project, manager, thread }`. The creation transaction rejects an existing project with the same case-insensitive name and the same set of linked paths with HTTP 409, regardless of folder order or workspace mode. The daemon provisions the workspace and stores a built-in Manager, its direct thread, the welcome message, and its preset identity with the project name as part of project creation. The daemon selects the first installed, enabled engine with Claude as the fallback. If any linked folder contains entries besides `.git` or `.DS_Store`, the daemon starts a familiarization turn in the Manager's direct chat using a read-only prompt and the normal turn runner. The Manager proposes a starter team and asks whether to create it. The turn adds no synthetic user message. Empty workspaces use only the welcome message.
+
 The nullable `agents.archived_at` timestamp records archive state while preserving the agent, messages, threads, native sessions, and Markdown files. The project roster endpoint includes archived records for historical rendering. The daemon excludes them from turn routing and MCP handoff lookup. `PATCH /api/agents/:agentId/archive` accepts `{ archived: boolean }` and broadcasts `agent_updated`. It rejects built-in agents and blocks archiving while a turn or unresolved handoff involves the agent. `GET /api/settings/archived-agents` supplies the Global and project archive lists.
 
 Task threads start unnamed. Cowoo instructs the first addressed agent to summarize the opening request in the user's language using `set_thread_title({ title })` during its regular turn. Only the first addressed agent may name a pending or legacy prompt-titled task thread. A native session title can also supply the summary. The first accepted title is persisted with `title_source = 'native'` and broadcast through `thread_updated`. Direct chats and manually named threads are excluded.
@@ -174,7 +176,8 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 * **MCP Tools**:
   * Memory (all agents, sandboxed): `update_identity`, `write_memory`, `read_memory`, `list_memories`, `delete_memory`
   * Collaboration (all agents): `handoff_to_agent`
-  * Workspace (`@Cowoo` only): `setup_thread_worktree`
+  * Built-in project coordinator: `setup_thread_worktree`, `create_agent`
+    * `create_agent` requires an active coordinator turn in the current project preceded by a user message in the same thread, which excludes the automatic familiarization turn. It accepts `name`, `scope_summary`, `identity_md`, optional `engine`, and optional `model`. It creates a project-scoped agent with an identity, rejects duplicate names in the project roster, and broadcasts `agent_updated`. With no engine specified it uses the coordinator's engine.
 
 ---
 

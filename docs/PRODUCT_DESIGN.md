@@ -30,18 +30,19 @@ Cowoo keeps its top-level mental model intentionally small—four core primitive
 Global Agents (reusable cross-project roles, e.g. @PR, @Security)
                     │  (attachable to any Project)
                     ▼
-Project (mounts 1..N local folders or Git repositories)
- ├── Built-in Agent: @Cowoo (workspace launcher & thread coordinator)
+Project (mounts zero or more local folders or Git repositories)
+ ├── Built-in Agent: @Manager (project planning, teammate setup & workspace coordination)
  ├── Project Agents (project-specific roles trained via /learn, e.g. @FE, @BE, @QA)
  └── Threads (group-chat sessions—one per feature, bug, or investigation)
       ├── Workspace Mode: Local (default) | Worktree (isolated branches)
-      ├── Roster: all Project Agents + attached Global Agents + @Cowoo
+      ├── Roster: all Project Agents + attached Global Agents + @Manager
       └── Timeline: explicit @mentions, auto-collapsed execution traces, collapsed handoff entries
 ```
 
 ### 2.1 Project
 * Mirrors the standard project concept developers already expect.
-* **Native Multi-Repo Support**: A Project mounts **1 to N** local folders or Git repositories (e.g., `shop-fe` + `shop-be`). Single-repo projects simply mount 1 folder with zero extra overhead.
+* **Native Multi-Repo Support**: A Project can start without linked folders, or mount one or more local folders or Git repositories (e.g., `shop-fe` + `shop-be`). Folders can be linked later in project settings.
+* **Project Onboarding**: After choosing the name, workspace mode, and optional folders, the user opens a direct chat with `@Manager`. The welcome message explains how to mention the Manager. With an empty workspace it immediately asks what the user wants to do. With existing content the Manager reviews the workspace, shares a brief overview, and proposes a starter team with names and responsibilities based on the project. The Manager asks whether to create the team or adjust the plan and waits for approval. Specialist agents handle implementation and testing.
 * **Non-Invasive Boundary**: The Project defines the shared workspace boundary without hard-binding individual agents to rigid repository write locks. Specialization emerges naturally from user prompts and `/learn`.
 
 ### 2.2 Agents
@@ -49,11 +50,11 @@ Agents in Cowoo are persistent team members with clear names, roles, and accumul
 
 * **Project Agents**: Scoped to a specific Project (e.g., `@FE`, `@BE`, `@QA`). Each role can run on whichever underlying engine fits best (e.g., `@FE` on Claude Code, `@BE` on Codex, `@QA` on Antigravity).
 * **Global Agents**: Project-agnostic specialists (e.g., `@PR` for pull request drafting/review) that can be attached to any Project on demand.
-* **Built-in `@Cowoo` Agent**: Present in every Project as the native workspace coordinator (handling Worktree setup, branch initialization, and optional task decomposition). Completely silent and zero-token when not explicitly `@`-mentioned.
+* **Built-in `@Manager` Agent**: New Projects start with a Manager whose preset `IDENTITY.md` includes the project name. Users can mention it in any Project thread for help planning work, coordinating workspaces, or creating teammates. Existing projects may still have their original `@Cowoo` coordinator.
 
 ### 2.3 Thread
 * Each session under a Project is a **Thread** presented as a clean group chat.
-* All active Project Agents (plus attached Global Agents and `@Cowoo`) appear in the Thread roster, **without ever broadcasting messages to everyone**.
+* All active Project Agents, attached Global Agents, and the built-in coordinator appear in the Thread roster, **without ever broadcasting messages to everyone**.
 
 ---
 
@@ -62,7 +63,7 @@ Agents in Cowoo are persistent team members with clear names, roles, and accumul
 Cowoo keeps directory layouts identical across learning, local editing, and branch-isolated execution so paths learned during `/learn` remain 100% valid in every mode.
 
 ### 3.1 Project Symlink Workspace
-* When a Project is created with 1..N local folders, Cowoo creates a unified workspace directory containing symlinks to each selected folder.
+* When a Project is created, Cowoo creates a unified workspace directory containing symlinks to any selected folders.
 * All `/learn` runs and `Local`-mode Threads execute inside this unified workspace root.
 
 ### 3.2 Dual Thread Modes
@@ -73,7 +74,7 @@ Each Thread supports two workspace modes:
    * Best for fast single-stream iteration with zero dependency reinstalls, `.env` duplication, or dev-server port conflicts.
 2. **Worktree Mode (Isolated Branches)**
    * Provisions a Thread-specific workspace containing real `git worktree` checkouts (sharing a consistent feature branch name and preserving identical subdirectory names).
-   * Can be triggered via a lightweight UI toggle or conversationally by asking `@Cowoo` to initialize the Thread workspace.
+   * Can be triggered via a lightweight UI toggle or conversationally by asking `@Manager` to initialize the Thread workspace.
    * **Safety Rule**: Repositories without a provisioned worktree are never exposed as writable symlinks inside a Worktree-mode Thread, preventing accidental edits to the user's primary branch.
 
 ---
@@ -159,7 +160,7 @@ Cowoo stays visually calm and focused with a three-region desktop layout:
 1. **Projects**: Multi-folder/multi-repo Project creation with automatic symlink workspace provisioning.
 2. **Multi-Engine Foundation**: Unified streaming, session resume, and native auto-memory isolation across **Claude Code**, **Codex**, and **Antigravity**.
 3. **Agent Creation & `/learn`**: Project and Global agents, Cowoo MCP memory tools, editable Markdown profiles/memories, and roster synchronization.
-4. **Workspace Modes & `@Cowoo`**: Default `Local` mode plus on-demand `Worktree` mode via UI or `@Cowoo`.
+4. **Workspace Modes & `@Manager`**: Default `Local` mode plus on-demand `Worktree` mode via UI or `@Manager`.
 5. **Group-Chat Threads & Handoffs**: Single-target `@` routing, live-to-collapsed execution traces, Async Relay MCP handoffs, and the `1m/10m/1h` sliding-window guard.
 6. **Lightweight Diff Drawer**: On-demand per-repo Git Diff inspection for the active Thread.
 

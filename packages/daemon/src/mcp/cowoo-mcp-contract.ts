@@ -36,5 +36,6 @@ export const COWOO_MCP_TOOL_NAMES = {
   listMemories: 'list_memories',
   deleteMemory: 'delete_memory',
   handoffToAgent: 'handoff_to_agent',
+  createAgent: 'create_agent',
   setupThreadWorktree: 'setup_thread_worktree'
 } as const

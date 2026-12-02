@@ -1,13 +1,19 @@
+import { createManagedAgent, insertAgent, listProjectAgents } from './project-agent-store.js'
+import { assertUniqueProject } from './project-conflict.js'
 import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
 import { randomUUID } from 'node:crypto'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { openingRequestForTitle } from './thread-title.js'
 import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { ENGINE_PRESETS } from '@cowoo/shared'
+import { ENGINE_PRESETS, PROJECT_MANAGER_NAME } from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
   CreateProjectInput,
+  CreateProjectResult,
+  EngineKind,
   CreateThreadInput,
   UpdateAgentInput,
   Project,
@@ -18,8 +24,18 @@ import type {
   WorktreeRef
 } from '@cowoo/shared'
 import { insertMessageRow } from '../orchestrator/thread-message-store.js'
+import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
-import { inspectRepoPaths, provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
+import {
+  managerWelcome,
+  projectManagerIdentity,
+  PROJECT_MANAGER_SCOPE
+} from '../prompts/project-manager.js'
+import {
+  hasProjectContent,
+  inspectRepoPaths,
+  provisionProjectWorkspace
+} from '../workspace/workspace-provisioner.js'
 import {
   rowToAgent,
   rowToProject,
@@ -33,7 +49,8 @@ import {
 export class ProjectRepository {
   constructor(
     private readonly db: DatabaseSync,
-    private readonly paths: CowooPaths
+    private readonly paths: CowooPaths,
+    private readonly memoryStore = new AgentMemoryStore(paths)
   ) {}
 
   listProjects(): Project[] {
@@ -51,36 +68,18 @@ export class ProjectRepository {
   }
 
   createProject(input: CreateProjectInput): Project {
+    return this.createProjectWithManager(input).project
+  }
+
+  createProjectWithManager(
+    input: CreateProjectInput,
+    engine: EngineKind = 'claude'
+  ): CreateProjectResult & { hasContent: boolean } {
     const now = Date.now()
     const id = randomUUID()
     const repos = inspectRepoPaths(input.repoPaths)
-
-    withTransaction(this.db, () => {
-      this.db
-        .prepare(
-          `INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        )
-        .run(id, input.name, JSON.stringify(repos), input.defaultWorkspaceMode, now, now)
-
-      // Register built-in @Cowoo coordinator agent for this project.
-      this.db
-        .prepare(
-          `INSERT INTO agents (id, scope, project_id, name, scope_summary, engine, transport, model, config_json, created_at, updated_at)
-           VALUES (?, 'builtin', ?, 'Cowoo', ?, 'claude', 'claude-sdk', NULL, '{}', ?, ?)`
-        )
-        .run(
-          randomUUID(),
-          id,
-          'Built-in workspace launcher and thread coordinator (worktree setup & task routing).',
-          now,
-          now
-        )
-    })
-
-    provisionProjectWorkspace(this.paths, id, repos)
-
-    return {
+    const hasContent = hasProjectContent(repos)
+    const project: Project = {
       id,
       name: input.name,
       repos,
@@ -88,13 +87,46 @@ export class ProjectRepository {
       createdAt: now,
       updatedAt: now
     }
+    try {
+      return withTransaction(this.db, () => {
+        assertUniqueProject(this.db, project)
+        this.db
+          .prepare(
+            `INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?)`
+          )
+          .run(id, input.name, JSON.stringify(repos), input.defaultWorkspaceMode, now, now)
+
+        provisionProjectWorkspace(this.paths, id, repos)
+        const manager = insertAgent(
+          this.db,
+          {
+            scope: 'builtin',
+            projectId: id,
+            name: PROJECT_MANAGER_NAME,
+            engine,
+            model: null,
+            config: {}
+          },
+          PROJECT_MANAGER_SCOPE
+        )
+        const thread = this.createDirectThread(
+          id,
+          manager,
+          managerWelcome(hasContent, input.onboarding)
+        )
+        this.memoryStore.writeIdentity(manager, projectManagerIdentity(project.name))
+        return { project, manager, thread, hasContent }
+      })
+    } catch (error) {
+      rmSync(join(this.paths.projectsDir, id), { recursive: true, force: true })
+      throw error
+    }
   }
 
   updateProject(projectId: string, input: UpdateProjectInput): Project | null {
     const existing = this.getProjectById(projectId)
-    if (!existing) {
-      return null
-    }
+    if (!existing) return null
     const nextName = input.name ?? existing.name
     const nextMode = input.defaultWorkspaceMode ?? existing.defaultWorkspaceMode
     const nextRepos = input.repoPaths ? inspectRepoPaths(input.repoPaths) : existing.repos
@@ -122,15 +154,7 @@ export class ProjectRepository {
   }
 
   listProjectAgents(projectId: string, includeArchived = false): Agent[] {
-    const rows = this.db
-      .prepare(
-        `SELECT * FROM agents
-         WHERE (project_id = ? OR id IN (SELECT agent_id FROM project_global_agents WHERE project_id = ?))
-           AND (? OR archived_at IS NULL)
-         ORDER BY CASE scope WHEN 'builtin' THEN 0 WHEN 'project' THEN 1 ELSE 2 END, name ASC`
-      )
-      .all(projectId, projectId, Number(includeArchived)) as unknown as AgentRow[]
-    return rows.map(rowToAgent)
+    return listProjectAgents(this.db, projectId, includeArchived)
   }
 
   listArchivedAgents(): Agent[] {
@@ -181,46 +205,22 @@ export class ProjectRepository {
   }
 
   createAgent(input: CreateAgentInput): Agent {
-    const now = Date.now()
-    const id = randomUUID()
-    const config = { ...input.config, ...(input.avatar ? { avatar: input.avatar } : {}) }
-    const transport = ENGINE_PRESETS[input.engine].transport
-    const projectId = input.scope === 'project' ? input.projectId : null
-    if (input.scope === 'project' && !projectId) {
-      throw new Error('Project-scoped agent requires projectId')
-    }
+    return insertAgent(this.db, input)
+  }
 
-    this.db
-      .prepare(
-        `INSERT INTO agents (id, scope, project_id, name, scope_summary, engine, transport, model, config_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        id,
-        input.scope,
-        projectId,
-        input.name,
-        input.engine,
-        transport,
-        input.model,
-        JSON.stringify(config),
-        now,
-        now
-      )
-
-    return {
-      id,
-      scope: input.scope,
-      projectId,
-      name: input.name,
-      scopeSummary: '',
-      engine: input.engine,
-      transport,
-      model: input.model,
-      config,
-      createdAt: now,
-      updatedAt: now
-    }
+  createManagedAgent(
+    input: CreateAgentInput & { scope: 'project'; projectId: string },
+    scopeSummary: string,
+    identityMd: string
+  ): Agent {
+    return createManagedAgent(
+      this.db,
+      this.paths,
+      this.memoryStore,
+      input,
+      scopeSummary,
+      identityMd
+    )
   }
 
   createAgentWithWelcome(
@@ -230,7 +230,15 @@ export class ProjectRepository {
   ): { agent: Agent; thread: Thread } {
     return withTransaction(this.db, () => {
       const agent = this.createAgent(input)
-      const thread = this.createDirectThread(projectId, agent)
+      const thread = this.createDirectThread(projectId, agent, welcomeMessage)
+      return { agent, thread }
+    })
+  }
+
+  private createDirectThread(projectId: string, agent: Agent, welcomeMessage?: string): Thread {
+    const thread = this.createThread({ projectId, title: agent.name })
+    this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agent.id, thread.id)
+    if (welcomeMessage) {
       insertMessageRow(this.db, {
         id: randomUUID(),
         threadId: thread.id,
@@ -244,13 +252,7 @@ export class ProjectRepository {
         createdAt: thread.createdAt,
         completedAt: null
       })
-      return { agent, thread }
-    })
-  }
-
-  private createDirectThread(projectId: string, agent: Agent): Thread {
-    const thread = this.createThread({ projectId, title: agent.name })
-    this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agent.id, thread.id)
+    }
     return { ...thread, directAgentId: agent.id }
   }
 

@@ -1,11 +1,13 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Hono } from 'hono'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { resolveCowooPaths } from '../paths/cowoo-paths.js'
+import { registerMcpRoutes } from '../server/daemon-mcp-routes.js'
 import { COWOO_MCP_TOOL_NAMES } from './cowoo-mcp-contract.js'
 import {
   executeCowooMcpTool,
@@ -79,7 +81,19 @@ function createFixture() {
     agentId: builtin.id,
     sourceMessageId: msgId
   }
-  return { cowooDb, memoryStore, project, fe, be, builtin, thread, feCaller, builtinCaller }
+  return {
+    cowooDb,
+    paths,
+    repo,
+    memoryStore,
+    project,
+    fe,
+    be,
+    builtin,
+    thread,
+    feCaller,
+    builtinCaller
+  }
 }
 
 describe('Cowoo MCP tool executor', () => {
@@ -130,7 +144,7 @@ describe('Cowoo MCP tool executor', () => {
     }
   })
 
-  it('queues async handoffs with unordered pair keys and restricts worktree setup to @Cowoo', () => {
+  it('queues async handoffs with unordered pair keys and restricts worktree setup to the project coordinator', () => {
     const { cowooDb, memoryStore, fe, be, feCaller, builtinCaller } = createFixture()
     try {
       const queued: string[] = []
@@ -167,7 +181,7 @@ describe('Cowoo MCP tool executor', () => {
       )
       expect(selfRes.isError).toBe(true)
 
-      // Worktree tool visible and permitted ONLY for built-in @Cowoo agent.
+      // Only the built-in coordinator may set up worktrees.
       expect(
         listCowooMcpToolsForCaller(cowooDb.db, feCaller).some(
           (t) => t.name === COWOO_MCP_TOOL_NAMES.setupThreadWorktree
@@ -185,6 +199,80 @@ describe('Cowoo MCP tool executor', () => {
         { repos: ['demo'] }
       )
       expect(forbidden.isError).toBe(true)
+    } finally {
+      cowooDb.close()
+    }
+  })
+
+  it('creates a project teammate only from an active coordinator turn and publishes the roster update', async () => {
+    const { cowooDb, paths, repo, memoryStore, project, builtin, feCaller, builtinCaller } =
+      createFixture()
+    try {
+      const app = new Hono()
+      const events: unknown[] = []
+      registerMcpRoutes(app, {
+        db: cowooDb.db,
+        paths,
+        repository: repo,
+        memoryStore,
+        broadcast: (event) => events.push(event)
+      })
+      const request = (path: string, body: unknown) =>
+        app
+          .request(`/api/mcp/${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          })
+          .then((response) => response.json())
+      const thread = repo.getOrCreateDirectThread(project.id, builtin.id)!
+      const onboarding = { ...builtinCaller, threadId: thread.id, sourceMessageId: 'onboarding' }
+      const caller = { ...onboarding, sourceMessageId: 'manager-turn' }
+      const args = {
+        name: 'Release QA',
+        scope_summary: 'Verify releases',
+        identity_md: '# Release QA\nVerify releases.'
+      }
+      const create = (context: CowooMcpCallerContext, overrides = {}) =>
+        request('call', {
+          caller: context,
+          name: COWOO_MCP_TOOL_NAMES.createAgent,
+          arguments: { ...args, ...overrides }
+        })
+      expect((await request('tools', { caller })).tools).toContainEqual(
+        expect.objectContaining({ name: 'create_agent' })
+      )
+      expect((await request('tools', { caller: feCaller })).tools).not.toContainEqual(
+        expect.objectContaining({ name: 'create_agent' })
+      )
+      expect((await create(feCaller)).isError).toBe(true)
+      expect((await create(caller)).isError).toBe(true)
+
+      const insertTurn = cowooDb.db
+        .prepare(`INSERT INTO messages (id, thread_id, sender_type, sender_agent_id, status, created_at)
+        VALUES (?, ?, 'agent', ?, 'streaming', ?)`)
+      const now = Date.now()
+      insertTurn.run(onboarding.sourceMessageId, thread.id, builtin.id, now)
+      expect((await create(onboarding)).isError).toBe(true)
+      cowooDb.db
+        .prepare(`INSERT INTO messages (id, thread_id, sender_type, content, created_at)
+        VALUES ('confirmation', ?, 'user', 'Create the proposed agents.', ?)`)
+        .run(thread.id, now + 1)
+      expect((await create(onboarding)).isError).toBe(true)
+      insertTurn.run(caller.sourceMessageId, thread.id, builtin.id, now + 2)
+      expect((await create({ ...caller, threadId: feCaller.threadId })).isError).toBe(true)
+      expect((await create(caller, { projectId: 'another-project' })).isError).toBe(true)
+      expect((await create(caller)).isError).toBe(false)
+      expect((await create(caller, { name: 'release qa' })).isError).toBe(true)
+
+      const agent = repo.listProjectAgents(project.id).find((item) => item.name === args.name)!
+      expect(agent).toMatchObject({
+        scope: 'project',
+        engine: builtin.engine,
+        scopeSummary: args.scope_summary
+      })
+      expect(memoryStore.readIdentity(agent)).toBe(args.identity_md)
+      expect(events).toEqual([{ kind: 'agent_updated', agent }])
     } finally {
       cowooDb.close()
     }

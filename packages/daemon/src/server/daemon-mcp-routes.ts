@@ -85,6 +85,22 @@ export function registerMcpRoutes(
             broadcast({ kind: 'agent_updated', agent: updatedAgent })
           }
         },
+        onCreateAgent: (manager, input) => {
+          const agent = repository.createManagedAgent(
+            {
+              scope: 'project',
+              projectId: parsed.data.caller.projectId,
+              name: input.name,
+              engine: input.engine ?? manager.engine,
+              model: input.model,
+              config: {}
+            },
+            input.scope_summary,
+            input.identity_md
+          )
+          broadcast({ kind: 'agent_updated', agent })
+          return agent
+        },
         onSetupThreadWorktree: ({ projectId, threadId, repos, branchName }) => {
           const project = repository.getProjectById(projectId)
           const thread = repository.getThreadById(threadId)

@@ -52,8 +52,8 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const token = options.token ?? generateDaemonToken()
   const paths = resolveCowooPaths(options.cowooHome)
   const database = new CowooDatabase(paths.dbFile)
-  const repository = new ProjectRepository(database.db, paths)
   const memoryStore = new AgentMemoryStore(paths)
+  const repository = new ProjectRepository(database.db, paths, memoryStore)
   const engineSettingsStore = new EngineSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
@@ -116,10 +116,23 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ status: 'ok', version: '0.0.1', pid: process.pid })
   })
 
-  registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
+  const getEngineProbes = registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
   registerBrowserRoutes(app, browserStore, browserBridge)
   registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
-  registerWorkspaceRoutes(app, { repository, memoryStore, broadcast })
+  registerWorkspaceRoutes(app, {
+    repository,
+    memoryStore,
+    turnRunner,
+    broadcast,
+    selectManagerEngine: async () => {
+      const engines = await getEngineProbes()
+      return (
+        engines.find(
+          ({ engine, available }) => available && engineSettingsStore.get(engine).enabled
+        )?.engine ?? 'claude'
+      )
+    }
+  })
   registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
   registerMcpRoutes(app, {
     db: database.db,

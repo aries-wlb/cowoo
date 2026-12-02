@@ -2,13 +2,17 @@ import {
   CreateProjectAgentInputSchema,
   SetAgentArchivedInputSchema,
   type DaemonWsEvent,
+  type EngineKind,
   CreateProjectInputSchema,
   UpdateAgentInputSchema
 } from '@cowoo/shared'
 import type { Hono } from 'hono'
 import { z } from 'zod'
+import { ProjectAlreadyExistsError } from '../db/project-conflict.js'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
+import { projectFamiliarizationPrompt } from '../prompts/project-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
 const UpdateAgentMemoryBodySchema = z.object({
@@ -22,6 +26,8 @@ export function registerWorkspaceRoutes(
   deps: {
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
+    readonly turnRunner: ThreadTurnRunner
+    readonly selectManagerEngine: () => Promise<EngineKind>
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
@@ -39,9 +45,27 @@ export function registerWorkspaceRoutes(
       return c.json({ error: parsed.error.flatten() }, 400)
     }
     try {
-      const project = repository.createProject(parsed.data)
-      return c.json({ project }, 201)
+      const engine = await deps.selectManagerEngine()
+      const { project, manager, thread, hasContent } = repository.createProjectWithManager(
+        parsed.data,
+        engine
+      )
+      if (hasContent) {
+        deps.turnRunner.startStreamingAgentMessage({
+          project,
+          thread,
+          agent: manager,
+          teammates: [manager],
+          prompt: projectFamiliarizationPrompt(parsed.data.onboarding?.language),
+          createdAt: Math.max(Date.now(), thread.createdAt + 1)
+        })
+      }
+      return c.json(
+        { project, manager, thread: repository.getThreadById(thread.id) ?? thread },
+        201
+      )
     } catch (error) {
+      if (error instanceof ProjectAlreadyExistsError) return c.json({ error: error.message }, 409)
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
   })

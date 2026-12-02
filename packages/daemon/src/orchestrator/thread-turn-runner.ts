@@ -338,7 +338,7 @@ export class ThreadTurnRunner {
     return cancelPendingHandoff(this.handoffHost(), handoffId)
   }
 
-  private startStreamingAgentMessage(
+  startStreamingAgentMessage(
     request: Omit<ThreadTurnRequest, 'agentMessage'> & { readonly createdAt: number }
   ): Message {
     const agentMessage = createStreamingAgentMessage(

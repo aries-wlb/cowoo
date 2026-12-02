@@ -37,21 +37,23 @@ export async function runStreamingAgentTurn(context: {
   const { thread, agent } = params
   let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
   const abortController = new AbortController()
-  const turnInput = buildThreadTurnInput(deps, params, abortController.signal)
-  const record: ActiveTurnRecord = {
-    threadId: thread.id,
-    agentId: agent.id,
-    transport: agent.transport,
-    turnKey: turnInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
-    cwd: turnInput.cwd,
-    controller: abortController,
-    steered: false
-  }
-  activeTurns.set(message.id, record)
-  onRunning(thread.id)
+  let record: ActiveTurnRecord | undefined
 
-  const adapter = adapters[agent.transport]
   try {
+    const turnInput = buildThreadTurnInput(deps, params, abortController.signal)
+    record = {
+      threadId: thread.id,
+      agentId: agent.id,
+      transport: agent.transport,
+      turnKey: turnInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
+      cwd: turnInput.cwd,
+      controller: abortController,
+      steered: false
+    }
+    activeTurns.set(message.id, record)
+    onRunning(thread.id)
+
+    const adapter = adapters[agent.transport]
     for await (const event of adapter.runTurn(turnInput)) {
       if (abortController.signal.aborted && event.type === 'error') break
       deps.broadcast({
@@ -104,6 +106,6 @@ export async function runStreamingAgentTurn(context: {
     }
     updateMessageRow(deps.db, message)
     deps.broadcast({ kind: 'message_updated', message })
-    onFinished(thread.id, agent.id, message.status, record.steered)
+    onFinished(thread.id, agent.id, message.status, record?.steered ?? false)
   }
 }

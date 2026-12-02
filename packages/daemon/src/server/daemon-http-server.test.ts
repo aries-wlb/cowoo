@@ -1,7 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { CreateProjectResultSchema, MessageSchema } from '@cowoo/shared'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { startDaemonServer } from './daemon-http-server.js'
 
 const tempDirs: string[] = []
@@ -12,6 +14,103 @@ afterEach(() => {
     if (dir) {
       rmSync(dir, { recursive: true, force: true })
     }
+  }
+})
+
+it('opens a Manager chat and starts familiarization only for existing project content', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'cowoo-project-onboarding-'))
+  tempDirs.push(home)
+  writeFileSync(
+    join(home, 'engine-settings.json'),
+    JSON.stringify({ claude: { executableOverride: process.execPath } })
+  )
+  const repoPath = join(home, 'linked')
+  const secondRepoPath = join(home, 'second')
+  mkdirSync(join(repoPath, '.git'), { recursive: true })
+  mkdirSync(secondRepoPath)
+  const runTurn = vi
+    .spyOn(ClaudeSdkAdapter.prototype, 'runTurn')
+    .mockImplementation(async function* () {
+      yield { type: 'message_delta', text: 'I found the project README.' }
+    })
+  const daemon = await startDaemonServer({ cowooHome: home })
+
+  try {
+    const request = (path: string, body?: unknown) =>
+      fetch(`http://${daemon.host}:${daemon.port}${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: { Authorization: `Bearer ${daemon.token}`, 'Content-Type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {})
+      })
+    const createProject = async (name: string, repoPaths: string[]) => {
+      const response = await request('/api/projects', {
+        name,
+        repoPaths,
+        defaultWorkspaceMode: 'worktree'
+      })
+      expect(response.status).toBe(201)
+      return CreateProjectResultSchema.parse(await response.json())
+    }
+    const messages = async (threadId: string) => {
+      const response = await request(`/api/threads/${threadId}/messages`)
+      return MessageSchema.array().parse((await response.json()).messages)
+    }
+
+    const empty = await createProject('Empty', [])
+    expect(empty.manager).toMatchObject({
+      name: 'Manager',
+      projectId: empty.project.id,
+      scope: 'builtin'
+    })
+    expect(empty.thread.directAgentId).toBe(empty.manager.id)
+    expect(await messages(empty.thread.id)).toMatchObject([
+      {
+        senderType: 'agent',
+        senderAgentId: empty.manager.id,
+        content: expect.stringContaining('What would you like to do first?')
+      }
+    ])
+    const identity = readFileSync(
+      join(daemon.paths.projectsDir, empty.project.id, 'agents', empty.manager.id, 'IDENTITY.md'),
+      'utf8'
+    )
+    expect(identity).toContain('Cowoo project "Empty"')
+    expect(identity).toContain('create_agent')
+
+    const gitOnly = await createProject('Fresh Git repository', [repoPath])
+    expect(await messages(gitOnly.thread.id)).toHaveLength(1)
+    expect(runTurn).not.toHaveBeenCalled()
+
+    writeFileSync(join(repoPath, 'README.md'), '# Existing project')
+    const existing = await createProject('Existing', [repoPath, secondRepoPath])
+    const duplicate = await request('/api/projects', {
+      name: 'existing',
+      repoPaths: [secondRepoPath, repoPath],
+      defaultWorkspaceMode: 'local'
+    })
+    expect(duplicate.status).toBe(409)
+    expect((await (await request('/api/projects')).json()).projects).toHaveLength(3)
+    expect(runTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        cwd: join(daemon.paths.projectsDir, existing.project.id, 'workspace'),
+        prompt: expect.stringContaining('Use read-only operations on project files'),
+        systemContext: expect.stringContaining(
+          'Leave implementation and testing to specialist agents'
+        )
+      })
+    )
+    const { prompt, systemContext } = runTurn.mock.calls[0]![0]
+    expect(prompt).toContain(
+      'Ask whether the user wants you to create these agents now or adjust the plan first'
+    )
+    expect(systemContext).toContain('Cowoo project "Existing"')
+    expect(await messages(existing.thread.id)).toMatchObject([
+      { senderType: 'agent', content: expect.stringContaining('@Manager'), status: 'done' },
+      { senderType: 'agent', content: 'I found the project README.', status: 'done' }
+    ])
+  } finally {
+    runTurn.mockRestore()
+    await daemon.close()
   }
 })
 

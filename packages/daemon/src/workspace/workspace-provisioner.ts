@@ -1,4 +1,12 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  symlinkSync,
+  unlinkSync
+} from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { ProjectRepo } from '@cowoo/shared'
 import {
@@ -12,7 +20,7 @@ export function inspectRepoPaths(repoPaths: readonly string[]): ProjectRepo[] {
   const usedNames = new Set<string>()
   return repoPaths.map((rawPath) => {
     const absPath = resolve(rawPath)
-    if (!existsSync(absPath)) {
+    if (!existsSync(absPath) || !statSync(absPath).isDirectory()) {
       throw new Error(`Repository folder does not exist: ${absPath}`)
     }
     const baseName = basename(absPath)
@@ -27,6 +35,17 @@ export function inspectRepoPaths(repoPaths: readonly string[]): ProjectRepo[] {
       name: uniqueName,
       path: absPath,
       isGit: existsSync(join(absPath, '.git'))
+    }
+  })
+}
+
+export function hasProjectContent(repos: readonly ProjectRepo[]): boolean {
+  return repos.some((repo) => {
+    try {
+      return readdirSync(repo.path).some((name) => name !== '.git' && name !== '.DS_Store')
+    } catch {
+      // Let the Manager report an unreadable linked directory during its review.
+      return true
     }
   })
 }

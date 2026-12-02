@@ -1,3 +1,5 @@
+import { CreateManagedAgentInputSchema } from '@cowoo/shared'
+import { z } from 'zod'
 import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 
 export interface CowooMcpToolDefinition {
@@ -123,10 +125,17 @@ export const BASE_COWOO_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
   }
 ]
 
+export const CREATE_AGENT_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
+  name: COWOO_MCP_TOOL_NAMES.createAgent,
+  description:
+    'Create a teammate in the current project when requested by the user. Provide a distinct name, a short roster scope_summary, and a Markdown identity_md describing responsibilities. The engine defaults to your engine and the model defaults to the selected engine’s configured model.',
+  inputSchema: z.toJSONSchema(CreateManagedAgentInputSchema, { io: 'input' })
+}
+
 export const WORKTREE_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
   name: COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
   description:
-    'Provision isolated Git worktrees for selected repositories in the active Thread (available only to the built-in @Cowoo coordinator).',
+    'Provision isolated Git worktrees for selected repositories in the active Thread (available only to the built-in project coordinator).',
   inputSchema: {
     type: 'object',
     properties: {

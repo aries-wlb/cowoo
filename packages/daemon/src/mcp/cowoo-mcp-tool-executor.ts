@@ -1,7 +1,14 @@
 import { handoffConfirmation } from '../prompts/handoff-prompt.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { buildAgentPairKey, type Agent, type HandoffEvent, type WorktreeRef } from '@cowoo/shared'
+import {
+  buildAgentPairKey,
+  CreateManagedAgentInputSchema,
+  type CreateManagedAgentInput,
+  type Agent,
+  type HandoffEvent,
+  type WorktreeRef
+} from '@cowoo/shared'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import {
@@ -16,6 +23,7 @@ import {
 } from './cowoo-mcp-contract.js'
 import {
   BASE_COWOO_MCP_TOOLS,
+  CREATE_AGENT_COWOO_MCP_TOOL,
   WORKTREE_COWOO_MCP_TOOL,
   type CowooMcpToolDefinition
 } from '../prompts/cowoo-mcp-tool-catalog.js'
@@ -40,6 +48,7 @@ export interface CowooMcpExecutorDeps {
   readonly onSetThreadTitle?: (caller: CowooMcpCallerContext, title: string) => boolean
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
+  readonly onCreateAgent?: (manager: Agent, input: CreateManagedAgentInput) => Agent
   readonly onSetupThreadWorktree?: (input: {
     readonly projectId: string
     readonly threadId: string
@@ -99,7 +108,9 @@ export function listCowooMcpToolsForCaller(
     }
     return true
   })
-  return agent?.scope === 'builtin' ? [...tools, WORKTREE_COWOO_MCP_TOOL] : tools
+  return agent?.scope === 'builtin'
+    ? [...tools, WORKTREE_COWOO_MCP_TOOL, CREATE_AGENT_COWOO_MCP_TOOL]
+    : tools
 }
 
 export function executeCowooMcpTool(
@@ -251,9 +262,47 @@ export function executeCowooMcpTool(
         return textResult(handoffConfirmation(target.name))
       }
 
+      case COWOO_MCP_TOOL_NAMES.createAgent: {
+        if (callerAgent.scope !== 'builtin') {
+          return textResult('Only the built-in project coordinator may create teammates.', true)
+        }
+        const activeTurn = deps.db
+          .prepare(`
+          SELECT 1 FROM messages m JOIN threads t ON t.id = m.thread_id
+          WHERE t.project_id = ? AND t.id = ? AND m.id = ?
+            AND m.sender_type = 'agent' AND m.sender_agent_id = ? AND m.status = 'streaming'
+            AND EXISTS (
+              SELECT 1 FROM messages u WHERE u.thread_id = m.thread_id
+                AND u.sender_type = 'user' AND u.created_at <= m.created_at
+            )
+        `)
+          .get(caller.projectId, caller.threadId, caller.sourceMessageId, callerAgent.id)
+        if (!activeTurn || !deps.onCreateAgent) {
+          return textResult(
+            'Agent creation requires an active coordinator turn responding to the user in this project.',
+            true
+          )
+        }
+        const parsed = CreateManagedAgentInputSchema.safeParse(rawArgs)
+        if (!parsed.success) return textResult(`Invalid arguments: ${parsed.error.message}`, true)
+        const agent = deps.onCreateAgent(callerAgent, parsed.data)
+        return textResult(
+          JSON.stringify({
+            id: agent.id,
+            name: agent.name,
+            engine: agent.engine,
+            model: agent.model,
+            scopeSummary: agent.scopeSummary
+          })
+        )
+      }
+
       case COWOO_MCP_TOOL_NAMES.setupThreadWorktree: {
         if (callerAgent.scope !== 'builtin') {
-          return textResult('Only the built-in @Cowoo agent may provision thread worktrees.', true)
+          return textResult(
+            'Only the built-in project coordinator may provision thread worktrees.',
+            true
+          )
         }
         const parsed = SetupThreadWorktreeToolInputSchema.safeParse(rawArgs)
         if (!parsed.success) {
