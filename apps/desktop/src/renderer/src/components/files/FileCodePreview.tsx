@@ -1,24 +1,17 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { Compartment, EditorState } from '@codemirror/state'
-import {
-  defaultHighlightStyle,
-  LanguageDescription,
-  syntaxHighlighting
-} from '@codemirror/language'
+import { LanguageDescription } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
+import { oneDark } from '@codemirror/theme-one-dark'
+import { githubLight, githubDark } from '@uiw/codemirror-theme-github'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { useEffect, useRef, type RefObject } from 'react'
 import type { FilePreview } from '@cowoo/shared'
 
 const editorTheme = EditorView.theme({
-  '&': { height: '100%', fontSize: 'var(--code-size)', color: 'var(--foreground)' },
-  '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--code-font)' },
-  '.cm-gutters': {
-    background: 'var(--background)',
-    color: 'var(--muted-foreground)',
-    border: 'none'
-  },
+  '&': { height: '100%', fontSize: 'var(--code-size)' },
+  '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--code-font)', lineHeight: '1.6' },
+  '.cm-lineNumbers .cm-gutterElement': { opacity: '0.78' },
   '.cm-content': { padding: '8px 0', cursor: 'text', userSelect: 'text' }
 })
 
@@ -43,12 +36,19 @@ export default function FileCodePreview({
     if (!parent.current) return
     const language = new Compartment(),
       colors = new Compartment()
-    const highlighting = () =>
-      syntaxHighlighting(
-        document.documentElement.classList.contains('dark')
-          ? oneDarkHighlightStyle
-          : defaultHighlightStyle
-      )
+    const highlighting = () => {
+      const root = document.documentElement
+      switch (root.dataset.codeTheme) {
+        case 'githubLight':
+          return githubLight
+        case 'githubDark':
+          return githubDark
+        case 'oneDark':
+          return oneDark
+        default:
+          return root.classList.contains('dark') ? githubDark : githubLight
+      }
+    }
     const view = new EditorView({
       parent: parent.current,
       doc: session.current.initial,
@@ -93,7 +93,10 @@ export default function FileCodePreview({
     const observer = new MutationObserver(() =>
       view.dispatch({ effects: colors.reconfigure(highlighting()) })
     )
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-code-theme']
+    })
     return () => {
       observer.disconnect()
       editor.current = null

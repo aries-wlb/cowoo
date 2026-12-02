@@ -26,6 +26,9 @@ function useFontSize(key: string, fallback: number) {
   return usePreference(key, (stored) => (validFontSize(Number(stored)) ? Number(stored) : fallback))
 }
 
+export const CODE_THEMES = ['auto', 'githubLight', 'githubDark', 'oneDark'] as const
+export type CodeTheme = (typeof CODE_THEMES)[number]
+
 export function useDocumentTheme() {
   const [theme, setTheme] = usePreference<ThemePreference>('cowoo.theme', (v) =>
     v === 'dark' || v === 'light' ? v : 'system'
@@ -40,6 +43,7 @@ export function useDocumentTheme() {
     if (previous === 'serif') return 'ui-serif, Georgia, serif'
     return ''
   })
+  const [codeTheme, setCodeTheme] = usePreference('cowoo.codeTheme', stored => CODE_THEMES.find(value => value === stored) ?? 'auto')
   const [codeFont, setCodeFont] = usePreference('cowoo.codeFontFamily', (v) => v ?? '')
   const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 14)
   const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 14)
@@ -48,6 +52,7 @@ export function useDocumentTheme() {
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('mac-window', isMac)
+    document.documentElement.dataset.codeTheme = codeTheme
     const style = document.documentElement.style
     const family = font.trim()
     style.setProperty(
@@ -61,7 +66,7 @@ export function useDocumentTheme() {
     style.setProperty('--code-size', `${codeSize}px`)
     style.setProperty('--brand', ACCENT_COLORS[accent])
     style.setProperty('--font-smoothing', isMac && smoothing ? 'antialiased' : 'auto')
-  }, [font, codeFont, fontSize, contentSize, codeSize, accent, smoothing])
+  }, [font, codeFont, codeTheme, fontSize, contentSize, codeSize, accent, smoothing])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -80,6 +85,8 @@ export function useDocumentTheme() {
     setTheme,
     font,
     setFont,
+    codeTheme,
+    setCodeTheme,
     codeFont,
     setCodeFont,
     fontSize,

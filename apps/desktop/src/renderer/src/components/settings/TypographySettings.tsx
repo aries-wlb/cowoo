@@ -1,6 +1,18 @@
 import { useTranslation } from 'react-i18next'
-import { type DocumentAppearance, validFontSize } from '@/app-shell/use-document-theme'
+import {
+  CODE_THEMES,
+  type CodeTheme,
+  type DocumentAppearance,
+  validFontSize
+} from '@/app-shell/use-document-theme'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { SettingsRow } from './SettingsGroup'
 
 export function TypographySettings({ appearance }: { appearance: DocumentAppearance }) {
@@ -35,6 +47,26 @@ export function TypographySettings({ appearance }: { appearance: DocumentAppeara
           }
         />
       ))}
+      <SettingsRow
+        label={t('settings.codeTheme')}
+        control={
+          <Select
+            value={appearance.codeTheme}
+            onValueChange={(value) => appearance.setCodeTheme(value as CodeTheme)}
+          >
+            <SelectTrigger className="w-52" aria-label={t('settings.codeTheme')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CODE_THEMES.map((theme) => (
+                <SelectItem key={theme} value={theme}>
+                  {t(`settings.codeTheme_${theme}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
       {sizes.map(([key, value, setValue]) => (
         <SettingsRow
           key={key}
