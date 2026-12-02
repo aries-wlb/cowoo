@@ -115,6 +115,7 @@
     "mentionHeader": "Mention an agent, skill, file or folder",
     "mentionAgent": "Mention agent (@)",
     "contextWindow": "Context Window",
+    "contextUsageUnavailable": "No context usage reported yet.",
     "contextUsageLabel": "Context window {{readout}}",
     "contextUsedPercent": "Used",
     "contextInputTokens": "Input tokens",

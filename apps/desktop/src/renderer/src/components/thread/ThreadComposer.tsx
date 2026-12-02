@@ -5,7 +5,6 @@ import { mentionToken, type Agent } from '@cowoo/shared'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
-import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { selectedTurnReasoning } from '@/state/composer-reasoning'
 import {
   composerDraftKey,
@@ -35,7 +34,6 @@ export const ThreadComposer = memo(function ThreadComposer({
   const editor = useRef<EditorView | null>(null)
 
   const agents = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
-  const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const updateAgentModel = useWorkspaceStore((s) => s.updateAgentModel)
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
@@ -223,10 +221,7 @@ export const ThreadComposer = memo(function ThreadComposer({
 
           <ComposerActionBar
             draftKey={draftKey}
-            threadId={threadId}
-            activeTarget={activeTarget}
             pickerAgents={pickerAgents}
-            catalog={activeTarget ? modelCatalogs[activeTarget.engine] : undefined}
             canSend={!isSending && Boolean(activeTarget) && Boolean(draft.trim())}
             onToggleMentionPicker={handleToggleMentionPicker}
             onChangeModel={handleChangeModel}

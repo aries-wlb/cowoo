@@ -120,7 +120,7 @@ export const MessageItem = memo(function MessageItem({
   return (
     <div className="relative py-2.5">
       {sender && (
-        <AgentContactPopover agent={sender}>
+        <AgentContactPopover agent={sender} threadId={message.threadId}>
           <button
             type="button"
             aria-label={sender.name}
@@ -134,7 +134,7 @@ export const MessageItem = memo(function MessageItem({
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-1 pt-1">
           {sender ? (
-            <AgentContactPopover agent={sender}>
+            <AgentContactPopover agent={sender} threadId={message.threadId}>
               <button
                 type="button"
                 className="text-sm font-semibold text-foreground underline-offset-2 transition hover:underline"

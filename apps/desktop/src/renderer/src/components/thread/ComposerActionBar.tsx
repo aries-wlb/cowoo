@@ -1,19 +1,15 @@
-import type { Agent, EngineModelCatalog } from '@cowoo/shared'
+import type { Agent } from '@cowoo/shared'
 import { ArrowUp, AtSign } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MentionedAgentModelMenu } from './MentionedAgentModelMenu'
 import { ComposerModelPicker } from './ComposerModelPicker'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { ContextUsageRing } from './ContextUsageRing'
 
 interface ComposerActionBarProps {
   readonly draftKey: string
-  readonly threadId: string
-  readonly activeTarget: Agent | null
   readonly pickerAgents: readonly Agent[]
-  readonly catalog?: EngineModelCatalog
   readonly canSend: boolean
   onToggleMentionPicker?(): void
   onChangeModel(agent: Agent, model: string | null): void
@@ -22,24 +18,13 @@ interface ComposerActionBarProps {
 
 export const ComposerActionBar = memo(function ComposerActionBar({
   draftKey,
-  threadId,
-  activeTarget,
   pickerAgents,
-  catalog,
   canSend,
   onToggleMentionPicker,
   onChangeModel,
   onSend
 }: ComposerActionBarProps) {
   const { t } = useTranslation()
-
-  const activeContextWindow = useMemo(() => {
-    if (!activeTarget || !catalog) {
-      return undefined
-    }
-    const resolvedId = activeTarget.model ?? catalog.defaultModel
-    return catalog.models.find((m) => m.id === resolvedId)?.contextWindow
-  }, [activeTarget, catalog])
 
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
@@ -81,12 +66,6 @@ export const ComposerActionBar = memo(function ComposerActionBar({
             />
           )
         )}
-
-        <ContextUsageRing
-          threadId={threadId}
-          agentId={activeTarget?.id ?? null}
-          contextWindow={activeContextWindow}
-        />
 
         <Tooltip>
           <TooltipTrigger asChild>

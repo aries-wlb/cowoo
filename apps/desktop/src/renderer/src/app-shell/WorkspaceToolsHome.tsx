@@ -16,7 +16,7 @@ export function WorkspaceToolsHome() {
   const actionClass =
     'h-20 flex-col items-start justify-between rounded-xl bg-muted/65 p-3 text-xs font-medium hover:bg-accent'
   return (
-    <div className="mx-auto w-full max-w-md space-y-6 p-5 pt-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-5 pt-8">
       <div className="grid grid-cols-2 gap-2">
         <Button
           className={actionClass}
@@ -40,7 +40,9 @@ export function WorkspaceToolsHome() {
         </Button>
       </div>
       <section>
-        <h2 className="mb-2 text-xs font-medium text-muted-foreground">{t('sidebar.agents')}</h2>
+        <h2 className="mb-2 px-2 text-xs font-medium text-muted-foreground">
+          {t('sidebar.agents')}
+        </h2>
         {agents.map((agent) => (
           <Button
             key={agent.id}

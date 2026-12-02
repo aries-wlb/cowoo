@@ -115,6 +115,7 @@
     "mentionHeader": "提及代理程式、技能、檔案或資料夾",
     "mentionAgent": "提及代理程式（@）",
     "contextWindow": "上下文視窗",
+    "contextUsageUnavailable": "尚無上下文用量記錄。",
     "contextUsageLabel": "上下文視窗 {{readout}}",
     "contextUsedPercent": "已使用",
     "contextInputTokens": "輸入權杖",

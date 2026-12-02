@@ -115,6 +115,7 @@
     "mentionHeader": "提及智能体、技能、文件或文件夹",
     "mentionAgent": "提及智能体（@）",
     "contextWindow": "上下文窗口",
+    "contextUsageUnavailable": "尚无上下文用量记录。",
     "contextUsageLabel": "上下文窗口 {{readout}}",
     "contextUsedPercent": "已使用",
     "contextInputTokens": "输入令牌",
