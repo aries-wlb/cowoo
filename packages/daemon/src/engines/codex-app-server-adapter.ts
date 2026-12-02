@@ -5,6 +5,7 @@ import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification } from './codex-event-normalizer.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import {
+  InteractionWaiterMap,
   STANDARD_APPROVAL_OPTIONS,
   buildCodexUserInputResponse,
   formatCodexApprovalTitle,
@@ -41,37 +42,9 @@ export function buildCodexLaunchArgs(options: {
   return args
 }
 
-interface PendingInteractionWaiter {
-  resolve(response: InteractionResponseInput): void
-}
-
 export class CodexAppServerAdapter implements AgentEngineAdapter {
   readonly transport = 'codex-app-server' as const
-  private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
-
-  private waitForInteraction(
-    requestId: string,
-    signal: AbortSignal,
-    fallback: InteractionResponseInput
-  ): Promise<InteractionResponseInput> {
-    return new Promise<InteractionResponseInput>((resolveDecision) => {
-      const onAbort = () => {
-        this.pendingInteractions.delete(requestId)
-        resolveDecision(fallback)
-      }
-      this.pendingInteractions.set(requestId, {
-        resolve: (res) => {
-          signal.removeEventListener('abort', onAbort)
-          resolveDecision(res)
-        }
-      })
-      if (signal.aborted) {
-        onAbort()
-      } else {
-        signal.addEventListener('abort', onAbort, { once: true })
-      }
-    })
-  }
+  private readonly pendingInteractions = new InteractionWaiterMap()
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
@@ -107,7 +80,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             }
             const requestId = randomUUID()
             channel.push({ type: 'ask_user_request', requestId, questions })
-            const response = await this.waitForInteraction(requestId, input.signal, {
+            const response = await this.pendingInteractions.wait(requestId, input.signal, {
               kind: 'ask_user',
               cancelled: true,
               answers: {}
@@ -128,7 +101,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
               detail: params,
               options: [...STANDARD_APPROVAL_OPTIONS]
             })
-            const response = await this.waitForInteraction(requestId, input.signal, {
+            const response = await this.pendingInteractions.wait(requestId, input.signal, {
               kind: 'approval',
               decision: 'deny'
             })
@@ -233,10 +206,6 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
   }
 
   async respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
-    const pending = this.pendingInteractions.get(requestId)
-    if (pending) {
-      this.pendingInteractions.delete(requestId)
-      pending.resolve(response)
-    }
+    this.pendingInteractions.resolve(requestId, response)
   }
 }

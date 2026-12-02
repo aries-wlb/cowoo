@@ -18,7 +18,16 @@ export function registerProjectAndSettingsRoutes(
   engineSettingsStore: EngineSettingsStore
 ): void {
   let probes: ReturnType<typeof probeInstalledEngines> | undefined
-  const refreshProbes = () => (probes = probeInstalledEngines(engineSettingsStore.getAll()))
+  const refreshProbes = () => {
+    const pending = probeInstalledEngines(engineSettingsStore.getAll())
+    probes = pending.catch((err) => {
+      if (probes === pending) {
+        probes = undefined
+      }
+      throw err
+    })
+    return probes
+  }
 
   app.post('/api/projects/inspect-paths', async (c) => {
     const body = await readJsonBody(c)

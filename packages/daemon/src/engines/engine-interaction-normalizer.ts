@@ -12,6 +12,43 @@ export const STANDARD_APPROVAL_OPTIONS: readonly ApprovalOption[] = [
   { id: 'deny', label: 'Deny', kind: 'deny' }
 ]
 
+/** Shared pending-interaction resolver map used across all engine adapters. */
+export class InteractionWaiterMap {
+  private readonly waiters = new Map<string, (response: InteractionResponseInput) => void>()
+
+  wait(
+    requestId: string,
+    signal: AbortSignal,
+    fallback: InteractionResponseInput
+  ): Promise<InteractionResponseInput> {
+    return new Promise<InteractionResponseInput>((resolveDecision) => {
+      const onAbort = () => {
+        this.waiters.delete(requestId)
+        resolveDecision(fallback)
+      }
+      this.waiters.set(requestId, (response) => {
+        signal.removeEventListener('abort', onAbort)
+        resolveDecision(response)
+      })
+      if (signal.aborted) {
+        onAbort()
+      } else {
+        signal.addEventListener('abort', onAbort, { once: true })
+      }
+    })
+  }
+
+  resolve(requestId: string, response: InteractionResponseInput): boolean {
+    const waiter = this.waiters.get(requestId)
+    if (!waiter) {
+      return false
+    }
+    this.waiters.delete(requestId)
+    waiter(response)
+    return true
+  }
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
 }

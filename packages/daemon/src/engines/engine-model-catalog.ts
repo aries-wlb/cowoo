@@ -222,11 +222,14 @@ export function loadCodexModelCatalog(homeDir = homedir()): EngineModelCatalog {
   const dir = process.env.CODEX_HOME ?? join(homeDir, '.codex')
   try {
     const config = join(dir, 'config.toml')
-    return parseCodexConfigModels(existsSync(config) ? readFileSync(config, 'utf8') : '', file => {
-      const path = resolve(dir, file)
-      return existsSync(path) ? readFileSync(path, 'utf8') : null
+    const configText = existsSync(config) ? readFileSync(config, 'utf8') : ''
+    return parseCodexConfigModels(configText, (file) => {
+      const target = resolve(dir, file)
+      return existsSync(target) ? readFileSync(target, 'utf8') : null
     })
-  } catch { return {engine:'codex', defaultModel:null, models:[]} }
+  } catch {
+    return { engine: 'codex', defaultModel: null, models: [] }
+  }
 }
 
 export async function loadAllEngineModelCatalogs(
@@ -247,7 +250,6 @@ export async function loadAllEngineModelCatalogs(
   }
 
   const codex = loadCodexModelCatalog(homeDir)
-
   const antigravity = await loadAgyCatalog()
 
   return {
@@ -258,10 +260,18 @@ export async function loadAllEngineModelCatalogs(
   }
 }
 
-export function validateTurnReasoning(agent: Agent, engineDefault: string | null | undefined, preference: TurnReasoning): void {
+export function validateTurnReasoning(
+  agent: Agent,
+  engineDefault: string | null | undefined,
+  preference: TurnReasoning
+): void {
+  if (agent.engine !== 'codex') {
+    throw new Error('The selected model no longer supports this reasoning effort.')
+  }
   const catalog = loadCodexModelCatalog()
   const model = agent.model ?? engineDefault ?? catalog.defaultModel
-  if (agent.engine !== 'codex' || preference.model !== model || !catalog.models.find(item => item.id === model)?.reasoningLevels?.includes(preference.effort)) {
+  const matched = catalog.models.find((item) => item.id === model)
+  if (preference.model !== model || !matched?.reasoningLevels?.includes(preference.effort)) {
     throw new Error('The selected model no longer supports this reasoning effort.')
   }
 }

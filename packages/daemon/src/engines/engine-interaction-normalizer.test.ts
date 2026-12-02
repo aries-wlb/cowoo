@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  InteractionWaiterMap,
   buildClaudeAskUserAnswers,
   buildCodexUserInputResponse,
   mapCodexApprovalDecision,
@@ -115,5 +116,20 @@ describe('engine-interaction-normalizer', () => {
         optionId: 'opt-2'
       })
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'opt-2' } })
+  })
+
+  it('resolves waiters by requestId and falls back immediately on abort', async () => {
+    const waiters = new InteractionWaiterMap()
+    const controller = new AbortController()
+    const pending = waiters.wait('r1', controller.signal, { kind: 'approval', decision: 'deny' })
+    expect(waiters.resolve('r1', { kind: 'approval', decision: 'allow_once' })).toBe(true)
+    expect(waiters.resolve('r1', { kind: 'approval', decision: 'deny' })).toBe(false)
+    await expect(pending).resolves.toEqual({ kind: 'approval', decision: 'allow_once' })
+
+    const abortController = new AbortController()
+    const aborted = waiters.wait('r2', abortController.signal, { kind: 'approval', decision: 'deny' })
+    abortController.abort()
+    await expect(aborted).resolves.toEqual({ kind: 'approval', decision: 'deny' })
+    expect(waiters.resolve('r2', { kind: 'approval', decision: 'allow_once' })).toBe(false)
   })
 })

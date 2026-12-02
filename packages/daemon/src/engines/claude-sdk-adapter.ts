@@ -7,6 +7,7 @@ import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { probeInstalledEngines } from './engine-cli-probe.js'
 import {
+  InteractionWaiterMap,
   STANDARD_APPROVAL_OPTIONS,
   buildClaudeAskUserAnswers,
   formatClaudeApprovalTitle,
@@ -161,13 +162,9 @@ export function normalizeClaudeSdkMessage(
   return events
 }
 
-interface PendingInteractionWaiter {
-  resolve(response: InteractionResponseInput): void
-}
-
 export class ClaudeSdkAdapter implements AgentEngineAdapter {
   readonly transport = 'claude-sdk' as const
-  private readonly pendingInteractions = new Map<string, PendingInteractionWaiter>()
+  private readonly pendingInteractions = new InteractionWaiterMap()
   private cachedExecutablePath: string | null = null
 
   private async resolveClaudeExecutable(overridePath?: string): Promise<string> {
@@ -181,30 +178,6 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
     }
     this.cachedExecutablePath = claude.executablePath
     return claude.executablePath
-  }
-
-  private waitForInteraction(
-    requestId: string,
-    signal: AbortSignal,
-    fallback: InteractionResponseInput
-  ): Promise<InteractionResponseInput> {
-    return new Promise<InteractionResponseInput>((resolveDecision) => {
-      const onAbort = () => {
-        this.pendingInteractions.delete(requestId)
-        resolveDecision(fallback)
-      }
-      this.pendingInteractions.set(requestId, {
-        resolve: (res) => {
-          signal.removeEventListener('abort', onAbort)
-          resolveDecision(res)
-        }
-      })
-      if (signal.aborted) {
-        onAbort()
-      } else {
-        signal.addEventListener('abort', onAbort, { once: true })
-      }
-    })
   }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
@@ -266,7 +239,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           }
           const requestId = randomUUID()
           channel.push({ type: 'ask_user_request', requestId, questions })
-          const response = await this.waitForInteraction(requestId, input.signal, {
+          const response = await this.pendingInteractions.wait(requestId, input.signal, {
             kind: 'ask_user',
             cancelled: true,
             answers: {}
@@ -295,7 +268,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           detail: toolInput,
           options: [...STANDARD_APPROVAL_OPTIONS]
         })
-        const response = await this.waitForInteraction(requestId, input.signal, {
+        const response = await this.pendingInteractions.wait(requestId, input.signal, {
           kind: 'approval',
           decision: 'deny'
         })
@@ -349,10 +322,6 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
   }
 
   async respondInteraction(requestId: string, response: InteractionResponseInput): Promise<void> {
-    const pending = this.pendingInteractions.get(requestId)
-    if (pending) {
-      this.pendingInteractions.delete(requestId)
-      pending.resolve(response)
-    }
+    this.pendingInteractions.resolve(requestId, response)
   }
 }
