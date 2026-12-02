@@ -19,6 +19,7 @@ import {
 } from './daemon-runtime-file.js'
 import { registerProjectAndSettingsRoutes } from './daemon-settings-routes.js'
 import { registerThreadRoutes } from './daemon-thread-routes.js'
+import { registerFileBrowserRoutes } from './daemon-file-browser-routes.js'
 import { registerWorkspaceRoutes } from './daemon-workspace-routes.js'
 
 export interface DaemonServerOptions {
@@ -110,6 +111,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
+  registerFileBrowserRoutes(app, paths, repository)
   registerWorkspaceRoutes(app, { repository, memoryStore })
   registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
   registerMcpRoutes(app, { db: database.db, paths, repository, memoryStore, broadcast })

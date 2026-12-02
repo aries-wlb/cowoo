@@ -139,6 +139,8 @@ export type UnifiedAgentEvent =
 
 ### 3.2 Three Underlying Transports
 
+Authenticated `GET /api/projects/:projectId/files/tree` and `/files/preview` accept a `path` and optional `threadId`. Directory enumeration is limited to the project's mounted repositories or the thread's provisioned worktrees, using canonical paths for containment. Preview reads a single regular UTF-8 file (up to 2 MiB), including explicitly opened external paths. The renderer receives the canonical path, a nullable workspace-relative tree selection, and a SHA-256 revision. Authenticated `GET /files/image` returns image bytes up to 16 MiB for file tabs and local Markdown images. Preview metadata identifies images and unsupported files. Authenticated `PUT /files/preview` saves edited UTF-8 content using a same-directory atomic rename and checks the supplied revision to detect conflicting edits.
+
 Task threads store a `pinned` flag in SQLite (migration 4). Project thread lists place pinned threads first. Deleting an inactive task thread cascades to its conversation, handoffs, and session records, preserves files and Git worktrees, and emits `thread_deleted` to connected clients.
 
 SQLite enforces one direct thread per `(project_id, direct_agent_id)` with a partial unique index. `POST /api/projects/:projectId/agents/:agentId/direct-thread` verifies project membership and returns or creates that thread transactionally. Direct conversations use the project workspace policy, a fixed human-message recipient, and no MCP handoff tool. Agent avatar preferences live in `config_json.avatar` as text, an optional palette index, and an optional 128-pixel WebP thumbnail. Legacy string values supply the avatar text. Identity and memory remain agent-scoped Markdown files.
