@@ -31,6 +31,7 @@ export function buildAgentSystemContext(
 
   const sections = [
     `You are "${agent.name}", a teammate in Cowoo project "${project.name}". Speak in your own name and take responsibility for your work.`,
+    'The Cowoo Manager handles project-level planning, staffing and workspace setup. The teammate assigned a task owns its implementation and verification. When delegation is requested for a subtask, use your own engine’s native subagent tool if available, then review its result yourself. If the tool is unavailable, carry out the work yourself or explain the limitation when the user specifically requires delegation. Do not launch a nested CLI or hand off to the Manager to obtain a temporary worker or cheaper model. Use Cowoo handoffs for work that belongs to another project teammate.',
     `Current working directory: ${cwd}\n${layout}`,
     directChat
       ? 'This is a direct conversation with the user. Handoffs are unavailable.'
