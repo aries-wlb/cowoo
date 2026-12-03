@@ -44,9 +44,9 @@ export function ApprovalInteractionCard({
   const detailText = formatDetailPreview(interaction.detail)
 
   const optionLabel = (opt: ApprovalOption): string => {
-    if (opt.id === 'allow_once') return t('interaction.allowOnce', 'Allow once')
-    if (opt.id === 'allow_session') return t('interaction.allowSession', 'Allow for session')
-    if (opt.id === 'deny') return t('interaction.deny', 'Deny')
+    if (opt.kind === 'allow_once') return t('interaction.allowOnce', 'Allow once')
+    if (opt.kind === 'allow_session') return t('interaction.allowSession', 'Allow for session')
+    if (opt.kind === 'deny') return t('interaction.deny', 'Deny')
     return opt.label
   }
 
@@ -59,40 +59,35 @@ export function ApprovalInteractionCard({
 
   return (
     <div className="space-y-3">
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-status-working/15 text-status-working">
-            <ShieldAlert className="size-3.5" />
-          </span>
-          <span className="font-semibold text-foreground">
-            {t('interaction.approvalTitle', 'Permission requested')}
-          </span>
-          <span className="text-muted-foreground/50">·</span>
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            {agent && <AgentAvatar agent={agent} size="sm" className="size-4 text-[9px]" />}
-            <span className="truncate font-medium text-foreground">
-              {agent?.name ?? t('agent.genericName', 'Agent')}
-            </span>
-          </span>
-          {showActionBadge && (
-            <Badge
-              variant="neutral"
-              className="max-w-[200px] truncate rounded-md font-mono text-[11px]"
-              title={action}
-            >
-              {action}
-            </Badge>
-          )}
-        </div>
+      <div className="flex min-w-0 items-center gap-2 text-[13px]">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-status-working/15 text-status-working">
+          <ShieldAlert className="size-3.5" />
+        </span>
+        {agent && <AgentAvatar agent={agent} size="sm" className="size-5 text-[10px]" />}
+        <span className="truncate font-semibold text-foreground">
+          {agent?.name ?? t('agent.genericName', 'Agent')}
+        </span>
+        <span className="text-muted-foreground">
+          {t('interaction.approvalTitle', 'Permission requested')}
+        </span>
+        {showActionBadge && (
+          <Badge
+            variant="neutral"
+            className="ml-auto max-w-[200px] truncate rounded-md text-[11px]"
+            title={action}
+          >
+            {action}
+          </Badge>
+        )}
       </div>
 
       {title && (
-        <div className="max-h-24 overflow-y-auto rounded-lg border border-border/60 bg-muted/50 px-3 py-2 font-mono text-[12px] leading-relaxed text-foreground break-all">
+        <div className="max-h-24 overflow-y-auto rounded-xl bg-muted/45 px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground/90 break-words">
           {title}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           {detailText && (
             <button
@@ -124,7 +119,7 @@ export function ApprovalInteractionCard({
                   ? 'default'
                   : opt.kind === 'allow_session'
                     ? 'outline'
-                    : 'ghost'
+                    : 'destructive'
               }
               disabled={busy}
               onClick={() =>
@@ -133,11 +128,6 @@ export function ApprovalInteractionCard({
                   decision: opt.kind,
                   optionId: opt.id
                 })
-              }
-              className={
-                opt.kind === 'deny'
-                  ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
-                  : undefined
               }
             >
               {opt.kind === 'deny' ? <X className="size-3.5" /> : <Check className="size-3.5" />}
