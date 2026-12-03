@@ -570,7 +570,8 @@
     "openPrivacySettings": "Open System Settings",
     "retryScan": "Retry",
     "agentMcpEnabled": "Allow agents to control embedded browser",
-    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots."
+    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots.",
+    "shiftOpenHint": "Shift 키를 누른 채 웹 링크를 클릭하면 다른 브라우저에서 열립니다."
   },
   "automations": {
     "title": "자동화",

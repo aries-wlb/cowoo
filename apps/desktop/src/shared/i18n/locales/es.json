@@ -574,7 +574,8 @@
     "openPrivacySettings": "Open System Settings",
     "retryScan": "Retry",
     "agentMcpEnabled": "Allow agents to control embedded browser",
-    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots."
+    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots.",
+    "shiftOpenHint": "Pulsa Mayús al hacer clic en un enlace web para abrirlo en el otro navegador."
   },
   "automations": {
     "title": "Automatizaciones",

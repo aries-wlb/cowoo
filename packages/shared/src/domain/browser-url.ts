@@ -1,3 +1,4 @@
+import type { BrowserSettings, BrowserUrlOpenTarget } from './browser-schema.js'
 const EXPLICIT_SCHEME_RE = /^[a-zA-Z][a-zA-Z\d+.-]*:/
 const HOST_PORT_RE = /^[a-zA-Z0-9.-]+:\d+(?:[/?#]|$)/
 const IPV4_HOST_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/
@@ -38,6 +39,16 @@ export function isLocalBrowserUrl(rawUrl: string): boolean {
   const parsed = parseRuntimeUrl(rawUrl)
   if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) return false
   return isLocalHostname(parsed.hostname)
+}
+
+export function resolveBrowserOpenTarget(
+  url: string,
+  settings: Pick<BrowserSettings, 'localUrlOpenTarget' | 'webUrlOpenTarget'>,
+  alternate: boolean
+): BrowserUrlOpenTarget {
+  if (isLocalBrowserUrl(url)) return settings.localUrlOpenTarget
+  if (!alternate) return settings.webUrlOpenTarget
+  return settings.webUrlOpenTarget === 'cowoo' ? 'system' : 'cowoo'
 }
 
 export function normalizeBrowserUrl(rawInput: string): string | null {

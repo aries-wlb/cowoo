@@ -68,6 +68,7 @@ export function BrowserSettingsSection() {
         />
         <SettingsRow
           label={t('browserSettings.webUrlOpenTarget', 'Open web URLs in')}
+          description={t('browserSettings.shiftOpenHint')}
           control={
             <Select
               value={settings.webUrlOpenTarget}

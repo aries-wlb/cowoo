@@ -1,6 +1,6 @@
 import {
   DEFAULT_BROWSER_SETTINGS,
-  isLocalBrowserUrl,
+  resolveBrowserOpenTarget,
   normalizeBrowserUrl,
   type BrowserDownloadItem,
   type BrowserSettings,
@@ -31,7 +31,7 @@ interface BrowserStoreState {
   upsertDownload(item: BrowserDownloadItem): void
   setTabState(state: BrowserTabState): void
   removeTabState(tabId: string): void
-  openUrl(rawUrl: string): void
+  openUrl(rawUrl: string, alternate?: boolean): void
 }
 
 function syncPolicyToMain(settings: BrowserSettings, rules: BrowserSitePermissionRule[]): void {
@@ -117,13 +117,11 @@ export const useBrowserStore = create<BrowserStoreState>((set, get) => ({
     })
   },
 
-  openUrl(rawUrl) {
+  openUrl(rawUrl, alternate = false) {
     const normalized = normalizeBrowserUrl(rawUrl)
     if (!normalized) return
     const { settings } = get()
-    const target = isLocalBrowserUrl(normalized)
-      ? settings.localUrlOpenTarget
-      : settings.webUrlOpenTarget
+    const target = resolveBrowserOpenTarget(normalized, settings, alternate)
 
     if (target === 'cowoo' && window.cowooDesktop?.browser) {
       useUiShellStore.getState().openBrowserTab(normalized)

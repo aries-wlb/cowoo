@@ -152,7 +152,7 @@ export type WorkspaceBrowserTab = {
 
 * **Welcome Page Entry (`WorkspaceToolsHome.tsx`)**: Add a URL input bar at the top of the right-sidebar home panel. Pressing Enter normalizes input (`localhost:3000` -> `http://localhost:3000`, bare host -> `https://...`) and opens a new `WorkspaceBrowserTab`.
 * **Multi-Tab Lifecycle**: `BrowserViewManager` maps `tabId -> WebContentsView`. Only the active visible browser tab is attached and sized via `ResizeObserver`; closing a tab immediately destroys its `WebContentsView`.
-* **Unified URL Routing (`WorkspaceLink.tsx`)**: Route clicked HTTP/HTTPS links according to `browserSettings`:
+* **Unified URL Routing (`WorkspaceLink.tsx`)**: Shift-clicking a public web link uses the alternate browser for that click. Route ordinary HTTP/HTTPS clicks according to `browserSettings`:
   * Local URLs (`localhost`, `127.0.0.1`, `::1`, `*.local`) follow `localUrlOpenTarget`.
   * External web URLs follow `webUrlOpenTarget`.
 

@@ -22,8 +22,8 @@ export function WorkspaceLink({
 }) {
   const target = messageLinkTarget(href ?? '', sourceFile)
   if (!target) return <>{children}</>
-  const open = () => {
-    if (target.kind === 'web') useBrowserStore.getState().openUrl(target.url)
+  const open = (alternate = false) => {
+    if (target.kind === 'web') useBrowserStore.getState().openUrl(target.url, alternate)
     else useUiShellStore.getState().openTool({ ...workspace, ...target })
   }
   return (
@@ -32,7 +32,7 @@ export function WorkspaceLink({
       className="text-brand-text underline decoration-current/50 underline-offset-2 hover:decoration-current"
       onClick={(e) => {
         e.preventDefault()
-        open()
+        open(e.shiftKey)
       }}
       onAuxClick={(e) => {
         if (e.button === 1) {

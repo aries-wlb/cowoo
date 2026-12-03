@@ -570,7 +570,8 @@
     "openPrivacySettings": "打开系统设置",
     "retryScan": "重试",
     "agentMcpEnabled": "允许 Agent 控制内置浏览器",
-    "agentMcpEnabledHint": "启用独立的 cowoo_browser MCP 服务，让 Agent 打开页面、读取元素与控制台日志、点击填表和截屏验证。"
+    "agentMcpEnabledHint": "启用独立的 cowoo_browser MCP 服务，让 Agent 打开页面、读取元素与控制台日志、点击填表和截屏验证。",
+    "shiftOpenHint": "按住 Shift 单击网页链接，可临时使用另一个浏览器打开。"
   },
   "automations": {
     "title": "自动化",

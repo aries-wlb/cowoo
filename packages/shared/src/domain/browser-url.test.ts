@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatBrowserDisplayHost, isLocalBrowserUrl, normalizeBrowserUrl } from './browser-url.js'
+import {
+  resolveBrowserOpenTarget,
+  formatBrowserDisplayHost,
+  isLocalBrowserUrl,
+  normalizeBrowserUrl
+} from './browser-url.js'
 
 describe('browser URL normalization', () => {
   it('normalizes explicit http and https URLs', () => {
@@ -43,3 +48,15 @@ describe('browser URL normalization', () => {
     })
   })
 })
+
+it.each(['cowoo', 'system'] as const)(
+  'temporarily flips the %s web target on Shift-click',
+  (target) => {
+    const settings = { webUrlOpenTarget: target, localUrlOpenTarget: 'system' as const }
+    expect(resolveBrowserOpenTarget('https://example.com', settings, true)).toBe(
+      target === 'cowoo' ? 'system' : 'cowoo'
+    )
+    expect(resolveBrowserOpenTarget('https://example.com', settings, false)).toBe(target)
+    expect(resolveBrowserOpenTarget('http://localhost:3000', settings, true)).toBe('system')
+  }
+)

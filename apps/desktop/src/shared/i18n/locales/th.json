@@ -570,7 +570,8 @@
     "openPrivacySettings": "Open System Settings",
     "retryScan": "Retry",
     "agentMcpEnabled": "Allow agents to control embedded browser",
-    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots."
+    "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots.",
+    "shiftOpenHint": "กด Shift ค้างไว้แล้วคลิกลิงก์เว็บเพื่อเปิดในอีกเบราว์เซอร์"
   },
   "automations": {
     "title": "ระบบอัตโนมัติ",
