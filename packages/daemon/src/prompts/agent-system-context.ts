@@ -45,6 +45,15 @@ export function buildAgentSystemContext(
       'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. ' +
         MANAGER_ROUTING_GUIDANCE
     )
+    const gitRepos = project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
+    if (!directChat && project.defaultWorkspaceMode === 'worktree' && gitRepos.length > 0) {
+      sections.push(
+        `Workspace Isolation (Worktree Mode): This project uses worktree mode by default. Available Git repositories: ${gitRepos.join(', ')}. ` +
+          'When a user request requires code changes, call setup_thread_worktree on demand before handing off implementation work to specialist agents. ' +
+          'In multi-repo projects, provision worktrees only for the repositories that need changes—do not provision unrelated repositories. ' +
+          'Do not create worktrees for tasks that do not need isolated repository edits.'
+      )
+    }
     if (directChat) sections.push(`Project Roster:\n${roster}`)
   } else if (directChat) {
     sections.push('Work on the user’s request yourself in this direct conversation.')

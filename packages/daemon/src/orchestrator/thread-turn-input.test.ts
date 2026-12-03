@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -324,6 +324,52 @@ it('retries a persisted Codex resume failure on the original reply and session e
     )
   } finally {
     adapter.mockRestore()
+    db.close()
+  }
+})
+
+it('injects on-demand worktree guidance only for the project lead in worktree-mode task threads', () => {
+  const { db, repository, project, agentA, deps } = setupHarness()
+  try {
+    const repoGit = join(deps.paths.rootDir, 'backend')
+    const repoPlain = join(deps.paths.rootDir, 'docs')
+    mkdirSync(join(repoGit, '.git'), { recursive: true })
+    mkdirSync(repoPlain, { recursive: true })
+    const manager = repository.listProjectAgents(project.id).find((a) => a.scope === 'builtin')!
+    const updated = repository.updateProject(project.id, {
+      repoPaths: [repoGit, repoPlain],
+      defaultWorkspaceMode: 'worktree'
+    })!
+    const taskThread = repository.createThread({ projectId: project.id })
+    const directThread = repository.getOrCreateDirectThread(project.id, manager.id)!
+    const build = (agent: typeof manager, thread: typeof taskThread, proj = updated) =>
+      buildThreadTurnInput(
+        deps,
+        {
+          thread,
+          project: proj,
+          agent,
+          teammates: [manager, agentA],
+          prompt: 'implement feature',
+          agentMessage: createStreamingAgentMessage(thread.id, agent.id, 1)
+        },
+        new AbortController().signal
+      ).systemContext
+
+    const leadTask = build(manager, taskThread)
+    expect(leadTask).toContain('Workspace Isolation (Worktree Mode)')
+    expect(leadTask).toContain('Available Git repositories: backend.')
+    expect(leadTask).not.toContain('Available Git repositories: backend, docs')
+    expect(leadTask).toContain('setup_thread_worktree')
+
+    expect(build(agentA, taskThread)).not.toContain('Workspace Isolation (Worktree Mode)')
+    expect(build(manager, directThread)).not.toContain('Workspace Isolation (Worktree Mode)')
+
+    const localProj = repository.updateProject(project.id, { defaultWorkspaceMode: 'local' })!
+    expect(build(manager, taskThread, localProj)).not.toContain(
+      'Workspace Isolation (Worktree Mode)'
+    )
+  } finally {
     db.close()
   }
 })
