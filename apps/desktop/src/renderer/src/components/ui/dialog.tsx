@@ -57,7 +57,9 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('space-y-1 pr-6', className)} {...props} />
+  return (
+    <div data-slot="dialog-header" className={cn('mb-4 space-y-1 pr-6', className)} {...props} />
+  )
 }
 
 export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {

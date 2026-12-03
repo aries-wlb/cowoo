@@ -51,7 +51,7 @@ export function AddSitePermissionDialog({
         <DialogHeader>
           <DialogTitle>{t('browserSettings.addSiteTitle', 'Add site permission')}</DialogTitle>
         </DialogHeader>
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           <input
             type="text"
             value={pattern}

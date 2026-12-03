@@ -89,7 +89,7 @@ export function BrowserClearDataDialog({ open, onOpenChange }: BrowserClearDataD
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4 space-y-2.5">
+        <div className="space-y-2.5">
           {options.map((item) => (
             <label
               key={item.key}

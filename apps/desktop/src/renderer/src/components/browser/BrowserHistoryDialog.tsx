@@ -60,7 +60,7 @@ export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialo
           <DialogTitle>{t('browser.history', 'History')}</DialogTitle>
         </DialogHeader>
 
-        <div className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-muted/35 px-2.5 py-1.5">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/35 px-2.5 py-1.5">
           <Search className="size-3.5 text-muted-foreground" />
           <input
             type="text"

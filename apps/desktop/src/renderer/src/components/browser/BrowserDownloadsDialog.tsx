@@ -26,7 +26,7 @@ export function BrowserDownloadsDialog({ open, onOpenChange }: BrowserDownloadsD
           <DialogTitle>{t('browser.downloads', 'Downloads')}</DialogTitle>
         </DialogHeader>
 
-        <div className="mt-3 min-h-40 flex-1 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+        <div className="min-h-40 flex-1 divide-y divide-border overflow-y-auto rounded-lg border border-border">
           {downloads.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
               {t('browser.downloadsEmpty', 'No downloads in this session yet.')}

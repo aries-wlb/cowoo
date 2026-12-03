@@ -88,7 +88,7 @@ export function ChromeCookieImportDialog({ open, onOpenChange }: ChromeCookieImp
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4 max-h-60 space-y-1.5 overflow-y-auto">
+        <div className="max-h-60 space-y-1.5 overflow-y-auto">
           {loadingProfiles ? (
             <div className="py-6 text-center text-xs text-muted-foreground">
               {t('common.loading', 'Loading...')}

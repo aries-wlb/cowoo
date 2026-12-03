@@ -145,7 +145,7 @@ function ProjectEditorBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mt-5 space-y-5">
+      <div className="space-y-5">
         <FormField label={t('project.nameLabel', 'Project Name')} htmlFor="project-name">
           <Input
             id="project-name"
