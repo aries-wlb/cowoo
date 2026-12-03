@@ -83,31 +83,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     const willExpand = !next.has(projectId)
     if (willExpand) next.add(projectId)
     else next.delete(projectId)
-    const switchingProject = get().activeProjectId !== projectId
-    const cachedThreads = get().threadsByProject[projectId]
-    const firstCachedThread =
-      cachedThreads?.find((t) => !t.directAgentId)?.id ?? cachedThreads?.[0]?.id ?? null
-    set({
-      expandedProjectIds: next,
-      activeProjectId: projectId,
-      ...(switchingProject ? { activeThreadId: firstCachedThread, pendingDirectAgentId: null } : {})
-    })
-    if (willExpand) {
-      await get().loadProjectChildren(projectId)
-      if (
-        switchingProject &&
-        get().activeProjectId === projectId &&
-        !get().activeThreadId &&
-        !get().pendingDirectAgentId
-      ) {
-        const loadedThreads = get().threadsByProject[projectId] ?? EMPTY_THREADS
-        const firstLoaded =
-          loadedThreads.find((t) => !t.directAgentId)?.id ?? loadedThreads[0]?.id ?? null
-        if (firstLoaded) {
-          set({ activeThreadId: firstLoaded })
-        }
-      }
-    }
+    set({ expandedProjectIds: next })
+    if (willExpand) await get().loadProjectChildren(projectId)
   },
 
   async createProject(input) {
