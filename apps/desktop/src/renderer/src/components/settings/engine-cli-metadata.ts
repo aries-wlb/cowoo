@@ -1,3 +1,7 @@
+export function engineVersionLabel(output: string | null): string | undefined {
+  return output?.match(/\bv?(\d+(?:\.\d+)+(?:[-+][\w.-]+)*)\b/i)?.[1]
+}
+
 export function formatEnvLines(env: Readonly<Record<string, string>>): string {
   return Object.entries(env)
     .map(([key, value]) => `${key}=${value}`)

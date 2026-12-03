@@ -330,7 +330,11 @@
     "aboutCurrentVersion": "เวอร์ชันปัจจุบัน",
     "addCustomEngine": "เพิ่มเอนจินเอเจนต์",
     "customEngineCommand": "คำสั่งเรียกใช้",
-    "customEngineFieldsHint": "ป้อนคำสั่งและชื่อที่ประกอบด้วยตัวอักษร ตัวเลข ช่องว่าง จุด ยัติภังค์ หรือขีดล่าง"
+    "customEngineFieldsHint": "ป้อนคำสั่งและชื่อที่ประกอบด้วยตัวอักษร ตัวเลข ช่องว่าง จุด ยัติภังค์ หรือขีดล่าง",
+    "reorderEngine": "จัดลำดับ {{name}} (ลากหรือใช้ปุ่มลูกศรขึ้นลง)",
+    "configureEngine": "ตั้งค่า {{name}}",
+    "enabledEngines": "เอนจินที่เปิดใช้งาน",
+    "inactiveEngines": "ปิดใช้งานหรือยังไม่ได้ติดตั้ง"
   },
   "updates": {
     "groupTitle": "การอัปเดต",

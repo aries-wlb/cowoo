@@ -18,6 +18,7 @@ interface EngineSettingsState {
   refreshing: boolean
 
   createCustomEngine(daemon: DaemonRuntimeInfo, input: CreateCustomEngineInput): Promise<void>
+  reorderEngines(daemon: DaemonRuntimeInfo, order: EngineKind[]): Promise<void>
   loadFromDaemon(daemon: DaemonRuntimeInfo): Promise<void>
   updateEngineSettings(
     daemon: DaemonRuntimeInfo,
@@ -75,6 +76,15 @@ export const useEngineSettingsStore = create<EngineSettingsState>((set) => ({
       }>(daemon, '/api/models')
       set({ modelCatalogs: modelsRes.catalogs })
     }
+  },
+
+  async reorderEngines(daemon, order) {
+    const { engines } = await daemonFetch<{ engines: EngineProbeStatus[] }>(
+      daemon,
+      '/api/settings/engines/order',
+      { method: 'PUT', body: JSON.stringify({ order }) }
+    )
+    set({ engines })
   },
 
   async refreshEngines(daemon) {

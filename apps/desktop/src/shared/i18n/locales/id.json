@@ -330,7 +330,11 @@
     "aboutCurrentVersion": "Versi Saat Ini",
     "addCustomEngine": "Tambahkan mesin agen",
     "customEngineCommand": "Perintah eksekusi",
-    "customEngineFieldsHint": "Masukkan perintah dan nama dengan huruf, angka, spasi, titik, tanda hubung, atau garis bawah."
+    "customEngineFieldsHint": "Masukkan perintah dan nama dengan huruf, angka, spasi, titik, tanda hubung, atau garis bawah.",
+    "reorderEngine": "Urutkan {{name}} (seret atau gunakan tombol panah atas dan bawah)",
+    "configureEngine": "Konfigurasi {{name}}",
+    "enabledEngines": "Mesin aktif",
+    "inactiveEngines": "Dinonaktifkan atau belum terpasang"
   },
   "updates": {
     "groupTitle": "Pembaruan",

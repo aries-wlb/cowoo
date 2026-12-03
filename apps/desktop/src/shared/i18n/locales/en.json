@@ -330,7 +330,11 @@
     "aboutCurrentVersion": "Current Version",
     "addCustomEngine": "Add Agent Engine",
     "customEngineCommand": "Executable command",
-    "customEngineFieldsHint": "Enter a command and a name using letters, numbers, spaces, dots, hyphens, or underscores."
+    "customEngineFieldsHint": "Enter a command and a name using letters, numbers, spaces, dots, hyphens, or underscores.",
+    "reorderEngine": "Reorder {{name}} (drag or use the up and down arrow keys)",
+    "configureEngine": "Configure {{name}}",
+    "enabledEngines": "Enabled engines",
+    "inactiveEngines": "Disabled or not installed"
   },
   "updates": {
     "groupTitle": "Updates",

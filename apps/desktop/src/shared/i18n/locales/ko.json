@@ -330,7 +330,11 @@
     "aboutCurrentVersion": "현재 버전",
     "addCustomEngine": "에이전트 엔진 추가",
     "customEngineCommand": "실행 명령",
-    "customEngineFieldsHint": "명령을 입력하세요. 이름에는 문자, 숫자, 공백, 마침표, 하이픈, 밑줄을 사용할 수 있습니다."
+    "customEngineFieldsHint": "명령을 입력하세요. 이름에는 문자, 숫자, 공백, 마침표, 하이픈, 밑줄을 사용할 수 있습니다.",
+    "reorderEngine": "{{name}} 순서 변경 (드래그 또는 위아래 방향키)",
+    "configureEngine": "{{name}} 설정",
+    "enabledEngines": "활성화된 엔진",
+    "inactiveEngines": "비활성화 또는 미설치"
   },
   "updates": {
     "groupTitle": "업데이트",

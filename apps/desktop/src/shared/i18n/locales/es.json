@@ -334,7 +334,11 @@
     "aboutCurrentVersion": "Versión actual",
     "addCustomEngine": "Añadir motor de agente",
     "customEngineCommand": "Comando ejecutable",
-    "customEngineFieldsHint": "Introduce un comando y un nombre con letras, números, espacios, puntos, guiones o guiones bajos."
+    "customEngineFieldsHint": "Introduce un comando y un nombre con letras, números, espacios, puntos, guiones o guiones bajos.",
+    "reorderEngine": "Reordenar {{name}} (arrastra o usa las flechas arriba y abajo)",
+    "configureEngine": "Configurar {{name}}",
+    "enabledEngines": "Motores habilitados",
+    "inactiveEngines": "Deshabilitados o sin instalar"
   },
   "updates": {
     "groupTitle": "Actualizaciones",

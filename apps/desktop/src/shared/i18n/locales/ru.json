@@ -338,7 +338,11 @@
     "aboutCurrentVersion": "Текущая версия",
     "addCustomEngine": "Добавить движок агента",
     "customEngineCommand": "Команда запуска",
-    "customEngineFieldsHint": "Введите команду и имя из букв, цифр, пробелов, точек, дефисов или подчёркиваний."
+    "customEngineFieldsHint": "Введите команду и имя из букв, цифр, пробелов, точек, дефисов или подчёркиваний.",
+    "reorderEngine": "Переместить {{name}} мышью или стрелками вверх и вниз",
+    "configureEngine": "Настроить {{name}}",
+    "enabledEngines": "Включённые движки",
+    "inactiveEngines": "Отключены или не установлены"
   },
   "updates": {
     "groupTitle": "Обновления",

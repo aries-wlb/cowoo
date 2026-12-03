@@ -330,7 +330,11 @@
     "aboutCurrentVersion": "現在のバージョン",
     "addCustomEngine": "エージェントエンジンを追加",
     "customEngineCommand": "実行コマンド",
-    "customEngineFieldsHint": "コマンドを入力してください。名前には文字、数字、空白、ピリオド、ハイフン、アンダースコアが使えます。"
+    "customEngineFieldsHint": "コマンドを入力してください。名前には文字、数字、空白、ピリオド、ハイフン、アンダースコアが使えます。",
+    "reorderEngine": "{{name}} を並べ替え（ドラッグまたは上下キー）",
+    "configureEngine": "{{name}} を設定",
+    "enabledEngines": "有効なエンジン",
+    "inactiveEngines": "無効または未インストール"
   },
   "updates": {
     "groupTitle": "アップデート",
