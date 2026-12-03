@@ -33,8 +33,8 @@ jobs:
           git clone --depth 1 --branch "${REF_NAME}" "https://x-access-token:${GH_TOKEN}@github.com/${REPO_SLUG}.git" .
 
       - name: Deploy apps/website
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/website --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'cowoo' }} --branch=main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'cowoo' }}
+        run: npx --yes wrangler@4 pages deploy apps/website --project-name="${PROJECT}" --branch=main --commit-dirty=true
