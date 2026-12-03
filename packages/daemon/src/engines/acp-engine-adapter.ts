@@ -5,10 +5,11 @@ import {
   ENGINE_DISPLAY_NAMES,
   ENGINE_PRESETS,
   type InteractionResponseInput,
+  type TokenUsage,
   type UnifiedAgentEvent
 } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
-import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
+import { normalizeAcpSessionUpdate, parseAcpUsageUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import {
@@ -25,6 +26,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const push = (event: UnifiedAgentEvent) => channel.push(event)
+    let lastUsage: TokenUsage | null = null
 
     const preset = ENGINE_PRESETS[input.engine]
     const command = input.executableOverride?.trim() || preset.command
@@ -45,6 +47,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
       {
         onNotification: (method, params) => {
           if (method === 'session/update') {
+            lastUsage = parseAcpUsageUpdate(params) ?? lastUsage
             for (const evt of normalizeAcpSessionUpdate(params)) {
               push(evt)
             }
@@ -174,7 +177,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           input.signal
         )
 
-        push({ type: 'turn_complete' })
+        push(lastUsage ? { type: 'turn_complete', usage: lastUsage } : { type: 'turn_complete' })
       } catch (error) {
         if (!input.signal.aborted) {
           push({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeAcpSessionUpdate } from './acp-event-normalizer.js'
+import { normalizeAcpSessionUpdate, parseAcpUsageUpdate } from './acp-event-normalizer.js'
 
 describe('normalizeAcpSessionUpdate', () => {
   it('receives native session names and ignores metadata-only updates', () => {
@@ -67,5 +67,23 @@ describe('normalizeAcpSessionUpdate', () => {
         output: 'file contents'
       }
     ])
+  })
+
+  it('reads usage_update context size and USD cost', () => {
+    const update = { sessionUpdate: 'usage_update', used: 53000, size: 200000 }
+    expect(
+      parseAcpUsageUpdate({ update: { ...update, cost: { amount: 0.05, currency: 'USD' } } })
+    ).toEqual({
+      contextTokens: 53000,
+      contextWindow: 200000,
+      costUsd: 0.05
+    })
+    expect(
+      parseAcpUsageUpdate({ update: { ...update, cost: { amount: 1, currency: 'EUR' } } })
+    ).toEqual({
+      contextTokens: 53000,
+      contextWindow: 200000
+    })
+    expect(parseAcpUsageUpdate({ update: { sessionUpdate: 'agent_message_chunk' } })).toBeNull()
   })
 })

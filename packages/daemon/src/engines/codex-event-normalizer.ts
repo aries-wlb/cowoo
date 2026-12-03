@@ -1,4 +1,29 @@
-import type { UnifiedAgentEvent } from '@cowoo/shared'
+import type { TokenUsage, UnifiedAgentEvent } from '@cowoo/shared'
+
+const tokenCount = (value: unknown) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
+
+/** Reads `thread/tokenUsage/updated`; `last` is the most recent model call, i.e. current context occupancy. */
+export function parseCodexTokenUsage(params: unknown): TokenUsage | null {
+  const usage = (params as { tokenUsage?: Record<string, unknown> } | null)?.tokenUsage
+  const last = usage?.['last'] as Record<string, unknown> | undefined
+  if (!last) return null
+  const input = tokenCount(last['inputTokens'])
+  const cached = tokenCount(last['cachedInputTokens'])
+  const window = tokenCount(usage?.['modelContextWindow'])
+  return {
+    // Codex input totals include cached tokens; Cowoo stores them separately.
+    ...(input !== undefined && { inputTokens: Math.max(0, input - (cached ?? 0)) }),
+    ...(cached !== undefined && { cacheReadTokens: cached }),
+    ...(tokenCount(last['outputTokens']) !== undefined && {
+      outputTokens: tokenCount(last['outputTokens'])
+    }),
+    ...(tokenCount(last['totalTokens']) !== undefined && {
+      contextTokens: tokenCount(last['totalTokens'])
+    }),
+    ...(window && { contextWindow: window })
+  }
+}
 
 export function normalizeCodexNotification(method: string, params: unknown): UnifiedAgentEvent[] {
   const record =

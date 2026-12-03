@@ -1,11 +1,11 @@
 import { engineMentionInput } from './engine-mention-input.js'
 import { randomUUID } from 'node:crypto'
-import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
+import type { InteractionResponseInput, TokenUsage, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
 import { BROWSER_MCP_SERVER_NAME, BROWSER_MCP_TOOL_NAMES } from '../mcp/browser-mcp-tools.js'
 import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 import { AsyncEventChannel } from './async-event-channel.js'
-import { normalizeCodexNotification } from './codex-event-normalizer.js'
+import { normalizeCodexNotification, parseCodexTokenUsage } from './codex-event-normalizer.js'
 import type {
   AgentEngineAdapter,
   AgentTurnImageAttachment,
@@ -104,6 +104,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       extraArgs: input.extraArgs
     })
 
+    let lastUsage: TokenUsage | null = null
     let resolveTurnFinished: (() => void) | null = null
     const turnFinished = new Promise<void>((resolve) => {
       resolveTurnFinished = resolve
@@ -120,7 +121,14 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             const entry = this.activeTurns.get(input.turnKey)
             if (entry && turnId) entry.turnId = turnId
           }
-          for (const evt of normalizeCodexNotification(method, params)) {
+          if (method === 'thread/tokenUsage/updated') {
+            lastUsage = parseCodexTokenUsage(params) ?? lastUsage
+          }
+          for (const normalized of normalizeCodexNotification(method, params)) {
+            const evt =
+              normalized.type === 'turn_complete' && lastUsage
+                ? { ...normalized, usage: lastUsage }
+                : normalized
             channel.push(evt)
             if (evt.type === 'turn_complete' || (evt.type === 'error' && !evt.recoverable)) {
               resolveTurnFinished?.()

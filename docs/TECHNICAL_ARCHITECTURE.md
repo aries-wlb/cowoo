@@ -137,6 +137,8 @@ export type UnifiedAgentEvent =
   | { type: 'error'; message: string; recoverable?: boolean }
 ```
 
+`TokenUsage` on `turn_complete` describes context occupancy after the turn's last model call, not the turn's summed billing: `contextTokens` is the tokens in the context window and `contextWindow` is the engine-reported window size (falling back to the model catalog). Claude maps the last top-level assistant call (cache writes count as input; subagent calls are excluded). Codex maps `thread/tokenUsage/updated` `last` + `modelContextWindow`. ACP maps the `usage_update` session update (`used` / `size`, USD `cost`).
+
 ### 3.2 Three Underlying Transports
 
 The project agent creation endpoint accepts optional `welcomeMessage` text. When supplied, the daemon creates the agent, its direct thread, and a completed welcome message in one SQLite transaction, then returns the agent and thread. The next user message starts or resumes the engine session through the normal turn runner.

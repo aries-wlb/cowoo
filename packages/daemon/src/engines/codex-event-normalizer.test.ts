@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCodexLaunchArgs } from './codex-app-server-adapter.js'
-import { normalizeCodexNotification } from './codex-event-normalizer.js'
+import { normalizeCodexNotification, parseCodexTokenUsage } from './codex-event-normalizer.js'
 
 describe('CodexAppServerAdapter normalization & isolation', () => {
   it('receives native thread names', () => {
@@ -99,5 +99,30 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
     expect(normalizeCodexNotification('turn/completed', { turn: { status: 'completed' } })).toEqual(
       [{ type: 'turn_complete' }]
     )
+  })
+
+  it('maps the last call token usage and model window', () => {
+    const last = {
+      totalTokens: 52000,
+      inputTokens: 50000,
+      cachedInputTokens: 40000,
+      cacheWriteInputTokens: 0,
+      outputTokens: 2000,
+      reasoningOutputTokens: 800
+    }
+    expect(
+      parseCodexTokenUsage({
+        threadId: 't',
+        turnId: 'u',
+        tokenUsage: { total: { ...last, totalTokens: 999999 }, last, modelContextWindow: 258000 }
+      })
+    ).toEqual({
+      inputTokens: 10000,
+      cacheReadTokens: 40000,
+      outputTokens: 2000,
+      contextTokens: 52000,
+      contextWindow: 258000
+    })
+    expect(parseCodexTokenUsage({})).toBeNull()
   })
 })

@@ -1,4 +1,21 @@
-import type { UnifiedAgentEvent } from '@cowoo/shared'
+import type { TokenUsage, UnifiedAgentEvent } from '@cowoo/shared'
+
+/** Reads the ACP `usage_update` session update (current context `used` / window `size`). */
+export function parseAcpUsageUpdate(params: unknown): TokenUsage | null {
+  const update = (params as { update?: Record<string, unknown> } | null)?.update
+  if (update?.['sessionUpdate'] !== 'usage_update') return null
+  const used = update['used']
+  const size = update['size']
+  if (typeof used !== 'number' || !Number.isInteger(used) || used < 0) return null
+  const cost = update['cost'] as { amount?: unknown; currency?: unknown } | null | undefined
+  return {
+    contextTokens: used,
+    ...(typeof size === 'number' && Number.isInteger(size) && size > 0 && { contextWindow: size }),
+    ...(cost?.currency === 'USD' &&
+      typeof cost.amount === 'number' &&
+      cost.amount >= 0 && { costUsd: cost.amount })
+  }
+}
 
 function extractTextContent(content: unknown): string {
   if (typeof content === 'string') {

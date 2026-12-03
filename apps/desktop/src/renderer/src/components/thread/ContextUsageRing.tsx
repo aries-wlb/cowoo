@@ -1,4 +1,4 @@
-import type { Agent } from '@cowoo/shared'
+import type { Agent, TokenUsage } from '@cowoo/shared'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -31,7 +31,7 @@ export const ContextUsageRing = memo(function ContextUsageRing({
   agent
 }: ContextUsageRingProps) {
   const { t } = useTranslation()
-  const contextWindow = useEngineSettingsStore((state) => {
+  const catalogWindow = useEngineSettingsStore((state) => {
     const catalog = state.modelCatalogs[agent.engine]
     const model =
       agent.model ?? state.engineSettings[agent.engine].defaultModel ?? catalog?.defaultModel
@@ -43,21 +43,16 @@ export const ContextUsageRing = memo(function ContextUsageRing({
     const list = state.messagesByThread[threadId] ?? EMPTY_MESSAGES
     for (let i = list.length - 1; i >= 0; i -= 1) {
       const msg = list[i]
-      if (msg && msg.senderAgentId === agent.id && msg.usage) {
-        const input = msg.usage.inputTokens ?? 0
-        const cacheRead = msg.usage.cacheReadTokens ?? 0
-        const output = msg.usage.outputTokens ?? 0
-        return `${input}:${cacheRead}:${output}`
-      }
+      if (msg && msg.senderAgentId === agent.id && msg.usage) return JSON.stringify(msg.usage)
     }
     return null
   })
 
-  const [inputTokens, cacheReadTokens, outputTokens] = (usageKey ?? '0:0:0')
-    .split(':')
-    .map(Number) as [number, number, number]
-  const usedTokens = inputTokens + cacheReadTokens
-  const hasUsage = usageKey !== null
+  const usage: TokenUsage | null = usageKey ? JSON.parse(usageKey) : null
+  const { inputTokens, cacheReadTokens, outputTokens } = usage ?? {}
+  const usedTokens = usage?.contextTokens ?? (inputTokens ?? 0) + (cacheReadTokens ?? 0)
+  const contextWindow = usage?.contextWindow ?? catalogWindow
+  const hasUsage = usage !== null
   const fraction = contextWindow ? Math.min(1, usedTokens / contextWindow) : 0
   const percent = Math.round(fraction * 100)
   const isWarning = percent >= 70 && percent < 85
@@ -133,18 +128,24 @@ export const ContextUsageRing = memo(function ContextUsageRing({
                   <span className="tabular-nums font-medium text-foreground">{percent}%</span>
                 </li>
               )}
-              <li className="flex items-center justify-between text-muted-foreground">
-                <span>{t('workspace.contextInputTokens', 'Input tokens')}</span>
-                <span className="tabular-nums">{formatTokenCount(inputTokens)}</span>
-              </li>
-              <li className="flex items-center justify-between text-muted-foreground">
-                <span>{t('workspace.contextCacheTokens', 'Cache read')}</span>
-                <span className="tabular-nums">{formatTokenCount(cacheReadTokens)}</span>
-              </li>
-              <li className="flex items-center justify-between text-muted-foreground">
-                <span>{t('workspace.contextOutputTokens', 'Last output')}</span>
-                <span className="tabular-nums">{formatTokenCount(outputTokens)}</span>
-              </li>
+              {inputTokens !== undefined && (
+                <li className="flex items-center justify-between text-muted-foreground">
+                  <span>{t('workspace.contextInputTokens', 'Input tokens')}</span>
+                  <span className="tabular-nums">{formatTokenCount(inputTokens)}</span>
+                </li>
+              )}
+              {cacheReadTokens !== undefined && (
+                <li className="flex items-center justify-between text-muted-foreground">
+                  <span>{t('workspace.contextCacheTokens', 'Cache read')}</span>
+                  <span className="tabular-nums">{formatTokenCount(cacheReadTokens)}</span>
+                </li>
+              )}
+              {outputTokens !== undefined && (
+                <li className="flex items-center justify-between text-muted-foreground">
+                  <span>{t('workspace.contextOutputTokens', 'Last output')}</span>
+                  <span className="tabular-nums">{formatTokenCount(outputTokens)}</span>
+                </li>
+              )}
             </ul>
           )}
         </div>

@@ -100,9 +100,50 @@ describe('ClaudeSdkAdapter normalization & isolation', () => {
           inputTokens: 100,
           outputTokens: 40,
           cacheReadTokens: 50,
+          contextTokens: 190,
           costUsd: 0.0042
         }
       }
     ])
+  })
+
+  it('reports the last top-level call as context usage instead of the turn total', () => {
+    const state = createClaudeNormalizerState()
+    const assistant = (usage: Record<string, number>, parent?: string) =>
+      normalizeClaudeSdkMessage(
+        {
+          type: 'assistant',
+          parent_tool_use_id: parent ?? null,
+          message: { content: [], usage }
+        } as unknown as SDKMessage,
+        state
+      )
+    assistant({
+      input_tokens: 5,
+      cache_creation_input_tokens: 1000,
+      cache_read_input_tokens: 0,
+      output_tokens: 20
+    })
+    assistant({
+      input_tokens: 8,
+      cache_creation_input_tokens: 30,
+      cache_read_input_tokens: 1000,
+      output_tokens: 12
+    })
+    assistant({ input_tokens: 9000, output_tokens: 1 }, 'task-1')
+    const [complete] = normalizeClaudeSdkMessage(
+      { type: 'result', is_error: false, usage: { input_tokens: 9999 } } as unknown as SDKMessage,
+      state
+    )
+    expect(complete).toEqual({
+      type: 'turn_complete',
+      usage: {
+        inputTokens: 38,
+        outputTokens: 12,
+        cacheReadTokens: 1000,
+        contextTokens: 1050,
+        costUsd: undefined
+      }
+    })
   })
 })

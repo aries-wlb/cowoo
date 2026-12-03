@@ -34,7 +34,11 @@ export const TokenUsageSchema = z.object({
   inputTokens: z.number().int().nonnegative().optional(),
   outputTokens: z.number().int().nonnegative().optional(),
   cacheReadTokens: z.number().int().nonnegative().optional(),
-  costUsd: z.number().nonnegative().optional()
+  costUsd: z.number().nonnegative().optional(),
+  // Tokens occupying the context window after the turn's last model call.
+  contextTokens: z.number().int().nonnegative().optional(),
+  // Engine-reported window size; overrides the model catalog when present.
+  contextWindow: z.number().int().positive().optional()
 })
 export type TokenUsage = z.infer<typeof TokenUsageSchema>
 
