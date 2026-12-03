@@ -26,6 +26,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const push = (event: UnifiedAgentEvent) => channel.push(event)
+    let activeSessionId: string | undefined
     let lastUsage: TokenUsage | null = null
 
     const preset = ENGINE_PRESETS[input.engine]
@@ -46,7 +47,11 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
       },
       {
         onNotification: (method, params) => {
-          if (method === 'session/update') {
+          if (
+            activeSessionId &&
+            method === 'session/update' &&
+            (params as { sessionId?: string } | null)?.sessionId === activeSessionId
+          ) {
             lastUsage = parseAcpUsageUpdate(params) ?? lastUsage
             for (const evt of normalizeAcpSessionUpdate(params)) {
               push(evt)
@@ -102,7 +107,12 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           {
             protocolVersion: 1,
             clientInfo: { name: 'cowoo', version: '0.0.1' },
-            clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } }
+            clientCapabilities: {
+              fs: { readTextFile: false, writeTextFile: false },
+              ...(input.engine === 'opencode' && {
+                _meta: { 'opencode/child-session-updates': true }
+              })
+            }
           },
           input.signal
         )) as {
@@ -168,6 +178,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             : userText
 
         const promptBlocks = await buildAcpPromptBlocks(promptText, input.images)
+        activeSessionId = sessionId
         await client.request(
           'session/prompt',
           {

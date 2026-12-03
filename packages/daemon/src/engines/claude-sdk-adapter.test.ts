@@ -107,6 +107,37 @@ describe('ClaudeSdkAdapter normalization & isolation', () => {
     ])
   })
 
+  it('ignores child frames before they mutate parent streaming and tool state', () => {
+    const state = createClaudeNormalizerState()
+    state.streamMessageId = 'parent'
+    state.sawStreamTextDelta = true
+    const frames = [
+      { type: 'stream_event', event: { type: 'message_start', message: { id: 'child' } } },
+      {
+        type: 'stream_event',
+        event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'child reply' } }
+      },
+      {
+        type: 'assistant',
+        message: { content: [{ type: 'tool_use', id: 'child-tool', name: 'Bash' }] }
+      },
+      {
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'child-tool', content: 'done' }] }
+      }
+    ]
+    for (const frame of frames)
+      expect(
+        normalizeClaudeSdkMessage(
+          { ...frame, parent_tool_use_id: 'delegate' } as unknown as SDKMessage,
+          state
+        )
+      ).toEqual([])
+    expect(state.streamMessageId).toBe('parent')
+    expect(state.sawStreamTextDelta).toBe(true)
+    expect(state.seenToolUseIds.size).toBe(0)
+  })
+
   it('reports the last top-level call as context usage instead of the turn total', () => {
     const state = createClaudeNormalizerState()
     const assistant = (usage: Record<string, number>, parent?: string) =>

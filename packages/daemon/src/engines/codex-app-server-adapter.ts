@@ -109,6 +109,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       extraArgs: input.extraArgs
     })
 
+    let parentThreadId: string | undefined
     let lastUsage: TokenUsage | null = null
     let resolveTurnFinished: (() => void) | null = null
     const turnFinished = new Promise<void>((resolve) => {
@@ -121,6 +122,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       { cwd: input.cwd, env: input.env },
       {
         onNotification: (method, params) => {
+          if (
+            !parentThreadId ||
+            (params as { threadId?: string } | null)?.threadId !== parentThreadId
+          )
+            return
           if (method === 'turn/started' && input.turnKey) {
             const turnId = (params as { turn?: { id?: string } } | undefined)?.turn?.id
             const entry = this.activeTurns.get(input.turnKey)
@@ -251,6 +257,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           threadId = started.thread.id
         }
 
+        parentThreadId = threadId
         channel.push({ type: 'session_init', nativeSessionId: threadId })
         if (nativeTitle?.trim()) channel.push({ type: 'session_title', title: nativeTitle })
 

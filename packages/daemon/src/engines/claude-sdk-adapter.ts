@@ -40,6 +40,8 @@ export function normalizeClaudeSdkMessage(
   const events: UnifiedAgentEvent[] = []
   const raw = msg as Record<string, unknown>
 
+  if (raw['parent_tool_use_id'] != null) return events
+
   if (
     raw['type'] === 'system' &&
     raw['subtype'] === 'init' &&
@@ -90,11 +92,7 @@ export function normalizeClaudeSdkMessage(
   ) {
     const message = raw['message'] as Record<string, unknown>
     // Subagent calls run in their own context window.
-    if (
-      typeof message['usage'] === 'object' &&
-      message['usage'] !== null &&
-      !raw['parent_tool_use_id']
-    ) {
+    if (typeof message['usage'] === 'object' && message['usage'] !== null) {
       state.lastCallUsage = message['usage'] as Record<string, unknown>
     }
     const content = Array.isArray(message['content'])
