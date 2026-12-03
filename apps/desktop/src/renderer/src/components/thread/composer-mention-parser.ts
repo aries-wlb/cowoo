@@ -1,4 +1,10 @@
-import { agentMentionPattern, type Message, type QueuedTurnItem, type Agent } from '@cowoo/shared'
+import {
+  agentMentionPattern,
+  type HandoffEvent,
+  type Message,
+  type QueuedTurnItem,
+  type Agent
+} from '@cowoo/shared'
 
 export interface ActiveMentionRange {
   readonly start: number
@@ -71,7 +77,11 @@ export function insertAgentMention(
 export function lastAddressedAgent(
   agents: readonly Agent[],
   messages: readonly Pick<Message, 'senderType' | 'targetAgentId' | 'content' | 'createdAt'>[],
-  queue: readonly Pick<QueuedTurnItem, 'content' | 'targetAgentId' | 'createdAt'>[]
+  queue: readonly Pick<QueuedTurnItem, 'content' | 'targetAgentId' | 'createdAt'>[],
+  handoffs: readonly Pick<
+    HandoffEvent,
+    'toAgentId' | 'createdAt' | 'status' | 'dispatchedAt'
+  >[] = []
 ): Agent | undefined {
   const pattern = agentMentionPattern(agents.map((agent) => agent.name))
   if (!pattern) return undefined
@@ -86,13 +96,24 @@ export function lastAddressedAgent(
     )
   }
   const pending = queue.findLast((item) => recipient(item))
+  let latest = pending ? recipient(pending) : undefined
+  let time = pending?.createdAt ?? -1
+  for (const handoff of handoffs) {
+    const dispatchedAt = handoff.dispatchedAt ?? handoff.createdAt
+    if (handoff.status !== 'dispatched' || dispatchedAt < time) continue
+    const agent = agents.find((item) => item.id === handoff.toAgentId)
+    if (agent) {
+      latest = agent
+      time = dispatchedAt
+    }
+  }
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i]!
-    if (pending && pending.createdAt >= message.createdAt) break
+    if (message.createdAt <= time) break
     if (message.senderType === 'user') {
       const agent = recipient(message)
       if (agent) return agent
     }
   }
-  return pending && recipient(pending)
+  return latest
 }

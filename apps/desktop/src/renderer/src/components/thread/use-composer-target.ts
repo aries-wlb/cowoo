@@ -8,6 +8,8 @@ import {
   lastAddressedAgent
 } from './composer-mention-parser'
 
+import { useThreadHandoffsStore, EMPTY_HANDOFFS } from '@/state/thread-handoffs-store'
+
 export function useComposerTarget(
   agents: readonly Agent[],
   directAgent: Agent | undefined,
@@ -42,13 +44,15 @@ export function useDefaultComposerAgent(
   const managerId = useWorkspaceStore(
     (s) => s.projects.find((p) => p.id === projectId)?.managerAgentId
   )
+  const handoffs = useThreadHandoffsStore((s) => s.handoffsByThread[threadId] ?? EMPTY_HANDOFFS)
   const recent = useThreadMessagesStore(
     (s) =>
       direct ??
       lastAddressedAgent(
         agents,
         s.messagesByThread[threadId] ?? EMPTY_MESSAGES,
-        s.queueByThread[threadId] ?? EMPTY_QUEUE
+        s.queueByThread[threadId] ?? EMPTY_QUEUE,
+        handoffs
       )
   )
   const agent = recent ?? agents.find((a) => a.id === managerId)

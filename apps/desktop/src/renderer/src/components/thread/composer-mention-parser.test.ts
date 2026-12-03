@@ -85,3 +85,27 @@ it('prefers the last targeted mention in the latest human message or queued send
     AGENTS[1]
   )
 })
+
+it('follows dispatched handoffs until a later explicit mention', () => {
+  const handoff = { toAgentId: '3', status: 'dispatched' as const, createdAt: 2, dispatchedAt: 5 }
+  const message = {
+    senderType: 'user' as const,
+    targetAgentId: '2',
+    content: '@FE investigate',
+    createdAt: 4
+  }
+  expect(lastAddressedAgent(AGENTS, [message], [], [handoff])).toBe(AGENTS[2])
+  expect(lastAddressedAgent(AGENTS, [{ ...message, createdAt: 6 }], [], [handoff])).toBe(AGENTS[1])
+  expect(lastAddressedAgent(AGENTS, [], [{ ...message, createdAt: 6 }], [handoff])).toBe(AGENTS[1])
+  expect(
+    lastAddressedAgent(AGENTS, [message], [], [{ ...handoff, status: 'pending_confirm' }])
+  ).toBe(AGENTS[1])
+  expect(
+    lastAddressedAgent(
+      AGENTS,
+      [message],
+      [],
+      [handoff, { ...handoff, toAgentId: '1', dispatchedAt: 7 }]
+    )
+  ).toBe(AGENTS[0])
+})
