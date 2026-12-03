@@ -92,7 +92,8 @@ export const AgentAvatar = memo(function AgentAvatar({
 }: AgentAvatarProps) {
   const isBuiltin = agent.scope === 'builtin'
   const avatar = readAvatarAppearance(agent.config?.avatar)
-  const firstLine = limitAvatarText(avatar.text, 2)
+  const pair = limitAvatarText(avatar.text, 2)
+  const firstLine = limitAvatarText(avatar.text, 3) === avatar.text ? avatar.text : pair
   const secondLine = avatar.text.slice(firstLine.length)
   return (
     <span
@@ -108,7 +109,12 @@ export const AgentAvatar = memo(function AgentAvatar({
         <img src={avatar.image} alt="" className="size-full object-cover" />
       ) : avatar.text ? (
         <span className="grid size-full content-center text-center [container-type:inline-size]">
-          <span className="text-[min(1em,46cqi)] leading-none">
+          <span
+            className={cn(
+              'whitespace-nowrap leading-none',
+              firstLine === pair ? 'text-[min(1em,46cqi)]' : 'text-[min(1em,32cqi)]'
+            )}
+          >
             {firstLine}
             {secondLine && <span className="block">{secondLine}</span>}
           </span>
