@@ -118,42 +118,47 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                 </p>
               )}
             </FormField>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label={t('agent.engineLabel')}>
+                <Select
+                  value={selectedEngine ?? ''}
+                  disabled={!options.length}
+                  onValueChange={(v) => {
+                    setEngine(v as EngineKind)
+                    setModel(null)
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-9 w-full min-w-0 [&>span:first-child]:truncate"
+                    aria-label={t('agent.engineLabel')}
+                  >
+                    <SelectValue placeholder={t('agent.noEnabledEngine')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {options.map((e) => (
+                      <SelectItem key={e.engine} value={e.engine}>
+                        {t(`engineNames.${e.engine}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label={t('agent.modelLabel')}>
+                <ModelSelect
+                  value={model}
+                  catalog={catalog}
+                  disabled={!selectedEngine}
+                  onChange={(value) => {
+                    setEngine(selectedEngine)
+                    setModel(value)
+                  }}
+                  align="end"
+                  triggerClassName="min-w-0 [&>span:first-child]:truncate"
+                />
+              </FormField>
+            </div>
             {agentId && (
               <>
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField label={t('agent.engineLabel')}>
-                    <Select
-                      value={selectedEngine ?? ''}
-                      onValueChange={(v) => {
-                        setEngine(v as EngineKind)
-                        setModel(null)
-                      }}
-                    >
-                      <SelectTrigger
-                        className="h-9 w-full min-w-0 [&>span:first-child]:truncate"
-                        aria-label={t('agent.engineLabel')}
-                      >
-                        <SelectValue placeholder={t('agent.noEnabledEngine')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {options.map((e) => (
-                          <SelectItem key={e.engine} value={e.engine}>
-                            {t(`engineNames.${e.engine}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                  <FormField label={t('agent.modelLabel')}>
-                    <ModelSelect
-                      value={model}
-                      catalog={catalog}
-                      onChange={setModel}
-                      align="end"
-                      triggerClassName="min-w-0 [&>span:first-child]:truncate"
-                    />
-                  </FormField>
-                </div>
                 <AgentRoleFields formId={formId} {...profile} />
                 <AgentDocumentTabs
                   identity={identity}
@@ -191,10 +196,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
             <Button type="button" variant="ghost" disabled={saving || uploading} onClick={close}>
               {t('common.cancel')}
             </Button>
-            <Button
-              type="submit"
-              disabled={!ready || saving || uploading || (Boolean(agentId) && !selectedEngine)}
-            >
+            <Button type="submit" disabled={!ready || saving || uploading || !selectedEngine}>
               {agentId ? t('common.save') : t('agent.createOnly')}
             </Button>
           </footer>

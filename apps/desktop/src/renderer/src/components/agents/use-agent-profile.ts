@@ -27,8 +27,10 @@ export function useAgentProfile(projectId: string, agentId?: string) {
   const [name, setName] = useState(original?.name ?? '')
   const [avatar, setAvatar] = useState(() => readAvatarAppearance(original?.config.avatar))
   const [engine, setEngine] = useState<EngineKind | undefined>(original?.engine)
-  const selectedEngine = engine ?? enabled[0]?.engine
   const options = engines.filter((e) => enabled.includes(e) || e.engine === original?.engine)
+  const selectedEngine = engine
+    ? options.find((option) => option.engine === engine)?.engine
+    : enabled[0]?.engine
   const [model, setModel] = useState<string | null>(original?.model ?? null)
   const catalog = useEngineSettingsStore((s) =>
     selectedEngine ? s.modelCatalogs[selectedEngine] : undefined
@@ -68,13 +70,13 @@ export function useAgentProfile(projectId: string, agentId?: string) {
   }, [daemon, agentId])
   const close = useUiShellStore((s) => s.closeAgentEditor)
   async function save(welcomeMessage: string) {
-    if (!daemon || !ready || saving) return
+    if (!daemon || !ready || saving || !selectedEngine) return
     setSaving(true)
     setError('')
     setArchiveError(null)
     try {
       const workspace = useWorkspaceStore.getState()
-      const fields = { name: name.trim(), avatar, engine: selectedEngine ?? 'claude', model }
+      const fields = { name: name.trim(), avatar, engine: selectedEngine, model }
       if (!agentId) {
         const { thread } = await workspace.createAgent(projectId, { ...fields, welcomeMessage })
         workspace.selectThread(projectId, thread.id)
@@ -144,7 +146,13 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     options,
     model,
     setModel,
-    catalog,
+    catalog:
+      catalog && selectedEngine
+        ? {
+            ...catalog,
+            defaultModel: settings[selectedEngine].defaultModel ?? catalog.defaultModel
+          }
+        : catalog,
     identity,
     setIdentity,
     memory,
