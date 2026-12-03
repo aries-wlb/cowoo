@@ -39,15 +39,14 @@ export const MessageItem = memo(function MessageItem({
     () => ({ projectId, threadId: message.threadId }),
     [projectId, message.threadId]
   )
-  const renderText = (part: string) =>
-    renderTextWithMentions(part, agentsByLowerName, mentionPattern)
+  const renderText = useCallback(
+    (part: string) => renderTextWithMentions(part, agentsByLowerName, mentionPattern),
+    [agentsByLowerName, mentionPattern]
+  )
   const markdownComponents = useMemo<Components>(() => {
     const decorate = (children: ReactNode) =>
       Children.map(children, (child) => {
-        if (typeof child === 'string')
-          return linkMessageText(child, workspace, (part) =>
-            renderTextWithMentions(part, agentsByLowerName, mentionPattern)
-          )
+        if (typeof child === 'string') return linkMessageText(child, workspace, renderText)
         if (isValidElement<{ children: ReactNode }>(child) && child.type === 'code') {
           const path = child.props.children
           if (typeof path === 'string' && isInlineCodeFilePath(path)) {
@@ -71,7 +70,7 @@ export const MessageItem = memo(function MessageItem({
         </WorkspaceLink>
       )
     }
-  }, [workspace, agentsByLowerName, mentionPattern])
+  }, [workspace, renderText])
 
   const renderReply = useCallback(
     (text: string) => (

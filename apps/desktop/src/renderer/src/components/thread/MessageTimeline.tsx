@@ -22,6 +22,8 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const pinnedToBottomRef = useRef(true)
+  const scrollRafRef = useRef<number | null>(null)
+  const hasRowsRef = useRef(false)
   const [showJumpButton, setShowJumpButton] = useState(false)
 
   const messages = useThreadMessagesStore((s) =>
@@ -75,12 +77,16 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     getItemKey: (index) => rows[index]?.id ?? index
   })
 
+  hasRowsRef.current = rows.length > 0
+
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const el = scrollRef.current
     if (!el) return
     pinnedToBottomRef.current = true
     setShowJumpButton((prev) => (prev ? false : prev))
-    el.scrollTo({ top: el.scrollHeight, behavior })
+    if (el.scrollTop + el.clientHeight < el.scrollHeight - 1) {
+      el.scrollTo({ top: el.scrollHeight, behavior })
+    }
   }, [])
 
   const handleScroll = useCallback(() => {
@@ -89,23 +95,33 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
     const nearBottom = distanceFromBottom < 80
     pinnedToBottomRef.current = nearBottom
-    const nextShow = !nearBottom && rows.length > 0
+    const nextShow = !nearBottom && hasRowsRef.current
     setShowJumpButton((prev) => (prev === nextShow ? prev : nextShow))
-  }, [rows.length])
+  }, [])
 
-  // Pin to bottom on thread switch and when new content streams while reader is at the end.
+  // Pin to bottom on thread switch and coalesce streaming scroll frames.
   useEffect(() => {
     pinnedToBottomRef.current = true
     setShowJumpButton(false)
   }, [threadId])
 
   useEffect(() => {
-    if (!pinnedToBottomRef.current || rows.length === 0) {
+    if (!pinnedToBottomRef.current || rows.length === 0 || scrollRafRef.current !== null) {
       return
     }
-    const rafId = requestAnimationFrame(() => scrollToBottom('auto'))
-    return () => cancelAnimationFrame(rafId)
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null
+      scrollToBottom('auto')
+    })
   }, [rows, scrollToBottom])
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current)
+      }
+    }
+  }, [])
 
   const virtualItems = virtualizer.getVirtualItems()
 
