@@ -38,41 +38,44 @@ export function SkillDetailDialog({
   const revealLabel = useRevealLabel()
   const daemon = useWorkspaceStore((s) => s.daemon)
   const fallbackProjectId = useWorkspaceStore((s) => s.activeProjectId ?? s.projects[0]?.id ?? null)
-  const [doc, setDoc] = useState<SkillDocument | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [docState, setDocState] = useState<{
+    doc: SkillDocument | null
+    loading: boolean
+    error: string | null
+  }>({ doc: null, loading: false, error: null })
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const { doc, loading, error } = docState
 
   const targetProjectId = projectId ?? fallbackProjectId
 
   useEffect(() => {
     if (!skill || !daemon) {
-      setDoc(null)
-      setError(null)
+      setDocState({ doc: null, loading: false, error: null })
       return
     }
     const abort = new AbortController()
-    setLoading(true)
-    setError(null)
-    setDoc(null)
+    setDocState({ doc: null, loading: true, error: null })
     const params = new URLSearchParams({ path: skill.path, scope: skill.scope })
     void daemonFetch<SkillDocument>(daemon, `/api/settings/skills/content?${params}`, {
       signal: abort.signal
     })
       .then((res) => {
         if (!abort.signal.aborted) {
-          setDoc(res)
-          setLoading(false)
+          setDocState({ doc: res, loading: false, error: null })
         }
       })
       .catch((err) => {
         if (abort.signal.aborted) return
-        setError(err instanceof Error ? err.message : t('files.unavailable', 'Unavailable'))
-        setLoading(false)
+        setDocState({
+          doc: null,
+          loading: false,
+          error: err instanceof Error ? err.message : t('files.unavailable', 'Unavailable')
+        })
       })
     return () => abort.abort()
-  }, [daemon, skill, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-fetching when i18n t ref updates
+  }, [daemon, skill])
 
   function handleOpenInSidebar() {
     if (!skill || !targetProjectId) return

@@ -30,16 +30,15 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
   const { t } = useTranslation()
   const [action, setAction] = useState<'rename' | 'delete' | null>(null)
   const [title, setTitle] = useState(thread.title)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [request, setRequest] = useState({ busy: false, error: '' })
+  const { busy, error } = request
   const trigger = useRef<HTMLButtonElement>(null)
   const store = useWorkspaceStore.getState
   const { RowIcon, running, highlight, iconLabel } = useThreadRowStatus(thread)
   const PinIcon = thread.pinned ? PinOff : Pin
 
   async function apply(operation: 'pin' | 'rename' | 'delete') {
-    setError('')
-    setBusy(true)
+    setRequest({ busy: true, error: '' })
     try {
       if (operation === 'delete') await store().deleteThread(thread)
       else
@@ -47,11 +46,10 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
           thread.id,
           operation === 'pin' ? { pinned: !thread.pinned } : { title: title.trim() }
         )
+      setRequest({ busy: false, error: '' })
       setAction(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
+      setRequest({ busy: false, error: e instanceof Error ? e.message : String(e) })
     }
   }
 
@@ -59,7 +57,7 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
     <li>
       <ContextMenu.Root
         onOpenChange={(open) => {
-          if (open) setError('')
+          if (open) setRequest((prev) => (prev.error ? { ...prev, error: '' } : prev))
         }}
       >
         <ContextMenu.Trigger asChild>

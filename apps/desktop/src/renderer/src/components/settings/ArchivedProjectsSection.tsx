@@ -12,34 +12,35 @@ export function ArchivedProjectsSection() {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
   const projects = useWorkspaceStore((s) => s.projects)
-  const [archived, setArchived] = useState<Project[]>([])
+  const [state, setState] = useState<{ archived: Project[]; busy: boolean; failed: boolean }>({
+    archived: [],
+    busy: false,
+    failed: false
+  })
   const [deleting, setDeleting] = useState<Project | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const { archived, busy, failed } = state
   useEffect(() => {
     if (!daemon) return
     const request = new AbortController()
-    setFailed(false)
+    setState((prev) => ({ ...prev, failed: false }))
     void daemonFetch<{ projects: Project[] }>(daemon, '/api/settings/archived-projects', {
       signal: request.signal
     })
       .then((r) => {
-        if (!request.signal.aborted) setArchived(r.projects)
+        if (!request.signal.aborted) setState((prev) => ({ ...prev, archived: r.projects }))
       })
       .catch(() => {
-        if (!request.signal.aborted) setFailed(true)
+        if (!request.signal.aborted) setState((prev) => ({ ...prev, failed: true }))
       })
     return () => request.abort()
   }, [daemon, projects])
   async function restore(project: Project) {
-    setBusy(true)
-    setFailed(false)
+    setState((prev) => ({ ...prev, busy: true, failed: false }))
     try {
       await changeProjectLifecycle(project.id, 'restore')
+      setState((prev) => ({ ...prev, busy: false }))
     } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
+      setState((prev) => ({ ...prev, busy: false, failed: true }))
     }
   }
   return (
