@@ -43,7 +43,9 @@ it('does not treat model or version slugs as plain or inline-code file links', (
     'codex/gpt-6.1-terra',
     'anthropic/claude-3.5-sonnet',
     'openai/gpt-4.1-mini',
-    'node/v22.14.0'
+    'node/v22.14.0',
+    'en.json',
+    'zh-CN.json'
   ]) {
     expect([...slug.matchAll(PLAIN_TEXT_LINK_RE)]).toHaveLength(0)
     expect(isInlineCodeFilePath(slug)).toBe(false)
