@@ -7,7 +7,7 @@ import type {
   UpdateEngineCliSettingsInput
 } from '@cowoo/shared'
 import { Settings } from 'lucide-react'
-import { memo, useEffect, useId, useState, type ReactNode } from 'react'
+import { memo, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineIcon } from '@/components/agents/EngineLabel'
 import { ModelSelect } from '@/components/agents/ModelSelect'
@@ -43,30 +43,35 @@ export const EngineCliRow = memo(function EngineCliRow({
     ? engineDisplayName(probe.engine)
     : t(`engineNames.${probe.engine}`)
   const labelTone = probe.available ? 'text-foreground' : 'text-[#757575] dark:text-[#808080]'
+  const savedEnvText = useMemo(() => formatEnvLines(settings.env), [settings.env])
   const [expanded, setExpanded] = useState(false)
-  const [executableOverride, setExecutableOverride] = useState(settings.executableOverride)
-  const [extraArgs, setExtraArgs] = useState(settings.extraArgs)
-  const [envDraft, setEnvDraft] = useState(() => formatEnvLines(settings.env))
   const [saving, setSaving] = useState(false)
+  const [draft, setDraft] = useState(() => ({
+    executableOverride: settings.executableOverride,
+    extraArgs: settings.extraArgs,
+    env: savedEnvText
+  }))
 
   useEffect(() => {
-    setExecutableOverride(settings.executableOverride)
-    setExtraArgs(settings.extraArgs)
-    setEnvDraft(formatEnvLines(settings.env))
-  }, [settings.executableOverride, settings.extraArgs, settings.env])
+    setDraft({
+      executableOverride: settings.executableOverride,
+      extraArgs: settings.extraArgs,
+      env: savedEnvText
+    })
+  }, [settings.executableOverride, settings.extraArgs, savedEnvText])
 
   const dirty =
-    executableOverride.trim() !== settings.executableOverride ||
-    extraArgs.trim() !== settings.extraArgs ||
-    envDraft.trim() !== formatEnvLines(settings.env).trim()
+    draft.executableOverride.trim() !== settings.executableOverride ||
+    draft.extraArgs.trim() !== settings.extraArgs ||
+    draft.env.trim() !== savedEnvText.trim()
 
   const handleSaveFields = async () => {
     setSaving(true)
     try {
       await onUpdate({
-        executableOverride: executableOverride.trim(),
-        extraArgs: extraArgs.trim(),
-        env: parseEnvLines(envDraft)
+        executableOverride: draft.executableOverride.trim(),
+        extraArgs: draft.extraArgs.trim(),
+        env: parseEnvLines(draft.env)
       })
     } finally {
       setSaving(false)
@@ -132,8 +137,10 @@ export const EngineCliRow = memo(function EngineCliRow({
               >
                 <Input
                   id={`${baseId}-exec`}
-                  value={executableOverride}
-                  onChange={(event) => setExecutableOverride(event.target.value)}
+                  value={draft.executableOverride}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, executableOverride: event.target.value }))
+                  }
                   placeholder={probe.executablePath ?? preset.command ?? 'custom-acp'}
                   className="font-mono text-xs"
                 />
@@ -165,8 +172,10 @@ export const EngineCliRow = memo(function EngineCliRow({
             >
               <Input
                 id={`${baseId}-args`}
-                value={extraArgs}
-                onChange={(event) => setExtraArgs(event.target.value)}
+                value={draft.extraArgs}
+                onChange={(event) =>
+                  setDraft((prev) => ({ ...prev, extraArgs: event.target.value }))
+                }
                 placeholder="--verbose"
                 className="font-mono text-xs"
               />
@@ -199,8 +208,8 @@ export const EngineCliRow = memo(function EngineCliRow({
               <textarea
                 id={`${baseId}-env`}
                 rows={2}
-                value={envDraft}
-                onChange={(event) => setEnvDraft(event.target.value)}
+                value={draft.env}
+                onChange={(event) => setDraft((prev) => ({ ...prev, env: event.target.value }))}
                 placeholder="HTTP_PROXY=http://127.0.0.1:7890"
                 className="w-full rounded-md border border-input bg-muted/45 px-2.5 py-1.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
