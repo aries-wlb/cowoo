@@ -102,7 +102,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
           <FormField label={t('automations.nameLabel', 'Task Name')}>
             <Input
               required
