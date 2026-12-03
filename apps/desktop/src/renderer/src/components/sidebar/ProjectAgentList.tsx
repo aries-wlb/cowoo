@@ -68,7 +68,7 @@ export const ProjectAgentList = memo(function ProjectAgentList({
       </div>
       <div ref={grid} id={listId} className="mx-2 grid grid-cols-[repeat(auto-fill,2rem)] gap-1.5">
         {(expanded ? roster : roster.slice(0, columns)).map((agent) => (
-          <AgentContactPopover key={agent.id} agent={agent} projectId={projectId}>
+          <AgentContactPopover key={agent.id} agent={agent} projectId={projectId} side="right">
             <button
               type="button"
               aria-label={agent.name}
