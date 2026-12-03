@@ -1,7 +1,12 @@
+import { Clock } from 'lucide-react'
+import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
 import { cn } from '@/lib/class-names'
+import { useAutomationsStore } from '@/state/automations-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { SidebarFooter } from './SidebarFooter'
 import { SidebarHeader } from './SidebarHeader'
 import { SidebarProjectTree } from './SidebarProjectTree'
@@ -11,9 +16,21 @@ interface WorkspaceSidebarProps {
 }
 
 export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
+  const { t } = useTranslation()
   const sidebar = useSidebarResize()
   const { width, isResizing } = sidebar
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
+  const workspaceView = useUiShellStore((s) => s.workspaceView)
+  const setWorkspaceView = useUiShellStore((s) => s.setWorkspaceView)
+  const daemon = useWorkspaceStore((s) => s.daemon)
+  const automations = useAutomationsStore((s) => s.automations)
+  const loadAutomations = useAutomationsStore((s) => s.loadAutomations)
+
+  useEffect(() => {
+    if (daemon) void loadAutomations()
+  }, [daemon, loadAutomations])
+
+  const activeCount = automations.filter((item) => item.enabled).length
 
   return (
     <aside
@@ -28,7 +45,28 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
       <div style={{ width }} className="flex h-full shrink-0 flex-col">
         <SidebarHeader onCollapse={() => setSidebarOpen(false)} />
 
-        <div className="flex-1 overflow-y-auto px-2 py-2">
+        <div className="flex-1 space-y-3 overflow-y-auto px-2 py-2">
+          <button
+            type="button"
+            onClick={() => setWorkspaceView('automations')}
+            className={cn(
+              'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[13px] font-medium transition',
+              workspaceView === 'automations'
+                ? 'bg-sidebar-accent text-foreground'
+                : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
+            )}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Clock className="size-4 shrink-0" />
+              <span>{t('sidebar.automations', 'Automations')}</span>
+            </span>
+            {activeCount > 0 && (
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                {activeCount}
+              </span>
+            )}
+          </button>
+
           <SidebarProjectTree />
         </div>
 

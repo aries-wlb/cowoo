@@ -21,10 +21,12 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
   get
 ) => ({
   selectThread(projectId, threadId) {
+    useUiShellStore.getState().setWorkspaceView('chat')
     set({ activeProjectId: projectId, activeThreadId: threadId, pendingDirectAgentId: null })
   },
 
   openDirectChat(projectId, agentId) {
+    useUiShellStore.getState().setWorkspaceView('chat')
     const thread = get().threadsByProject[projectId]?.find((item) => item.directAgentId === agentId)
     set({
       activeProjectId: projectId,
@@ -59,6 +61,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
       }
     )
     if (draft) writeComposerDraft(composerDraftKey(projectId, thread.id), draft)
+    useUiShellStore.getState().setWorkspaceView('chat')
     set((state) => ({
       activeProjectId: projectId,
       activeThreadId: thread.id,

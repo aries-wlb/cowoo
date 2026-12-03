@@ -60,7 +60,8 @@
     "agentCount": "{{count}} 個代理程式",
     "settings": "設定",
     "connecting": "正在連線…",
-    "daemonConnected": "背景服務 :{{port}}"
+    "daemonConnected": "背景服務 :{{port}}",
+    "automations": "自動化"
   },
   "files": {
     "frontmatter": "文件中繼資料（YAML）",
@@ -568,5 +569,41 @@
     "retryScan": "重試",
     "agentMcpEnabled": "允許 Agent 控制內建瀏覽器",
     "agentMcpEnabledHint": "啟用獨立的 cowoo_browser MCP 服務，讓 Agent 開啟頁面、讀取元素與主控台記錄、點擊填表並擷取截圖。"
+  },
+  "automations": {
+    "title": "自動化",
+    "newButton": "新增自動化",
+    "emptyTitle": "尚無自動化任務",
+    "emptyDescription": "手動建立定時自然語言任務，或直接請任意 Agent 透過 Cowoo MCP 新增自動化任務。",
+    "createTitle": "新增自動化任務",
+    "editTitle": "編輯自動化任務",
+    "nameLabel": "任務名稱",
+    "namePlaceholder": "每日 PR 與測試摘要",
+    "promptLabel": "任務指令",
+    "promptPlaceholder": "用自然語言描述每次定時觸發時 Agent 需要執行的工作...",
+    "engineLabel": "引擎",
+    "modelLabel": "模型",
+    "projectLabel": "關聯專案",
+    "noProject": "不關聯專案（Cowoo 主目錄）",
+    "scheduleLabel": "定時時間（5 段 Cron）",
+    "scheduleHint": "格式：分 時 日 月 週",
+    "preset15m": "每 15 分鐘",
+    "presetHourly": "每小時",
+    "presetDaily9": "每天 09:00",
+    "presetWeekdays9": "工作日 09:00",
+    "presetWeeklyMon": "每週一 09:00",
+    "createButton": "建立",
+    "runNow": "立即執行",
+    "edit": "編輯",
+    "delete": "刪除",
+    "toggleEnabled": "啟用/暫停自動化",
+    "nextRun": "下次執行",
+    "lastRun": "上次執行",
+    "paused": "已暫停",
+    "history": "執行記錄",
+    "noRuns": "尚無執行記錄。",
+    "statusRunning": "執行中",
+    "statusDone": "成功",
+    "statusError": "失敗"
   }
 }

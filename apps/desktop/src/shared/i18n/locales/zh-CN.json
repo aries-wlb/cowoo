@@ -60,7 +60,8 @@
     "agentCount": "{{count}} 个智能体",
     "settings": "设置",
     "connecting": "正在连接…",
-    "daemonConnected": "后台服务 :{{port}}"
+    "daemonConnected": "后台服务 :{{port}}",
+    "automations": "自动化"
   },
   "files": {
     "frontmatter": "文档元数据（YAML）",
@@ -568,5 +569,41 @@
     "retryScan": "重试",
     "agentMcpEnabled": "允许 Agent 控制内置浏览器",
     "agentMcpEnabledHint": "启用独立的 cowoo_browser MCP 服务，让 Agent 打开页面、读取元素与控制台日志、点击填表和截屏验证。"
+  },
+  "automations": {
+    "title": "自动化",
+    "newButton": "新建自动化",
+    "emptyTitle": "暂无自动化任务",
+    "emptyDescription": "手动创建定时自然语言任务，或直接让任意 Agent 通过 Cowoo MCP 添加自动化任务。",
+    "createTitle": "新建自动化任务",
+    "editTitle": "编辑自动化任务",
+    "nameLabel": "任务名称",
+    "namePlaceholder": "每日 PR 与测试汇总",
+    "promptLabel": "任务指令",
+    "promptPlaceholder": "用自然语言描述每次定时触发时 Agent 需要执行的工作...",
+    "engineLabel": "引擎",
+    "modelLabel": "模型",
+    "projectLabel": "关联项目",
+    "noProject": "不关联项目（Cowoo 主目录）",
+    "scheduleLabel": "定时时间（5 段 Cron）",
+    "scheduleHint": "格式：分 时 日 月 周",
+    "preset15m": "每 15 分钟",
+    "presetHourly": "每小时",
+    "presetDaily9": "每天 09:00",
+    "presetWeekdays9": "工作日 09:00",
+    "presetWeeklyMon": "每周一 09:00",
+    "createButton": "创建",
+    "runNow": "立即执行",
+    "edit": "编辑",
+    "delete": "删除",
+    "toggleEnabled": "启用/暂停自动化",
+    "nextRun": "下次执行",
+    "lastRun": "上次执行",
+    "paused": "已暂停",
+    "history": "执行记录",
+    "noRuns": "暂无执行记录。",
+    "statusRunning": "运行中",
+    "statusDone": "成功",
+    "statusError": "失败"
   }
 }

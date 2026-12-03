@@ -60,7 +60,8 @@
     "agentCount": "เอเจนต์ {{count}} ตัว",
     "settings": "การตั้งค่า",
     "connecting": "กำลังเชื่อมต่อ…",
-    "daemonConnected": "ดีมอน :{{port}}"
+    "daemonConnected": "ดีมอน :{{port}}",
+    "automations": "ระบบอัตโนมัติ"
   },
   "files": {
     "frontmatter": "ข้อมูลเมตาของเอกสาร (YAML)",
@@ -568,5 +569,41 @@
     "retryScan": "Retry",
     "agentMcpEnabled": "Allow agents to control embedded browser",
     "agentMcpEnabledHint": "Exposes the dedicated cowoo_browser MCP server so agents can open pages, inspect elements, read console logs, and capture screenshots."
+  },
+  "automations": {
+    "title": "ระบบอัตโนมัติ",
+    "newButton": "สร้างงานอัตโนมัติ",
+    "emptyTitle": "No automations yet",
+    "emptyDescription": "Schedule recurring natural-language tasks manually or ask any agent to create one via Cowoo MCP.",
+    "createTitle": "New Automation",
+    "editTitle": "Edit Automation",
+    "nameLabel": "Task Name",
+    "namePlaceholder": "Daily PR & test summary",
+    "promptLabel": "Instructions",
+    "promptPlaceholder": "Describe what the agent should check or execute on each run...",
+    "engineLabel": "Engine",
+    "modelLabel": "Model",
+    "projectLabel": "Workspace Project",
+    "noProject": "No project (Cowoo home)",
+    "scheduleLabel": "Schedule (5-field Cron)",
+    "scheduleHint": "Format: minute hour day month weekday",
+    "preset15m": "Every 15 min",
+    "presetHourly": "Hourly",
+    "presetDaily9": "Daily 09:00",
+    "presetWeekdays9": "Weekdays 09:00",
+    "presetWeeklyMon": "Mon 09:00",
+    "createButton": "สร้าง",
+    "runNow": "รันทันที",
+    "edit": "แก้ไข",
+    "delete": "ลบ",
+    "toggleEnabled": "Toggle automation",
+    "nextRun": "Next run",
+    "lastRun": "Last run",
+    "paused": "Paused",
+    "history": "Run history",
+    "noRuns": "No runs recorded yet.",
+    "statusRunning": "Running",
+    "statusDone": "Succeeded",
+    "statusError": "Failed"
   }
 }

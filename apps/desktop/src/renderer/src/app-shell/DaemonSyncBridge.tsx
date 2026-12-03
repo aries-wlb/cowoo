@@ -4,6 +4,7 @@ import { BrowserSyncBridge } from '@/app-shell/BrowserSyncBridge'
 import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useAppUpdateStore } from '@/state/app-update-store'
+import { useAutomationsStore } from '@/state/automations-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
@@ -54,6 +55,12 @@ export function DaemonSyncBridge() {
           addInteraction(event.interaction)
         } else if (event.kind === 'interaction_resolved') {
           removeInteraction(event.threadId, event.requestId)
+        } else if (event.kind === 'automation_updated') {
+          useAutomationsStore.getState().upsertAutomation(event.automation)
+        } else if (event.kind === 'automation_deleted') {
+          useAutomationsStore.getState().removeAutomation(event.automationId)
+        } else if (event.kind === 'automation_run_updated') {
+          useAutomationsStore.getState().upsertRun(event.run)
         } else if (event.kind === 'browser_command') {
           const currentDaemon = useWorkspaceStore.getState().daemon
           const browserApi = window.cowooDesktop?.browser
