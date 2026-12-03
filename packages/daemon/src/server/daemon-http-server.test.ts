@@ -151,11 +151,18 @@ it('opens a Manager chat and starts familiarization only for existing project co
 
     const empty = await createProject('Empty', [])
     expect(empty.manager).toMatchObject({
-      name: 'Manager',
+      name: 'Lead',
       projectId: empty.project.id,
-      scope: 'builtin'
+      scope: 'builtin',
+      config: {
+        avatar: {
+          text: 'L',
+          tone: expect.any(Number)
+        }
+      }
     })
     expect(empty.thread.directAgentId).toBe(empty.manager.id)
+    expect(empty.thread.workspaceMode).toBe('local')
     expect(await messages(empty.thread.id)).toMatchObject([
       {
         senderType: 'agent',
@@ -198,7 +205,7 @@ it('opens a Manager chat and starts familiarization only for existing project co
     )
     expect(systemContext).toContain('Cowoo project "Existing"')
     expect(await messages(existing.thread.id)).toMatchObject([
-      { senderType: 'agent', content: expect.stringContaining('@Manager'), status: 'done' },
+      { senderType: 'agent', content: expect.stringContaining('@Lead'), status: 'done' },
       { senderType: 'agent', content: 'I found the project README.', status: 'done' }
     ])
   } finally {

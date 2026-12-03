@@ -59,6 +59,7 @@ describe('ProjectRepository', () => {
       const welcome = 'What should I own in this project?'
       const { agent, thread } = repo.createAgentWithWelcome('p', input, welcome)
 
+      expect(thread.workspaceMode).toBe('local')
       expect(repo.getOrCreateDirectThread('p', agent.id)?.id).toBe(thread.id)
       expect(listThreadMessagesFromDb(db.db, thread.id)).toMatchObject([
         { senderType: 'agent', senderAgentId: agent.id, content: welcome, status: 'done' }
@@ -199,7 +200,7 @@ describe('ProjectRepository', () => {
       })
 
       expect(repo.getProjectById(created.id)?.name).toBe('beasy')
-      expect(repo.listProjectAgents(created.id).map((a) => a.name)).toEqual(['Manager'])
+      expect(repo.listProjectAgents(created.id).map((a) => a.name)).toEqual(['Lead'])
       expect(existsSync(join(paths.projectsDir, created.id, 'workspace', 'frontend'))).toBe(true)
 
       const updated = repo.updateProject(created.id, {
@@ -213,6 +214,38 @@ describe('ProjectRepository', () => {
         { name: 'backend', isGit: true }
       ])
       expect(existsSync(join(paths.projectsDir, created.id, 'workspace', 'backend'))).toBe(true)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('starts direct chats in local mode even when project defaults to worktree', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cowoo-direct-mode-'))
+    tempDirs.push(root)
+    const paths = resolveCowooPaths(join(root, '.cowoo'))
+    const db = new CowooDatabase(paths.dbFile)
+    try {
+      const repo = new ProjectRepository(db.db, paths)
+      const { project, thread: managerDirect } = repo.createProjectWithManager(
+        { name: 'WorktreeProj', repoPaths: [], defaultWorkspaceMode: 'worktree' },
+        'claude'
+      )
+      expect(managerDirect.workspaceMode).toBe('local')
+
+      const taskThread = repo.createThread({ projectId: project.id })
+      expect(taskThread.workspaceMode).toBe('worktree')
+
+      const { thread: agentDirect } = repo.createAgentWithWelcome(
+        project.id,
+        CreateAgentInputSchema.parse({
+          scope: 'project',
+          projectId: project.id,
+          name: 'Core',
+          engine: 'claude'
+        }),
+        'Hello'
+      )
+      expect(agentDirect.workspaceMode).toBe('local')
     } finally {
       db.close()
     }

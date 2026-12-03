@@ -1,13 +1,18 @@
 import { insertAgent, listProjectAgents } from './project-agent-store.js'
 import { assertUniqueProject } from './project-conflict.js'
 import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { openingRequestForTitle } from './thread-title.js'
 import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { agentPermissionModes, enginePreset, PROJECT_MANAGER_NAME } from '@cowoo/shared'
+import {
+  agentPermissionModes,
+  AVATAR_COLOR_KEYS,
+  enginePreset,
+  PROJECT_MANAGER_NAME
+} from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
@@ -108,6 +113,7 @@ export class ProjectRepository {
             name: PROJECT_MANAGER_NAME,
             engine,
             model: null,
+            avatar: { text: 'L', tone: randomInt(AVATAR_COLOR_KEYS.length) },
             config: {}
           },
           PROJECT_MANAGER_SCOPE
@@ -230,7 +236,8 @@ export class ProjectRepository {
   }
 
   private createDirectThread(projectId: string, agent: Agent, welcomeMessage?: string): Thread {
-    const thread = this.createThread({ projectId, title: agent.name })
+    // Direct chats start in local mode so users can message agents immediately; worktrees remain opt-in.
+    const thread = this.createThread({ projectId, title: agent.name, workspaceMode: 'local' })
     this.db.prepare('UPDATE threads SET direct_agent_id = ? WHERE id = ?').run(agent.id, thread.id)
     if (welcomeMessage) {
       insertMessageRow(this.db, {

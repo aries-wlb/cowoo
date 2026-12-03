@@ -284,6 +284,13 @@ export class CowooDatabase {
         CREATE INDEX idx_messages_agent_completion ON messages(thread_id, completed_at) WHERE sender_type = 'agent' AND status = 'done'`)
       this.db.prepare('INSERT INTO schema_migrations VALUES (14, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 15').get()) return
+      this.db.exec(
+        "UPDATE threads SET workspace_mode = 'local' WHERE direct_agent_id IS NOT NULL AND workspace_mode = 'worktree' AND worktrees_json = '[]'"
+      )
+      this.db.prepare('INSERT INTO schema_migrations VALUES (15, ?)').run(Date.now())
+    })
   }
 
   close(): void {

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SupportedUiLocaleSchema } from '../i18n/ui-locale.js'
 
-export const PROJECT_MANAGER_NAME = 'Manager'
+export const PROJECT_MANAGER_NAME = 'Lead'
 
 export const WorkspaceModeSchema = z.enum(['local', 'worktree'])
 export type WorkspaceMode = z.infer<typeof WorkspaceModeSchema>

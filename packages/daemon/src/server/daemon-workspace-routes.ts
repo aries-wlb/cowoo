@@ -53,8 +53,7 @@ export function registerWorkspaceRoutes(
       if (hasContent) {
         deps.turnRunner.startStreamingAgentMessage({
           project,
-          // Onboarding surveys linked folders before any thread worktrees are provisioned.
-          thread: { ...thread, workspaceMode: 'local' },
+          thread,
           agent: manager,
           teammates: [manager],
           prompt: projectFamiliarizationPrompt(parsed.data.onboarding?.language),
