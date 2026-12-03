@@ -383,7 +383,15 @@
     "deleteHint": "Hapus “{{name}}”, agen proyek, dan riwayat percakapannya secara permanen? File dan worktree Git tetap tersimpan di disk.",
     "busy": "Selesaikan giliran aktif dan serah terima yang tertunda.",
     "actionError": "Operasi proyek gagal.",
-    "discardDrafts": "Tutup tab file proyek ini dan buang perubahan yang belum disimpan?"
+    "discardDrafts": "Tutup tab file proyek ini dan buang perubahan yang belum disimpan?",
+    "folderLabel": "Folder Tertaut",
+    "selectFolder": "Pilih Folder",
+    "replaceFolder": "Ganti Folder",
+    "emptyLocalFolder": "Pilih folder proyek (opsional)",
+    "reposLabel": "Repositori Git Tertaut",
+    "addRepos": "Tambah Repositori",
+    "emptyWorktreeRepos": "Tautkan repositori Git (setiap folder harus berupa repositori Git)",
+    "worktreeRequiresGit": "Mode Worktree mewajibkan setiap folder berupa repositori Git."
   },
   "common": {
     "cancel": "Batal",

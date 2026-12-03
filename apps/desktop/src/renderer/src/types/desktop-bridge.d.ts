@@ -22,7 +22,7 @@ import type {
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
-  pickFolders(): Promise<string[]>
+  pickFolders(options?: { multiple?: boolean }): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>
   checkForUpdates(): Promise<AppUpdateState>

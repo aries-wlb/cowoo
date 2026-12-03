@@ -5,7 +5,6 @@ import {
   type ProjectRepo,
   type WorkspaceMode
 } from '@cowoo/shared'
-import { Folder, GitBranch } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -23,6 +22,7 @@ import { cn } from '@/lib/class-names'
 import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
 import { useUiShellStore, type ProjectEditorTarget } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { ProjectModePicker } from './ProjectModePicker'
 import { ProjectRepoList } from './ProjectRepoList'
 
 function ProjectEditorBody({
@@ -45,31 +45,34 @@ function ProjectEditorBody({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const gitError = t(
+    'project.worktreeRequiresGit',
+    'Worktree mode requires every folder to be a Git repository.'
+  )
+
   const handleAddFolders = async () => {
-    const picked = (await window.cowooDesktop?.pickFolders()) ?? []
-    if (picked.length === 0) {
-      return
-    }
-    const existingSet = new Set(repos.map((r) => r.path))
-    const mergedPaths = [...repos.map((r) => r.path), ...picked.filter((p) => !existingSet.has(p))]
+    const multiple = workspaceMode === 'worktree'
+    const picked = (await window.cowooDesktop?.pickFolders({ multiple })) ?? []
     const daemon = useWorkspaceStore.getState().daemon
-    if (!daemon) {
-      return
-    }
+    if (picked.length === 0 || !daemon) return
+    const existingSet = new Set(repos.map((r) => r.path))
+    const nextPaths = multiple
+      ? [...repos.map((r) => r.path), ...picked.filter((p) => !existingSet.has(p))]
+      : [picked[0]!]
     try {
       setError(null)
       const res = await daemonFetch<{ repos: ProjectRepo[] }>(
         daemon,
         '/api/projects/inspect-paths',
-        {
-          method: 'POST',
-          body: JSON.stringify({ paths: mergedPaths })
-        }
+        { method: 'POST', body: JSON.stringify({ paths: nextPaths }) }
       )
-      setRepos(res.repos)
-      if (!name.trim() && res.repos[0]) {
-        setName(res.repos[0].name)
+      if (workspaceMode === 'worktree' && res.repos.some((repo) => !repo.isGit)) {
+        setRepos(res.repos.filter((repo) => repo.isGit))
+        setError(gitError)
+        return
       }
+      setRepos(multiple ? res.repos : res.repos.slice(0, 1))
+      if (!name.trim() && res.repos[0]) setName(res.repos[0].name)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     }
@@ -122,6 +125,22 @@ function ProjectEditorBody({
     }
   }
 
+  const handleModeChange = (mode: WorkspaceMode) => {
+    setWorkspaceMode(mode)
+    setError(null)
+    if (mode === 'local') {
+      setRepos((prev) => prev.slice(0, 1))
+    } else if (repos.some((repo) => !repo.isGit)) {
+      setError(
+        t(
+          'project.worktreeRequiresGit',
+          'Worktree mode requires every folder to be a Git repository.'
+        )
+      )
+    }
+  }
+
+  const invalidWorktree = workspaceMode === 'worktree' && repos.some((repo) => !repo.isGit)
   const isEdit = target.mode === 'edit'
 
   return (
@@ -155,47 +174,19 @@ function ProjectEditorBody({
           />
         </FormField>
 
-        <FormField label={t('project.modeLabel', 'Default Workspace Mode')}>
-          <div className="grid grid-cols-2 gap-2.5">
-            {(['local', 'worktree'] as const).map((mode) => {
-              const selected = workspaceMode === mode
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setWorkspaceMode(mode)}
-                  className={cn(
-                    'rounded-xl border px-3 py-2.5 text-left transition',
-                    selected
-                      ? 'border-primary bg-brand-soft/60 text-foreground'
-                      : 'border-border bg-card text-muted-foreground hover:bg-accent'
-                  )}
-                >
-                  <div className="flex items-center gap-1.5 text-[13px] font-semibold capitalize text-foreground">
-                    {mode === 'worktree' ? (
-                      <GitBranch className="size-3.5 text-brand-text" />
-                    ) : (
-                      <Folder className="size-3.5 text-brand-text" />
-                    )}
-                    {mode === 'local'
-                      ? t('project.modeLocal', 'Local')
-                      : t('project.modeWorktree', 'Worktree')}
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                    {mode === 'local'
-                      ? t('project.modeLocalDesc', 'Agents work directly in your linked folders.')
-                      : t('project.modeWorktreeDesc', 'Isolate Git repos in per-thread worktrees.')}
-                  </p>
-                </button>
-              )
-            })}
-          </div>
-        </FormField>
+        <ProjectModePicker value={workspaceMode} onChange={handleModeChange} />
 
         <ProjectRepoList
+          workspaceMode={workspaceMode}
           repos={repos}
           onAddFolders={() => void handleAddFolders()}
-          onRemoveRepo={(p) => setRepos((prev) => prev.filter((item) => item.path !== p))}
+          onRemoveRepo={(p) => {
+            const next = repos.filter((item) => item.path !== p)
+            setRepos(next)
+            if (workspaceMode === 'worktree' && !next.some((item) => !item.isGit)) {
+              setError(null)
+            }
+          }}
         />
 
         {error && <p className="text-xs text-destructive">{error}</p>}
@@ -205,7 +196,10 @@ function ProjectEditorBody({
         <Button variant="ghost" onClick={closeProjectEditor}>
           {t('common.cancel', 'Cancel')}
         </Button>
-        <Button disabled={submitting || !name.trim()} onClick={() => void handleSubmit()}>
+        <Button
+          disabled={submitting || !name.trim() || invalidWorktree}
+          onClick={() => void handleSubmit()}
+        >
           {isEdit ? t('common.save', 'Save') : t('project.createButton', 'Done')}
         </Button>
       </DialogFooter>

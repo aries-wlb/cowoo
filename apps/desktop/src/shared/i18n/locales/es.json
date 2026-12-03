@@ -387,7 +387,15 @@
     "deleteHint": "¿Eliminar «{{name}}», sus agentes y su historial de forma permanente? Los archivos y árboles de trabajo de Git seguirán en el disco.",
     "busy": "Completa los turnos activos y resuelve las transferencias pendientes.",
     "actionError": "No se pudo completar la operación.",
-    "discardDrafts": "¿Cerrar las pestañas de este proyecto y descartar los cambios sin guardar?"
+    "discardDrafts": "¿Cerrar las pestañas de este proyecto y descartar los cambios sin guardar?",
+    "folderLabel": "Carpeta vinculada",
+    "selectFolder": "Seleccionar carpeta",
+    "replaceFolder": "Cambiar carpeta",
+    "emptyLocalFolder": "Selecciona una carpeta del proyecto (opcional)",
+    "reposLabel": "Repositorios Git vinculados",
+    "addRepos": "Añadir repositorios",
+    "emptyWorktreeRepos": "Vincula repositorios Git (cada carpeta debe ser un repositorio Git)",
+    "worktreeRequiresGit": "El modo Worktree requiere que cada carpeta sea un repositorio Git."
   },
   "common": {
     "cancel": "Cancelar",

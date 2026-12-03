@@ -1,4 +1,4 @@
-import type { ProjectRepo } from '@cowoo/shared'
+import type { ProjectRepo, WorkspaceMode } from '@cowoo/shared'
 import { Folder, FolderPlus, GitBranch, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -6,21 +6,42 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 
 interface ProjectRepoListProps {
+  readonly workspaceMode: WorkspaceMode
   readonly repos: readonly ProjectRepo[]
   onAddFolders(): void
   onRemoveRepo(path: string): void
 }
 
-export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRepoListProps) {
+export function ProjectRepoList({
+  workspaceMode,
+  repos,
+  onAddFolders,
+  onRemoveRepo
+}: ProjectRepoListProps) {
   const { t } = useTranslation()
+  const isLocal = workspaceMode === 'local'
+  const label = isLocal
+    ? t('project.folderLabel', 'Linked Folder')
+    : t('project.reposLabel', 'Linked Git Repositories')
+  const actionLabel = isLocal
+    ? repos.length > 0
+      ? t('project.replaceFolder', 'Replace Folder')
+      : t('project.selectFolder', 'Select Folder')
+    : t('project.addRepos', 'Add Repositories')
+  const emptyText = isLocal
+    ? t('project.emptyLocalFolder', 'Select a project folder (optional)')
+    : t(
+        'project.emptyWorktreeRepos',
+        'Link Git repositories (every folder must be a Git repository)'
+      )
 
   return (
     <FormField
-      label={t('project.foldersLabel', 'Linked Folders & Git Repositories')}
+      label={label}
       action={
         <Button variant="secondary" size="xs" onClick={onAddFolders}>
           <FolderPlus className="size-3.5" />
-          {t('project.addFolders', 'Add Folders')}
+          {actionLabel}
         </Button>
       }
     >
@@ -31,9 +52,7 @@ export function ProjectRepoList({ repos, onAddFolders, onRemoveRepo }: ProjectRe
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-6 text-xs text-muted-foreground transition hover:border-foreground/30 hover:text-foreground"
         >
           <FolderPlus className="size-4 text-brand-text" />
-          <span>
-            {t('project.emptyFolders', 'Link local folders or Git repositories (optional)')}
-          </span>
+          <span>{emptyText}</span>
         </button>
       ) : (
         <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-0.5">

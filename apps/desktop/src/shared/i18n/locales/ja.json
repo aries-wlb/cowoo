@@ -383,7 +383,15 @@
     "deleteHint": "「{{name}}」とそのエージェント、会話履歴を完全に削除しますか？ファイルと Git ワークツリーはディスクに残ります。",
     "busy": "実行中のターンと保留中の引き継ぎを完了してください。",
     "actionError": "プロジェクトの操作に失敗しました。",
-    "discardDrafts": "このプロジェクトのファイルタブを閉じ、未保存の変更を破棄しますか？"
+    "discardDrafts": "このプロジェクトのファイルタブを閉じ、未保存の変更を破棄しますか？",
+    "folderLabel": "リンク済みフォルダ",
+    "selectFolder": "フォルダを選択",
+    "replaceFolder": "フォルダを変更",
+    "emptyLocalFolder": "プロジェクトフォルダを選択（任意）",
+    "reposLabel": "リンク済み Git リポジトリ",
+    "addRepos": "リポジトリを追加",
+    "emptyWorktreeRepos": "Git リポジトリをリンク（すべて Git リポジトリである必要があります）",
+    "worktreeRequiresGit": "Worktree モードではすべてのフォルダが Git リポジトリである必要があります。"
   },
   "common": {
     "cancel": "キャンセル",

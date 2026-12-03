@@ -23,7 +23,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
-  pickFolders(): Promise<string[]>
+  pickFolders(options?: { multiple?: boolean }): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>
   checkForUpdates(): Promise<AppUpdateState>
@@ -84,7 +84,7 @@ export interface CowooDesktopBridge {
 const bridge: CowooDesktopBridge = {
   platform: process.platform,
   getDaemonConnection: () => ipcRenderer.invoke('cowoo:get-daemon-connection'),
-  pickFolders: () => ipcRenderer.invoke('cowoo:pick-folders'),
+  pickFolders: (options) => ipcRenderer.invoke('cowoo:pick-folders', options),
   setLanguage: (language) => ipcRenderer.invoke('cowoo:set-language', language),
   getUpdateState: () => ipcRenderer.invoke('cowoo:get-update-state'),
   checkForUpdates: () => ipcRenderer.invoke('cowoo:check-for-updates'),
