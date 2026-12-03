@@ -63,7 +63,9 @@
     "daemonConnected": "デーモン :{{port}}",
     "automations": "オートメーション",
     "waitingForReply": "返信待ち",
-    "unreadReply": "未読の返信"
+    "unreadReply": "未読の返信",
+    "expandAgents": "すべてのエージェントを表示",
+    "collapseAgents": "エージェント一覧を折りたたむ"
   },
   "files": {
     "frontmatter": "ドキュメントのメタデータ（YAML）",

@@ -63,7 +63,9 @@
     "daemonConnected": "ดีมอน :{{port}}",
     "automations": "ระบบอัตโนมัติ",
     "waitingForReply": "กำลังรอคำตอบของคุณ",
-    "unreadReply": "มีคำตอบที่ยังไม่ได้อ่าน"
+    "unreadReply": "มีคำตอบที่ยังไม่ได้อ่าน",
+    "expandAgents": "แสดงเอเจนต์ทั้งหมด",
+    "collapseAgents": "ย่อรายการเอเจนต์"
   },
   "files": {
     "frontmatter": "ข้อมูลเมตาของเอกสาร (YAML)",

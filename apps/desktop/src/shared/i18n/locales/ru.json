@@ -63,7 +63,9 @@
     "daemonConnected": "Демон :{{port}}",
     "automations": "Автоматизация",
     "waitingForReply": "Ожидает вашего ответа",
-    "unreadReply": "Непрочитанный ответ"
+    "unreadReply": "Непрочитанный ответ",
+    "expandAgents": "Показать всех агентов",
+    "collapseAgents": "Свернуть список агентов"
   },
   "files": {
     "frontmatter": "Метаданные документа (YAML)",

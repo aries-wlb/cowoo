@@ -63,7 +63,9 @@
     "daemonConnected": "데몬 :{{port}}",
     "automations": "자동화",
     "waitingForReply": "응답 대기 중",
-    "unreadReply": "읽지 않은 답변"
+    "unreadReply": "읽지 않은 답변",
+    "expandAgents": "모든 에이전트 표시",
+    "collapseAgents": "에이전트 목록 접기"
   },
   "files": {
     "frontmatter": "문서 메타데이터(YAML)",

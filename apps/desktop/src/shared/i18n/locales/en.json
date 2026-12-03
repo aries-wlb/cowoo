@@ -63,7 +63,9 @@
     "daemonConnected": "daemon :{{port}}",
     "automations": "Automations",
     "waitingForReply": "Waiting for your reply",
-    "unreadReply": "Unread reply"
+    "unreadReply": "Unread reply",
+    "expandAgents": "Show all agents",
+    "collapseAgents": "Collapse agent list"
   },
   "files": {
     "frontmatter": "Document metadata (YAML)",

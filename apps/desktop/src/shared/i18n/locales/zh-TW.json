@@ -63,7 +63,9 @@
     "daemonConnected": "背景服務 :{{port}}",
     "automations": "自動化",
     "waitingForReply": "等待你回覆",
-    "unreadReply": "有未讀回覆"
+    "unreadReply": "有未讀回覆",
+    "expandAgents": "展開所有智慧體",
+    "collapseAgents": "收合智慧體清單"
   },
   "files": {
     "frontmatter": "文件中繼資料（YAML）",

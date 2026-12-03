@@ -15,15 +15,21 @@ interface AgentContactPopoverProps {
   readonly agent: Agent
   readonly children: ReactElement
   readonly threadId?: string
+  readonly projectId?: string
 }
 
-export function AgentContactPopover({ agent, children, threadId }: AgentContactPopoverProps) {
+export function AgentContactPopover({
+  agent,
+  children,
+  threadId,
+  projectId: sourceProjectId
+}: AgentContactPopoverProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const contactCard = useRef<HTMLDivElement>(null)
   function select(configure: boolean) {
     const workspace = useWorkspaceStore.getState()
-    const projectId = agent.projectId ?? workspace.activeProjectId
+    const projectId = sourceProjectId ?? agent.projectId ?? workspace.activeProjectId
     if (!projectId) return
     setOpen(false)
     if (configure) useUiShellStore.getState().inspectAgent({ projectId, agentId: agent.id })

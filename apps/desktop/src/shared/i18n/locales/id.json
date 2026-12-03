@@ -63,7 +63,9 @@
     "daemonConnected": "Daemon :{{port}}",
     "automations": "Otomatisasi",
     "waitingForReply": "Menunggu balasan Anda",
-    "unreadReply": "Balasan belum dibaca"
+    "unreadReply": "Balasan belum dibaca",
+    "expandAgents": "Tampilkan semua agen",
+    "collapseAgents": "Ciutkan daftar agen"
   },
   "files": {
     "frontmatter": "Metadata dokumen (YAML)",

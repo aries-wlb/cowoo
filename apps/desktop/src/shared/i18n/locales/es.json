@@ -63,7 +63,9 @@
     "daemonConnected": "Servicio local :{{port}}",
     "automations": "Automatizaciones",
     "waitingForReply": "Esperando tu respuesta",
-    "unreadReply": "Respuesta sin leer"
+    "unreadReply": "Respuesta sin leer",
+    "expandAgents": "Mostrar todos los agentes",
+    "collapseAgents": "Contraer la lista de agentes"
   },
   "files": {
     "frontmatter": "Metadatos del documento (YAML)",

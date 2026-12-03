@@ -63,7 +63,9 @@
     "daemonConnected": "后台服务 :{{port}}",
     "automations": "自动化",
     "waitingForReply": "等待你回复",
-    "unreadReply": "有未读回复"
+    "unreadReply": "有未读回复",
+    "expandAgents": "展开全部智能体",
+    "collapseAgents": "收起智能体列表"
   },
   "files": {
     "frontmatter": "文档元数据（YAML）",
