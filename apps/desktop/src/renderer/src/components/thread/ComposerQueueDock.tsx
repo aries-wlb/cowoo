@@ -10,9 +10,10 @@ import { useWorkspaceStore } from '@/state/workspace-store'
 interface ComposerQueueDockProps {
   readonly threadId: string
   readonly agents: readonly Agent[]
+  readonly isDirectChat?: boolean
 }
 
-export function ComposerQueueDock({ threadId, agents }: ComposerQueueDockProps) {
+export function ComposerQueueDock({ threadId, agents, isDirectChat }: ComposerQueueDockProps) {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
   const queue = useThreadMessagesStore((s) =>
@@ -43,8 +44,10 @@ export function ComposerQueueDock({ threadId, agents }: ComposerQueueDockProps) 
           return (
             <div key={item.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
               <div className="flex min-w-0 flex-1 items-center gap-2">
-                {agent && <AgentAvatar agent={agent} className="size-4 shrink-0 text-[9px]" />}
-                {agent && (
+                {!isDirectChat && agent && (
+                  <AgentAvatar agent={agent} className="size-4 shrink-0 text-[9px]" />
+                )}
+                {!isDirectChat && agent && (
                   <span className="shrink-0 text-xs font-medium text-foreground">
                     @{agent.name}
                   </span>

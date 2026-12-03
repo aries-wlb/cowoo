@@ -56,8 +56,9 @@ export function useDefaultComposerAgent(
       )
   )
   const agent = recent ?? agents.find((a) => a.id === managerId)
-  const mention = agent
-    ? insertAgentMention('', agent.name, { start: 0, end: 0 }, agents).nextText
-    : ''
+  const mention =
+    !direct && agent
+      ? insertAgentMention('', agent.name, { start: 0, end: 0 }, agents).nextText
+      : ''
   return { agent, mention }
 }

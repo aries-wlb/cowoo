@@ -68,7 +68,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   const pickerOpen = activeMentionRange !== null && !isDismissed
 
   const query = activeMentionRange?.query.toLowerCase() ?? ''
-  const options = useMentionOptions(agents, projectId, threadId, query, pickerOpen)
+  const mentionAgents = directAgent ? EMPTY_AGENTS : agents
+  const options = useMentionOptions(mentionAgents, projectId, threadId, query, pickerOpen)
   const clampedIndex = Math.max(0, Math.min(activeMentionIndex, options.length - 1))
 
   const { pickerAgents, activeTarget } = useComposerTarget(
@@ -176,7 +177,11 @@ export const ThreadComposer = memo(function ThreadComposer({
           escapeAbortArmed={escapeAbortArmed}
           error={sendError || errorMessage}
         />
-        <ComposerQueueDock threadId={threadId} agents={agents} />
+        <ComposerQueueDock
+          threadId={threadId}
+          agents={agents}
+          isDirectChat={Boolean(directAgent)}
+        />
 
         <div
           {...containerHandlers}

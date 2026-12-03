@@ -162,6 +162,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                           agentsById={agentsById}
                           agentsByLowerName={agentsByLowerName}
                           mentionPattern={mentionPattern}
+                          isDirectChat={Boolean(directAgent)}
                         />
                         <MessageActionBar
                           projectId={projectId}

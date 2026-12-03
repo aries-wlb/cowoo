@@ -22,6 +22,7 @@ interface MessageItemProps {
   readonly agentsById: ReadonlyMap<string, Agent>
   readonly agentsByLowerName: ReadonlyMap<string, Agent>
   readonly mentionPattern: RegExp | null
+  readonly isDirectChat?: boolean
 }
 
 export const MessageItem = memo(function MessageItem({
@@ -29,7 +30,8 @@ export const MessageItem = memo(function MessageItem({
   message,
   agentsById,
   agentsByLowerName,
-  mentionPattern
+  mentionPattern,
+  isDirectChat
 }: MessageItemProps) {
   const { t } = useTranslation()
 
@@ -85,7 +87,8 @@ export const MessageItem = memo(function MessageItem({
   )
 
   if (message.senderType === 'user') {
-    const target = message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
+    const target =
+      !isDirectChat && message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
     const hasInlineTarget =
       target !== undefined && containsAgentMention(message.content, target.name)
 
