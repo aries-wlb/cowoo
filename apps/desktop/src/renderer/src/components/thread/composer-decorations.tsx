@@ -7,7 +7,7 @@ import {
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view'
 import { RangeSetBuilder } from '@codemirror/state'
 import { createRoot, type Root } from 'react-dom/client'
-import { agentChipClass, agentToneClass } from '@/components/sidebar/AgentAvatar'
+import { agentToneClass } from '@/components/sidebar/AgentAvatar'
 import type { BrowserWorkspace } from '@/components/files/use-workspace-file-request'
 import { ReferenceLabel } from './ReferenceLabel'
 
@@ -56,7 +56,7 @@ export function composerDecorations(agents: readonly Agent[], workspace: Browser
         marks.add(
           m.index,
           m.index + m[0].length,
-          Decoration.mark({ class: `${agentChipClass} ${tones.get(m[1]!.toLowerCase())}` })
+          Decoration.mark({ class: tones.get(m[1]!.toLowerCase()) })
         )
     return { refs: refs.finish(), marks: marks.finish() }
   }
