@@ -18,7 +18,7 @@ import {
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 
 const surface =
-  'z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl'
+  'dropdown-max-height z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl'
 const row =
   'flex min-h-7 cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1 text-[13px] outline-none data-[highlighted]:bg-accent data-[state=open]:bg-accent'
 
@@ -108,7 +108,7 @@ export function PermissionMenu({
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content side="top" sideOffset={6} className={surface}>
+        <DropdownMenu.Content side="top" sideOffset={6} collisionPadding={8} className={surface}>
           {choices}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

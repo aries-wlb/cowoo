@@ -43,11 +43,7 @@ export const ModelSelect = memo(function ModelSelect({
       <SelectTrigger className={cn('h-9 w-full', triggerClassName)}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent
-        align={align}
-        sideOffset={8}
-        className={cn('max-h-80 min-w-[300px]', contentClassName)}
-      >
+      <SelectContent align={align} sideOffset={8} className={cn('min-w-[300px]', contentClassName)}>
         <SelectItem value={DEFAULT_MODEL_VALUE}>
           {catalog?.defaultModel
             ? t('agent.defaultModelNamed', {

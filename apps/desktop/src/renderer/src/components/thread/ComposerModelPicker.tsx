@@ -58,7 +58,12 @@ export function ComposerModelPicker({
           <ChevronDown className="size-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-56 p-1.5">
+      <PopoverContent
+        side="top"
+        align="end"
+        collisionPadding={8}
+        className="dropdown-max-height w-56 overflow-y-auto overscroll-contain p-1.5"
+      >
         {select}
         <div className="mt-1 border-t border-border px-2 pt-2 pb-1 text-xs text-muted-foreground">
           {t('reasoning.title')}

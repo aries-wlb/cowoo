@@ -53,6 +53,7 @@ export function SelectContent({
   children,
   position = 'popper',
   sideOffset = 6,
+  collisionPadding = 8,
   ...props
 }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -61,13 +62,16 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
-          'z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95',
+          'dropdown-max-height z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95',
           className
         )}
         {...props}
       >
-        <SelectPrimitive.Viewport className="space-y-0.5">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="min-h-0 space-y-0.5 overscroll-contain">
+          {children}
+        </SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )

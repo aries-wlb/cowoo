@@ -54,6 +54,10 @@
   }
 }
 
+@utility dropdown-max-height {
+  max-height: min(20rem, var(--radix-popper-available-height, calc(100dvh - 1rem)));
+}
+
 /* Fades the bottom edge only while more content is below; a non-scrollable box has an inactive timeline, so no fade. */
 @utility scroll-fade-bottom {
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade-bottom)), transparent);
