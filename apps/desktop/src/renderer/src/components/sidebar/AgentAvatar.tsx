@@ -92,6 +92,8 @@ export const AgentAvatar = memo(function AgentAvatar({
 }: AgentAvatarProps) {
   const isBuiltin = agent.scope === 'builtin'
   const avatar = readAvatarAppearance(agent.config?.avatar)
+  const firstLine = limitAvatarText(avatar.text, 2)
+  const secondLine = avatar.text.slice(firstLine.length)
   return (
     <span
       data-slot="agent-avatar"
@@ -105,8 +107,11 @@ export const AgentAvatar = memo(function AgentAvatar({
       {avatar.image ? (
         <img src={avatar.image} alt="" className="size-full object-cover" />
       ) : avatar.text ? (
-        <span className={cn(limitAvatarText(avatar.text, 2) !== avatar.text && 'text-[0.5em]')}>
-          {avatar.text}
+        <span className="grid size-full content-center text-center [container-type:inline-size]">
+          <span className="text-[min(1em,46cqi)] leading-none">
+            {firstLine}
+            {secondLine && <span className="block">{secondLine}</span>}
+          </span>
         </span>
       ) : isBuiltin ? (
         <Sparkles className="size-1/2" />
