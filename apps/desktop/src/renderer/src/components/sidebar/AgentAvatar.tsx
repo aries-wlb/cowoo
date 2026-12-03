@@ -83,8 +83,6 @@ function agentGradient(agent: AgentAvatarProps['agent']): string {
   return `linear-gradient(${angle}deg, oklch(0.72 ${chroma} ${hue + drift}), oklch(0.55 ${chroma * 1.1} ${hue - drift / 2}))`
 }
 
-export const agentChipClass = 'rounded-[0.35em] bg-current/10 px-1 text-[0.9em] font-semibold'
-
 export const AgentAvatar = memo(function AgentAvatar({
   agent,
   size = 'md',
