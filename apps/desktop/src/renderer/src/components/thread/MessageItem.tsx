@@ -10,6 +10,7 @@ import { AgentContactPopover } from './AgentContactPopover'
 import { AgentMentionLink, renderTextWithMentions } from './AgentMentionText'
 import { ReferenceLabel } from './ReferenceLabel'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
+import { MessageTurnStatus } from './MessageTurnStatus'
 import { MessageAttachmentGallery } from './MessageAttachmentGallery'
 
 const REMARK_PLUGINS = [remarkGfm]
@@ -131,7 +132,7 @@ export const MessageItem = memo(function MessageItem({
           <button
             type="button"
             aria-label={sender.name}
-            className="absolute right-full top-3 mr-3 rounded-full transition hover:opacity-85"
+            className="absolute right-full top-3 mr-3 rounded-[28%] transition hover:opacity-85"
           >
             <AgentAvatar agent={sender} />
           </button>
@@ -164,14 +165,17 @@ export const MessageItem = memo(function MessageItem({
               {t('workspace.aborted', 'Stopped')}
             </span>
           )}
+          <MessageTurnStatus
+            status={message.status}
+            startedAt={message.createdAt}
+            completedAt={message.completedAt}
+          />
         </div>
 
         <ExecutionTraceFold
           renderReply={renderReply}
           steps={message.steps}
           streaming={isStreaming}
-          startedAt={message.createdAt}
-          completedAt={message.completedAt}
         />
 
         {message.content && (

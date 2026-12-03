@@ -31,9 +31,12 @@ describe('desktop translations', () => {
       if (!catalog) throw new Error(`Missing catalog for ${locale}`)
 
       const expected = catalogEntries(en)
+      const pluralKeys = expected.filter(({ key }) => key.endsWith('_other'))
       for (const category of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
         if (category !== 'one' && category !== 'other') {
-          expected.push({ key: `trace.commands_${category}`, placeholders: ['{{count}}'] })
+          for (const { key, placeholders } of pluralKeys) {
+            expected.push({ key: key.replace(/_other$/, `_${category}`), placeholders })
+          }
         }
       }
       expect(catalogEntries(catalog)).toEqual(

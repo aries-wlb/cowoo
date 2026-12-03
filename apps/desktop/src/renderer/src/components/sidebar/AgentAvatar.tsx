@@ -16,6 +16,20 @@ export const AVATAR_TONES = {
   slate: 'text-[oklch(0.48_0.05_250)] dark:text-[oklch(0.76_0.05_250)]'
 } satisfies Record<(typeof AVATAR_COLOR_KEYS)[number], string>
 
+// Hue/chroma anchors for avatar gradients, matching AVATAR_TONES.
+const TONE_HUES = {
+  blue: [264.376, 0.2],
+  green: [160, 0.15],
+  orange: [38, 0.17],
+  purple: [305, 0.18],
+  teal: [215, 0.14],
+  red: [24, 0.19],
+  pink: [350, 0.17],
+  amber: [75, 0.15],
+  lime: [120, 0.15],
+  slate: [250, 0.04]
+} satisfies Record<(typeof AVATAR_COLOR_KEYS)[number], readonly [number, number]>
+
 // Keep name-based colors stable for avatars without a saved tone.
 const DEFAULT_AGENT_TONES = ['green', 'orange', 'purple', 'teal'] as const
 
@@ -47,18 +61,29 @@ interface AgentAvatarProps {
   readonly className?: string
 }
 
-export function agentToneClass(agent: AgentAvatarProps['agent']) {
+function agentToneKey(agent: AgentAvatarProps['agent']): keyof typeof AVATAR_TONES {
   const tone = readAvatarAppearance(agent.config?.avatar).tone
   const defaultColor =
     agent.scope === 'builtin'
       ? 'blue'
       : DEFAULT_AGENT_TONES[hashString(agent.name) % DEFAULT_AGENT_TONES.length]
-  const color = (tone === undefined ? defaultColor : AVATAR_COLOR_KEYS[tone]) ?? 'blue'
-  return AVATAR_TONES[color]
+  return (tone === undefined ? defaultColor : AVATAR_COLOR_KEYS[tone]) ?? 'blue'
 }
 
-export const agentChipClass =
-  'rounded-md border border-current/20 bg-current/10 px-1 text-[0.9em] font-medium'
+export function agentToneClass(agent: AgentAvatarProps['agent']) {
+  return AVATAR_TONES[agentToneKey(agent)]
+}
+
+// Name-seeded hue drift and angle give each agent a distinct but stable gradient within its tone.
+function agentGradient(agent: AgentAvatarProps['agent']): string {
+  const [hue, chroma] = TONE_HUES[agentToneKey(agent)]
+  const seed = hashString(agent.id + agent.name)
+  const drift = (10 + (seed % 21)) * (seed & 32 ? 1 : -1)
+  const angle = 120 + ((seed >>> 6) % 50)
+  return `linear-gradient(${angle}deg, oklch(0.72 ${chroma} ${hue + drift}), oklch(0.55 ${chroma * 1.1} ${hue - drift / 2}))`
+}
+
+export const agentChipClass = 'rounded-[0.35em] bg-current/10 px-1 text-[0.9em] font-semibold'
 
 export const AgentAvatar = memo(function AgentAvatar({
   agent,
@@ -71,11 +96,11 @@ export const AgentAvatar = memo(function AgentAvatar({
     <span
       data-slot="agent-avatar"
       className={cn(
-        'inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-full bg-current/10 font-semibold tracking-tight',
+        'inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-[28%] font-semibold tracking-tight text-white',
         SIZE_CLASSES[size],
-        agentToneClass(agent),
         className
       )}
+      style={{ backgroundImage: agentGradient(agent) }}
     >
       {avatar.image ? (
         <img src={avatar.image} alt="" className="size-full object-cover" />

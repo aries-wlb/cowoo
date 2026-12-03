@@ -88,7 +88,7 @@ export function AgentAvatarEditor({
       <Button
         type="button"
         variant="ghost"
-        className="relative size-16 rounded-full p-0"
+        className="relative size-16 rounded-[28%] p-0"
         aria-label={t('agent.uploadAvatar')}
         title={t('agent.uploadAvatar')}
         onClick={() => input.current?.click()}
