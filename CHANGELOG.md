@@ -2,6 +2,40 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.0] - 2026-12-03
+
+Changes since `v0.8.2`:
+
+### Features
+
+- **desktop:** add a time picker for automation schedules (0df35ed)
+- **desktop:** edit automation schedules by frequency and local time (cc43d48)
+- select and enforce permission modes per agent (a294444)
+- stop an individual agent response from its message header (69d170e)
+- **desktop:** add Automations sidebar entry, list workspace, and editor dialog (d72baed)
+- **daemon:** add cron automation scheduler, HTTP routes, and MCP tools (da65d19)
+- **shared:** add automation domain schemas and daemon events (6e48b7f)
+- **daemon:** create project teammates in atomic batches (e14827c)
+- manage project archiving and deletion from the desktop (9560558)
+- **desktop:** improve agent messages and localize tool traces (0e80b9f)
+- **website:** add product landing page (3273cf7)
+
+### Bug Fixes
+
+- **desktop:** clear thread highlights in the automations view (69090a5)
+- **desktop:** constrain dropdown height to available space (3eec280)
+- **daemon:** isolate child agent output from parent turns (129a0e4)
+- **daemon:** clarify ownership of task-level delegation (fd317f1)
+- **daemon:** enable scoped writes in Codex workspaces (9098e10)
+- resolve agent working directories from current mounts (5ac3a47)
+- report context usage across agent engines (a215c3a)
+- **desktop:** build and watch daemon dependencies during development (67b8747)
+
+### Styling
+
+- **desktop:** separate the automation title from its form (25d6ee5)
+- **desktop:** add icons to agent permission choices (a85bda0)
+
 ## [v0.8.2] - 2026-12-03
 
 Changes since `v0.8.1`:
