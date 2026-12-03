@@ -9,7 +9,7 @@ import {
   saveFile
 } from './workspace-file-browser.js'
 
-it('browses mounted folders and reads external links without exposing an external directory tree', async () => {
+it('browses linked directories by their workspace aliases and confines writes to mounted targets', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'cowoo-file-test-'))
   try {
     const root = join(temp, 'workspace'),
@@ -22,9 +22,10 @@ it('browses mounted folders and reads external links without exposing an externa
     await writeFile(join(outside, 'notes.md'), 'Notes')
     const workspace = { root, mounts: [{ name: 'repo', path: repo }] }
     expect((await listWorkspaceDirectory(workspace, 'repo')).map((e) => e.name)).toEqual([
+      'external',
       'readme.md'
     ])
-    for (const path of ['repo/../outside', 'repo/external', outside])
+    for (const path of ['repo/../outside', outside])
       await expect(listWorkspaceDirectory(workspace, path)).rejects.toThrow()
     for (const path of [
       'readme.md',
@@ -37,6 +38,20 @@ it('browses mounted folders and reads external links without exposing an externa
         content: '# Project'
       })
     }
+    await symlink(repo, join(outside, 'back'), 'dir')
+    expect(await listWorkspaceDirectory(workspace, 'repo/external')).toEqual([
+      { name: 'notes.md', path: 'repo/external/notes.md', directory: false }
+    ])
+    await expect(listWorkspaceDirectory(workspace, 'repo/external/back')).rejects.toThrow('cycle')
+    const alias = join(root, 'repo', 'external', 'notes.md')
+    expect(await previewFile(workspace, 'repo/external/notes.md')).toMatchObject({
+      path: alias,
+      workspacePath: 'repo/external/notes.md',
+      content: 'Notes'
+    })
+    await expect(
+      saveFile(workspace, alias, { revision: 'any', content: 'Blocked' })
+    ).rejects.toThrow('File outside workspace')
     const original = await previewFile(workspace, 'readme.md')
     if (!('revision' in original)) throw new Error('Expected text preview')
     const saved = await saveFile(workspace, original.path, {

@@ -43,8 +43,14 @@ export async function listWorkspaceDirectory(
   const mount = workspace.mounts.find((item) => item.name === name)
   if (!mount || parts.some((part) => !part || part === '..' || part === '.'))
     throw new Error('Invalid workspace directory')
-  const dir = await realpath(join(mount.path, ...parts))
-  if ((await workspacePath(workspace, dir)) === null) throw new Error('Directory outside workspace')
+  let dir = await realpath(mount.path)
+  const ancestors = new Set([dir])
+  for (const part of parts) {
+    if (part.includes(sep) || isAbsolute(part)) throw new Error('Invalid workspace directory')
+    dir = await realpath(join(dir, part))
+    if (ancestors.has(dir)) throw new Error('Directory cycle')
+    ancestors.add(dir)
+  }
   const entries = await readdir(dir, { withFileTypes: true })
   const result: WorkspaceFileEntry[] = []
   for (const entry of entries) {
@@ -54,13 +60,7 @@ export async function listWorkspaceDirectory(
       if (!target) continue
       const info = await stat(target).catch(() => null)
       directory = Boolean(info?.isDirectory())
-      if (
-        directory &&
-        (target === dir ||
-          dir.startsWith(target + sep) ||
-          (await workspacePath(workspace, target)) === null)
-      )
-        continue
+      if (directory && (ancestors.has(target) || dir.startsWith(target + sep))) continue
       if (!directory && !info?.isFile()) continue
     } else if (!directory && !entry.isFile()) continue
     result.push({ name: entry.name, path: `${path}/${entry.name}`, directory })
@@ -70,7 +70,7 @@ export async function listWorkspaceDirectory(
   )
 }
 
-async function resolveFilePath(workspace: FileWorkspace, path: string) {
+function resolveFilePath(workspace: FileWorkspace, path: string) {
   const absolute = path.startsWith(`~${sep}`) ? join(homedir(), path.slice(2)) : path
   let target = resolve(workspace.root, absolute)
   if (
@@ -80,7 +80,7 @@ async function resolveFilePath(workspace: FileWorkspace, path: string) {
   ) {
     target = resolve(workspace.mounts[0]!.path, absolute)
   }
-  return realpath(target)
+  return target
 }
 
 async function readFileBytes(canonical: string, limit: number) {
@@ -128,7 +128,7 @@ const imageTypes: Record<string, string> = {
 }
 
 export async function readPreviewImage(workspace: FileWorkspace, path: string) {
-  const canonical = await resolveFilePath(workspace, path)
+  const canonical = await realpath(resolveFilePath(workspace, path))
   const mime = imageTypes[extname(canonical).toLowerCase()]
   if (!mime) throw new Error('Unsupported image')
   const { bytes } = await readFileBytes(canonical, 16 * 1024 * 1024)
@@ -139,8 +139,23 @@ export async function previewFile(
   workspace: FileWorkspace,
   path: string
 ): Promise<FileBrowserPreview> {
-  const canonical = await resolveFilePath(workspace, path)
-  const location = { path: canonical, workspacePath: await workspacePath(workspace, canonical) }
+  const requested = resolveFilePath(workspace, path)
+  const canonical = await realpath(requested)
+  let logical: string | null = null
+  for (const mount of workspace.mounts) {
+    for (const base of [join(workspace.root, mount.name), mount.path]) {
+      const rest = relative(base, requested)
+      if (rest !== '..' && !rest.startsWith(`..${sep}`) && !isAbsolute(rest)) {
+        logical = [mount.name, ...rest.split(sep).filter(Boolean)].join('/')
+        break
+      }
+    }
+    if (logical !== null) break
+  }
+  const location = {
+    path: logical === null ? canonical : requested,
+    workspacePath: logical ?? (await workspacePath(workspace, canonical))
+  }
   if (imageTypes[extname(canonical).toLowerCase()]) return { ...location, kind: 'image' }
   try {
     const { content, revision } = await readTextFile(canonical)
@@ -154,7 +169,7 @@ export class FileEditConflict extends Error {}
 const savingFiles = new Set<string>()
 
 export async function saveFile(workspace: FileWorkspace, path: string, input: SaveFileInput) {
-  const target = await resolveFilePath(workspace, path)
+  const target = await realpath(resolveFilePath(workspace, path))
   if ((await workspacePath(workspace, target)) === null) throw new Error('File outside workspace')
   if (savingFiles.has(target)) throw new FileEditConflict('Another save is in progress')
   savingFiles.add(target)
