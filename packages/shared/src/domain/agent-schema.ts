@@ -95,7 +95,11 @@ export function defaultAgentPermission(
   engine: EngineKind,
   autoApprove: boolean
 ): AgentPermissionMode {
-  return autoApprove && agentPermissionModes(engine).includes('auto') ? 'auto' : 'ask'
+  if (!autoApprove) return 'ask'
+  const modes = agentPermissionModes(engine)
+  if (modes.includes('auto')) return 'auto'
+  if (modes.includes('accept-edits')) return 'accept-edits'
+  return 'ask'
 }
 
 export const AgentSchema = z.object({
