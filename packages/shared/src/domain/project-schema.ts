@@ -24,26 +24,46 @@ export const ProjectSchema = z.object({
 })
 export type Project = z.infer<typeof ProjectSchema>
 
-export const CreateProjectInputSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  repoPaths: z.array(z.string().trim().min(1)),
-  defaultWorkspaceMode: WorkspaceModeSchema.default('local'),
-  onboarding: z
-    .object({
-      language: SupportedUiLocaleSchema,
-      emptyWelcome: z.string().trim().min(1).max(2000),
-      reviewWelcome: z.string().trim().min(1).max(2000)
-    })
-    .optional()
-})
+export const CreateProjectInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    repoPaths: z.array(z.string().trim().min(1)),
+    defaultWorkspaceMode: WorkspaceModeSchema.default('local'),
+    onboarding: z
+      .object({
+        language: SupportedUiLocaleSchema,
+        emptyWelcome: z.string().trim().min(1).max(2000),
+        reviewWelcome: z.string().trim().min(1).max(2000)
+      })
+      .optional()
+  })
+  .superRefine((data, ctx) => {
+    if (data.defaultWorkspaceMode === 'local' && data.repoPaths.length > 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['repoPaths'],
+        message: 'Local mode supports at most one linked folder.'
+      })
+    }
+  })
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>
 
-export const UpdateProjectInputSchema = z.object({
-  managerAgentId: z.string().min(1).optional(),
-  name: z.string().trim().min(1).max(80).optional(),
-  repoPaths: z.array(z.string().trim().min(1)).optional(),
-  defaultWorkspaceMode: WorkspaceModeSchema.optional()
-})
+export const UpdateProjectInputSchema = z
+  .object({
+    managerAgentId: z.string().min(1).optional(),
+    name: z.string().trim().min(1).max(80).optional(),
+    repoPaths: z.array(z.string().trim().min(1)).optional(),
+    defaultWorkspaceMode: WorkspaceModeSchema.optional()
+  })
+  .superRefine((data, ctx) => {
+    if (data.defaultWorkspaceMode === 'local' && data.repoPaths && data.repoPaths.length > 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['repoPaths'],
+        message: 'Local mode supports at most one linked folder.'
+      })
+    }
+  })
 export type UpdateProjectInput = z.infer<typeof UpdateProjectInputSchema>
 
 export const InspectPathsInputSchema = z.object({

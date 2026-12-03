@@ -8,7 +8,7 @@ import {
   unlinkSync
 } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import type { ProjectRepo } from '@cowoo/shared'
+import type { ProjectRepo, WorkspaceMode } from '@cowoo/shared'
 import {
   projectAgentsDir,
   projectWorkspaceDir,
@@ -37,6 +37,15 @@ export function inspectRepoPaths(repoPaths: readonly string[]): ProjectRepo[] {
       isGit: existsSync(join(absPath, '.git'))
     }
   })
+}
+
+export function assertWorkspaceModeRepos(mode: WorkspaceMode, repos: readonly ProjectRepo[]): void {
+  if (mode === 'local' && repos.length > 1) {
+    throw new Error('Local mode supports at most one linked folder.')
+  }
+  if (mode === 'worktree' && repos.some((repo) => !repo.isGit)) {
+    throw new Error('Worktree mode requires every linked folder to be a Git repository.')
+  }
 }
 
 export function hasProjectContent(repos: readonly ProjectRepo[]): boolean {

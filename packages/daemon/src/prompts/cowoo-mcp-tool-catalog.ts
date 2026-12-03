@@ -138,7 +138,7 @@ export const CREATE_AGENT_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
 export const WORKTREE_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
   name: COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
   description:
-    'Provision isolated Git worktrees for selected repositories in the active Thread (available only to the current project coordinator).',
+    'Provision isolated Git worktrees on demand for selected repositories in the active task Thread.',
   inputSchema: {
     type: 'object',
     properties: {

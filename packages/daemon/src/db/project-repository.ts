@@ -20,10 +20,10 @@ import type {
   CreateProjectResult,
   EngineKind,
   CreateThreadInput,
-  UpdateAgentInput,
   Project,
   Thread,
   ThreadStatus,
+  UpdateAgentInput,
   UpdateProjectInput,
   UpdateThreadInput,
   WorktreeRef
@@ -37,6 +37,7 @@ import {
   PROJECT_MANAGER_SCOPE
 } from '../prompts/project-manager.js'
 import {
+  assertWorkspaceModeRepos,
   hasProjectContent,
   inspectRepoPaths,
   provisionProjectWorkspace
@@ -85,6 +86,7 @@ export class ProjectRepository {
     const now = Date.now()
     const id = randomUUID()
     const repos = inspectRepoPaths(input.repoPaths)
+    assertWorkspaceModeRepos(input.defaultWorkspaceMode, repos)
     const hasContent = hasProjectContent(repos)
     const project: Project = {
       id,
@@ -142,6 +144,7 @@ export class ProjectRepository {
     const nextName = input.name ?? existing.name
     const nextMode = input.defaultWorkspaceMode ?? existing.defaultWorkspaceMode
     const nextRepos = input.repoPaths ? inspectRepoPaths(input.repoPaths) : existing.repos
+    assertWorkspaceModeRepos(nextMode, nextRepos)
     const now = Date.now()
 
     this.db
@@ -353,20 +356,13 @@ export class ProjectRepository {
     const project = this.getProjectById(input.projectId)
     const workspaceMode = input.workspaceMode ?? project?.defaultWorkspaceMode ?? 'local'
     const title = input.title ?? 'New Thread'
+    const source = input.title === undefined ? 'pending' : 'manual'
     this.db
       .prepare(
         `INSERT INTO threads (id, project_id, title, title_source, workspace_mode, worktrees_json, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, '[]', 'idle', ?, ?)`
       )
-      .run(
-        id,
-        input.projectId,
-        title,
-        input.title === undefined ? 'pending' : 'manual',
-        workspaceMode,
-        now,
-        now
-      )
+      .run(id, input.projectId, title, source, workspaceMode, now, now)
 
     return {
       id,

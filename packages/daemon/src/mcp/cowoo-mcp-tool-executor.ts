@@ -109,13 +109,17 @@ function isProjectManager(db: DatabaseSync, caller: CowooMcpCallerContext): bool
   )
 }
 
+function isDirectThread(db: DatabaseSync, threadId: string): boolean {
+  return Boolean(
+    db.prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL').get(threadId)
+  )
+}
+
 export function listCowooMcpToolsForCaller(
   db: DatabaseSync,
   caller: CowooMcpCallerContext
 ): CowooMcpToolDefinition[] {
-  const isDirect = db
-    .prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL')
-    .get(caller.threadId)
+  const isDirect = isDirectThread(db, caller.threadId)
   // Keep task-thread MCP tool schemas stable across turns so KV prompt caches stay intact.
   const tools = BASE_COWOO_MCP_TOOLS.filter((tool) => {
     if (
@@ -128,9 +132,10 @@ export function listCowooMcpToolsForCaller(
     return true
   })
   const withAutomations = [...tools, ...AUTOMATION_MCP_TOOLS]
+  const withWorktree = isDirect ? withAutomations : [...withAutomations, WORKTREE_COWOO_MCP_TOOL]
   return isProjectManager(db, caller)
-    ? [...withAutomations, WORKTREE_COWOO_MCP_TOOL, CREATE_AGENT_COWOO_MCP_TOOL]
-    : withAutomations
+    ? [...withWorktree, CREATE_AGENT_COWOO_MCP_TOOL]
+    : withWorktree
 }
 
 export function executeCowooMcpTool(
@@ -322,11 +327,8 @@ export function executeCowooMcpTool(
       }
 
       case COWOO_MCP_TOOL_NAMES.setupThreadWorktree: {
-        if (!isProjectManager(deps.db, caller)) {
-          return textResult(
-            'Only the current project coordinator may provision thread worktrees.',
-            true
-          )
+        if (isDirectThread(deps.db, caller.threadId)) {
+          return textResult('Thread worktrees cannot be provisioned from a direct chat.', true)
         }
         const parsed = SetupThreadWorktreeToolInputSchema.safeParse(rawArgs)
         if (!parsed.success) {

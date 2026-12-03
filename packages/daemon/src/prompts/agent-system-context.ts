@@ -24,7 +24,7 @@ export function buildAgentSystemContext(
   const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
   const { cwd, mounts } = workspace
   const layout =
-    mounts.length === 1
+    mounts.length === 1 && cwd === mounts[0]!.path
       ? `The current directory is the linked folder ${JSON.stringify(mounts[0]!.name)}. Read project instructions and manifests relative to this directory.`
       : mounts.length === 0
         ? 'No directories are mounted in this workspace.'
@@ -40,13 +40,16 @@ export function buildAgentSystemContext(
       : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
   ]
 
+  const gitRepos = project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
+  const needsWorktreeGuidance =
+    !directChat && project.defaultWorkspaceMode === 'worktree' && gitRepos.length > 0
+
   if (agent.id === project.managerAgentId) {
     sections.push(
       'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. ' +
         MANAGER_ROUTING_GUIDANCE
     )
-    const gitRepos = project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
-    if (!directChat && project.defaultWorkspaceMode === 'worktree' && gitRepos.length > 0) {
+    if (needsWorktreeGuidance) {
       sections.push(
         `Workspace Isolation (Worktree Mode): This project uses worktree mode by default. Available Git repositories: ${gitRepos.join(', ')}. ` +
           'When a user request requires code changes, call setup_thread_worktree on demand before handing off implementation work to specialist agents. ' +
@@ -55,8 +58,16 @@ export function buildAgentSystemContext(
       )
     }
     if (directChat) sections.push(`Project Roster:\n${roster}`)
-  } else if (directChat) {
-    sections.push('Work on the user’s request yourself in this direct conversation.')
+  } else {
+    if (needsWorktreeGuidance && mounts.length === 0) {
+      sections.push(
+        `Workspace Isolation (Worktree Mode): This project uses worktree mode by default, and no repository worktrees have been provisioned in this thread yet. Available Git repositories: ${gitRepos.join(', ')}. ` +
+          'If this task requires reading or modifying repository code, call setup_thread_worktree on demand for only the repositories you need before starting work.'
+      )
+    }
+    if (directChat) {
+      sections.push('Work on the user’s request yourself in this direct conversation.')
+    }
   }
 
   if (identity) {

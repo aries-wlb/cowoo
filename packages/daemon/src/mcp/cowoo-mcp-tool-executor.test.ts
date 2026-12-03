@@ -181,24 +181,24 @@ describe('Cowoo MCP tool executor', () => {
       )
       expect(selfRes.isError).toBe(true)
 
-      // Only the current coordinator may set up worktrees.
+      // Both task-thread specialists and the coordinator can provision worktrees on demand.
       expect(
         listCowooMcpToolsForCaller(cowooDb.db, feCaller).some(
           (t) => t.name === COWOO_MCP_TOOL_NAMES.setupThreadWorktree
         )
-      ).toBe(false)
+      ).toBe(true)
       expect(
         listCowooMcpToolsForCaller(cowooDb.db, builtinCaller).some(
           (t) => t.name === COWOO_MCP_TOOL_NAMES.setupThreadWorktree
         )
       ).toBe(true)
-      const forbidden = executeCowooMcpTool(
+      const allowed = executeCowooMcpTool(
         { db: cowooDb.db, memoryStore },
         feCaller,
         COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
         { repos: ['demo'] }
       )
-      expect(forbidden.isError).toBe(true)
+      expect(allowed.isError).not.toBe(true)
     } finally {
       cowooDb.close()
     }
@@ -298,22 +298,41 @@ describe('Cowoo MCP tool executor', () => {
   })
 })
 
-it('transfers both manager tools within a project and revokes the original manager immediately', () => {
+it('transfers create_agent within a project and allows task-thread agents to provision worktrees', () => {
   const { repo, cowooDb, memoryStore, project, fe, builtin, builtinCaller, feCaller } =
     createFixture()
   try {
     expect(project.managerAgentId).toBe(builtin.id)
     expect(repo.updateProject(project.id, { managerAgentId: fe.id })?.managerAgentId).toBe(fe.id)
-    for (const name of ['create_agent', 'setup_thread_worktree']) {
-      expect(listCowooMcpToolsForCaller(cowooDb.db, feCaller).map((t) => t.name)).toContain(name)
-      expect(
-        listCowooMcpToolsForCaller(cowooDb.db, builtinCaller).map((t) => t.name)
-      ).not.toContain(name)
-      expect(
-        executeCowooMcpTool({ db: cowooDb.db, memoryStore }, builtinCaller, name, {}).content[0]
-          ?.text
-      ).toContain('Only the current project coordinator')
-    }
+    expect(listCowooMcpToolsForCaller(cowooDb.db, feCaller).map((t) => t.name)).toContain(
+      'create_agent'
+    )
+    expect(listCowooMcpToolsForCaller(cowooDb.db, builtinCaller).map((t) => t.name)).not.toContain(
+      'create_agent'
+    )
+    expect(
+      executeCowooMcpTool({ db: cowooDb.db, memoryStore }, builtinCaller, 'create_agent', {})
+        .content[0]?.text
+    ).toContain('Only the current project coordinator')
+
+    // Both coordinator and specialist agents can provision worktrees in task threads.
+    expect(listCowooMcpToolsForCaller(cowooDb.db, feCaller).map((t) => t.name)).toContain(
+      'setup_thread_worktree'
+    )
+    expect(listCowooMcpToolsForCaller(cowooDb.db, builtinCaller).map((t) => t.name)).toContain(
+      'setup_thread_worktree'
+    )
+
+    const directThread = repo.getOrCreateDirectThread(project.id, fe.id)!
+    const directCaller = { ...feCaller, threadId: directThread.id }
+    expect(listCowooMcpToolsForCaller(cowooDb.db, directCaller).map((t) => t.name)).not.toContain(
+      'setup_thread_worktree'
+    )
+    expect(
+      executeCowooMcpTool({ db: cowooDb.db, memoryStore }, directCaller, 'setup_thread_worktree', {
+        repos: ['frontend']
+      }).content[0]?.text
+    ).toContain('direct chat')
     expect(repo.setAgentArchived(fe.id, true)).toEqual({ error: 'manager' })
     const other = repo.createProject({
       name: 'Other',

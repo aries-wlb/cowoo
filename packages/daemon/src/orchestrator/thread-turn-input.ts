@@ -13,8 +13,9 @@ import type {
   AgentTurnImageAttachment,
   AgentTurnInput
 } from '../engines/engine-adapter-contract.js'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { fileWorkspace } from '../workspace/thread-workspace.js'
+import { provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
@@ -47,9 +48,15 @@ export function buildThreadTurnInput(
 ): AgentTurnInput {
   const { project, thread, teammates, agent } = params
   const { root, mounts } = fileWorkspace(deps.paths, project, thread)
-  const singleMount = mounts.length === 1 ? mounts[0] : undefined
+  // In worktree mode, direct chats always run inside workspace-0 with symlinked repos (even for 1 repo).
+  const isWorktreeDirectChat =
+    project.defaultWorkspaceMode === 'worktree' && thread.workspaceMode === 'local'
+  if (isWorktreeDirectChat && project.repos.length > 0 && !existsSync(root)) {
+    provisionProjectWorkspace(deps.paths, project.id, project.repos)
+  }
+  const singleMount = !isWorktreeDirectChat && mounts.length === 1 ? mounts[0] : undefined
   const cwd = singleMount?.path ?? root
-  if (!mounts.length) mkdirSync(root, { recursive: true })
+  if (!mounts.length || !singleMount) mkdirSync(root, { recursive: true })
 
   const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
   const prompt = appendTurnSystemNotes(params.prompt, {

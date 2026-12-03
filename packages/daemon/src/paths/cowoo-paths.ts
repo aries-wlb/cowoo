@@ -24,7 +24,7 @@ export function resolveCowooPaths(customRootDir?: string): CowooPaths {
 }
 
 export function projectWorkspaceDir(paths: CowooPaths, projectId: string): string {
-  return join(paths.projectsDir, projectId, 'workspace')
+  return join(paths.projectsDir, projectId, 'workspace-0')
 }
 
 export function projectAgentsDir(paths: CowooPaths, projectId: string): string {

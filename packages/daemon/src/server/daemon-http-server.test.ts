@@ -120,7 +120,7 @@ it('opens a Manager chat and starts familiarization only for existing project co
   const repoPath = join(home, 'linked')
   const secondRepoPath = join(home, 'second')
   mkdirSync(join(repoPath, '.git'), { recursive: true })
-  mkdirSync(secondRepoPath)
+  mkdirSync(join(secondRepoPath, '.git'), { recursive: true })
   const runTurn = vi
     .spyOn(ClaudeSdkAdapter.prototype, 'runTurn')
     .mockImplementation(async function* () {
@@ -186,13 +186,13 @@ it('opens a Manager chat and starts familiarization only for existing project co
     const duplicate = await request('/api/projects', {
       name: 'existing',
       repoPaths: [secondRepoPath, repoPath],
-      defaultWorkspaceMode: 'local'
+      defaultWorkspaceMode: 'worktree'
     })
     expect(duplicate.status).toBe(409)
     expect((await (await request('/api/projects')).json()).projects).toHaveLength(3)
     expect(runTurn).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        cwd: join(daemon.paths.projectsDir, existing.project.id, 'workspace'),
+        cwd: join(daemon.paths.projectsDir, existing.project.id, 'workspace-0'),
         prompt: expect.stringContaining('Use read-only operations on project files'),
         systemContext: expect.stringContaining(
           'Leave implementation and testing to specialist agents'

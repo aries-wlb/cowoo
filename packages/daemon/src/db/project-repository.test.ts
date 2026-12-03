@@ -186,7 +186,7 @@ describe('ProjectRepository', () => {
     tempDirs.push(root)
     const repoA = join(root, 'frontend')
     const repoB = join(root, 'backend')
-    mkdirSync(repoA, { recursive: true })
+    mkdirSync(join(repoA, '.git'), { recursive: true })
     mkdirSync(join(repoB, '.git'), { recursive: true })
 
     const paths = resolveCowooPaths(join(root, '.cowoo'))
@@ -201,7 +201,7 @@ describe('ProjectRepository', () => {
 
       expect(repo.getProjectById(created.id)?.name).toBe('beasy')
       expect(repo.listProjectAgents(created.id).map((a) => a.name)).toEqual(['Lead'])
-      expect(existsSync(join(paths.projectsDir, created.id, 'workspace', 'frontend'))).toBe(true)
+      expect(existsSync(join(paths.projectsDir, created.id, 'workspace-0', 'frontend'))).toBe(true)
 
       const updated = repo.updateProject(created.id, {
         name: 'beasy-v2',
@@ -210,10 +210,10 @@ describe('ProjectRepository', () => {
       })
       expect(updated?.defaultWorkspaceMode).toBe('worktree')
       expect(updated?.repos.map((r) => ({ name: r.name, isGit: r.isGit }))).toEqual([
-        { name: 'frontend', isGit: false },
+        { name: 'frontend', isGit: true },
         { name: 'backend', isGit: true }
       ])
-      expect(existsSync(join(paths.projectsDir, created.id, 'workspace', 'backend'))).toBe(true)
+      expect(existsSync(join(paths.projectsDir, created.id, 'workspace-0', 'backend'))).toBe(true)
     } finally {
       db.close()
     }
@@ -246,6 +246,33 @@ describe('ProjectRepository', () => {
         'Hello'
       )
       expect(agentDirect.workspaceMode).toBe('local')
+
+      const nonGit = join(root, 'plain-notes')
+      mkdirSync(nonGit, { recursive: true })
+      const gitOne = join(root, 'git-one')
+      const gitTwo = join(root, 'git-two')
+      mkdirSync(join(gitOne, '.git'), { recursive: true })
+      mkdirSync(join(gitTwo, '.git'), { recursive: true })
+
+      expect(() =>
+        repo.createProject({
+          name: 'BadLocal',
+          repoPaths: [gitOne, gitTwo],
+          defaultWorkspaceMode: 'local'
+        })
+      ).toThrow('Local mode supports at most one linked folder.')
+
+      expect(() =>
+        repo.createProject({
+          name: 'BadWorktree',
+          repoPaths: [gitOne, nonGit],
+          defaultWorkspaceMode: 'worktree'
+        })
+      ).toThrow('Worktree mode requires every linked folder to be a Git repository.')
+
+      expect(() => repo.updateProject(project.id, { repoPaths: [gitOne, nonGit] })).toThrow(
+        'Worktree mode requires every linked folder to be a Git repository.'
+      )
     } finally {
       db.close()
     }
