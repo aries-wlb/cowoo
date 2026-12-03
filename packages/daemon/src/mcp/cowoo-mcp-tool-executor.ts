@@ -31,9 +31,11 @@ import {
 import {
   BASE_COWOO_MCP_TOOLS,
   CREATE_AGENT_COWOO_MCP_TOOL,
+  SESSION_CONTEXT_COWOO_MCP_TOOLS,
   WORKTREE_COWOO_MCP_TOOL,
   type CowooMcpToolDefinition
 } from '../prompts/cowoo-mcp-tool-catalog.js'
+import type { SessionContextService } from '../sessions/session-context-loader.js'
 
 export type { CowooMcpToolDefinition } from '../prompts/cowoo-mcp-tool-catalog.js'
 
@@ -55,6 +57,7 @@ export interface CowooMcpExecutorDeps {
   readonly automationStore?: AutomationStore
   readonly onAutomationUpdated?: (automation: Automation) => void
   readonly onAutomationDeleted?: (automationId: string) => void
+  readonly sessionContextService?: SessionContextService
   readonly onSetThreadTitle?: (caller: CowooMcpCallerContext, title: string) => boolean
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
@@ -117,7 +120,8 @@ function isDirectThread(db: DatabaseSync, threadId: string): boolean {
 
 export function listCowooMcpToolsForCaller(
   db: DatabaseSync,
-  caller: CowooMcpCallerContext
+  caller: CowooMcpCallerContext,
+  sessionContextService?: SessionContextService
 ): CowooMcpToolDefinition[] {
   const isDirect = isDirectThread(db, caller.threadId)
   // Keep task-thread MCP tool schemas stable across turns so KV prompt caches stay intact.
@@ -132,7 +136,10 @@ export function listCowooMcpToolsForCaller(
     return true
   })
   const withAutomations = [...tools, ...AUTOMATION_MCP_TOOLS]
-  const withWorktree = isDirect ? withAutomations : [...withAutomations, WORKTREE_COWOO_MCP_TOOL]
+  const withSessionTools = sessionContextService?.hasAuthorizedSessionsForThread(caller.threadId)
+    ? [...withAutomations, ...SESSION_CONTEXT_COWOO_MCP_TOOLS]
+    : withAutomations
+  const withWorktree = isDirect ? withSessionTools : [...withSessionTools, WORKTREE_COWOO_MCP_TOOL]
   return isProjectManager(db, caller)
     ? [...withWorktree, CREATE_AGENT_COWOO_MCP_TOOL]
     : withWorktree

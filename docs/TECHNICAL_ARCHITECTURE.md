@@ -194,9 +194,17 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 * In Codex Auto and Full access modes, the Codex subprocess preapproves every built-in Cowoo MCP tool, including handoff and worktree setup. Cowoo validates each call against its scoped MCP endpoint and applies the thread relay policy and handoff guard before dispatch.
 * **MCP Tools**:
   * Memory (all agents, sandboxed): `update_identity`, `write_memory`, `read_memory`, `list_memories`, `delete_memory`
+  * Session Context (all agents, read-only & Depth = 1): `read_session_context`, `search_session_context` (scoped to `thread_referenced_sessions` whitelist by default, or enabled project sessions under `project_search`)
   * Collaboration (all agents): `handoff_to_agent`
   * Current project manager: `setup_thread_worktree`, `create_agent`
     * `create_agent` requires an active coordinator turn in the current project preceded by a user message in the same thread, which excludes the automatic familiarization turn. It accepts `name`, `scope_summary`, `identity_md`, optional `engine`, and optional `model`. The same tool accepts `{ agents: [definition, ...] }` to create a team atomically. The batch response contains an `agents` array in request order. An invalid definition, conflicting name, or identity-write failure leaves the roster unchanged. The single-definition form returns one agent as before. Each definition creates a project-scoped agent with an identity, rejects duplicate names in the project roster, and broadcasts `agent_updated`. With no engine specified it uses the coordinator's engine.
+
+### 3.4 Live Read-Only External Sessions & Unified Session Context
+
+* **Zero-Migration Read-Through (`packages/daemon/src/sessions/`)**: Cowoo never copies external transcripts into `cowoo.db`. Read-only providers (`AntigravitySessionProvider`, `CodexSessionProvider`, `CursorSessionProvider`, `ClaudeSessionProvider`) read local SQLite (`node:sqlite` `readOnly: true` + `PRAGMA query_only = ON` + short `busy_timeout`) and JSONL / `.jsonl.zst` (`node:zlib` `zstdDecompressSync`) live alongside `CowooInternalSessionProvider`.
+* **Four-Layer Cowoo Anti-Echo Filter (`cowoo-origin-filter.ts`)**: Excludes Cowoo-spawned native sessions from external listings via (1) `~/.cowoo/` workspace path isolation, (2) protocol client `originator = 'cowoo'` filtering, (3) permanent `owned_native_sessions` tombstone table (Migration 17, no cascade delete), and (4) lazy opening system-context fingerprint detection.
+* **Project Attribution & Live Watch (`session-project-matcher.ts`, `session-live-watcher.ts`)**: Matches external `cwd`/`workspace_uris` by canonical `realpath` prefix (deepest project wins) and `.git` `commondir` for external worktrees without spawning `git`. Active read-only center views register on-demand throttled `fs.watch` listeners emitting `external_session_updated` WebSocket events.
+* **Two-Tier Context Injection (`session-context-loader.ts`)**: Extends `WorkspaceMentionSchema` with `kind: 'session'` (`@[session:<source>:<id>|<title>]`) and persists per-thread whitelists in `thread_referenced_sessions` (Migration 17). Referenced sessions under 4,000 cleaned chars inline directly into the turn prompt; larger sessions inject metadata + recent turns and unlock `read_session_context` / `search_session_context` MCP tools, stripping nested `<referenced_session>` blocks to enforce Depth = 1.
 
 ---
 

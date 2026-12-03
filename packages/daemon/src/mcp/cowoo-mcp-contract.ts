@@ -28,6 +28,20 @@ export const HandoffToAgentToolInputSchema = CreateHandoffInputSchema
 
 export const SetThreadTitleInputSchema = z.object({ title: z.string().trim().min(1).max(120) })
 
+export const ReadSessionContextToolInputSchema = z.object({
+  session_ref: z.string().trim().min(1).max(200),
+  mode: z.enum(['outline', 'recent', 'range']).default('recent'),
+  start_turn: z.number().int().positive().optional(),
+  limit: z.number().int().min(1).max(40).optional(),
+  include_tool_output: z.boolean().optional()
+})
+
+export const SearchSessionContextToolInputSchema = z.object({
+  session_ref: z.string().trim().min(1).max(200),
+  query: z.string().trim().min(1).max(200),
+  limit: z.number().int().min(1).max(25).optional()
+})
+
 export const COWOO_MCP_TOOL_NAMES = {
   setThreadTitle: 'set_thread_title',
   updateIdentity: 'update_identity',
@@ -37,5 +51,7 @@ export const COWOO_MCP_TOOL_NAMES = {
   deleteMemory: 'delete_memory',
   handoffToAgent: 'handoff_to_agent',
   createAgent: 'create_agent',
-  setupThreadWorktree: 'setup_thread_worktree'
+  setupThreadWorktree: 'setup_thread_worktree',
+  readSessionContext: 'read_session_context',
+  searchSessionContext: 'search_session_context'
 } as const

@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
+import { beginSessionPointerDrag } from '@/state/session-drag-data'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
 import { useThreadRowStatus } from './use-thread-row-status'
@@ -33,6 +35,7 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
   const [request, setRequest] = useState({ busy: false, error: '' })
   const { busy, error } = request
   const trigger = useRef<HTMLButtonElement>(null)
+  const draggingRef = useRef(false)
   const store = useWorkspaceStore.getState
   const { RowIcon, running, highlight, iconLabel } = useThreadRowStatus(thread)
   const PinIcon = thread.pinned ? PinOff : Pin
@@ -64,7 +67,20 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
           <button
             ref={trigger}
             type="button"
-            onClick={() => store().selectThread(thread.projectId, thread.id)}
+            onPointerDown={(event) => {
+              beginSessionPointerDrag(
+                event,
+                { source: 'cowoo', sessionId: thread.id, title: thread.title },
+                (dragging) => {
+                  draggingRef.current = dragging
+                }
+              )
+            }}
+            onClick={() => {
+              if (draggingRef.current) return
+              useExternalSessionsStore.getState().closeExternalSession(store().daemon)
+              store().selectThread(thread.projectId, thread.id)
+            }}
             className={cn(
               'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
               active

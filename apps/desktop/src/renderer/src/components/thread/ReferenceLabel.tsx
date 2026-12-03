@@ -1,22 +1,31 @@
-import { displayWorkspacePath, mentionName, type WorkspaceMention } from '@cowoo/shared'
+import {
+  displayWorkspacePath,
+  mentionName,
+  parseSessionRefKey,
+  type ExternalSessionSourceKind,
+  type WorkspaceMention
+} from '@cowoo/shared'
 import { FileCode2, Folder, Globe, Sparkles } from 'lucide-react'
-import { useSingleMountName } from '@/components/files/workspace-display-path'
 import type { BrowserWorkspace } from '@/components/files/use-workspace-file-request'
+import { useSingleMountName } from '@/components/files/workspace-display-path'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { toolTabId } from '@/state/workspace-tool-tabs'
+import { SessionSourceIcon } from './SessionSourceIcon'
 
 const mentionIcons = {
   file: { icon: FileCode2, tone: 'text-brand-text' },
   folder: { icon: Folder, tone: 'text-status-working' },
   skill: { icon: Sparkles, tone: 'text-status-ready' },
   browser: { icon: Globe, tone: 'text-sky-500' }
-}
+} as const
 
 export function MentionIcon({
   kind,
   className
 }: {
-  kind: WorkspaceMention['kind']
+  kind: Exclude<WorkspaceMention['kind'], 'session'>
   className: string
 }) {
   const { icon: Icon, tone } = mentionIcons[kind]
@@ -40,14 +49,53 @@ export function ReferenceLabel({
         )
       : undefined
   )
+  const label = mentionName(mention)
+
+  if (mention.kind === 'session') {
+    const parsed = parseSessionRefKey(mention.path)
+    const source = mention.source ?? parsed?.source ?? 'cowoo'
+
+    const handleOpenSession = () => {
+      if (!parsed) return
+      const wsStore = useWorkspaceStore.getState()
+      if (parsed.source === 'cowoo') {
+        useExternalSessionsStore.getState().closeExternalSession(wsStore.daemon)
+        const targetProject =
+          Object.entries(wsStore.threadsByProject).find(([, threads]) =>
+            threads.some((t) => t.id === parsed.sessionId)
+          )?.[0] ?? workspace.projectId
+        wsStore.selectThread(targetProject, parsed.sessionId)
+        return
+      }
+      if (!wsStore.daemon) return
+      void useExternalSessionsStore.getState().openExternalSession(wsStore.daemon, {
+        projectId: workspace.projectId,
+        source: parsed.source as ExternalSessionSourceKind,
+        sessionId: parsed.sessionId,
+        title: label
+      })
+    }
+
+    return (
+      <button
+        type="button"
+        title={label}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={handleOpenSession}
+        className="mx-0.5 inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 align-baseline text-[12px] font-medium text-foreground transition hover:bg-accent"
+      >
+        <SessionSourceIcon source={source} className="size-3 text-muted-foreground" />
+        <span className="max-w-[200px] truncate">{label}</span>
+      </button>
+    )
+  }
+
   const faviconUrl =
     mention.kind === 'browser'
       ? ((matchedBrowserTab?.kind === 'browser' ? matchedBrowserTab.faviconUrl : null) ??
         mention.faviconUrl ??
         null)
       : null
-
-  const label = mentionName(mention)
   const title =
     mention.kind === 'skill'
       ? mention.description || label

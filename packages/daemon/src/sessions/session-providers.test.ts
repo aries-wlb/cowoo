@@ -1,0 +1,366 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { zstdCompressSync } from 'node:zlib'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AntigravitySessionProvider } from './antigravity-session-provider.js'
+import { ClaudeSessionProvider } from './claude-session-provider.js'
+import { CodexSessionProvider } from './codex-session-provider.js'
+import { CursorSessionProvider } from './cursor-session-provider.js'
+import { deriveSessionTitle, readJsonlRecords, sanitizeSessionText } from './safe-jsonl-reader.js'
+
+const tempDirs: string[] = []
+
+function makeTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+describe('safe-jsonl-reader and text sanitization', () => {
+  it('reads .jsonl.zst archives and ignores incomplete trailing JSON lines', async () => {
+    const dir = makeTempDir('cowoo-jsonl-')
+    const partialPath = join(dir, 'live.jsonl')
+    writeFileSync(
+      partialPath,
+      '{"ok":1}\n{"ok":2}\n{"partial": "still streaming without closing brace',
+      'utf8'
+    )
+    const partialRecords = await readJsonlRecords(partialPath)
+    expect(partialRecords).toEqual([{ ok: 1 }, { ok: 2 }])
+
+    const zstPath = join(dir, 'archived.jsonl.zst')
+    writeFileSync(zstPath, zstdCompressSync(Buffer.from('{"a":1}\n{"b":2}\n', 'utf8')))
+    const zstRecords = await readJsonlRecords(zstPath)
+    expect(zstRecords).toEqual([{ a: 1 }, { b: 2 }])
+  })
+
+  it('strips hidden routing wrappers, base64 blobs, and derives clean fallback titles', () => {
+    const cleaned = sanitizeSessionText(
+      '<USER_REQUEST><botmux_routing>secret</botmux_routing><user_message>Refactor auth lock</user_message></USER_REQUEST>'
+    )
+    expect(cleaned.text).toBe('Refactor auth lock')
+
+    const withBlob = sanitizeSessionText(
+      `Check image data:image/png;base64,${'A'.repeat(260)} done`
+    )
+    expect(withBlob.text).toContain('[embedded binary omitted]')
+
+    expect(deriveSessionTitle('', 'Investigate refresh token race condition', 1700000000000)).toBe(
+      'Investigate refresh token race condition'
+    )
+  })
+})
+
+describe('External read-only session providers', () => {
+  it('reads Codex state_5.sqlite while excluding cowoo originator and decompressing .jsonl.zst', async () => {
+    const root = makeTempDir('cowoo-codex-')
+    const repoPath = join(root, 'my-repo')
+    mkdirSync(repoPath, { recursive: true })
+    const rolloutPath = join(root, 'rollout-1.jsonl.zst')
+    const rolloutLines = [
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: 1700000001000,
+        payload: {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text: 'Fix 401 loop' }]
+        }
+      }),
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: 1700000002000,
+        payload: {
+          type: 'message',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: 'Added in-flight refresh lock.' }]
+        }
+      })
+    ].join('\n')
+    writeFileSync(rolloutPath, zstdCompressSync(Buffer.from(rolloutLines, 'utf8')))
+
+    const db = new DatabaseSync(join(root, 'state_5.sqlite'))
+    db.exec(`
+      CREATE TABLE threads (
+        id TEXT PRIMARY KEY, rollout_path TEXT, cwd TEXT, title TEXT, name TEXT,
+        preview TEXT, first_user_message TEXT, created_at INTEGER, updated_at INTEGER,
+        updated_at_ms INTEGER, originator TEXT, has_user_event INTEGER, archived INTEGER
+      );
+    `)
+    db.prepare(`INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      'ext-1',
+      rolloutPath,
+      repoPath,
+      'Auth Refresh Fix',
+      null,
+      '',
+      'Fix 401 loop',
+      1700000000,
+      1700000002,
+      1700000002000,
+      'codex_cli_rs',
+      1,
+      0
+    )
+    db.prepare(`INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      'cowoo-1',
+      rolloutPath,
+      repoPath,
+      'Internal',
+      null,
+      '',
+      'hi',
+      1700000000,
+      1700000002,
+      1700000002000,
+      'cowoo',
+      1,
+      0
+    )
+    db.close()
+
+    const provider = new CodexSessionProvider({ codexHomeDir: root })
+    const list = await provider.listRawSessions()
+    expect(list.map((s) => s.sessionId)).toEqual(['ext-1'])
+
+    const transcript = await provider.readTranscript('codex', 'ext-1')
+    expect(transcript?.turns).toHaveLength(2)
+    expect(transcript?.turns[1]?.content).toContain('in-flight refresh lock')
+  })
+
+  it('reads Antigravity summaries, skips nested subagents, and exposes brain artifacts', async () => {
+    const ideRoot = makeTempDir('cowoo-agy-ide-')
+    const cliRoot = makeTempDir('cowoo-agy-cli-')
+    const brainDir = join(ideRoot, 'brain', 'agy-1')
+    const logsDir = join(brainDir, '.system_generated', 'logs')
+    mkdirSync(logsDir, { recursive: true })
+    writeFileSync(join(brainDir, 'plan.md'), '# Plan\n', 'utf8')
+    writeFileSync(
+      join(logsDir, 'transcript.jsonl'),
+      [
+        JSON.stringify({
+          type: 'USER_INPUT',
+          created_at: '2026-12-03T10:00:00Z',
+          content: 'Design API'
+        }),
+        JSON.stringify({
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-12-03T10:01:00Z',
+          response: 'Here is the API design.'
+        })
+      ].join('\n'),
+      'utf8'
+    )
+
+    const db = new DatabaseSync(join(ideRoot, 'conversation_summaries.db'))
+    db.exec(`
+      CREATE TABLE conversation_summaries (
+        conversation_id TEXT PRIMARY KEY, title TEXT, preview TEXT, step_count INTEGER,
+        last_modified_time TEXT, workspace_uris TEXT, nesting_depth INTEGER, parent_conversation_id TEXT
+      );
+    `)
+    db.prepare('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+      'agy-1',
+      'API Design',
+      'Design API',
+      2,
+      '2026-12-03T10:01:00Z',
+      'file:///tmp/repo',
+      0,
+      ''
+    )
+    db.prepare('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+      'agy-sub',
+      'Subagent',
+      'Sub',
+      1,
+      '2026-12-03T10:01:00Z',
+      'file:///tmp/repo',
+      1,
+      'agy-1'
+    )
+    db.close()
+
+    const provider = new AntigravitySessionProvider({ ideRootDir: ideRoot, cliRootDir: cliRoot })
+    const list = await provider.listRawSessions()
+    expect(list.map((s) => s.sessionId)).toEqual(['agy-1'])
+
+    const transcript = await provider.readTranscript('antigravity-ide', 'agy-1')
+    expect(transcript?.turns).toHaveLength(2)
+    expect(transcript?.artifacts.map((a) => a.name)).toEqual(['plan.md'])
+  })
+
+  it('deduplicates overlapping Antigravity IDE and CLI rows preferring the root with transcript', async () => {
+    const ideRoot = makeTempDir('cowoo-agy-dedupe-ide-')
+    const cliRoot = makeTempDir('cowoo-agy-dedupe-cli-')
+    const cliLogsDir = join(cliRoot, 'brain', 'shared-1', '.system_generated', 'logs')
+    mkdirSync(cliLogsDir, { recursive: true })
+    writeFileSync(
+      join(cliLogsDir, 'transcript.jsonl'),
+      `${JSON.stringify({ type: 'user', content: 'Hello CLI' })}\n`,
+      'utf8'
+    )
+
+    const schemaSql = `
+      CREATE TABLE conversation_summaries (
+        conversation_id TEXT PRIMARY KEY, title TEXT, preview TEXT, step_count INTEGER,
+        last_modified_time TEXT, workspace_uris TEXT, nesting_depth INTEGER, parent_conversation_id TEXT
+      );
+    `
+    const ideDb = new DatabaseSync(join(ideRoot, 'conversation_summaries.db'))
+    ideDb.exec(schemaSql)
+    ideDb
+      .prepare('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(
+        'shared-1',
+        '',
+        '<botmux_routing>',
+        10,
+        '2026-12-03T18:47:00Z',
+        'file:///tmp/repo',
+        0,
+        ''
+      )
+    ideDb.close()
+
+    const cliDb = new DatabaseSync(join(cliRoot, 'conversation_summaries.db'))
+    cliDb.exec(schemaSql)
+    cliDb
+      .prepare('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(
+        'shared-1',
+        'Real CLI Title',
+        'Hello CLI',
+        9,
+        '2026-12-03T18:45:00Z',
+        'file:///tmp/repo',
+        0,
+        ''
+      )
+    cliDb.close()
+
+    const provider = new AntigravitySessionProvider({ ideRootDir: ideRoot, cliRootDir: cliRoot })
+    const list = await provider.listRawSessions()
+    expect(list).toHaveLength(1)
+    expect(list[0]?.source).toBe('antigravity-cli')
+    expect(list[0]?.title).toBe('Real CLI Title')
+    expect(list[0]?.transcriptPath).toContain('shared-1')
+  })
+
+  it('reads Cursor composerHeaders + agent-transcripts JSONL while excluding subagents', async () => {
+    const userDir = makeTempDir('cowoo-cursor-user-')
+    const projectsDir = makeTempDir('cowoo-cursor-proj-')
+    const repoPath = join(userDir, 'demo-repo')
+    mkdirSync(join(userDir, 'globalStorage'), { recursive: true })
+    mkdirSync(join(userDir, 'workspaceStorage', 'ws-1'), { recursive: true })
+    mkdirSync(repoPath, { recursive: true })
+    writeFileSync(
+      join(userDir, 'workspaceStorage', 'ws-1', 'workspace.json'),
+      JSON.stringify({ folder: `file://${repoPath}` }),
+      'utf8'
+    )
+
+    const db = new DatabaseSync(join(userDir, 'globalStorage', 'state.vscdb'))
+    db.exec(`
+      CREATE TABLE composerHeaders (
+        composerId TEXT PRIMARY KEY, workspaceId TEXT, createdAt INTEGER,
+        lastUpdatedAt INTEGER, isSubagent INTEGER, value TEXT
+      );
+    `)
+    db.prepare('INSERT INTO composerHeaders VALUES (?, ?, ?, ?, ?, ?)').run(
+      'cur-1',
+      'ws-1',
+      1700000000000,
+      1700000005000,
+      0,
+      JSON.stringify({ name: 'Middleware Debug' })
+    )
+    db.prepare('INSERT INTO composerHeaders VALUES (?, ?, ?, ?, ?, ?)').run(
+      'cur-sub',
+      'ws-1',
+      1700000000000,
+      1700000005000,
+      1,
+      JSON.stringify({ name: 'Child' })
+    )
+    db.close()
+
+    const transcriptDir = join(projectsDir, 'slug', 'agent-transcripts', 'cur-1')
+    mkdirSync(transcriptDir, { recursive: true })
+    writeFileSync(
+      join(transcriptDir, 'cur-1.jsonl'),
+      [
+        JSON.stringify({
+          role: 'user',
+          message: { content: [{ type: 'text', text: 'Why 401?' }] }
+        }),
+        JSON.stringify({
+          role: 'assistant',
+          message: { content: [{ type: 'text', text: 'Token expired.' }] }
+        })
+      ].join('\n'),
+      'utf8'
+    )
+
+    const provider = new CursorSessionProvider({
+      cursorUserDir: userDir,
+      cursorProjectsDir: projectsDir
+    })
+    const list = await provider.listRawSessions()
+    expect(list.map((s) => s.sessionId)).toEqual(['cur-1'])
+
+    const transcript = await provider.readTranscript('cursor', 'cur-1')
+    expect(transcript?.turns).toHaveLength(2)
+    expect(transcript?.summary.title).toBe('Middleware Debug')
+  })
+
+  it('reads Claude project JSONL files and skips agent-* sidechains', async () => {
+    const projectsDir = makeTempDir('cowoo-claude-')
+    const bucket = join(projectsDir, '-Users-dev-repo')
+    mkdirSync(bucket, { recursive: true })
+    writeFileSync(
+      join(bucket, 'agent-sub123.jsonl'),
+      JSON.stringify({
+        isSidechain: true,
+        type: 'assistant',
+        cwd: '/Users/dev/repo',
+        message: { content: 'sub' }
+      }),
+      'utf8'
+    )
+    writeFileSync(
+      join(bucket, 'claude-1.jsonl'),
+      [
+        JSON.stringify({
+          type: 'user',
+          cwd: '/Users/dev/repo',
+          timestamp: '2026-12-03T12:00:00Z',
+          message: { content: 'Check WAL lock' }
+        }),
+        JSON.stringify({
+          type: 'assistant',
+          cwd: '/Users/dev/repo',
+          timestamp: '2026-12-03T12:01:00Z',
+          message: { content: [{ type: 'text', text: 'WAL busy_timeout looks good.' }] }
+        })
+      ].join('\n'),
+      'utf8'
+    )
+
+    const provider = new ClaudeSessionProvider({ claudeProjectsDir: projectsDir })
+    const list = await provider.listRawSessions()
+    expect(list.map((s) => s.sessionId)).toEqual(['claude-1'])
+
+    const transcript = await provider.readTranscript('claude', 'claude-1')
+    expect(transcript?.turns).toHaveLength(2)
+    expect(transcript?.summary.cwd).toBe('/Users/dev/repo')
+  })
+})

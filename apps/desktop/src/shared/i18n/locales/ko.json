@@ -335,7 +335,19 @@
     "reorderEngine": "{{name}} 순서 변경 (드래그 또는 위아래 방향키)",
     "configureEngine": "{{name}} 설정",
     "enabledEngines": "활성화된 엔진",
-    "inactiveEngines": "비활성화 또는 미설치"
+    "inactiveEngines": "비활성화 또는 미설치",
+    "externalSessionsNav": "External Sessions",
+    "externalSessionsTitle": "External Sessions",
+    "externalSessionsDesc": "Read-only live access to local sessions from other coding tools without copying data.",
+    "refreshSources": "Rescan",
+    "externalSourcesGroup": "Local Sources",
+    "externalSourceCount": "{{count}} sessions",
+    "externalSourceUnavailable": "Not detected",
+    "externalAccessPolicyGroup": "Agent Context Access",
+    "policyReferencedOnly": "Referenced sessions only",
+    "policyReferencedOnlyDesc": "Agents can only read sessions you explicitly @-mention in the active thread.",
+    "policyProjectSearch": "Project external history",
+    "policyProjectSearchDesc": "Allow agents to inspect enabled external sessions matched to the current project."
   },
   "updates": {
     "groupTitle": "업데이트",
@@ -651,5 +663,26 @@
     "weekdays": "평일",
     "weekly": "매주",
     "custom": "사용자 지정 Cron"
+  },
+  "externalSessions": {
+    "sidebarTitle": "External Sessions",
+    "emptyProject": "No external sessions matched.",
+    "loadMore": "Load more…",
+    "stepsSummary": "{{count}} steps",
+    "readOnlyLiveBadge": "Read-only · Live",
+    "syncNow": "Sync",
+    "loadOlder": "Load earlier turns",
+    "unavailableTitle": "Source session unavailable",
+    "unavailableBody": "This {{source}} session could not be read from disk. It may have been removed or archived by the source tool.",
+    "newMessages": "New messages in source session",
+    "readOnlyFooter": "{{source}} session is live read-only and cannot receive messages here. Reference it with @ in any task thread.",
+    "copiedMention": "Copied",
+    "copyMention": "Copy @ mention",
+    "referencedBadge": "Referenced",
+    "typeToSearchMore": "Type to search all {{count}} sessions…",
+    "maxMentionsLimit": "You can reference up to {{count}} sessions per message.",
+    "cannotReferenceSelf": "Cannot reference the active thread itself.",
+    "dropToMention": "Drop to @-mention this session",
+    "mentionGroupTitle": "세션"
   }
 }

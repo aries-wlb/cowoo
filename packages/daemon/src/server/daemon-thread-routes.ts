@@ -11,6 +11,7 @@ import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { SessionContextService } from '../sessions/session-context-loader.js'
 import { collectThreadGitDiff } from '../workspace/thread-git-diff.js'
 import {
   readThreadImageAttachment,
@@ -28,10 +29,11 @@ export function registerThreadRoutes(
     readonly paths: CowooPaths
     readonly repository: ProjectRepository
     readonly turnRunner: ThreadTurnRunner
+    readonly sessionContextService?: SessionContextService
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { paths, repository, turnRunner, broadcast } = deps
+  const { paths, repository, turnRunner, sessionContextService, broadcast } = deps
 
   app.get('/api/projects/:projectId/threads', (c) => {
     return c.json({ threads: repository.listProjectThreads(c.req.param('projectId')) })
@@ -272,13 +274,19 @@ export function registerThreadRoutes(
       return c.json({ error: parsed.error.flatten() }, 400)
     }
     try {
+      const threadId = c.req.param('threadId')
+      if (sessionContextService) {
+        await sessionContextService.validateAndRecordThreadReferences(threadId, parsed.data.content)
+      }
       const result = turnRunner.sendUserMessage({
-        threadId: c.req.param('threadId'),
+        threadId,
         ...parsed.data
       })
       return c.json(result, 201)
     } catch (error) {
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+      const msg = error instanceof Error ? error.message : String(error)
+      const status = msg.includes('no longer available on disk') ? 422 : 400
+      return c.json({ error: msg }, status)
     }
   })
 }

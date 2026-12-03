@@ -335,7 +335,19 @@
     "reorderEngine": "調整 {{name}} 的順序（拖曳或使用上下方向鍵）",
     "configureEngine": "設定 {{name}}",
     "enabledEngines": "已啟用的引擎",
-    "inactiveEngines": "未啟用或未安裝"
+    "inactiveEngines": "未啟用或未安裝",
+    "externalSessionsNav": "外部工作階段",
+    "externalSessionsTitle": "外部工作階段",
+    "externalSessionsDesc": "免遷移唯讀直連本機其他程式工具的工作階段紀錄，即時同步且不複製副本。",
+    "refreshSources": "重新掃描",
+    "externalSourcesGroup": "本機來源",
+    "externalSourceCount": "{{count}} 筆工作階段",
+    "externalSourceUnavailable": "未偵測到",
+    "externalAccessPolicyGroup": "代理讀取權限",
+    "policyReferencedOnly": "僅限明確 @ 引用的工作階段",
+    "policyReferencedOnlyDesc": "代理僅能讀取你在目前工作階段明確 @ 提及的上下文。",
+    "policyProjectSearch": "允許檢索目前專案歷史",
+    "policyProjectSearchDesc": "允許代理按需讀取已啟用的目前專案關聯外部工作階段。"
   },
   "updates": {
     "groupTitle": "更新",
@@ -651,5 +663,26 @@
     "weekdays": "工作日",
     "weekly": "每週",
     "custom": "自訂 Cron"
+  },
+  "externalSessions": {
+    "sidebarTitle": "外部工作階段",
+    "emptyProject": "目前專案尚無相符的外部工作階段。",
+    "loadMore": "載入更多…",
+    "stepsSummary": "{{count}} 個步驟",
+    "readOnlyLiveBadge": "唯讀 · 即時來源",
+    "syncNow": "同步",
+    "loadOlder": "載入較早對話",
+    "unavailableTitle": "來源工作階段無法使用",
+    "unavailableBody": "無法從磁碟讀取此 {{source}} 工作階段，可能已被原工具刪除或清理。",
+    "newMessages": "來源工作階段有新訊息",
+    "readOnlyFooter": "{{source}} 外部工作階段為唯讀即時同步，不支援在此傳送訊息。如需協作，請在任務工作階段使用 @ 引用。",
+    "copiedMention": "已複製",
+    "copyMention": "複製 @ 引用",
+    "referencedBadge": "已引用",
+    "typeToSearchMore": "輸入關鍵字搜尋全部 {{count}} 筆工作階段…",
+    "maxMentionsLimit": "單則訊息最多引用 {{count}} 個工作階段。",
+    "cannotReferenceSelf": "無法引用目前正在進行的工作階段本身。",
+    "dropToMention": "放開以 @ 引用此工作階段",
+    "mentionGroupTitle": "工作階段"
   }
 }

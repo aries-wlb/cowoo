@@ -5,12 +5,14 @@ import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useAppUpdateStore } from '@/state/app-update-store'
 import { useAutomationsStore } from '@/state/automations-store'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { recordThreadCompletion } from '@/state/thread-read-state'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { externalSessionAtBottomRef } from '@/components/thread/ExternalSessionWorkspace'
 
 /** Headless bridge so daemon connection updates never re-render App or page roots. */
 export function DaemonSyncBridge() {
@@ -93,6 +95,15 @@ export function DaemonSyncBridge() {
               })
             )
             .catch(() => undefined)
+        } else if (event.kind === 'external_session_updated') {
+          useExternalSessionsStore
+            .getState()
+            .notifyExternalSessionUpdated(
+              useWorkspaceStore.getState().daemon,
+              event.source,
+              event.sessionId,
+              externalSessionAtBottomRef.current
+            )
         }
       }
     },

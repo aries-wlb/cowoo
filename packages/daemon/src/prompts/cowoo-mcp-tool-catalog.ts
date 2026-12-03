@@ -135,6 +135,70 @@ export const CREATE_AGENT_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
   )
 }
 
+export const SESSION_CONTEXT_COWOO_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
+  {
+    name: COWOO_MCP_TOOL_NAMES.readSessionContext,
+    description:
+      'Read turns from a live referenced session (internal Cowoo thread or external Codex/Cursor/Antigravity/Claude session). Use mode="outline" to scan all turns, "recent" for latest turns, or "range" with start_turn (1-based). Never recursively expands nested session references.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_ref: {
+          type: 'string',
+          description:
+            'Session reference key from the prompt (e.g. "codex:01a1..." or "cowoo:<threadId>").'
+        },
+        mode: {
+          type: 'string',
+          enum: ['outline', 'recent', 'range'],
+          description: 'Reading mode: "outline", "recent" (default), or "range".'
+        },
+        start_turn: {
+          type: 'integer',
+          minimum: 1,
+          description: '1-based starting turn index when mode="range".'
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 40,
+          description: 'Maximum number of turns to return (default 12).'
+        },
+        include_tool_output: {
+          type: 'boolean',
+          description: 'Set true only when detailed tool output is specifically required.'
+        }
+      },
+      required: ['session_ref']
+    }
+  },
+  {
+    name: COWOO_MCP_TOOL_NAMES.searchSessionContext,
+    description:
+      'Search inside a live referenced session for a keyword or phrase and return matching turn snippets.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_ref: {
+          type: 'string',
+          description: 'Session reference key (e.g. "codex:01a1..." or "cowoo:<threadId>").'
+        },
+        query: {
+          type: 'string',
+          description: 'Keyword or phrase to search inside the referenced session.'
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 25,
+          description: 'Maximum number of matching turns to return (default 10).'
+        }
+      },
+      required: ['session_ref', 'query']
+    }
+  }
+]
+
 export const WORKTREE_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
   name: COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
   description:

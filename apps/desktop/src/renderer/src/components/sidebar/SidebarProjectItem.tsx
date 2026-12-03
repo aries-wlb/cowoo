@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
+import { SidebarExternalSessionSection } from './SidebarExternalSessionSection'
 import { SidebarThreadItem } from './SidebarThreadItem'
 import { ProjectContextMenu } from './ProjectContextMenu'
 import { ProjectAgentList } from './ProjectAgentList'
@@ -27,6 +29,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const activeThreadId = useWorkspaceStore((s) =>
     s.activeProjectId === project.id ? s.activeThreadId : null
   )
+  const hasActiveExternal = useExternalSessionsStore((s) => s.activeExternalSession !== null)
   const projectThreads = useWorkspaceStore((s) => s.threadsByProject[project.id] ?? EMPTY_THREADS)
   const projectAgents = useWorkspaceStore((s) => s.agentsByProject[project.id] ?? EMPTY_AGENTS)
   const toggleProject = useWorkspaceStore((s) => s.toggleProject)
@@ -116,7 +119,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
-              activeId={isChatView ? activeDirectAgentId : null}
+              activeId={isChatView && !hasActiveExternal ? activeDirectAgentId : null}
             />
             <div className="flex items-center justify-between px-2 pt-1 text-xs text-sidebar-foreground/80">
               <span>{t('agent.tasks')}</span>
@@ -144,11 +147,12 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                   <SidebarThreadItem
                     key={thread.id}
                     thread={thread}
-                    active={isChatView && thread.id === activeThreadId}
+                    active={isChatView && !hasActiveExternal && thread.id === activeThreadId}
                   />
                 ))}
               </ul>
             )}
+            <SidebarExternalSessionSection projectId={project.id} />
           </div>
         </div>
       </div>

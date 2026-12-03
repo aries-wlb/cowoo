@@ -335,7 +335,19 @@
     "reorderEngine": "调整 {{name}} 的顺序（拖拽或使用上下方向键）",
     "configureEngine": "配置 {{name}}",
     "enabledEngines": "已启用的引擎",
-    "inactiveEngines": "未启用或未安装"
+    "inactiveEngines": "未启用或未安装",
+    "externalSessionsNav": "外部会话",
+    "externalSessionsTitle": "外部会话",
+    "externalSessionsDesc": "免迁移只读直连本机其他编程工具的会话记录，实时同步且不复制副本。",
+    "refreshSources": "重新扫描",
+    "externalSourcesGroup": "本地来源",
+    "externalSourceCount": "{{count}} 条会话",
+    "externalSourceUnavailable": "未检测到",
+    "externalAccessPolicyGroup": "智能体读取权限",
+    "policyReferencedOnly": "仅限显式 @ 引用的会话",
+    "policyReferencedOnlyDesc": "智能体只能读取你在当前会话中显式 @ 提及过的会话上下文。",
+    "policyProjectSearch": "允许检索当前项目历史",
+    "policyProjectSearchDesc": "允许智能体按需读取已启用的当前项目关联外部会话。"
   },
   "updates": {
     "groupTitle": "更新",
@@ -651,5 +663,26 @@
     "weekdays": "工作日",
     "weekly": "每周",
     "custom": "自定义 Cron"
+  },
+  "externalSessions": {
+    "sidebarTitle": "外部会话",
+    "emptyProject": "当前项目暂无匹配的外部会话。",
+    "loadMore": "加载更多…",
+    "stepsSummary": "{{count}} 个步骤",
+    "readOnlyLiveBadge": "只读 · 实时源",
+    "syncNow": "同步",
+    "loadOlder": "加载更早对话",
+    "unavailableTitle": "源会话已不可用",
+    "unavailableBody": "无法从磁盘读取该 {{source}} 会话，可能已被原工具删除或清理。",
+    "newMessages": "源会话有新消息",
+    "readOnlyFooter": "{{source}} 外部会话为只读实时同步，不支持在此发送消息。如需协作，请在任务会话中使用 @ 引用。",
+    "copiedMention": "已复制",
+    "copyMention": "复制 @ 引用",
+    "referencedBadge": "已引用",
+    "typeToSearchMore": "输入关键词搜索全部 {{count}} 条会话…",
+    "maxMentionsLimit": "单条消息最多引用 {{count}} 个会话。",
+    "cannotReferenceSelf": "不支持引用当前正在进行的会话自身。",
+    "dropToMention": "松开以 @ 引用该会话",
+    "mentionGroupTitle": "会话"
   }
 }

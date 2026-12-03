@@ -2,6 +2,7 @@ import type { Thread } from '@cowoo/shared'
 import type { StateCreator } from 'zustand'
 import { composerDraftKey, writeComposerDraft } from './composer-drafts'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useExternalSessionsStore } from './external-sessions-store'
 import { useUiShellStore } from './ui-shell-store'
 import type { WorkspaceState } from './workspace-state'
 
@@ -22,11 +23,13 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
 ) => ({
   selectThread(projectId, threadId) {
     useUiShellStore.getState().setWorkspaceView('chat')
+    useExternalSessionsStore.getState().closeExternalSession(get().daemon)
     set({ activeProjectId: projectId, activeThreadId: threadId, pendingDirectAgentId: null })
   },
 
   openDirectChat(projectId, agentId) {
     useUiShellStore.getState().setWorkspaceView('chat')
+    useExternalSessionsStore.getState().closeExternalSession(get().daemon)
     const thread = get().threadsByProject[projectId]?.find((item) => item.directAgentId === agentId)
     set({
       activeProjectId: projectId,
@@ -62,6 +65,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
     )
     if (draft) writeComposerDraft(composerDraftKey(projectId, thread.id), draft)
     useUiShellStore.getState().setWorkspaceView('chat')
+    useExternalSessionsStore.getState().closeExternalSession(daemon)
     set((state) => ({
       activeProjectId: projectId,
       activeThreadId: thread.id,

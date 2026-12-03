@@ -5,7 +5,11 @@ import {
   type PendingInteractionRegistry
 } from './pending-interaction-registry.js'
 import { saveAgentSessionHandle, updateMessageRow } from './thread-message-store.js'
-import { buildThreadTurnInput, type ThreadTurnRequest } from './thread-turn-input.js'
+import {
+  buildThreadTurnInput,
+  enrichTurnInputWithSessionContext,
+  type ThreadTurnRequest
+} from './thread-turn-input.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 
 export interface ActiveTurnRecord {
@@ -51,22 +55,32 @@ export async function runStreamingAgentTurn(context: {
   let record: ActiveTurnRecord | undefined
 
   try {
-    const turnInput = buildThreadTurnInput(deps, params, abortController.signal)
+    const baseInput = buildThreadTurnInput(deps, params, abortController.signal)
     record = {
       threadId: thread.id,
       agentId: agent.id,
       engine: agent.engine,
-      model: turnInput.model,
-      effort: turnInput.effort,
+      model: baseInput.model,
+      effort: baseInput.effort,
       transport: agent.transport,
-      turnKey: turnInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
-      cwd: turnInput.cwd,
-      permissionMode: turnInput.permissionMode,
+      turnKey: baseInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
+      cwd: baseInput.cwd,
+      permissionMode: baseInput.permissionMode,
       controller: abortController,
       steered: false
     }
+    // Register activeTurns synchronously before any await so immediate abort/queue calls observe it.
     activeTurns.set(message.id, record)
     onRunning(thread.id)
+
+    const turnInput = deps.sessionContextService
+      ? await enrichTurnInputWithSessionContext(deps, thread.id, params.prompt, baseInput)
+      : baseInput
+    if (abortController.signal.aborted) {
+      message.status = 'aborted'
+      message.completedAt = Date.now()
+      return
+    }
 
     let sessionId = turnInput.resumeHandle?.nativeSessionId
     const adapter = adapters[agent.transport]
@@ -87,6 +101,7 @@ export async function runStreamingAgentTurn(context: {
       if (event.type === 'session_init') {
         sessionId = event.nativeSessionId
         saveAgentSessionHandle(deps.db, thread.id, agent, event.nativeSessionId)
+        deps.onNativeSessionRecorded?.(event.nativeSessionId)
       }
       const pendingInteraction = eventToPendingInteraction(event, {
         threadId: thread.id,

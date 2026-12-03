@@ -99,6 +99,16 @@ export function resolveMessageReasoning(
   return reasoningByAgent
 }
 
+export async function enrichTurnInputWithSessionContext(
+  deps: ThreadTurnRunnerDeps,
+  threadId: string,
+  rawPrompt: string,
+  input: AgentTurnInput
+): Promise<AgentTurnInput> {
+  if (!deps.sessionContextService) return input
+  const ctx = await deps.sessionContextService.buildPromptContextForMessage(threadId, rawPrompt)
+  return ctx ? { ...input, prompt: `${input.prompt}\n\n${ctx}` } : input
+}
 export function buildThreadTurnInput(
   deps: ThreadTurnRunnerDeps,
   params: ThreadTurnRequest,

@@ -6,6 +6,7 @@ import { ArchivedAgentsSettingsSection } from './ArchivedAgentsSettingsSection'
 import { AboutSettingsSection } from './AboutSettingsSection'
 import { BrowserSettingsSection } from './BrowserSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
+import { ExternalSessionsSettingsSection } from './ExternalSessionsSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
 import { SkillsSettingsSection } from './SkillsSettingsSection'
@@ -54,6 +55,8 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
               <EnginesSettingsSection />
             ) : activeSection === 'skills' ? (
               <SkillsSettingsSection />
+            ) : activeSection === 'externalSessions' ? (
+              <ExternalSessionsSettingsSection />
             ) : activeSection === 'archivedProjects' ? (
               <ArchivedProjectsSection />
             ) : activeSection === 'archivedAgents' ? (

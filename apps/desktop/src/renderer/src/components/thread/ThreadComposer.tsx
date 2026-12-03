@@ -1,28 +1,24 @@
 import type { EditorView } from '@codemirror/view'
-import { ComposerEditor } from './ComposerEditor'
 import type { Agent } from '@cowoo/shared'
 import { memo, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
-import { selectedReasoningByAgent } from '@/state/composer-reasoning'
-import {
-  composerDraftKey,
-  useComposerDraft,
-  writeComposerDraft,
-  clearSentDraft
-} from '@/state/composer-drafts'
+import { composerDraftKey, useComposerDraft, writeComposerDraft } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
-import { useDefaultComposerAgent, useComposerTarget } from './use-composer-target'
-import { useComposerImages } from './use-composer-images'
-import { useThreadAbort } from './use-escape-abort'
-import { useComposerAgentOptions } from './use-composer-agent-options'
 import { ComposerActionBar } from './ComposerActionBar'
+import { ComposerEditor } from './ComposerEditor'
 import { ComposerImageStrip, ComposerStatusBanners } from './ComposerImageStrip'
 import { ComposerQueueDock } from './ComposerQueueDock'
 import { handleComposerKeyDown } from './composer-key-handler'
 import { MentionPickerPopover } from './MentionPickerPopover'
+import { useComposerAgentOptions } from './use-composer-agent-options'
+import { useComposerImages } from './use-composer-images'
 import { useComposerMentionPicker } from './use-composer-mention-picker'
+import { useComposerSessionDrop } from './use-composer-session-drop'
+import { useComposerSubmit } from './use-composer-submit'
+import { useComposerTarget, useDefaultComposerAgent } from './use-composer-target'
+import { useThreadAbort } from './use-escape-abort'
 
 interface ThreadComposerProps {
   readonly projectId: string
@@ -37,7 +33,6 @@ export const ThreadComposer = memo(function ThreadComposer({
 }: ThreadComposerProps) {
   const { t } = useTranslation()
   const editor = useRef<EditorView | null>(null)
-
   const roster = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
   const agents = useMemo(() => roster.filter((agent) => agent.archivedAt == null), [roster])
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
@@ -51,16 +46,23 @@ export const ThreadComposer = memo(function ThreadComposer({
     projectId,
     setSendError
   )
-  const opening = useRef(false)
   const [fallbackAgentId, setFallbackAgentId] = useState<string | null>(null)
-  const { images, addFiles, removeImage, clearImages, uploadAll, containerHandlers } =
-    useComposerImages(draftKey, setSendError)
+  const {
+    images,
+    addFiles,
+    removeImage,
+    clearImages,
+    uploadAll,
+    containerHandlers: imageHandlers
+  } = useComposerImages(draftKey, setSendError)
   const mentionAgents = directAgent ? EMPTY_AGENTS : agents
   const {
     caretRef,
     activeMentionRange,
     pickerOpen,
     options,
+    totalSessionsInProject,
+    hasMoreSessionsHint,
     clampedIndex,
     syncMentionQuery,
     handleSelectMention,
@@ -83,6 +85,15 @@ export const ThreadComposer = memo(function ThreadComposer({
     draft,
     fallbackAgentId ?? preferred.agent?.id ?? null
   )
+  const { sessionDragOver, containerHandlers } = useComposerSessionDrop({
+    editor,
+    draft,
+    threadId,
+    disabled: isSending || !activeTarget,
+    imageHandlers,
+    onChange: (text) => writeComposerDraft(draftKey, text),
+    onNotice: setSendError
+  })
 
   const { isRunning, isAborting, escapeAbortArmed, handleAbort } = useThreadAbort({
     projectId,
@@ -96,41 +107,20 @@ export const ThreadComposer = memo(function ThreadComposer({
     Boolean(activeTarget) &&
     ((Boolean(draft.trim()) && draft.trim() !== preferred.mention.trim()) || images.length > 0)
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
-  const handleSubmit = useLatestCallback(async () => {
-    const trimmed = draft.trim()
-    const daemon = useWorkspaceStore.getState().daemon
-    if (!activeTarget || !daemon || opening.current || !canSend) return
-    opening.current = true
-    setSendError('')
-    try {
-      const id =
-        threadId ||
-        (await useWorkspaceStore.getState().ensureDirectThread(projectId, activeTarget.id)).id
-      const uploaded = await uploadAll(daemon, id, images)
-      resetMentionPicker()
-      const recipients = pickerAgents.length > 0 ? pickerAgents : [activeTarget]
-      const targetAgentIds = recipients.map((agent) => agent.id)
-      await useThreadMessagesStore
-        .getState()
-        .sendMessage(
-          daemon,
-          id,
-          activeTarget.id,
-          trimmed,
-          selectedReasoningByAgent(recipients, draftKey),
-          uploaded,
-          targetAgentIds
-        )
-      if (!useThreadMessagesStore.getState().errorByThread[id]) {
-        setFallbackAgentId(null)
-        clearSentDraft(draftKey, draft)
-        clearImages()
-      }
-    } catch (error) {
-      setSendError(error instanceof Error ? error.message : String(error))
-    } finally {
-      opening.current = false
-    }
+  const handleSubmit = useComposerSubmit({
+    projectId,
+    threadId,
+    draftKey,
+    draft,
+    activeTarget,
+    pickerAgents,
+    images,
+    canSend,
+    uploadAll,
+    clearImages,
+    onResetPicker: resetMentionPicker,
+    onSelectFallbackAgent: setFallbackAgentId,
+    onError: setSendError
   })
 
   const handleKeyDownCapture = useLatestCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -158,7 +148,6 @@ export const ThreadComposer = memo(function ThreadComposer({
     () => (pickerAgents.length ? pickerAgents : activeTarget ? [activeTarget] : []),
     [pickerAgents, activeTarget]
   )
-
   const workspace = useMemo(
     () => ({ projectId, threadId: threadId || null }),
     [projectId, threadId]
@@ -172,11 +161,12 @@ export const ThreadComposer = memo(function ThreadComposer({
             workspace={workspace}
             options={options}
             activeIndex={clampedIndex}
+            totalSessionsInProject={totalSessionsInProject}
+            hasMoreSessionsHint={hasMoreSessionsHint}
             onSelect={handleSelectMention}
             onHover={handleHoverMention}
           />
         )}
-
         <ComposerStatusBanners
           escapeAbortArmed={escapeAbortArmed}
           error={sendError || errorMessage}
@@ -186,11 +176,19 @@ export const ThreadComposer = memo(function ThreadComposer({
           agents={agents}
           isDirectChat={Boolean(directAgent)}
         />
-
         <div
           {...containerHandlers}
-          className="rounded-[22px] border border-border/65 bg-card px-3 pt-3.5 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]"
+          className={`rounded-[22px] border bg-card px-3 pt-3.5 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition ${
+            sessionDragOver
+              ? 'border-dashed border-primary ring-2 ring-brand-soft'
+              : 'border-border/65'
+          }`}
         >
+          {sessionDragOver && (
+            <div className="mb-2 rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-text">
+              {t('externalSessions.dropToMention', 'Drop to @-mention this session')}
+            </div>
+          )}
           <ComposerImageStrip images={images} onRemove={removeImage} />
           <div onKeyDownCapture={handleKeyDownCapture}>
             <ComposerEditor
@@ -210,7 +208,6 @@ export const ThreadComposer = memo(function ThreadComposer({
               }
             />
           </div>
-
           <ComposerActionBar
             draftKey={draftKey}
             pickerAgents={actionBarAgents}

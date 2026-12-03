@@ -297,6 +297,32 @@ export class CowooDatabase {
       this.db.exec('ALTER TABLE automations ADD COLUMN reasoning_json TEXT')
       this.db.prepare('INSERT INTO schema_migrations VALUES (16, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 17').get()) return
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS owned_native_sessions (
+          engine            TEXT NOT NULL,
+          native_session_id TEXT NOT NULL,
+          created_at        INTEGER NOT NULL,
+          PRIMARY KEY (engine, native_session_id)
+        );
+        INSERT OR IGNORE INTO owned_native_sessions (engine, native_session_id, created_at)
+        SELECT engine, native_session_id, updated_at FROM thread_agent_sessions;
+
+        CREATE TABLE IF NOT EXISTS thread_referenced_sessions (
+          thread_id            TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+          session_key          TEXT NOT NULL,
+          source               TEXT NOT NULL,
+          title_snapshot       TEXT NOT NULL,
+          last_referenced_at   INTEGER NOT NULL,
+          last_synced_revision TEXT,
+          PRIMARY KEY (thread_id, session_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_thread_ref_sessions_order
+          ON thread_referenced_sessions(thread_id, last_referenced_at DESC);
+      `)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (17, ?)').run(Date.now())
+    })
   }
 
   close(): void {

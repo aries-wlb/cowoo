@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useMarkVisibleThreadRead } from '@/state/thread-read-state'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { ExternalSessionWorkspace } from './ExternalSessionWorkspace'
 import { InteractionBannerDock } from './InteractionBannerDock'
 import { MessageTimeline } from './MessageTimeline'
 import { ThreadComposer } from './ThreadComposer'
@@ -14,7 +16,8 @@ export function ThreadWorkspace() {
   const { t } = useTranslation()
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
   const activeThreadId = useWorkspaceStore((s) => s.activeThreadId)
-  useMarkVisibleThreadRead(activeProjectId, activeThreadId)
+  const activeExternalSession = useExternalSessionsStore((s) => s.activeExternalSession)
+  useMarkVisibleThreadRead(activeProjectId, activeExternalSession ? null : activeThreadId)
   const directAgent = useWorkspaceStore((s) => {
     if (!activeProjectId) return undefined
     const id =
@@ -35,6 +38,10 @@ export function ThreadWorkspace() {
       void loadInteractions(daemon, activeThreadId)
     }
   }, [daemon, activeThreadId, loadMessages, loadHandoffs, loadInteractions])
+
+  if (activeExternalSession) {
+    return <ExternalSessionWorkspace />
+  }
 
   return (
     <main className="@container flex min-w-0 flex-1 flex-col bg-background">

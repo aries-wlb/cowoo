@@ -26,6 +26,8 @@ describe('CodexAppServerAdapter normalization & isolation', () => {
         'handoff_to_agent',
         'list_memories',
         'read_memory',
+        'read_session_context',
+        'search_session_context',
         'set_thread_title',
         'setup_thread_worktree',
         'update_identity',

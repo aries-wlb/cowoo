@@ -5,6 +5,7 @@ import { BrowserCommandRequestSchema } from '../domain/browser-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
 import { PendingInteractionSchema } from '../domain/interaction-schema.js'
 import { MessageSchema, QueuedTurnItemSchema } from '../domain/message-schema.js'
+import { ExternalSessionSourceKindSchema } from '../domain/session-reference-schema.js'
 import { ThreadSchema, ThreadStatusSchema } from '../domain/thread-schema.js'
 import { UnifiedAgentEventSchema } from './unified-agent-event.js'
 
@@ -90,6 +91,13 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('automation_run_updated'),
     run: AutomationRunSchema
+  }),
+  z.object({
+    kind: z.literal('external_session_updated'),
+    source: ExternalSessionSourceKindSchema,
+    sessionId: z.string(),
+    updatedAt: z.number().int(),
+    revision: z.string()
   })
 ])
 export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>

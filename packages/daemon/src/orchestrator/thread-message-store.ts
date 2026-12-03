@@ -130,6 +130,7 @@ export function saveAgentSessionHandle(
   agent: Agent,
   nativeSessionId: string
 ): void {
+  const now = Date.now()
   db.prepare(
     `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -138,5 +139,9 @@ export function saveAgentSessionHandle(
        engine = excluded.engine,
        native_session_id = excluded.native_session_id,
        updated_at = excluded.updated_at`
-  ).run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, Date.now())
+  ).run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, now)
+  db.prepare(
+    `INSERT OR IGNORE INTO owned_native_sessions (engine, native_session_id, created_at)
+     VALUES (?, ?, ?)`
+  ).run(agent.engine, nativeSessionId, now)
 }

@@ -8,12 +8,13 @@ import type { ProjectRepository } from '../db/project-repository.js'
 import type { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
 import { executeBrowserMcpTool, listBrowserMcpTools } from '../mcp/browser-mcp-tools.js'
 import {
-  executeCowooMcpTool,
   listCowooMcpToolsForCaller,
   type CowooMcpCallerContext
 } from '../mcp/cowoo-mcp-tool-executor.js'
+import { executeCowooMcpToolAsync } from '../mcp/session-context-mcp-tools.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { SessionContextService } from '../sessions/session-context-loader.js'
 import type { BrowserStore } from '../settings/browser-store.js'
 import { provisionThreadWorktrees } from '../workspace/thread-worktree-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
@@ -41,6 +42,7 @@ export function registerMcpRoutes(
     readonly automationStore?: AutomationStore
     readonly browserStore?: BrowserStore
     readonly browserBridge?: BrowserCommandBridge
+    readonly sessionContextService?: SessionContextService
     readonly requestBrowseApproval?: (
       caller: CowooMcpCallerContext,
       url: string
@@ -56,6 +58,7 @@ export function registerMcpRoutes(
     automationStore,
     browserStore,
     browserBridge,
+    sessionContextService,
     broadcast
   } = deps
 
@@ -66,7 +69,11 @@ export function registerMcpRoutes(
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
-    const tools = listCowooMcpToolsForCaller(db, parsed.data as CowooMcpCallerContext)
+    const tools = listCowooMcpToolsForCaller(
+      db,
+      parsed.data as CowooMcpCallerContext,
+      sessionContextService
+    )
     return c.json({ tools })
   })
 
@@ -77,7 +84,7 @@ export function registerMcpRoutes(
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
-    const result = executeCowooMcpTool(
+    const result = await executeCowooMcpToolAsync(
       {
         db,
         memoryStore,
@@ -88,6 +95,7 @@ export function registerMcpRoutes(
         onAutomationDeleted: (automationId) => {
           broadcast({ kind: 'automation_deleted', automationId })
         },
+        sessionContextService,
         onSetThreadTitle: (caller, title) => {
           if (repository.getThreadById(caller.threadId)?.projectId !== caller.projectId)
             return false

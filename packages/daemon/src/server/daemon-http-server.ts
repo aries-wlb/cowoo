@@ -15,15 +15,20 @@ import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { BrowserStore } from '../settings/browser-store.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import { ExternalSessionSettingsStore } from '../settings/external-session-settings-store.js'
 import { SkillSettingsStore } from '../settings/skill-settings-store.js'
 import { registerAutomationRoutes } from './daemon-automation-routes.js'
 import { registerBrowserRoutes } from './daemon-browser-routes.js'
+import { SessionContextService } from '../sessions/session-context-loader.js'
+import { SessionIndexService } from '../sessions/session-index-service.js'
+import { SessionLiveWatcher } from '../sessions/session-live-watcher.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
   generateDaemonToken,
   removeDaemonRuntimeFileIfOwned,
   writeDaemonRuntimeFile
 } from './daemon-runtime-file.js'
+import { registerSessionRoutes } from './daemon-session-routes.js'
 import { registerProjectAndSettingsRoutes } from './daemon-settings-routes.js'
 import { registerThreadRoutes } from './daemon-thread-routes.js'
 import { registerFileBrowserRoutes } from './daemon-file-browser-routes.js'
@@ -59,6 +64,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const memoryStore = new AgentMemoryStore(paths)
   const engineSettingsStore = new EngineSettingsStore(paths)
   const repository = new ProjectRepository(database.db, paths, memoryStore, engineSettingsStore)
+  const externalSessionSettingsStore = new ExternalSessionSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
   const automationStore = new AutomationStore(database.db, engineSettingsStore)
@@ -83,6 +89,18 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     broadcast
   })
   automationScheduler.start()
+  const sessionIndexService = new SessionIndexService({
+    db: database.db,
+    paths,
+    repository,
+    settingsStore: externalSessionSettingsStore
+  })
+  const sessionContextService = new SessionContextService(
+    database.db,
+    sessionIndexService,
+    externalSessionSettingsStore
+  )
+  const sessionLiveWatcher = new SessionLiveWatcher(sessionIndexService, broadcast)
 
   const turnRunner = new ThreadTurnRunner({
     db: database.db,
@@ -91,6 +109,10 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     memoryStore,
     engineSettingsStore,
     browserStore,
+    sessionContextService,
+    onNativeSessionRecorded: (nativeSessionId) => {
+      sessionIndexService.recordOwnedNativeSession(nativeSessionId)
+    },
     getDaemonUrl: () => `http://${host}:${boundPort}`,
     daemonToken: token,
     broadcast
@@ -152,7 +174,13 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
       )
     }
   })
-  registerThreadRoutes(app, { paths, repository, turnRunner, broadcast })
+  registerThreadRoutes(app, { paths, repository, turnRunner, sessionContextService, broadcast })
+  registerSessionRoutes(app, {
+    repository,
+    indexService: sessionIndexService,
+    liveWatcher: sessionLiveWatcher,
+    settingsStore: externalSessionSettingsStore
+  })
   registerMcpRoutes(app, {
     db: database.db,
     paths,
@@ -170,6 +198,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
         action: 'browser_open',
         detail: url
       }),
+    sessionContextService,
     broadcast
   })
 
@@ -221,6 +250,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     async close(): Promise<void> {
       automationScheduler.stop()
       browserBridge.dispose()
+      sessionLiveWatcher.closeAll()
       for (const client of clients) {
         client.close()
       }

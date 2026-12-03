@@ -1,6 +1,7 @@
 import {
   formatBrowserDisplayHost,
   type Agent,
+  type SessionMentionItem,
   type WorkspaceDirectory,
   type WorkspaceMention
 } from '@cowoo/shared'
@@ -9,6 +10,13 @@ import { useWorkspaceFileRequest } from '@/components/files/use-workspace-file-r
 import { useSingleMountName } from '@/components/files/workspace-display-path'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import type { MentionOption } from './MentionPickerPopover'
+import { useSessionMentions } from './use-session-mentions'
+
+export interface MentionOptionsResult {
+  readonly options: MentionOption[]
+  readonly totalSessionsInProject: number
+  readonly hasMoreSessionsHint: boolean
+}
 
 export function useMentionOptions(
   agents: readonly Agent[],
@@ -16,7 +24,7 @@ export function useMentionOptions(
   threadId: string,
   query: string,
   pickerOpen: boolean
-) {
+): MentionOptionsResult {
   const workspace = useMemo(
     () => ({ projectId, threadId: threadId || null }),
     [projectId, threadId]
@@ -29,6 +37,7 @@ export function useMentionOptions(
     query,
     pickerOpen
   )
+  const sessionsRes = useSessionMentions(projectId, threadId, query, pickerOpen)
   const filtering = Boolean(query.trim())
   const root = useWorkspaceFileRequest<WorkspaceDirectory>(
     workspace,
@@ -36,13 +45,29 @@ export function useMentionOptions(
     mount ?? '',
     pickerOpen && !filtering
   )
-  return useMemo<MentionOption[]>(() => {
+  return useMemo<MentionOptionsResult>(() => {
     const items = matches?.data ?? []
     const options: MentionOption[] = agents
       .filter(
         (a) => a.name.toLowerCase().includes(query) || a.scopeSummary.toLowerCase().includes(query)
       )
       .map((agent) => ({ kind: 'agent', agent }))
+
+    const sessionOptions: Array<{
+      kind: 'session'
+      path: string
+      name: string
+      source: SessionMentionItem['source']
+      meta: SessionMentionItem
+    }> = sessionsRes.items.map((item) => ({
+      kind: 'session',
+      path: item.sessionKey,
+      name: item.title,
+      source: item.source,
+      meta: item
+    }))
+    options.push(...sessionOptions)
+
     options.push(...items.filter((item) => item.kind === 'skill'))
     const browserTabs = toolTabs
       .filter((tab) => tab.kind === 'browser')
@@ -70,6 +95,10 @@ export function useMentionOptions(
       const group = paths.filter((item) => item.kind === kind)
       options.push(...(filtering ? group.slice(0, 20) : group))
     }
-    return options
-  }, [agents, query, matches, filtering, root, toolTabs])
+    return {
+      options,
+      totalSessionsInProject: sessionsRes.totalInProject,
+      hasMoreSessionsHint: !filtering && sessionsRes.totalInProject > sessionsRes.items.length
+    }
+  }, [agents, query, matches, sessionsRes, filtering, root, toolTabs])
 }

@@ -6,24 +6,17 @@ type ToolStep = Extract<MessageStep, { kind: 'tool' }>
 function shortenPath(raw: string): string {
   const cleaned = raw.replace(/^\/Users\/[^/]+\/\.cowoo\/projects\/[^/]+\/workspace\//, '')
   const parts = cleaned.split('/').filter(Boolean)
-  if (parts.length <= 3) {
-    return cleaned
-  }
-  return parts.slice(-3).join('/')
+  return parts.length <= 3 ? cleaned : parts.slice(-3).join('/')
 }
 
 function readStringField(input: unknown, keys: readonly string[]): string | null {
   // Codex passes shell commands as a bare string rather than an object.
   if (typeof input === 'string') return input.trim() || null
-  if (!input || typeof input !== 'object') {
-    return null
-  }
+  if (!input || typeof input !== 'object') return null
   const obj = input as Record<string, unknown>
   for (const key of keys) {
     const val = obj[key]
-    if (typeof val === 'string' && val.trim()) {
-      return val.trim()
-    }
+    if (typeof val === 'string' && val.trim()) return val.trim()
   }
   return null
 }
@@ -77,10 +70,22 @@ export function describeToolStep(step: ToolStep, t: TFunction): ToolStepDescript
     }
   }
   if (name === 'mcp__cowoo__handoff_to_agent' || lower === 'handoff_to_agent') {
-    const target = readStringField(step.input, ['target_agent'])
+    const target = readStringField(step.input, ['target_agent', 'to'])
     return target
       ? { kind: 'handoff', verb: t('trace.toolHandedOffTo'), target: `@${target}` }
       : { kind: 'handoff', verb: t('trace.toolHandedOff') }
+  }
+  if (lower === 'read_session_context' || lower === 'mcp__cowoo__read_session_context') {
+    const mode = readStringField(step.input, ['mode'])
+    return { kind: 'read', verb: 'Read referenced session', ...(mode && { target: `(${mode})` }) }
+  }
+  if (lower === 'search_session_context' || lower === 'mcp__cowoo__search_session_context') {
+    const q = readStringField(step.input, ['query'])
+    return {
+      kind: 'search',
+      verb: 'Searched referenced session',
+      ...(q && { target: `"${q.slice(0, 32)}"` })
+    }
   }
 
   if (lower === 'read' || lower === 'view_file' || lower === 'read_file') {
@@ -175,9 +180,7 @@ export function toolStepLineDelta(step: ToolStep): { added: number; removed: num
 
 export function formatDuration(durationMs: number): string {
   const secs = Math.max(0, Math.floor(durationMs / 1000))
-  if (secs < 60) {
-    return `${secs}s`
-  }
+  if (secs < 60) return `${secs}s`
   const mins = Math.floor(secs / 60)
   const rem = secs % 60
   return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`
@@ -192,10 +195,7 @@ export function buildTraceSummary(
   const toolSteps = steps.filter((s): s is ToolStep => s.kind === 'tool')
   if (streaming) {
     const running = toolSteps.toReversed().find((s) => s.status === 'running')
-    if (running) {
-      return `${formatToolStepLabel(running, t)}…`
-    }
-    return t('workspace.thinking')
+    return running ? `${formatToolStepLabel(running, t)}…` : t('workspace.thinking')
   }
 
   let reads = 0
