@@ -604,7 +604,9 @@
     "statusError": "Failed",
     "frequency": "반복 주기",
     "day": "요일",
-    "localTime": "현지 시간"
+    "localTime": "현지 시간",
+    "hour": "시",
+    "minute": "분"
   },
   "permissions": {
     "title": "권한",

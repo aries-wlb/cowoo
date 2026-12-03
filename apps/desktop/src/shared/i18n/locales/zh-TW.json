@@ -604,7 +604,9 @@
     "statusError": "失敗",
     "frequency": "重複頻率",
     "day": "星期",
-    "localTime": "本機時間"
+    "localTime": "本機時間",
+    "hour": "小時",
+    "minute": "分鐘"
   },
   "permissions": {
     "title": "權限",

@@ -604,7 +604,9 @@
     "statusError": "Failed",
     "frequency": "繰り返し",
     "day": "曜日",
-    "localTime": "現地時間"
+    "localTime": "現地時間",
+    "hour": "時",
+    "minute": "分"
   },
   "permissions": {
     "title": "権限",

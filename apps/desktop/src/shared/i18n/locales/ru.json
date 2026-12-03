@@ -612,7 +612,9 @@
     "statusError": "Failed",
     "frequency": "Частота",
     "day": "День",
-    "localTime": "Местное время"
+    "localTime": "Местное время",
+    "hour": "Час",
+    "minute": "Минута"
   },
   "permissions": {
     "title": "Разрешения",

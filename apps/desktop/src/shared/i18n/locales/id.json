@@ -604,7 +604,9 @@
     "statusError": "Failed",
     "frequency": "Frekuensi",
     "day": "Hari",
-    "localTime": "Waktu lokal"
+    "localTime": "Waktu lokal",
+    "hour": "Jam",
+    "minute": "Menit"
   },
   "permissions": {
     "title": "Izin",

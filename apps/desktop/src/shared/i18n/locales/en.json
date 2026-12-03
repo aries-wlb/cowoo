@@ -604,7 +604,9 @@
     "statusError": "Failed",
     "frequency": "Frequency",
     "day": "Day",
-    "localTime": "Local time"
+    "localTime": "Local time",
+    "hour": "Hour",
+    "minute": "Minute"
   },
   "permissions": {
     "title": "Permissions",

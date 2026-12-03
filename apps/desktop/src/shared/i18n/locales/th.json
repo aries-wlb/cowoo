@@ -604,7 +604,9 @@
     "statusError": "Failed",
     "frequency": "ความถี่",
     "day": "วัน",
-    "localTime": "เวลาท้องถิ่น"
+    "localTime": "เวลาท้องถิ่น",
+    "hour": "ชั่วโมง",
+    "minute": "นาที"
   },
   "permissions": {
     "title": "สิทธิ์",

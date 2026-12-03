@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormField } from '@/components/ui/form-field'
+import { AutomationTimePicker } from './AutomationTimePicker'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -77,13 +78,10 @@ export function AutomationScheduleField({ initialValue }: { initialValue: string
             htmlFor={`${id}-time`}
             className="min-w-28 flex-1"
           >
-            <Input
+            <AutomationTimePicker
               id={`${id}-time`}
-              type="time"
-              required
               value={draft.time}
-              className="h-7.5 tabular-nums"
-              onChange={(e) => update({ time: e.target.value })}
+              onChange={(time) => update({ time })}
             />
           </FormField>
         )}
