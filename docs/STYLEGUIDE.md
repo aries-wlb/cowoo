@@ -43,7 +43,7 @@ System UI sans (`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', s
 | Step | Size | Usage |
 | :--- | :--- | :--- |
 | Heading | `18px` (`text-lg`) | Empty-state and dialog titles (`font-semibold tracking-tight`) |
-| Body / Chat | `13px` (`text-[13px]`) | Thread messages, sidebar rows, composer input, primary buttons |
+| Body / Chat | `13px` (`text-[13px]`) | Composer input and primary buttons. Primary sidebar navigation rows inherit the configured UI font size (default `14px`). Thread messages use the configured content font size. |
 | Secondary / Code | `12px` (`text-xs`) | Descriptions, timestamps, inline code blocks, tool output |
 | Meta / Section | `11px` (`text-[11px]`) | Uppercase sidebar section headers (`font-semibold uppercase tracking-wider`), pills |
 | Micro Badge | `10px` (`text-[10px]`) | Engine tags (`claude`, `codex`, `antigravity`), compact counters |

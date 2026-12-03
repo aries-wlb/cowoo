@@ -51,7 +51,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
             type="button"
             onClick={() => setWorkspaceView('automations')}
             className={cn(
-              'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[13px] font-medium transition',
+              'flex w-full items-center justify-between rounded-lg px-2.5 py-2 font-medium transition',
               workspaceView === 'automations'
                 ? 'bg-sidebar-accent text-foreground'
                 : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'

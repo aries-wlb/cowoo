@@ -49,7 +49,7 @@ export const ProjectAgentList = memo(function ProjectAgentList({
             <button
               type="button"
               aria-current={activeId === agent.id ? 'page' : undefined}
-              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-[13px]"
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
               onClick={() => openChat(projectId, agent.id)}
             >
               <AgentAvatar agent={agent} size="sm" className="size-7" />

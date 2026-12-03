@@ -58,7 +58,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             type="button"
             onClick={() => void toggleProject(project.id)}
             className={cn(
-              'flex min-w-0 flex-1 items-center py-0.5 text-left text-[13px] transition-colors',
+              'flex min-w-0 flex-1 items-center py-0.5 text-left transition-colors',
               isActiveProject
                 ? 'font-semibold text-foreground'
                 : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
