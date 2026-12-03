@@ -1,0 +1,110 @@
+import type { EditorView } from '@codemirror/view'
+import type { Agent } from '@cowoo/shared'
+import { useRef, useState } from 'react'
+import { useLatestCallback } from '@/lib/use-latest-callback'
+import { dispatchMentionSelection } from './composer-key-handler'
+import { detectActiveMentionQuery } from './composer-mention-parser'
+import type { MentionOption } from './MentionPickerPopover'
+import { useMentionOptions } from './use-mention-options'
+
+type MentionRange = NonNullable<ReturnType<typeof detectActiveMentionQuery>>
+
+interface MentionUiState {
+  readonly range: MentionRange | null
+  readonly dismissedAtStart: number | null
+  readonly activeIndex: number
+}
+
+const INITIAL_MENTION_UI: MentionUiState = {
+  range: null,
+  dismissedAtStart: null,
+  activeIndex: 0
+}
+
+export function useComposerMentionPicker({
+  editor,
+  agents,
+  mentionAgents,
+  projectId,
+  threadId,
+  draft,
+  onSelectAgent
+}: {
+  editor: React.RefObject<EditorView | null>
+  agents: readonly Agent[]
+  mentionAgents: readonly Agent[]
+  projectId: string
+  threadId: string
+  draft: string
+  onSelectAgent: (agentId: string) => void
+}) {
+  const caretRef = useRef(0)
+  const [mentionUi, setMentionUi] = useState<MentionUiState>(INITIAL_MENTION_UI)
+
+  const syncMentionQuery = useLatestCallback((text: string, pos: number, reset = false) => {
+    caretRef.current = pos
+    const nextRange = detectActiveMentionQuery(text, pos, agents)
+    setMentionUi((prev) => {
+      const sameRange =
+        prev.range?.start === nextRange?.start &&
+        prev.range?.end === nextRange?.end &&
+        prev.range?.query === nextRange?.query
+      if (sameRange && !reset) return prev
+      return {
+        range: nextRange,
+        dismissedAtStart: reset ? null : prev.dismissedAtStart,
+        activeIndex: reset ? 0 : prev.activeIndex
+      }
+    })
+  })
+
+  const activeMentionRange = mentionUi.range
+  const isDismissed =
+    activeMentionRange !== null && mentionUi.dismissedAtStart === activeMentionRange.start
+  const pickerOpen = activeMentionRange !== null && !isDismissed
+
+  const query = activeMentionRange?.query.toLowerCase() ?? ''
+  const options = useMentionOptions(mentionAgents, projectId, threadId, query, pickerOpen)
+  const clampedIndex = Math.max(0, Math.min(mentionUi.activeIndex, options.length - 1))
+
+  const handleSelectMention = useLatestCallback((option: MentionOption) => {
+    const pickedAgentId = dispatchMentionSelection({
+      view: editor.current,
+      option,
+      draft,
+      range: activeMentionRange ?? { start: caretRef.current, end: caretRef.current },
+      agents
+    })
+    if (pickedAgentId) onSelectAgent(pickedAgentId)
+    setMentionUi((prev) => ({ ...prev, dismissedAtStart: null, activeIndex: 0 }))
+  })
+
+  const setActiveMentionIndex = useLatestCallback((updater: number | ((prev: number) => number)) =>
+    setMentionUi((prev) => ({
+      ...prev,
+      activeIndex: typeof updater === 'function' ? updater(prev.activeIndex) : updater
+    }))
+  )
+
+  const setDismissedAtStart = useLatestCallback((start: number | null) =>
+    setMentionUi((prev) => ({ ...prev, dismissedAtStart: start }))
+  )
+
+  const resetMentionPicker = useLatestCallback(() => {
+    caretRef.current = 0
+    setMentionUi(INITIAL_MENTION_UI)
+  })
+
+  return {
+    caretRef,
+    activeMentionRange,
+    pickerOpen,
+    options,
+    clampedIndex,
+    syncMentionQuery,
+    handleSelectMention,
+    setActiveMentionIndex,
+    setDismissedAtStart,
+    resetMentionPicker
+  }
+}
