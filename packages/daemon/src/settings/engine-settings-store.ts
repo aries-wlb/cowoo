@@ -28,6 +28,7 @@ export class EngineSettingsStore {
     }
     try {
       const raw = JSON.parse(readFileSync(this.filePath, 'utf8')) as Record<string, unknown>
+      const saved: Partial<AllEngineCliSettings> = {}
       for (const key of Object.keys(raw)) {
         const id = EngineKindSchema.safeParse(key)
         if (!id.success) continue
@@ -39,19 +40,22 @@ export class EngineSettingsStore {
             ...(entry as Record<string, unknown>)
           })
           if (parsed.success) {
-            defaults[engine] = parsed.data
+            saved[engine] = parsed.data
           }
         }
       }
-      return defaults
+      for (const engine of Object.keys(defaults) as EngineKind[]) {
+        saved[engine] ??= defaults[engine]
+      }
+      return saved as AllEngineCliSettings
     } catch {
       return defaults
     }
   }
 
-  private persist(): void {
+  private persist(settings = this.cached): void {
     mkdirSync(dirname(this.filePath), { recursive: true })
-    writeFileSync(this.filePath, JSON.stringify(this.cached, null, 2), { mode: 0o600 })
+    writeFileSync(this.filePath, JSON.stringify(settings, null, 2), { mode: 0o600 })
   }
 
   createCustom(input: CreateCustomEngineInput): boolean {
@@ -62,6 +66,19 @@ export class EngineSettingsStore {
       extraArgs: input.extraArgs,
       env: input.env
     })
+    return true
+  }
+
+  reorder(order: readonly EngineKind[]): boolean {
+    if (order.some((id) => !Object.hasOwn(this.cached, id))) return false
+    const next = Object.assign(
+      Object.fromEntries(order.map((id) => [id, this.cached[id]])),
+      this.cached
+    ) as AllEngineCliSettings
+    const previousOrder = Object.keys(this.cached)
+    if (Object.keys(next).every((key, i) => key === previousOrder[i])) return true
+    this.persist(next)
+    this.cached = next
     return true
   }
 
@@ -87,8 +104,11 @@ export class EngineSettingsStore {
       ...(patch.autoApprove !== undefined ? { autoApprove: patch.autoApprove } : {}),
       ...(patch.env !== undefined ? { env: patch.env } : {})
     })
-    this.cached[engine] = next
-    this.persist()
+    const settings = { ...this.cached }
+    if (current?.enabled === false && next.enabled) delete settings[engine]
+    settings[engine] = next
+    this.persist(settings)
+    this.cached = settings
     return this.get(engine)
   }
 }

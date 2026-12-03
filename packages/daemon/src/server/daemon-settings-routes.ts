@@ -1,6 +1,7 @@
 import {
   CreateCustomEngineSchema,
   EngineKindSchema,
+  EngineOrderInputSchema,
   InspectPathsInputSchema,
   UpdateEngineCliSettingsInputSchema,
   UpdateProjectInputSchema
@@ -18,14 +19,31 @@ export function registerProjectAndSettingsRoutes(
   repository: ProjectRepository,
   engineSettingsStore: EngineSettingsStore
 ): () => ReturnType<typeof probeInstalledEngines> {
+  type Probes = Awaited<ReturnType<typeof probeInstalledEngines>>
+  const ordered = (list: Probes) => {
+    const settings = engineSettingsStore.getAll()
+    const ids = Object.keys(settings)
+    return list.toSorted((a, b) => ids.indexOf(a.engine) - ids.indexOf(b.engine))
+  }
+  const activeOrder = (list: Probes) =>
+    ordered(list)
+      .filter((p) => p.available && engineSettingsStore.get(p.engine).enabled)
+      .map((p) => p.engine)
   let probes: ReturnType<typeof probeInstalledEngines> | undefined
   const refreshProbes = () => {
-    const pending = probeInstalledEngines(engineSettingsStore.getAll()).catch((err) => {
-      if (probes === pending) {
-        probes = undefined
-      }
-      throw err
-    })
+    const pending: Promise<Probes> = probeInstalledEngines(engineSettingsStore.getAll())
+      .then((list) => {
+        if (probes === pending) {
+          engineSettingsStore.reorder(activeOrder(list))
+        }
+        return ordered(list)
+      })
+      .catch((err) => {
+        if (probes === pending) {
+          probes = undefined
+        }
+        throw err
+      })
     return (probes = pending)
   }
 
@@ -87,6 +105,19 @@ export function registerProjectAndSettingsRoutes(
     return c.json({ settings: engineSettingsStore.getAll(), engines }, 201)
   })
 
+  app.put('/api/settings/engines/order', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const input = EngineOrderInputSchema.safeParse(body.data)
+    if (!input.success) return c.json({ error: input.error.flatten() }, 400)
+    const list = await (probes ?? refreshProbes())
+    const active = new Set(activeOrder(list))
+    if (input.data.order.some((id) => !active.has(id)) || input.data.order.length !== active.size)
+      return c.json({ error: 'Order must contain all enabled and installed engines' }, 400)
+    engineSettingsStore.reorder(input.data.order)
+    return c.json({ engines: ordered(list) })
+  })
+
   app.patch('/api/settings/engines/:engine', async (c) => {
     const engineParsed = EngineKindSchema.safeParse(c.req.param('engine'))
     if (!engineParsed.success) {
@@ -105,7 +136,8 @@ export function registerProjectAndSettingsRoutes(
     const engines = await (previous.executableOverride !== updated.executableOverride || !probes
       ? refreshProbes()
       : probes)
-    return c.json({ settings: engineSettingsStore.getAll(), engines })
+    if (previous.enabled !== updated.enabled) engineSettingsStore.reorder(activeOrder(engines))
+    return c.json({ settings: engineSettingsStore.getAll(), engines: ordered(engines) })
   })
 
   app.post('/api/engines/refresh', async (c) => {
@@ -113,5 +145,5 @@ export function registerProjectAndSettingsRoutes(
     return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
 
-  return () => probes ?? refreshProbes()
+  return async () => ordered(await (probes ?? refreshProbes()))
 }

@@ -43,7 +43,7 @@ it('registers independent custom engines for agents and automations', async () =
     expect((await post('/api/settings/engines', first)).status).toBe(201)
     const response = await post('/api/settings/engines', second)
     expect(response.status).toBe(201)
-    const { engines } = await response.json()
+    const { engines, settings } = await response.json()
     expect(engines).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ engine: 'custom:First CLI', available: true, transport: 'acp' }),
@@ -51,7 +51,27 @@ it('registers independent custom engines for agents and automations', async () =
       ])
     )
     expect((await post('/api/settings/engines', { ...second, name: first.name })).status).toBe(409)
+    const ids = (list: { engine: string; available: boolean }[]) =>
+      list.filter((p) => p.available && settings[p.engine].enabled).map((p) => p.engine)
+    const order = ['custom:First CLI', ...ids(engines).filter((id) => id !== 'custom:First CLI')]
+    const change = (path: string, method: string, body: unknown) =>
+      fetch(`http://${daemon.host}:${daemon.port}/api/settings/engines/${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${daemon.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+    expect((await change('order', 'PUT', { order: [...order, 'custom:Second CLI'] })).status).toBe(
+      400
+    )
+    const sorted = await change('order', 'PUT', { order })
+    expect(ids((await sorted.json()).engines)).toEqual(order)
+    await change('custom:First CLI', 'PATCH', { enabled: false })
+    expect((await change('order', 'PUT', { order })).status).toBe(400)
+    const enabled = await change('custom:First CLI', 'PATCH', { enabled: true })
+    const expected = [...order.slice(1), 'custom:First CLI']
+    expect(ids((await enabled.json()).engines)).toEqual(expected)
     const reloaded = new EngineSettingsStore(daemon.paths)
+    expect(Object.keys(reloaded.getAll()).slice(0, expected.length)).toEqual(expected)
     expect(reloaded.get('custom:First CLI')).toMatchObject({
       executableOverride: first.executableOverride,
       extraArgs: first.extraArgs,

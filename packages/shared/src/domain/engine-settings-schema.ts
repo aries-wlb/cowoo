@@ -37,3 +37,10 @@ export const CreateCustomEngineSchema = z.object({
   env: EngineCliSettingsSchema.shape.env
 })
 export type CreateCustomEngineInput = z.infer<typeof CreateCustomEngineSchema>
+
+export const EngineOrderInputSchema = z.object({
+  order: z
+    .array(EngineKindSchema)
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length)
+})
