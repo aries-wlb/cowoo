@@ -69,7 +69,7 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
             onClick={() => store().selectThread(thread.projectId, thread.id)}
             className={cn(
               'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
-              active || highlight
+              active
                 ? 'bg-brand-soft font-semibold text-brand-text'
                 : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground'
             )}

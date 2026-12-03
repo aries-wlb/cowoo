@@ -3,10 +3,20 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useWorkspaceStore } from './workspace-store'
 
+const BASELINE_KEY = '__baseline__'
+
 const useReadThrough = create<Record<string, number>>()(
   persist(() => ({}), { name: 'cowoo.threadReadThrough' })
 )
+// Seed a one-time baseline so historical threads completed before this feature do not all appear unread.
+if (!useReadThrough.getState()[BASELINE_KEY]) {
+  useReadThrough.setState({ [BASELINE_KEY]: Date.now() })
+}
 const useLiveCompletion = create<Record<string, number>>(() => ({}))
+
+function readWatermark(state: Record<string, number>, threadId: string) {
+  return state[threadId] ?? state[BASELINE_KEY] ?? 0
+}
 
 export function recordThreadCompletion(threadId: string, at: number) {
   if (at > (useLiveCompletion.getState()[threadId] ?? 0))
@@ -15,7 +25,7 @@ export function recordThreadCompletion(threadId: string, at: number) {
 
 export function useUnreadCompletion(threadId: string, savedCompletion = 0) {
   const latest = useLiveCompletion((s) => Math.max(savedCompletion, s[threadId] ?? 0))
-  return useReadThrough((s) => latest > (s[threadId] ?? 0))
+  return useReadThrough((s) => latest > readWatermark(s, threadId))
 }
 
 export function useMarkVisibleThreadRead(projectId: string | null, threadId: string | null) {
@@ -31,7 +41,7 @@ export function useMarkVisibleThreadRead(projectId: string | null, threadId: str
       if (
         document.visibilityState === 'visible' &&
         document.hasFocus() &&
-        latest > (useReadThrough.getState()[threadId] ?? 0)
+        latest > readWatermark(useReadThrough.getState(), threadId)
       )
         useReadThrough.setState({ [threadId]: latest })
     }
