@@ -27,7 +27,11 @@ export function setHandoffStatus(
   handoffId: string,
   status: HandoffStatus
 ): HandoffEvent | null {
-  db.prepare('UPDATE handoff_events SET status = ? WHERE id = ?').run(status, handoffId)
+  db.prepare('UPDATE handoff_events SET status = ?, dispatched_at = ? WHERE id = ?').run(
+    status,
+    status === 'dispatched' ? Date.now() : null,
+    handoffId
+  )
   return getHandoffById(db, handoffId)
 }
 

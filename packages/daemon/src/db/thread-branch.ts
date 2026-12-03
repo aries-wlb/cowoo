@@ -21,6 +21,7 @@ interface BranchMessageRow {
 }
 
 interface BranchHandoffRow {
+  readonly dispatched_at: number | null
   readonly source_message_id: string
   readonly from_agent_id: string
   readonly to_agent_id: string
@@ -128,14 +129,14 @@ export async function branchThreadFromMessage(
 
     const handoffs = db
       .prepare(
-        `SELECT source_message_id, from_agent_id, to_agent_id, pair_key, title, content, refs_json, status, created_at
+        `SELECT source_message_id, from_agent_id, to_agent_id, pair_key, title, content, refs_json, status, created_at, dispatched_at
          FROM handoff_events WHERE thread_id = ? ORDER BY created_at ASC, rowid ASC`
       )
       .all(sourceThreadId) as unknown as BranchHandoffRow[]
     const insertHandoff = db.prepare(
       `INSERT INTO handoff_events
-        (id, thread_id, source_message_id, from_agent_id, to_agent_id, pair_key, title, content, refs_json, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (id, thread_id, source_message_id, from_agent_id, to_agent_id, pair_key, title, content, refs_json, status, created_at, dispatched_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     for (const h of handoffs) {
       const mappedSourceId = messageIdMap.get(h.source_message_id)
@@ -151,7 +152,8 @@ export async function branchThreadFromMessage(
         h.content,
         h.refs_json,
         h.status,
-        h.created_at
+        h.created_at,
+        h.dispatched_at
       )
     }
 

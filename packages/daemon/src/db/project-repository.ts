@@ -46,6 +46,8 @@ import {
   type ThreadRow
 } from './row-mappers.js'
 
+const threadWithCompletion = `SELECT threads.*, (SELECT MAX(completed_at) FROM messages WHERE thread_id = threads.id AND sender_type = 'agent' AND status = 'done') AS last_completed_at FROM threads`
+
 export class ProjectRepository {
   constructor(
     private readonly db: DatabaseSync,
@@ -262,13 +264,13 @@ export class ProjectRepository {
 
   listProjectThreads(projectId: string): Thread[] {
     const rows = this.db
-      .prepare('SELECT * FROM threads WHERE project_id = ? ORDER BY pinned DESC, updated_at DESC')
+      .prepare(`${threadWithCompletion} WHERE project_id = ? ORDER BY pinned DESC, updated_at DESC`)
       .all(projectId) as unknown as ThreadRow[]
     return rows.map(rowToThread)
   }
 
   getThreadById(threadId: string): Thread | null {
-    const row = this.db.prepare('SELECT * FROM threads WHERE id = ?').get(threadId) as
+    const row = this.db.prepare(`${threadWithCompletion} WHERE id = ?`).get(threadId) as
       | ThreadRow
       | undefined
     return row ? rowToThread(row) : null

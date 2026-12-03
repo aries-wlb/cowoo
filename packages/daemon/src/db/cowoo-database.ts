@@ -278,6 +278,12 @@ export class CowooDatabase {
       this.db.exec('ALTER TABLE messages ADD COLUMN resume_retry_json TEXT')
       this.db.prepare('INSERT INTO schema_migrations VALUES (13, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 14').get()) return
+      this.db.exec(`ALTER TABLE handoff_events ADD COLUMN dispatched_at INTEGER;
+        CREATE INDEX idx_messages_agent_completion ON messages(thread_id, completed_at) WHERE sender_type = 'agent' AND status = 'done'`)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (14, ?)').run(Date.now())
+    })
   }
 
   close(): void {

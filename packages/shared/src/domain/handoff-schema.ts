@@ -14,6 +14,7 @@ export const HandoffEventSchema = z.object({
   content: z.string().min(1),
   refs: z.array(z.string()),
   status: HandoffStatusSchema,
+  dispatchedAt: z.number().int().optional(),
   createdAt: z.number().int()
 })
 export type HandoffEvent = z.infer<typeof HandoffEventSchema>

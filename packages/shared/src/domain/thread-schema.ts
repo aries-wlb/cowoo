@@ -21,6 +21,7 @@ export const ThreadSchema = z.object({
   workspaceMode: WorkspaceModeSchema,
   worktrees: z.array(WorktreeRefSchema),
   status: ThreadStatusSchema,
+  lastCompletedAt: z.number().int().optional(),
   createdAt: z.number().int(),
   updatedAt: z.number().int()
 })

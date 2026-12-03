@@ -40,6 +40,7 @@ export interface AgentRow {
 }
 
 export interface ThreadRow {
+  last_completed_at?: number | null
   direct_agent_id: string | null
   id: string
   project_id: string
@@ -107,6 +108,7 @@ export function rowToThread(row: ThreadRow): Thread {
     workspaceMode: row.workspace_mode,
     worktrees: JSON.parse(row.worktrees_json) as Thread['worktrees'],
     pinned: row.pinned === 1,
+    ...(row.last_completed_at != null && { lastCompletedAt: row.last_completed_at }),
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -136,6 +138,7 @@ export function rowToMessage(row: MessageRow): Message {
 }
 
 export interface HandoffRow {
+  dispatched_at?: number | null
   id: string
   thread_id: string
   source_message_id: string
@@ -154,6 +157,7 @@ export function rowToHandoff(row: HandoffRow): HandoffEvent {
     id: row.id,
     threadId: row.thread_id,
     sourceMessageId: row.source_message_id,
+    ...(row.dispatched_at != null && { dispatchedAt: row.dispatched_at }),
     fromAgentId: row.from_agent_id,
     toAgentId: row.to_agent_id,
     pairKey: row.pair_key,
