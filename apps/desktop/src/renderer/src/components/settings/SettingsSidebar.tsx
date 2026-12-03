@@ -44,6 +44,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       label: t('settings.skillsNav', 'Skills'),
       icon: Sparkles
     },
+    { id: 'archivedProjects', label: t('project.archivedProjects'), icon: Archive },
     { id: 'archivedAgents', label: t('settings.archivedAgents', 'Archived Agents'), icon: Archive }
   ]
 

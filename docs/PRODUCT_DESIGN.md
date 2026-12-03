@@ -45,6 +45,8 @@ Project (mounts zero or more local folders or Git repositories)
 * **Project Onboarding**: After choosing the name, workspace mode, and optional folders, the user opens a direct chat with `@Manager`. The welcome message explains how to mention the Manager. With an empty workspace it immediately asks what the user wants to do. With existing content the Manager reviews the workspace, shares a brief overview, and proposes a starter team with names and responsibilities based on the project. The Manager asks whether to create the team or adjust the plan and waits for approval. Specialist agents handle implementation and testing.
 * **Non-Invasive Boundary**: The Project defines the shared workspace boundary without hard-binding individual agents to rigid repository write locks. Specialization emerges naturally from user prompts and `/learn`.
 
+Project rows offer editing, renaming, archiving, and permanent deletion. Archive hides a project from the sidebar and preserves its roster and threads. Settings lists archived projects for restoration or confirmed permanent deletion. Deletion removes the project, project-scoped agents, conversations, sessions, and handoffs from the database. Global agents, files on disk, and Git worktrees are retained. Archive and deletion require all turns and handoffs to finish.
+
 ### 2.2 Agents
 Agents in Cowoo are persistent team members with clear names, roles, and accumulated project knowledge:
 

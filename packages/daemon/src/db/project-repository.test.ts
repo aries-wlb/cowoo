@@ -47,7 +47,9 @@ describe('ProjectRepository', () => {
     const db = new CowooDatabase(':memory:')
     try {
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
-      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      db.db.exec(
+        "INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1)"
+      )
       const input = CreateAgentInputSchema.parse({
         scope: 'project',
         projectId: 'p',
@@ -79,7 +81,9 @@ describe('ProjectRepository', () => {
   it('archives agents without deleting direct history and restores them to the active roster', () => {
     const db = new CowooDatabase(':memory:')
     try {
-      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      db.db.exec(
+        "INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1)"
+      )
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
       const { agent, thread } = repo.createAgentWithWelcome(
         'p',
@@ -119,7 +123,9 @@ describe('ProjectRepository', () => {
     const db = new CowooDatabase(':memory:')
     try {
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
-      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      db.db.exec(
+        "INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1)"
+      )
       const task = repo.createThread({ projectId: 'p' })
       const other = repo.createThread({ projectId: 'p' })
       expect(task.pinned).toBe(false)
@@ -147,7 +153,9 @@ describe('ProjectRepository', () => {
     const db = new CowooDatabase(':memory:')
     try {
       const repo = new ProjectRepository(db.db, resolveCowooPaths())
-      db.db.exec("INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1)")
+      db.db.exec(
+        "INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1)"
+      )
       const thread = repo.createThread({ projectId: 'p' })
       expect(thread.title).toBe('New Thread')
       db.db

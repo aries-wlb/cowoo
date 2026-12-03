@@ -354,7 +354,18 @@
     "managerReview": "我会先了解已关联的文件夹，再给你一份初始 Agent 组队方案。",
     "duplicate": "已存在名称和关联文件夹都相同的项目。",
     "modeLocal": "本地",
-    "modeWorktree": "工作树"
+    "modeWorktree": "工作树",
+    "rename": "重命名项目",
+    "archive": "归档项目",
+    "delete": "永久删除",
+    "restore": "恢复",
+    "archivedProjects": "已归档项目",
+    "archiveEmpty": "暂无已归档项目",
+    "archiveHint": "归档「{{name}}」？你可以在设置中恢复项目及其智能体和对话。",
+    "deleteHint": "永久删除「{{name}}」及其项目智能体和对话记录？此操作无法撤销。文件和 Git 工作树会保留在磁盘上。",
+    "busy": "请等待当前任务完成，并处理待交接事项后再继续。",
+    "actionError": "项目操作失败。",
+    "discardDrafts": "关闭此项目的文件标签页并放弃未保存的修改？"
   },
   "common": {
     "cancel": "取消",

@@ -354,7 +354,18 @@
     "managerReview": "I’ll review the linked folders and propose a starter team.",
     "duplicate": "A project with this name and these linked folders already exists.",
     "modeLocal": "Local",
-    "modeWorktree": "Worktree"
+    "modeWorktree": "Worktree",
+    "rename": "Rename project",
+    "archive": "Archive project",
+    "delete": "Delete permanently",
+    "restore": "Restore",
+    "archivedProjects": "Archived projects",
+    "archiveEmpty": "No archived projects",
+    "archiveHint": "Archive “{{name}}”? You can restore its agents and conversations from Settings.",
+    "deleteHint": "Permanently delete “{{name}}”, its project agents and its conversation history? Files and Git worktrees stay on disk.",
+    "busy": "Finish active turns and resolve pending handoffs before continuing.",
+    "actionError": "Could not complete the project operation.",
+    "discardDrafts": "Close this project’s file tabs and discard their unsaved edits?"
   },
   "common": {
     "cancel": "Cancel",

@@ -67,7 +67,7 @@ describe('CowooDatabase', () => {
         legacy.db.exec(`
           ALTER TABLE threads ADD COLUMN auto_relay INTEGER NOT NULL DEFAULT 1;
           DELETE FROM schema_migrations WHERE version = 7;
-          INSERT INTO projects VALUES ('p', 'Demo', '[]', 'local', 1, 1);
+          INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1);
           INSERT INTO threads (id, project_id, title, status, auto_relay, created_at, updated_at)
           VALUES ('manual', 'p', 'Manual', 'paused_guard', 0, 1, 1),
                  ('guarded', 'p', 'Guarded', 'paused_guard', 1, 1, 1);

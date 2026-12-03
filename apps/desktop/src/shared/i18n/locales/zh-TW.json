@@ -354,7 +354,18 @@
     "managerReview": "我會先了解已連結的資料夾，再提供一份初始 Agent 組隊方案。",
     "duplicate": "已存在名稱和連結資料夾都相同的專案。",
     "modeLocal": "本機",
-    "modeWorktree": "工作樹"
+    "modeWorktree": "工作樹",
+    "rename": "重新命名專案",
+    "archive": "封存專案",
+    "delete": "永久刪除",
+    "restore": "還原",
+    "archivedProjects": "已封存專案",
+    "archiveEmpty": "尚無已封存專案",
+    "archiveHint": "封存「{{name}}」？你可以在設定中還原專案、代理程式和對話。",
+    "deleteHint": "永久刪除「{{name}}」及其專案代理程式和對話紀錄？此操作無法復原。檔案與 Git 工作樹會保留在磁碟上。",
+    "busy": "請等待目前工作完成並處理待交接事項後再繼續。",
+    "actionError": "專案操作失敗。",
+    "discardDrafts": "關閉此專案的檔案分頁並捨棄未儲存的變更？"
   },
   "common": {
     "cancel": "取消",

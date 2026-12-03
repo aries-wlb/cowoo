@@ -1,0 +1,72 @@
+import type { DatabaseSync } from 'node:sqlite'
+import type { Hono } from 'hono'
+import type { ProjectRepository } from '../db/project-repository.js'
+import { withTransaction } from '../db/row-mappers.js'
+import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
+
+export function registerProjectLifecycleRoutes(
+  app: Hono,
+  db: DatabaseSync,
+  repository: ProjectRepository,
+  runner: Pick<ThreadTurnRunner, 'listThreadQueue'>
+) {
+  app.get('/api/settings/archived-projects', (c) =>
+    c.json({ projects: repository.listProjects(true) })
+  )
+
+  function change(id: string, action: 'archive' | 'restore' | 'delete') {
+    return withTransaction(db, () => {
+      const project = repository.getProjectById(id)
+      if (!project) return { error: 'not_found' } as const
+      if (action !== 'restore') {
+        const busy = db
+          .prepare(`SELECT 1 FROM threads t WHERE project_id = ? AND (
+          EXISTS (SELECT 1 FROM messages WHERE thread_id = t.id AND status = 'streaming') OR
+          EXISTS (SELECT 1 FROM handoff_events WHERE thread_id = t.id AND status IN ('queued', 'pending_confirm'))
+        ) LIMIT 1`)
+          .get(id)
+        if (
+          busy ||
+          repository.listProjectThreads(id).some((t) => runner.listThreadQueue(t.id).length)
+        )
+          return { error: 'busy' } as const
+      }
+      if (action === 'delete') {
+        db.prepare('DELETE FROM projects WHERE id = ?').run(id)
+        db.prepare("DELETE FROM agents WHERE project_id = ? AND scope != 'global'").run(id)
+      } else {
+        db.prepare('UPDATE projects SET archived_at = ? WHERE id = ?').run(
+          action === 'archive' ? Date.now() : null,
+          id
+        )
+      }
+      return { project }
+    })
+  }
+  for (const action of ['archive', 'restore', 'delete'] as const) {
+    const method = action === 'delete' ? 'delete' : 'post'
+    const path =
+      action === 'delete' ? '/api/projects/:projectId' : `/api/projects/:projectId/${action}`
+    app[method](path, (c) => {
+      const result = change(c.req.param('projectId')!, action)
+      return c.json(
+        result,
+        result.error === 'not_found' ? 404 : result.error === 'busy' ? 409 : 200
+      )
+    })
+  }
+  for (const resource of ['projects', 'threads', 'agents'] as const) {
+    const sql =
+      resource === 'projects'
+        ? 'SELECT archived_at FROM projects WHERE id = ?'
+        : `SELECT p.archived_at FROM projects p JOIN ${resource} r ON r.project_id = p.id WHERE r.id = ?`
+    app.use(`/api/${resource}/:resourceId/*`, async (c, next) => {
+      if (
+        c.req.method !== 'GET' &&
+        db.prepare(sql).get(c.req.param('resourceId'))?.archived_at != null
+      )
+        return c.json({ error: 'archived' }, 409)
+      await next()
+    })
+  }
+}

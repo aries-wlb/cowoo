@@ -8,6 +8,7 @@ import { cn } from '@/lib/class-names'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { SidebarThreadItem } from './SidebarThreadItem'
+import { ProjectContextMenu } from './ProjectContextMenu'
 import { ProjectAgentList } from './ProjectAgentList'
 
 interface SidebarProjectItemProps {
@@ -50,57 +51,58 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
 
   return (
     <li className="space-y-1">
-      <div className="group flex h-7 items-center gap-1 px-2">
-        <button
-          type="button"
-          onClick={() => void toggleProject(project.id)}
-          className={cn(
-            'flex min-w-0 flex-1 items-center py-0.5 text-left text-[13px] transition-colors',
-            isActiveProject
-              ? 'font-semibold text-foreground'
-              : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
-          )}
-        >
-          <span className="truncate">{project.name}</span>
-        </button>
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          <div className="flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost-sidebar"
-                  size="icon-sm"
-                  onClick={() => openEditProject(project.id)}
-                  className="size-6"
-                >
-                  <Pencil className="size-3" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                {t('sidebar.editProject', 'Edit Project & Folders')}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-
-          <Button
-            variant="ghost-sidebar"
-            size="icon-sm"
-            aria-expanded={expanded}
-            aria-label={project.name}
+      <ProjectContextMenu project={project}>
+        <div className="group flex h-7 items-center gap-1 px-2">
+          <button
+            type="button"
             onClick={() => void toggleProject(project.id)}
-            className="text-muted-foreground hover:text-foreground"
+            className={cn(
+              'flex min-w-0 flex-1 items-center py-0.5 text-left text-[13px] transition-colors',
+              isActiveProject
+                ? 'font-semibold text-foreground'
+                : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
+            )}
           >
-            <ChevronRight
-              className={cn(
-                'size-3.5 shrink-0 transition-transform duration-200 ease-out',
-                expanded && 'rotate-90'
-              )}
-            />
-          </Button>
-        </div>
-      </div>
+            <span className="truncate">{project.name}</span>
+          </button>
 
+          <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost-sidebar"
+                    size="icon-sm"
+                    onClick={() => openEditProject(project.id)}
+                    className="size-6"
+                  >
+                    <Pencil className="size-3" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {t('sidebar.editProject', 'Edit Project & Folders')}
+                </TooltipContent>
+              </Tooltip>
+            </div>
+
+            <Button
+              variant="ghost-sidebar"
+              size="icon-sm"
+              aria-expanded={expanded}
+              aria-label={project.name}
+              onClick={() => void toggleProject(project.id)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <ChevronRight
+                className={cn(
+                  'size-3.5 shrink-0 transition-transform duration-200 ease-out',
+                  expanded && 'rotate-90'
+                )}
+              />
+            </Button>
+          </div>
+        </div>
+      </ProjectContextMenu>
       {/* Smooth CSS Grid accordion animation for collapsing/expanding project branches. */}
       <div
         className={cn(

@@ -354,7 +354,18 @@
     "managerReview": "연결된 폴더를 살펴본 뒤 처음에 구성할 에이전트 팀을 제안하겠습니다.",
     "duplicate": "이름과 연결된 폴더가 같은 프로젝트가 이미 있습니다.",
     "modeLocal": "로컬",
-    "modeWorktree": "워크트리"
+    "modeWorktree": "워크트리",
+    "rename": "프로젝트 이름 변경",
+    "archive": "프로젝트 보관",
+    "delete": "영구 삭제",
+    "restore": "복원",
+    "archivedProjects": "보관된 프로젝트",
+    "archiveEmpty": "보관된 프로젝트가 없습니다",
+    "archiveHint": "{{name}} 프로젝트를 보관할까요? 설정에서 에이전트와 대화도 복원할 수 있습니다.",
+    "deleteHint": "{{name}} 프로젝트와 소속 에이전트 및 대화 기록을 영구 삭제할까요? 파일과 Git 워크트리는 디스크에 남습니다.",
+    "busy": "진행 중인 작업과 대기 중인 인계를 먼저 완료하세요.",
+    "actionError": "프로젝트 작업에 실패했습니다.",
+    "discardDrafts": "이 프로젝트의 파일 탭을 닫고 저장하지 않은 변경 사항을 버릴까요?"
   },
   "common": {
     "cancel": "취소",

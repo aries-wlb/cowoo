@@ -354,7 +354,18 @@
     "managerReview": "Saya akan meninjau folder yang ditautkan dan mengusulkan tim agen awal.",
     "duplicate": "Proyek dengan nama dan folder tertaut yang sama sudah ada.",
     "modeLocal": "Lokal",
-    "modeWorktree": "Worktree"
+    "modeWorktree": "Worktree",
+    "rename": "Ganti nama proyek",
+    "archive": "Arsipkan proyek",
+    "delete": "Hapus permanen",
+    "restore": "Pulihkan",
+    "archivedProjects": "Proyek yang diarsipkan",
+    "archiveEmpty": "Tidak ada proyek yang diarsipkan",
+    "archiveHint": "Arsipkan “{{name}}”? Agen dan percakapan dapat dipulihkan melalui Pengaturan.",
+    "deleteHint": "Hapus “{{name}}”, agen proyek, dan riwayat percakapannya secara permanen? File dan worktree Git tetap tersimpan di disk.",
+    "busy": "Selesaikan giliran aktif dan serah terima yang tertunda.",
+    "actionError": "Operasi proyek gagal.",
+    "discardDrafts": "Tutup tab file proyek ini dan buang perubahan yang belum disimpan?"
   },
   "common": {
     "cancel": "Batal",

@@ -24,6 +24,7 @@ import {
 import { registerProjectAndSettingsRoutes } from './daemon-settings-routes.js'
 import { registerThreadRoutes } from './daemon-thread-routes.js'
 import { registerFileBrowserRoutes } from './daemon-file-browser-routes.js'
+import { registerProjectLifecycleRoutes } from './project-lifecycle-routes.js'
 import { registerWorkspaceRoutes } from './daemon-workspace-routes.js'
 
 export interface DaemonServerOptions {
@@ -116,6 +117,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ status: 'ok', version: '0.0.1', pid: process.pid })
   })
 
+  registerProjectLifecycleRoutes(app, database.db, repository, turnRunner)
   const getEngineProbes = registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
   registerBrowserRoutes(app, browserStore, browserBridge)
   registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)

@@ -207,6 +207,11 @@ export class CowooDatabase {
         .run('default', 'default', JSON.stringify({ browse: 'ask', download: 'ask' }), now)
       this.db.prepare('INSERT INTO schema_migrations VALUES (8, ?)').run(now)
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 9').get()) return
+      this.db.exec('ALTER TABLE projects ADD COLUMN archived_at INTEGER')
+      this.db.prepare('INSERT INTO schema_migrations VALUES (9, ?)').run(Date.now())
+    })
   }
 
   close(): void {

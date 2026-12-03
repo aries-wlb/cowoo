@@ -53,10 +53,10 @@ export class ProjectRepository {
     private readonly memoryStore = new AgentMemoryStore(paths)
   ) {}
 
-  listProjects(): Project[] {
-    const rows = this.db
-      .prepare('SELECT * FROM projects ORDER BY updated_at DESC')
-      .all() as unknown as ProjectRow[]
+  listProjects(archived = false): Project[] {
+    const condition = archived ? 'IS NOT NULL' : 'IS NULL'
+    const sql = `SELECT * FROM projects WHERE archived_at ${condition} ORDER BY updated_at DESC`
+    const rows = this.db.prepare(sql).all() as unknown as ProjectRow[]
     return rows.map(rowToProject)
   }
 

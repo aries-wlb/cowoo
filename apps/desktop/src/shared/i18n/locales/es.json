@@ -358,7 +358,18 @@
     "managerReview": "Revisaré las carpetas vinculadas y propondré un equipo inicial de agentes.",
     "duplicate": "Ya existe un proyecto con este nombre y las mismas carpetas vinculadas.",
     "modeLocal": "Local",
-    "modeWorktree": "Árbol de trabajo"
+    "modeWorktree": "Árbol de trabajo",
+    "rename": "Renombrar proyecto",
+    "archive": "Archivar proyecto",
+    "delete": "Eliminar permanentemente",
+    "restore": "Restaurar",
+    "archivedProjects": "Proyectos archivados",
+    "archiveEmpty": "No hay proyectos archivados",
+    "archiveHint": "¿Archivar «{{name}}»? Puedes restaurar sus agentes y conversaciones en Ajustes.",
+    "deleteHint": "¿Eliminar «{{name}}», sus agentes y su historial de forma permanente? Los archivos y árboles de trabajo de Git seguirán en el disco.",
+    "busy": "Completa los turnos activos y resuelve las transferencias pendientes.",
+    "actionError": "No se pudo completar la operación.",
+    "discardDrafts": "¿Cerrar las pestañas de este proyecto y descartar los cambios sin guardar?"
   },
   "common": {
     "cancel": "Cancelar",
