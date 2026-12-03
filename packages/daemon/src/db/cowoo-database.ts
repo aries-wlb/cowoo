@@ -212,6 +212,43 @@ export class CowooDatabase {
       this.db.exec('ALTER TABLE projects ADD COLUMN archived_at INTEGER')
       this.db.prepare('INSERT INTO schema_migrations VALUES (9, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 10').get()) return
+      const now = Date.now()
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS automations (
+          id               TEXT PRIMARY KEY,
+          project_id       TEXT REFERENCES projects(id) ON DELETE SET NULL,
+          name             TEXT NOT NULL,
+          prompt           TEXT NOT NULL,
+          engine           TEXT NOT NULL,
+          model            TEXT,
+          schedule         TEXT NOT NULL,
+          enabled          INTEGER NOT NULL DEFAULT 1,
+          last_run_at      INTEGER,
+          last_run_status  TEXT,
+          last_run_summary TEXT,
+          next_run_at      INTEGER,
+          created_by       TEXT NOT NULL DEFAULT 'user',
+          created_at       INTEGER NOT NULL,
+          updated_at       INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS automation_runs (
+          id             TEXT PRIMARY KEY,
+          automation_id  TEXT NOT NULL REFERENCES automations(id) ON DELETE CASCADE,
+          status         TEXT NOT NULL,
+          output         TEXT NOT NULL DEFAULT '',
+          error_message  TEXT,
+          started_at     INTEGER NOT NULL,
+          completed_at   INTEGER
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_automation_runs_started
+          ON automation_runs(automation_id, started_at DESC);
+      `)
+      this.db.prepare('INSERT INTO schema_migrations VALUES (10, ?)').run(now)
+    })
   }
 
   close(): void {

@@ -5,6 +5,8 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { AutomationScheduler } from '../automations/automation-scheduler.js'
+import { AutomationStore } from '../automations/automation-store.js'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
 import { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
@@ -14,6 +16,7 @@ import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { BrowserStore } from '../settings/browser-store.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { SkillSettingsStore } from '../settings/skill-settings-store.js'
+import { registerAutomationRoutes } from './daemon-automation-routes.js'
 import { registerBrowserRoutes } from './daemon-browser-routes.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
@@ -58,6 +61,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const engineSettingsStore = new EngineSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
+  const automationStore = new AutomationStore(database.db)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 
@@ -71,6 +75,14 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   }
 
   const browserBridge = new BrowserCommandBridge(broadcast)
+  const automationScheduler = new AutomationScheduler({
+    store: automationStore,
+    repository,
+    paths,
+    engineSettingsStore,
+    broadcast
+  })
+  automationScheduler.start()
 
   const turnRunner = new ThreadTurnRunner({
     db: database.db,
@@ -120,6 +132,11 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   registerProjectLifecycleRoutes(app, database.db, repository, turnRunner)
   const getEngineProbes = registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
   registerBrowserRoutes(app, browserStore, browserBridge)
+  registerAutomationRoutes(app, {
+    store: automationStore,
+    scheduler: automationScheduler,
+    broadcast
+  })
   registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
   registerWorkspaceRoutes(app, {
     repository,
@@ -141,6 +158,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     paths,
     repository,
     memoryStore,
+    automationStore,
     browserStore,
     browserBridge,
     requestBrowseApproval: (caller, url) =>
@@ -201,6 +219,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     paths,
     broadcast,
     async close(): Promise<void> {
+      automationScheduler.stop()
       browserBridge.dispose()
       for (const client of clients) {
         client.close()

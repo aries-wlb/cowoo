@@ -2,6 +2,7 @@ import type { DaemonWsEvent } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Hono } from 'hono'
 import { z } from 'zod'
+import type { AutomationStore } from '../automations/automation-store.js'
 import { createManagedAgents } from '../db/project-agent-store.js'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
@@ -37,6 +38,7 @@ export function registerMcpRoutes(
     readonly paths: CowooPaths
     readonly repository: ProjectRepository
     readonly memoryStore: AgentMemoryStore
+    readonly automationStore?: AutomationStore
     readonly browserStore?: BrowserStore
     readonly browserBridge?: BrowserCommandBridge
     readonly requestBrowseApproval?: (
@@ -46,7 +48,16 @@ export function registerMcpRoutes(
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
-  const { db, paths, repository, memoryStore, browserStore, browserBridge, broadcast } = deps
+  const {
+    db,
+    paths,
+    repository,
+    memoryStore,
+    automationStore,
+    browserStore,
+    browserBridge,
+    broadcast
+  } = deps
 
   app.post('/api/mcp/tools', async (c) => {
     const body = await readJsonBody<{ caller?: unknown }>(c)
@@ -70,6 +81,13 @@ export function registerMcpRoutes(
       {
         db,
         memoryStore,
+        automationStore,
+        onAutomationUpdated: (automation) => {
+          broadcast({ kind: 'automation_updated', automation })
+        },
+        onAutomationDeleted: (automationId) => {
+          broadcast({ kind: 'automation_deleted', automationId })
+        },
         onSetThreadTitle: (caller, title) => {
           if (repository.getThreadById(caller.threadId)?.projectId !== caller.projectId)
             return false

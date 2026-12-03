@@ -4,11 +4,18 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   buildAgentPairKey,
   CreateAgentToolInputSchema,
-  type CreateManagedAgentInput,
   type Agent,
+  type Automation,
+  type CreateManagedAgentInput,
   type HandoffEvent,
   type WorktreeRef
 } from '@cowoo/shared'
+import type { AutomationStore } from '../automations/automation-store.js'
+import {
+  AUTOMATION_MCP_TOOLS,
+  executeAutomationMcpTool,
+  isAutomationMcpTool
+} from './automation-mcp-tools.js'
 import { rowToAgent, type AgentRow } from '../db/row-mappers.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import {
@@ -45,6 +52,9 @@ export interface CowooMcpToolResult {
 export interface CowooMcpExecutorDeps {
   readonly db: DatabaseSync
   readonly memoryStore: AgentMemoryStore
+  readonly automationStore?: AutomationStore
+  readonly onAutomationUpdated?: (automation: Automation) => void
+  readonly onAutomationDeleted?: (automationId: string) => void
   readonly onSetThreadTitle?: (caller: CowooMcpCallerContext, title: string) => boolean
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
@@ -108,9 +118,10 @@ export function listCowooMcpToolsForCaller(
     }
     return true
   })
+  const withAutomations = [...tools, ...AUTOMATION_MCP_TOOLS]
   return agent?.scope === 'builtin'
-    ? [...tools, WORKTREE_COWOO_MCP_TOOL, CREATE_AGENT_COWOO_MCP_TOOL]
-    : tools
+    ? [...withAutomations, WORKTREE_COWOO_MCP_TOOL, CREATE_AGENT_COWOO_MCP_TOOL]
+    : withAutomations
 }
 
 export function executeCowooMcpTool(
@@ -130,6 +141,9 @@ export function executeCowooMcpTool(
   }
 
   try {
+    if (isAutomationMcpTool(toolName)) {
+      return executeAutomationMcpTool(deps, caller, callerAgent, toolName, rawArgs)
+    }
     switch (toolName) {
       case COWOO_MCP_TOOL_NAMES.setThreadTitle: {
         const parsed = SetThreadTitleInputSchema.safeParse(rawArgs)
