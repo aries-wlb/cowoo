@@ -6,6 +6,7 @@ import {
   type AgentPermissionMode
 } from '@cowoo/shared'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { PermissionOptionLabel } from './PermissionOptionLabel'
 import { DropdownMenu } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -43,7 +44,7 @@ function Submenu({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Choice({ value, label }: { value: string; label: string }) {
+function Choice({ value, label }: { value: string; label: ReactNode }) {
   return (
     <DropdownMenu.RadioItem className={row} value={value}>
       <span className="truncate">{label}</span>
@@ -78,10 +79,18 @@ export function PermissionMenu({
         )
       }
     >
-      <Choice value="" label={`${t('reasoning.default')} · ${t(`permissions.${fallback}`)}`} />
-      {agentPermissionModes(agent.engine).map((mode) => (
-        <Choice key={mode} value={mode} label={t(`permissions.${mode}`)} />
-      ))}
+      {(['', ...agentPermissionModes(agent.engine)] as const).map((mode) => {
+        const label = mode
+          ? t(`permissions.${mode}`)
+          : `${t('reasoning.default')} · ${t(`permissions.${fallback}`)}`
+        return (
+          <Choice
+            key={mode}
+            value={mode}
+            label={<PermissionOptionLabel mode={mode} label={label} />}
+          />
+        )
+      })}
     </DropdownMenu.RadioGroup>
   )
   if (nested) return <Submenu label={t('permissions.title')}>{choices}</Submenu>
