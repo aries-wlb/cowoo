@@ -1,17 +1,25 @@
-import {
-  applyUnifiedAgentEventToMessage,
-  type DaemonRuntimeInfo,
-  type DaemonWsEvent,
-  type Message,
-  type MessageImageAttachment,
-  type QueuedTurnItem,
-  type TurnReasoning
+import type {
+  DaemonRuntimeInfo,
+  DaemonWsEvent,
+  Message,
+  MessageImageAttachment,
+  QueuedTurnItem,
+  TurnReasoning
 } from '@cowoo/shared'
 import { create } from 'zustand'
-import { daemonFetch } from '@/lib/daemon-client'
+import { daemonFetch } from '../lib/daemon-client'
+import { applyDaemonMessageEvents } from './thread-message-events'
+import {
+  mergeLoadedMessages,
+  ThreadLoadTracker,
+  upsertMessageByFreshness
+} from './thread-message-merge'
 
 export const EMPTY_MESSAGES: readonly Message[] = []
 export const EMPTY_QUEUE: readonly QueuedTurnItem[] = []
+
+const loadTracker = new ThreadLoadTracker()
+const queueSeqByThread = new Map<string, number>()
 
 interface ThreadMessagesState {
   messagesByThread: Record<string, Message[]>
@@ -38,14 +46,6 @@ interface ThreadMessagesState {
   applyDaemonEventsBatch(events: readonly DaemonWsEvent[]): void
 }
 
-function upsertMessage(list: readonly Message[], incoming: Message): Message[] {
-  const index = list.findIndex((item) => item.id === incoming.id)
-  if (index === -1) {
-    return [...list, incoming]
-  }
-  return list.map((item, idx) => (idx === index ? incoming : item))
-}
-
 export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => ({
   messagesByThread: {},
   queueByThread: {},
@@ -55,6 +55,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
   errorByThread: {},
 
   async loadMessages(daemon, threadId) {
+    const tracker = loadTracker.begin(threadId)
     const alreadyLoaded = get().messagesByThread[threadId] !== undefined
     if (!alreadyLoaded) {
       set((state) => ({
@@ -66,11 +67,16 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         daemon,
         `/api/threads/${threadId}/messages`
       )
+      if (!loadTracker.finish(threadId, tracker)) return
       set((state) => ({
-        messagesByThread: { ...state.messagesByThread, [threadId]: res.messages },
+        messagesByThread: {
+          ...state.messagesByThread,
+          [threadId]: mergeLoadedMessages(state.messagesByThread[threadId], res.messages, tracker)
+        },
         loadingByThread: { ...state.loadingByThread, [threadId]: false }
       }))
     } catch (error) {
+      if (!loadTracker.finish(threadId, tracker)) return
       set((state) => ({
         loadingByThread: { ...state.loadingByThread, [threadId]: false },
         errorByThread: {
@@ -82,11 +88,14 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
   },
 
   async loadQueue(daemon, threadId) {
+    const seq = (queueSeqByThread.get(threadId) ?? 0) + 1
+    queueSeqByThread.set(threadId, seq)
     try {
       const res = await daemonFetch<{ queue: QueuedTurnItem[] }>(
         daemon,
         `/api/threads/${threadId}/queue`
       )
+      if (queueSeqByThread.get(threadId) !== seq) return
       set((state) => ({
         queueByThread: { ...state.queueByThread, [threadId]: res.queue }
       }))
@@ -126,9 +135,15 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
       })
       set((state) => {
         let nextList = state.messagesByThread[threadId] ?? []
-        if (res.userMessage) nextList = upsertMessage(nextList, res.userMessage)
+        if (res.userMessage) {
+          loadTracker.recordAuthoritative(threadId, res.userMessage.id)
+          nextList = upsertMessageByFreshness(nextList, res.userMessage, false)
+        }
         const spawned = res.agentMessages ?? (res.agentMessage ? [res.agentMessage] : [])
-        for (const msg of spawned) nextList = upsertMessage(nextList, msg)
+        for (const msg of spawned) {
+          loadTracker.recordAuthoritative(threadId, msg.id)
+          nextList = upsertMessageByFreshness(nextList, msg, false)
+        }
         return {
           messagesByThread: { ...state.messagesByThread, [threadId]: nextList },
           sendingByThread: { ...state.sendingByThread, [threadId]: false }
@@ -181,51 +196,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
   },
 
   applyDaemonEventsBatch(events) {
-    if (events.length === 0) {
-      return
-    }
-    set((state) => {
-      let nextByThread = state.messagesByThread
-      let nextQueueByThread = state.queueByThread
-      let mutated = false
-      let queueMutated = false
-
-      for (const event of events) {
-        if (event.kind === 'thread_queue_updated') {
-          if (!queueMutated) {
-            nextQueueByThread = { ...nextQueueByThread }
-            queueMutated = true
-          }
-          nextQueueByThread[event.threadId] = event.queue
-        } else if (event.kind === 'message_created' || event.kind === 'message_updated') {
-          if (!mutated) {
-            nextByThread = { ...nextByThread }
-            mutated = true
-          }
-          const { message } = event
-          const list = nextByThread[message.threadId] ?? []
-          nextByThread[message.threadId] = upsertMessage(list, message)
-        } else if (event.kind === 'agent_event') {
-          const list = nextByThread[event.threadId]
-          if (!list) {
-            continue
-          }
-          if (!mutated) {
-            nextByThread = { ...nextByThread }
-            mutated = true
-          }
-          nextByThread[event.threadId] = list.map((msg) =>
-            msg.id === event.messageId ? applyUnifiedAgentEventToMessage(msg, event.event) : msg
-          )
-        }
-      }
-
-      return mutated || queueMutated
-        ? {
-            ...(mutated ? { messagesByThread: nextByThread } : {}),
-            ...(queueMutated ? { queueByThread: nextQueueByThread } : {})
-          }
-        : state
-    })
+    if (events.length === 0) return
+    set((state) => applyDaemonMessageEvents(state, events, loadTracker, queueSeqByThread))
   }
 }))

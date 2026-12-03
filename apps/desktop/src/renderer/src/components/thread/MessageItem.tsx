@@ -180,6 +180,7 @@ export const MessageItem = memo(function MessageItem({
         </div>
 
         <ExecutionTraceFold
+          messageId={message.id}
           renderReply={renderReply}
           steps={message.steps}
           streaming={isStreaming}

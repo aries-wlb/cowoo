@@ -1,25 +1,29 @@
 import type { MessageStep } from '@cowoo/shared'
 import { ChevronRight } from 'lucide-react'
-import { memo, useMemo, useState, type ReactNode } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FoldContent } from '@/components/ui/fold-content'
 import { cn } from '@/lib/class-names'
+import { useTraceFoldStore } from '@/state/trace-fold-state'
 import { buildTraceSummary } from './step-summary-formatter'
 import { ToolTraceRow } from './ToolTraceRow'
 
 interface ExecutionTraceFoldProps {
+  readonly messageId: string
   readonly steps: readonly MessageStep[]
   readonly streaming: boolean
   readonly renderReply: (text: string) => ReactNode
 }
 
 export const ExecutionTraceFold = memo(function ExecutionTraceFold({
+  messageId,
   renderReply,
   steps,
   streaming
 }: ExecutionTraceFoldProps) {
   const { t } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
+  const expanded = useTraceFoldStore((s) => s.expandedTraces.has(messageId))
+  const toggleTrace = useTraceFoldStore((s) => s.toggleTrace)
 
   const trace = useMemo(() => {
     const latest = steps.findLastIndex((step) => step.kind === 'text')
@@ -40,7 +44,7 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
         {...(expandable && {
           type: 'button' as const,
           'aria-expanded': expanded,
-          onClick: () => setExpanded((prev) => !prev)
+          onClick: () => toggleTrace(messageId)
         })}
         className="group inline-flex max-w-full items-center gap-1.5 text-left text-[13px] text-muted-foreground transition hover:text-foreground"
       >
@@ -60,7 +64,7 @@ export const ExecutionTraceFold = memo(function ExecutionTraceFold({
           <ul className="mt-1.5 ml-1.5 scroll-fade-bottom max-h-80 space-y-1 overflow-y-auto overscroll-contain border-l border-border pr-1.5 pl-3">
             {trace.map((step, index) =>
               step.kind === 'tool' ? (
-                <ToolTraceRow key={step.toolCallId} step={step} />
+                <ToolTraceRow key={step.toolCallId} messageId={messageId} step={step} />
               ) : (
                 step.kind === 'text' && (
                   <li
