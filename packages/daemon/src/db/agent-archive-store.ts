@@ -14,10 +14,12 @@ export function setAgentArchived(
   getAgent: (id: string) => Agent | null,
   agentId: string,
   archived: boolean
-): { agent: Agent } | { error: 'not_found' | 'builtin' | 'busy' } {
+): { agent: Agent } | { error: 'not_found' | 'builtin' | 'manager' | 'busy' } {
   return withTransaction(db, () => {
     const agent = getAgent(agentId)
     if (!agent) return { error: 'not_found' }
+    if (archived && db.prepare('SELECT 1 FROM projects WHERE manager_agent_id = ?').get(agentId))
+      return { error: 'manager' }
     if (agent.scope === 'builtin') return { error: 'builtin' }
     if ((agent.archivedAt != null) === archived) return { agent }
 

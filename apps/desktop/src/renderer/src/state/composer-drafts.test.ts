@@ -1,5 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { clearSentDraft, composerDraftKey, writeComposerDraft } from './composer-drafts'
+import {
+  clearSentDraft,
+  composerDraftKey,
+  readEditedComposerDraft,
+  writeComposerDraft
+} from './composer-drafts'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -21,4 +26,17 @@ it('isolates unsent text and preserves edits made while a send is pending', () =
   clearSentDraft(task, 'new draft')
   expect(storage.has(task)).toBe(false)
   expect(storage.get(direct)).toBe('first message')
+})
+
+it('distinguishes a deleted mention from a fresh draft and restores defaults after sending', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() })
+  const key = composerDraftKey('p', 'explicit-empty')
+  expect(readEditedComposerDraft(key)).toBeNull()
+  writeComposerDraft(key, '')
+  expect(readEditedComposerDraft(key)).toBe('')
+  clearSentDraft(key, '@Manager ')
+  expect(readEditedComposerDraft(key)).toBe('')
+  writeComposerDraft(key, 'question')
+  clearSentDraft(key, 'question')
+  expect(readEditedComposerDraft(key)).toBeNull()
 })

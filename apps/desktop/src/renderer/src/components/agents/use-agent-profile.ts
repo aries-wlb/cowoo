@@ -16,6 +16,11 @@ export function useAgentProfile(projectId: string, agentId?: string) {
   const original = useWorkspaceStore((s) =>
     s.agentsByProject[projectId]?.find((a) => a.id === agentId)
   )
+  const managerId = useWorkspaceStore(
+    (s) => s.projects.find((p) => p.id === projectId)?.managerAgentId
+  )
+  const isManager = Boolean(agentId && managerId === agentId)
+  const [assignManager, setAssignManager] = useState(false)
   const engines = useEngineSettingsStore((s) => s.engines)
   const settings = useEngineSettingsStore((s) => s.engineSettings)
   const enabled = engines.filter((e) => e.available && settings[e.engine].enabled)
@@ -96,6 +101,8 @@ export function useAgentProfile(projectId: string, agentId?: string) {
         setTopics(data.topics)
         workspace.upsertAgent(data.agent)
       }
+      if (assignManager && !isManager)
+        await workspace.updateProject(projectId, { managerAgentId: agent.id })
       if (!agent.projectId) await workspace.loadProjectChildren(projectId)
       close()
     } catch (e) {
@@ -123,6 +130,9 @@ export function useAgentProfile(projectId: string, agentId?: string) {
 
   return {
     original,
+    isManager,
+    assignManager,
+    setAssignManager,
     archive,
     archiveError,
     name,

@@ -432,7 +432,8 @@
     "runLearnTitle": "Actualizar mediante /learn",
     "learnRefreshPlaceholder": "Tema para /learn…",
     "genericName": "Agente",
-    "scopePlaceholder": "Resumen de una línea visible para el equipo…"
+    "scopePlaceholder": "Resumen de una línea visible para el equipo…",
+    "projectManager": "Agente gestor del proyecto"
   },
   "welcome": {
     "name": "Te damos la bienvenida a Cowoo",

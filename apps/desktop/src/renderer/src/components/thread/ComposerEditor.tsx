@@ -1,10 +1,12 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, placeholder } from '@codemirror/view'
 import type { Agent } from '@cowoo/shared'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { composerDecorations } from './composer-decorations'
+
+const syncDraft = Annotation.define<boolean>()
 
 interface Props {
   editor: RefObject<EditorView | null>
@@ -39,13 +41,15 @@ export function ComposerEditor({
       parent: host.current!,
       state: EditorState.create({
         doc: initial.current,
+        selection: { anchor: initial.current.length },
         extensions: [
           config.current.of([]),
           EditorView.lineWrapping,
           history(),
           keymap.of([...historyKeymap, ...defaultKeymap]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) change(u.state.doc.toString())
+            if (u.docChanged && !u.transactions.some((tx) => tx.annotation(syncDraft)))
+              change(u.state.doc.toString())
             if (u.docChanged || u.selectionSet) select(u.state.selection.main.head)
           }),
           EditorView.theme({
@@ -88,7 +92,11 @@ export function ComposerEditor({
   useLayoutEffect(() => {
     const view = editor.current
     if (view && view.state.doc.toString() !== text)
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        selection: { anchor: text.length },
+        annotations: syncDraft.of(true)
+      })
   }, [text, editor])
   return <div ref={host} className="chat-content min-w-0 text-sm leading-relaxed text-foreground" />
 }

@@ -428,7 +428,8 @@
     "runLearnTitle": "/learn으로 업데이트",
     "learnRefreshPlaceholder": "/learn에서 다룰 주제…",
     "genericName": "에이전트",
-    "scopePlaceholder": "팀원에게 표시할 한 줄 요약…"
+    "scopePlaceholder": "팀원에게 표시할 한 줄 요약…",
+    "projectManager": "프로젝트 매니저"
   },
   "welcome": {
     "name": "Cowoo에 오신 것을 환영합니다",

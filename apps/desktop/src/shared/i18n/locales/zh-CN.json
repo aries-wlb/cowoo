@@ -428,7 +428,8 @@
     "runLearnTitle": "重新运行 /learn",
     "learnRefreshPlaceholder": "输入 /learn 需要关注的内容…",
     "genericName": "智能体",
-    "scopePlaceholder": "填写团队成员可见的一句话简介…"
+    "scopePlaceholder": "填写团队成员可见的一句话简介…",
+    "projectManager": "项目 Manager"
   },
   "welcome": {
     "name": "欢迎使用 Cowoo",

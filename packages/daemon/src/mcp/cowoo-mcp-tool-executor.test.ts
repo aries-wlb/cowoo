@@ -181,7 +181,7 @@ describe('Cowoo MCP tool executor', () => {
       )
       expect(selfRes.isError).toBe(true)
 
-      // Only the built-in coordinator may set up worktrees.
+      // Only the current coordinator may set up worktrees.
       expect(
         listCowooMcpToolsForCaller(cowooDb.db, feCaller).some(
           (t) => t.name === COWOO_MCP_TOOL_NAMES.setupThreadWorktree
@@ -296,4 +296,33 @@ describe('Cowoo MCP tool executor', () => {
       cowooDb.close()
     }
   })
+})
+
+it('transfers both manager tools within a project and revokes the original manager immediately', () => {
+  const { repo, cowooDb, memoryStore, project, fe, builtin, builtinCaller, feCaller } =
+    createFixture()
+  try {
+    expect(project.managerAgentId).toBe(builtin.id)
+    expect(repo.updateProject(project.id, { managerAgentId: fe.id })?.managerAgentId).toBe(fe.id)
+    for (const name of ['create_agent', 'setup_thread_worktree']) {
+      expect(listCowooMcpToolsForCaller(cowooDb.db, feCaller).map((t) => t.name)).toContain(name)
+      expect(
+        listCowooMcpToolsForCaller(cowooDb.db, builtinCaller).map((t) => t.name)
+      ).not.toContain(name)
+      expect(
+        executeCowooMcpTool({ db: cowooDb.db, memoryStore }, builtinCaller, name, {}).content[0]
+          ?.text
+      ).toContain('Only the current project coordinator')
+    }
+    expect(repo.setAgentArchived(fe.id, true)).toEqual({ error: 'manager' })
+    const other = repo.createProject({
+      name: 'Other',
+      repoPaths: [],
+      defaultWorkspaceMode: 'local'
+    })
+    expect(() => repo.updateProject(other.id, { managerAgentId: fe.id })).toThrow()
+    expect(repo.getProjectById(project.id)?.managerAgentId).toBe(fe.id)
+  } finally {
+    cowooDb.close()
+  }
 })

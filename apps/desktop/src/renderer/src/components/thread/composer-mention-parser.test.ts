@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   detectActiveMentionQuery,
   findMentionedAgents,
+  lastAddressedAgent,
   insertAgentMention
 } from './composer-mention-parser'
 
@@ -64,4 +65,23 @@ describe('composer-mention-parser', () => {
       nextCaret: 9
     })
   })
+})
+
+it('prefers the last targeted mention in the latest human message or queued send', () => {
+  const message = {
+    senderType: 'user' as const,
+    targetAgentId: '2',
+    createdAt: 3,
+    content: '@BE @FE review'
+  }
+  expect(lastAddressedAgent(AGENTS, [], [])).toBeUndefined()
+  expect(
+    lastAddressedAgent(AGENTS, [message, { ...message, senderType: 'agent', content: '@BE' }], [])
+  ).toBe(AGENTS[1])
+  expect(
+    lastAddressedAgent(AGENTS, [message], [{ ...message, createdAt: 4, content: '@BE next' }])
+  ).toBe(AGENTS[2])
+  expect(lastAddressedAgent(AGENTS, [{ ...message, content: '@FormerName review' }], [])).toBe(
+    AGENTS[1]
+  )
 })

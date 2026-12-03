@@ -14,7 +14,7 @@ import {
 } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
-import { useComposerTarget } from './use-composer-target'
+import { useDefaultComposerAgent, useComposerTarget } from './use-composer-target'
 import { useComposerImages } from './use-composer-images'
 import { useThreadAbort } from './use-escape-abort'
 import { useComposerAgentOptions } from './use-composer-agent-options'
@@ -45,7 +45,8 @@ export const ThreadComposer = memo(function ThreadComposer({
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
 
   const draftKey = composerDraftKey(projectId, threadId, directAgent?.id)
-  const draft = useComposerDraft(draftKey)
+  const preferred = useDefaultComposerAgent(projectId, threadId, agents, directAgent)
+  const draft = useComposerDraft(draftKey, preferred.mention)
   const [sendError, setSendError] = useState('')
   const { savingOptions, onChangeModel, onPermission } = useComposerAgentOptions(
     projectId,
@@ -74,7 +75,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     agents,
     directAgent,
     draft,
-    fallbackAgentId
+    fallbackAgentId ?? preferred.agent?.id ?? null
   )
 
   const handleSelectMention = useLatestCallback((option: MentionOption) => {
@@ -100,7 +101,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     !isSending &&
     !savingOptions &&
     Boolean(activeTarget) &&
-    (Boolean(draft.trim()) || images.length > 0)
+    ((Boolean(draft.trim()) && draft.trim() !== preferred.mention.trim()) || images.length > 0)
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
   const handleSubmit = useLatestCallback(async () => {
     const trimmed = draft.trim()
@@ -113,7 +114,6 @@ export const ThreadComposer = memo(function ThreadComposer({
         threadId ||
         (await useWorkspaceStore.getState().ensureDirectThread(projectId, activeTarget.id)).id
       const uploaded = await uploadAll(daemon, id, images)
-      setFallbackAgentId(activeTarget.id)
       setCaret(0)
       setDismissedAtStart(null)
       const targetAgentIds =
@@ -130,6 +130,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           targetAgentIds
         )
       if (!useThreadMessagesStore.getState().errorByThread[id]) {
+        setFallbackAgentId(null)
         clearSentDraft(draftKey, draft)
         clearImages()
       }

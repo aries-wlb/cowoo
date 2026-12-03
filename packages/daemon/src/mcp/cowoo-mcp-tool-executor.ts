@@ -99,11 +99,20 @@ function textResult(text: string, isError = false): CowooMcpToolResult {
   }
 }
 
+function isProjectManager(db: DatabaseSync, caller: CowooMcpCallerContext): boolean {
+  return Boolean(
+    db
+      .prepare(
+        'SELECT 1 FROM projects JOIN threads ON threads.project_id = projects.id WHERE projects.id = ? AND manager_agent_id = ? AND threads.id = ?'
+      )
+      .get(caller.projectId, caller.agentId, caller.threadId)
+  )
+}
+
 export function listCowooMcpToolsForCaller(
   db: DatabaseSync,
   caller: CowooMcpCallerContext
 ): CowooMcpToolDefinition[] {
-  const agent = loadAgentById(db, caller.agentId)
   const isDirect = db
     .prepare('SELECT 1 FROM threads WHERE id = ? AND direct_agent_id IS NOT NULL')
     .get(caller.threadId)
@@ -119,7 +128,7 @@ export function listCowooMcpToolsForCaller(
     return true
   })
   const withAutomations = [...tools, ...AUTOMATION_MCP_TOOLS]
-  return agent?.scope === 'builtin'
+  return isProjectManager(db, caller)
     ? [...withAutomations, WORKTREE_COWOO_MCP_TOOL, CREATE_AGENT_COWOO_MCP_TOOL]
     : withAutomations
 }
@@ -277,8 +286,8 @@ export function executeCowooMcpTool(
       }
 
       case COWOO_MCP_TOOL_NAMES.createAgent: {
-        if (callerAgent.scope !== 'builtin') {
-          return textResult('Only the built-in project coordinator may create teammates.', true)
+        if (!isProjectManager(deps.db, caller)) {
+          return textResult('Only the current project coordinator may create teammates.', true)
         }
         const activeTurn = deps.db
           .prepare(`
@@ -313,9 +322,9 @@ export function executeCowooMcpTool(
       }
 
       case COWOO_MCP_TOOL_NAMES.setupThreadWorktree: {
-        if (callerAgent.scope !== 'builtin') {
+        if (!isProjectManager(deps.db, caller)) {
           return textResult(
-            'Only the built-in project coordinator may provision thread worktrees.',
+            'Only the current project coordinator may provision thread worktrees.',
             true
           )
         }

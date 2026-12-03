@@ -38,7 +38,7 @@ export function buildAgentSystemContext(
       : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
   ]
 
-  if (agent.scope === 'builtin') {
+  if (agent.id === project.managerAgentId) {
     sections.push(
       'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. In direct chat, help the user choose an agent and move delivery work to a task thread.'
     )
@@ -60,6 +60,11 @@ export function buildAgentSystemContext(
     'When you verify a reusable project fact, convention, or decision, read the relevant note and use write_memory to merge it while preserving existing knowledge. Use list_memories and read_memory for your Cowoo notes. Cowoo supplies MEMORY.md as context and stores it outside the code workspace. Keep it a short index. Check the evidence for the status you record: local edits, an open PR, a merge, and a deployed release are different states. Keep transient findings in the thread or handoff. If a confirmed decision matters before release, record its pending status and source, then revise it when verified.'
   )
 
+  const manager = teammates.find((member) => member.id === project.managerAgentId)
+  if (manager)
+    sections.push(
+      `The current project manager is @${manager.name}. This assignment takes precedence over any previous manager role in identity or memory.`
+    )
   if (memoryIndex) {
     sections.push(`Memory Index (MEMORY.md):\n${memoryIndex}`)
   }

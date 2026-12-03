@@ -428,7 +428,8 @@
     "runLearnTitle": "/learn で更新",
     "learnRefreshPlaceholder": "/learn で学習するテーマ…",
     "genericName": "エージェント",
-    "scopePlaceholder": "チームメンバーに表示する 1 行の概要…"
+    "scopePlaceholder": "チームメンバーに表示する 1 行の概要…",
+    "projectManager": "プロジェクトマネージャー"
   },
   "welcome": {
     "name": "Cowoo へようこそ",

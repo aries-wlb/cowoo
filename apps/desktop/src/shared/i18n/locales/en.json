@@ -428,7 +428,8 @@
     "runLearnTitle": "Trigger /learn Refresh",
     "learnRefreshPlaceholder": "Focus area for /learn...",
     "genericName": "Agent",
-    "scopePlaceholder": "1-line summary visible to teammates..."
+    "scopePlaceholder": "1-line summary visible to teammates...",
+    "projectManager": "Project manager"
   },
   "welcome": {
     "name": "Welcome to Cowoo",

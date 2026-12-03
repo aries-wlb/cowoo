@@ -1,4 +1,4 @@
-import { agentMentionPattern, type Agent } from '@cowoo/shared'
+import { agentMentionPattern, type Message, type QueuedTurnItem, type Agent } from '@cowoo/shared'
 
 export interface ActiveMentionRange {
   readonly start: number
@@ -65,4 +65,34 @@ export function insertAgentMention(
   const nextText = `${prefix}${insertion}${suffix}`
   const nextCaret = prefix.length + insertion.length
   return { nextText, nextCaret }
+}
+
+/** A renamed recipient can still be identified by the ID stored with the message. */
+export function lastAddressedAgent(
+  agents: readonly Agent[],
+  messages: readonly Pick<Message, 'senderType' | 'targetAgentId' | 'content' | 'createdAt'>[],
+  queue: readonly Pick<QueuedTurnItem, 'content' | 'targetAgentId' | 'createdAt'>[]
+): Agent | undefined {
+  const pattern = agentMentionPattern(agents.map((agent) => agent.name))
+  if (!pattern) return undefined
+  function recipient(item: { content: string; targetAgentId: string | null }) {
+    if (!item.content.includes('@')) return undefined
+    const name = Array.from(item.content.matchAll(pattern!)).at(-1)?.[1]?.toLowerCase()
+    return (
+      agents.find((agent) => agent.name.toLowerCase() === name) ??
+      (/^@[a-z0-9_-]/i.test(item.content)
+        ? agents.find((agent) => agent.id === item.targetAgentId)
+        : undefined)
+    )
+  }
+  const pending = queue.findLast((item) => recipient(item))
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]!
+    if (pending && pending.createdAt >= message.createdAt) break
+    if (message.senderType === 'user') {
+      const agent = recipient(message)
+      if (agent) return agent
+    }
+  }
+  return pending && recipient(pending)
 }

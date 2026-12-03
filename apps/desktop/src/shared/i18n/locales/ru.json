@@ -436,7 +436,8 @@
     "runLearnTitle": "Обновить через /learn",
     "learnRefreshPlaceholder": "Тема для /learn…",
     "genericName": "Агент",
-    "scopePlaceholder": "Краткое описание в одну строку для команды…"
+    "scopePlaceholder": "Краткое описание в одну строку для команды…",
+    "projectManager": "Менеджер проекта"
   },
   "welcome": {
     "name": "Добро пожаловать в Cowoo",

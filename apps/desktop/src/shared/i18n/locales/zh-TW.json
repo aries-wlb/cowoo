@@ -428,7 +428,8 @@
     "runLearnTitle": "重新執行 /learn",
     "learnRefreshPlaceholder": "輸入 /learn 要聚焦的內容…",
     "genericName": "代理程式",
-    "scopePlaceholder": "填寫一行團隊成員可見的簡介…"
+    "scopePlaceholder": "填寫一行團隊成員可見的簡介…",
+    "projectManager": "專案 Manager"
   },
   "welcome": {
     "name": "歡迎使用 Cowoo",

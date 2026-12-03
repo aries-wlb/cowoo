@@ -14,6 +14,7 @@ import type {
 import type { DatabaseSync } from 'node:sqlite'
 
 export interface ProjectRow {
+  manager_agent_id: string | null
   id: string
   name: string
   repos_json: string
@@ -70,6 +71,7 @@ export function rowToProject(row: ProjectRow): Project {
   return {
     id: row.id,
     name: row.name,
+    ...(row.manager_agent_id && { managerAgentId: row.manager_agent_id }),
     repos: JSON.parse(row.repos_json) as ProjectRepo[],
     defaultWorkspaceMode: row.default_workspace_mode,
     createdAt: row.created_at,

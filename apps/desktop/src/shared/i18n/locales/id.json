@@ -428,7 +428,8 @@
     "runLearnTitle": "Perbarui lewat /learn",
     "learnRefreshPlaceholder": "Topik untuk /learn…",
     "genericName": "Agen",
-    "scopePlaceholder": "Ringkasan satu baris yang dapat dilihat rekan satu tim…"
+    "scopePlaceholder": "Ringkasan satu baris yang dapat dilihat rekan satu tim…",
+    "projectManager": "Manajer proyek"
   },
   "welcome": {
     "name": "Selamat datang di Cowoo",

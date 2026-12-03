@@ -1,7 +1,11 @@
 import type { Agent } from '@cowoo/shared'
 import { useTranslation } from 'react-i18next'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
-import { composerDraftKey, readComposerDraft, writeComposerDraft } from '@/state/composer-drafts'
+import {
+  composerDraftKey,
+  readEditedComposerDraft,
+  writeComposerDraft
+} from '@/state/composer-drafts'
 import cowooLogo from '../../../../../resources/icons/cowoo-mac.png'
 import { AgentContactPopover } from './AgentContactPopover'
 
@@ -36,7 +40,7 @@ export function EmptyThreadPlaceholder({
   const handleAppendMention = (agentName: string) => {
     if (!projectId || !threadId) return
     const key = composerDraftKey(projectId, threadId)
-    const current = readComposerDraft(key)
+    const current = readEditedComposerDraft(key) ?? ''
     const spacer = current.length === 0 || /\s$/u.test(current) ? '' : ' '
     writeComposerDraft(key, `${current}${spacer}@${agentName} `)
   }

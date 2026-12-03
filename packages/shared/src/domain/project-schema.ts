@@ -14,6 +14,7 @@ export const ProjectRepoSchema = z.object({
 export type ProjectRepo = z.infer<typeof ProjectRepoSchema>
 
 export const ProjectSchema = z.object({
+  managerAgentId: z.string().min(1).optional(),
   id: z.string().min(1),
   name: z.string().min(1),
   repos: z.array(ProjectRepoSchema),
@@ -38,6 +39,7 @@ export const CreateProjectInputSchema = z.object({
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>
 
 export const UpdateProjectInputSchema = z.object({
+  managerAgentId: z.string().min(1).optional(),
   name: z.string().trim().min(1).max(80).optional(),
   repoPaths: z.array(z.string().trim().min(1)).optional(),
   defaultWorkspaceMode: WorkspaceModeSchema.optional()

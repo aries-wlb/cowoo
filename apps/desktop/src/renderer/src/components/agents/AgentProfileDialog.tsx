@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { AgentRoleFields } from './AgentRoleFields'
 import { ModelSelect } from './ModelSelect'
 
 function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?: string }) {
@@ -23,8 +24,10 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
   const formId = useId()
   const [nameTouched, setNameTouched] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const profile = useAgentProfile(projectId, agentId)
   const {
     original,
+    isManager,
     archive,
     archiveError,
     name,
@@ -42,14 +45,12 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
     memory,
     setMemory,
     topics,
-    scope,
-    setScope,
     ready,
     saving,
     error: profileError,
     close,
     save
-  } = useAgentProfile(projectId, agentId)
+  } = profile
   const error =
     archiveError === 'busy'
       ? t(
@@ -153,16 +154,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                     />
                   </FormField>
                 </div>
-                <FormField label={t('agent.scopeSummary')} htmlFor={`${formId}-scope`}>
-                  <textarea
-                    rows={2}
-                    className="w-full resize-y rounded-md border border-input bg-muted/45 px-2.5 py-1.5 text-sm focus-visible:outline-ring"
-                    id={`${formId}-scope`}
-                    maxLength={160}
-                    value={scope}
-                    onChange={(e) => setScope(e.target.value)}
-                  />
-                </FormField>
+                <AgentRoleFields formId={formId} {...profile} />
                 <AgentDocumentTabs
                   identity={identity}
                   setIdentity={setIdentity}
@@ -179,20 +171,23 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
             </p>
           )}
           <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-card p-3">
-            {original && original.scope !== 'builtin' && original.archivedAt == null && (
-              <Button
-                type="button"
-                variant="destructive"
-                className="mr-auto bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/40"
-                disabled={!ready || saving || uploading}
-                onClick={() => {
-                  if (window.confirm(t('agent.archiveConfirm', { name: original.name })))
-                    void archive()
-                }}
-              >
-                {t('agent.archive', 'Archive')}
-              </Button>
-            )}
+            {original &&
+              !isManager &&
+              original.scope !== 'builtin' &&
+              original.archivedAt == null && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="mr-auto bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/40"
+                  disabled={!ready || saving || uploading}
+                  onClick={() => {
+                    if (window.confirm(t('agent.archiveConfirm', { name: original.name })))
+                      void archive()
+                  }}
+                >
+                  {t('agent.archive', 'Archive')}
+                </Button>
+              )}
             <Button type="button" variant="ghost" disabled={saving || uploading} onClick={close}>
               {t('common.cancel')}
             </Button>

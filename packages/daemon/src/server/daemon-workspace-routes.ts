@@ -107,7 +107,7 @@ export function registerWorkspaceRoutes(
     const result = repository.setAgentArchived(c.req.param('agentId'), parsed.data.archived)
     if ('error' in result) {
       if (result.error === 'not_found') return c.json(result, 404)
-      if (result.error === 'builtin') return c.json(result, 403)
+      if (result.error === 'builtin' || result.error === 'manager') return c.json(result, 403)
       return c.json(result, 409)
     }
     broadcast({ kind: 'agent_updated', agent: result.agent })

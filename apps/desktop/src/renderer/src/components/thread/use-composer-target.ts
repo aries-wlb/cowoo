@@ -1,6 +1,12 @@
 import type { Agent } from '@cowoo/shared'
 import { useMemo } from 'react'
-import { findMentionedAgents } from './composer-mention-parser'
+import { useWorkspaceStore } from '@/state/workspace-store'
+import { useThreadMessagesStore, EMPTY_MESSAGES, EMPTY_QUEUE } from '@/state/thread-messages-store'
+import {
+  findMentionedAgents,
+  insertAgentMention,
+  lastAddressedAgent
+} from './composer-mention-parser'
 
 export function useComposerTarget(
   agents: readonly Agent[],
@@ -25,4 +31,29 @@ export function useComposerTarget(
   )
 
   return { pickerAgents, activeTarget }
+}
+
+export function useDefaultComposerAgent(
+  projectId: string,
+  threadId: string,
+  agents: readonly Agent[],
+  direct?: Agent
+) {
+  const managerId = useWorkspaceStore(
+    (s) => s.projects.find((p) => p.id === projectId)?.managerAgentId
+  )
+  const recent = useThreadMessagesStore(
+    (s) =>
+      direct ??
+      lastAddressedAgent(
+        agents,
+        s.messagesByThread[threadId] ?? EMPTY_MESSAGES,
+        s.queueByThread[threadId] ?? EMPTY_QUEUE
+      )
+  )
+  const agent = recent ?? agents.find((a) => a.id === managerId)
+  const mention = agent
+    ? insertAgentMention('', agent.name, { start: 0, end: 0 }, agents).nextText
+    : ''
+  return { agent, mention }
 }

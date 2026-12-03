@@ -428,7 +428,8 @@
     "runLearnTitle": "อัปเดตด้วย /learn",
     "learnRefreshPlaceholder": "หัวข้อสำหรับ /learn…",
     "genericName": "เอเจนต์",
-    "scopePlaceholder": "สรุปหนึ่งบรรทัดให้เพื่อนร่วมทีมเห็น…"
+    "scopePlaceholder": "สรุปหนึ่งบรรทัดให้เพื่อนร่วมทีมเห็น…",
+    "projectManager": "ผู้จัดการโปรเจกต์"
   },
   "welcome": {
     "name": "ยินดีต้อนรับสู่ Cowoo",

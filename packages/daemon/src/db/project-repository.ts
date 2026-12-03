@@ -116,7 +116,8 @@ export class ProjectRepository {
           managerWelcome(hasContent, input.onboarding)
         )
         this.memoryStore.writeIdentity(manager, projectManagerIdentity(project.name))
-        return { project, manager, thread, hasContent }
+        this.db.prepare('UPDATE projects SET manager_agent_id = ? WHERE id = ?').run(manager.id, id)
+        return { project: { ...project, managerAgentId: manager.id }, manager, thread, hasContent }
       })
     } catch (error) {
       rmSync(join(this.paths.projectsDir, id), { recursive: true, force: true })
@@ -127,6 +128,9 @@ export class ProjectRepository {
   updateProject(projectId: string, input: UpdateProjectInput): Project | null {
     const existing = this.getProjectById(projectId)
     if (!existing) return null
+    const managerId = input.managerAgentId
+    if (managerId && !this.listProjectAgents(projectId).some((agent) => agent.id === managerId))
+      throw new Error('Select an active agent from this project as manager.')
     const nextName = input.name ?? existing.name
     const nextMode = input.defaultWorkspaceMode ?? existing.defaultWorkspaceMode
     const nextRepos = input.repoPaths ? inspectRepoPaths(input.repoPaths) : existing.repos
@@ -135,22 +139,16 @@ export class ProjectRepository {
     this.db
       .prepare(
         `UPDATE projects
-         SET name = ?, repos_json = ?, default_workspace_mode = ?, updated_at = ?
+         SET manager_agent_id = COALESCE(?, manager_agent_id), name = ?, repos_json = ?, default_workspace_mode = ?, updated_at = ?
          WHERE id = ?`
       )
-      .run(nextName, JSON.stringify(nextRepos), nextMode, now, projectId)
+      .run(managerId ?? null, nextName, JSON.stringify(nextRepos), nextMode, now, projectId)
 
     if (input.repoPaths) {
       provisionProjectWorkspace(this.paths, projectId, nextRepos)
     }
 
-    return {
-      ...existing,
-      name: nextName,
-      repos: nextRepos,
-      defaultWorkspaceMode: nextMode,
-      updatedAt: now
-    }
+    return this.getProjectById(projectId)
   }
 
   listProjectAgents(projectId: string, includeArchived = false): Agent[] {
