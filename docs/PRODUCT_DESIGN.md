@@ -62,11 +62,11 @@ Agents in Cowoo are persistent team members with clear names, roles, and accumul
 
 ## 3. Workspace Model
 
-Cowoo keeps directory layouts identical across learning, local editing, and branch-isolated execution so paths learned during `/learn` remain 100% valid in every mode.
+Cowoo selects the working directory for each turn from the current project folders or the checkouts provisioned for that thread. Saved file references retain their mount name across workspace changes.
 
 ### 3.1 Project Symlink Workspace
 * When a Project is created, Cowoo creates a unified workspace directory containing symlinks to any selected folders.
-* All `/learn` runs and `Local`-mode Threads execute inside this unified workspace root.
+* With one mounted folder the agent starts directly inside it. With multiple folders the agent starts at their common workspace root and receives a directory map. With no mounts it starts in the empty workspace. Adding or removing project folders takes effect on the next Local turn, including `/learn`. Worktree turns follow the same rule using their own checkouts.
 
 ### 3.2 Dual Thread Modes
 Each Thread supports two workspace modes:

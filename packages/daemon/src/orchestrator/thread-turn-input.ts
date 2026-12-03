@@ -12,7 +12,8 @@ import type {
   AgentTurnImageAttachment,
   AgentTurnInput
 } from '../engines/engine-adapter-contract.js'
-import { projectWorkspaceDir, threadWorkspaceDir } from '../paths/cowoo-paths.js'
+import { mkdirSync } from 'node:fs'
+import { fileWorkspace } from '../workspace/thread-workspace.js'
 import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
@@ -34,13 +35,10 @@ export function buildThreadTurnInput(
   signal: AbortSignal
 ): AgentTurnInput {
   const { project, thread, teammates, agent } = params
-  const useWorktree = thread.workspaceMode === 'worktree' && thread.worktrees.length > 0
-  const cwd = useWorktree
-    ? threadWorkspaceDir(deps.paths, thread.id)
-    : projectWorkspaceDir(deps.paths, project.id)
-  const mountedRepoNames = useWorktree
-    ? thread.worktrees.map((wt) => wt.repoName)
-    : project.repos.map((r) => r.name)
+  const { root, mounts } = fileWorkspace(deps.paths, project, thread)
+  const singleMount = mounts.length === 1 ? mounts[0] : undefined
+  const cwd = singleMount?.path ?? root
+  if (!mounts.length) mkdirSync(root, { recursive: true })
 
   const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
   const prompt = appendTurnSystemNotes(params.prompt, {
@@ -54,7 +52,7 @@ export function buildThreadTurnInput(
     project,
     agent,
     teammates,
-    mountedRepoNames,
+    { cwd, mounts },
     Boolean(thread.directAgentId)
   )
   const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent)
@@ -72,6 +70,7 @@ export function buildThreadTurnInput(
     turnKey: `${thread.id}:${agent.id}:${params.agentMessage.id}`,
     engine: agent.engine,
     cwd,
+    singleMountName: singleMount?.name,
     prompt,
     ...(params.images?.length ? { images: params.images } : {}),
     systemContext,

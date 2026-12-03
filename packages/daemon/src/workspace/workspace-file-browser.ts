@@ -14,26 +14,11 @@ import {
 } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
-import type {
-  FileBrowserPreview,
-  Project,
-  SaveFileInput,
-  Thread,
-  WorkspaceFileEntry
-} from '@cowoo/shared'
-import { projectWorkspaceDir, threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import type { FileBrowserPreview, SaveFileInput, WorkspaceFileEntry } from '@cowoo/shared'
+import { fileWorkspace } from './thread-workspace.js'
+export { fileWorkspace }
 
 const maxPreviewBytes = 2 * 1024 * 1024
-
-export function fileWorkspace(paths: CowooPaths, project: Project, thread: Thread | null) {
-  if (thread?.workspaceMode === 'worktree' && thread.worktrees.length) {
-    return {
-      root: threadWorkspaceDir(paths, thread.id),
-      mounts: thread.worktrees.map((wt) => ({ name: wt.repoName, path: wt.path }))
-    }
-  }
-  return { root: projectWorkspaceDir(paths, project.id), mounts: project.repos }
-}
 
 type FileWorkspace = ReturnType<typeof fileWorkspace>
 

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { mentionName, workspaceMentions } from '@cowoo/shared'
 
-export function engineMentionInput(prompt: string, cwd: string) {
+export function engineMentionInput(prompt: string, cwd: string, singleMountName?: string) {
   const skills = new Map<string, { type: 'skill'; name: string; path: string }>()
   const elements: { byteRange: { start: number; end: number }; placeholder: string }[] = []
   let text = '',
@@ -12,12 +12,18 @@ export function engineMentionInput(prompt: string, cwd: string) {
     text += before
     bytes += Buffer.byteLength(before)
     const name = mentionName(mention)
+    const filePath =
+      singleMountName && mention.path.startsWith(`${singleMountName}/`)
+        ? mention.path.slice(singleMountName.length + 1)
+        : mention.path === singleMountName
+          ? '.'
+          : mention.path
     const value =
       mention.kind === 'skill'
         ? `[$${name}](${encodeURI(mention.path)})`
         : mention.kind === 'browser'
           ? `[Browser Tab: ${name} (${mention.path})${mention.tabId ? ` tab_id=${mention.tabId}` : ''}]`
-          : `@${mention.path}${mention.kind === 'folder' ? '/' : ''}`
+          : `@${filePath}${mention.kind === 'folder' ? '/' : ''}`
     const start = bytes
     bytes += Buffer.byteLength(value)
     elements.push({ byteRange: { start, end: bytes }, placeholder: value })

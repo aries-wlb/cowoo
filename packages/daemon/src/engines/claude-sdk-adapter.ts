@@ -312,7 +312,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       }
     }
 
-    const textPrompt = engineMentionInput(input.prompt, input.cwd).text
+    const textPrompt = engineMentionInput(input.prompt, input.cwd, input.singleMountName).text
     const sdkStream = query({
       prompt: await buildClaudePromptInput(
         textPrompt,

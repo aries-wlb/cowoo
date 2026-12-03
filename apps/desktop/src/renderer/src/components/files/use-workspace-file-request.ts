@@ -13,8 +13,7 @@ export function useCurrentFileWorkspace(workspace?: BrowserWorkspace) {
     if (s.activeProjectId !== workspace.projectId) return false
     const worktree = (threadId: string | null) =>
       s.threadsByProject[workspace.projectId]?.find(
-        (thread) =>
-          thread.id === threadId && thread.workspaceMode === 'worktree' && thread.worktrees.length
+        (thread) => thread.id === threadId && thread.workspaceMode === 'worktree'
       )?.id
     return worktree(s.activeThreadId) === worktree(workspace.threadId)
   })

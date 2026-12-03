@@ -15,17 +15,23 @@ export function buildAgentSystemContext(
   project: Project,
   agent: Agent,
   teammates: readonly Agent[],
-  repoDirectoryNames: readonly string[],
+  workspace: { cwd: string; mounts: readonly { name: string; path: string }[] },
   directChat: boolean
 ): string {
   const identity = memoryStore.readIdentity(agent).trim()
   const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
-  const repoList = repoDirectoryNames.map((name) => `- ./${name}`).join('\n')
+  const { cwd, mounts } = workspace
+  const layout =
+    mounts.length === 1
+      ? `The current directory is the linked folder ${JSON.stringify(mounts[0]!.name)}. Read project instructions and manifests relative to this directory.`
+      : mounts.length === 0
+        ? 'No directories are mounted in this workspace.'
+        : `Cowoo assembled this workspace from the following directories. Search each listed directory explicitly; tools may skip symlinks. Look for repository instructions and manifests inside each mount.\n${mounts.map((m) => `  ./${m.name}/ -> ${m.path}`).join('\n')}`
   const roster = formatProjectRoster(teammates)
 
   const sections = [
     `You are "${agent.name}", a teammate in Cowoo project "${project.name}". Speak in your own name and take responsibility for your work.`,
-    `Workspace top-level directories (search inside these explicitly):\n${repoList || '- (no repositories mounted)'}`,
+    `Current working directory: ${cwd}\n${layout}`,
     directChat
       ? 'This is a direct conversation with the user. Handoffs are unavailable.'
       : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
@@ -50,7 +56,7 @@ export function buildAgentSystemContext(
 
   sections.push(
     'Maintain your identity and memory during everyday work. When the user clarifies or changes your ongoing responsibilities, use update_identity with your full current identity and a matching roster summary. A single assignment alone does not establish permanent ownership.',
-    'When you verify a reusable project fact, convention, or decision, read the relevant note and use write_memory to merge it while preserving existing knowledge. Keep MEMORY.md a short index. Check the evidence for the status you record: local edits, an open PR, a merge, and a deployed release are different states. Keep transient findings in the thread or handoff. If a confirmed decision matters before release, record its pending status and source, then revise it when verified.'
+    'When you verify a reusable project fact, convention, or decision, read the relevant note and use write_memory to merge it while preserving existing knowledge. Use list_memories and read_memory for your Cowoo notes. Cowoo supplies MEMORY.md as context and stores it outside the code workspace. Keep it a short index. Check the evidence for the status you record: local edits, an open PR, a merge, and a deployed release are different states. Keep transient findings in the thread or handoff. If a confirmed decision matters before release, record its pending status and source, then revise it when verified.'
   )
 
   if (memoryIndex) {

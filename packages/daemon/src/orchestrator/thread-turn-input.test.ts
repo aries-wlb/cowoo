@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -165,4 +165,51 @@ describe('buildThreadTurnInput thread title prompt', () => {
       db.close()
     }
   })
+})
+
+it('selects cwd and describes the current mounts as a project and its worktrees change', () => {
+  const { db, repository, project, agentA, deps } = setupHarness()
+  try {
+    const thread = repository.createThread({ projectId: project.id })
+    const build = (currentThread = thread) =>
+      buildThreadTurnInput(
+        deps,
+        {
+          thread: currentThread,
+          project: repository.getProjectById(project.id)!,
+          agent: agentA,
+          teammates: [agentA],
+          prompt: 'inspect',
+          agentMessage: createStreamingAgentMessage(thread.id, agentA.id, 1)
+        },
+        new AbortController().signal
+      )
+    const empty = build()
+    expect(empty.systemContext).toContain('No directories are mounted')
+    const first = mkdtempSync(join(deps.paths.rootDir, 'first-'))
+    const second = mkdtempSync(join(deps.paths.rootDir, 'second-'))
+    repository.updateProject(project.id, { repoPaths: [first] })
+    expect(build().cwd).toBe(first)
+    repository.updateProject(project.id, { repoPaths: [first, second] })
+    const multi = build()
+    expect(multi.cwd).toBe(empty.cwd)
+    for (const mount of repository.getProjectById(project.id)!.repos)
+      expect(multi.systemContext).toContain(`./${mount.name}/ -> ${mount.path}`)
+    const isolated = build({ ...thread, workspaceMode: 'worktree', worktrees: [] })
+    expect(isolated.systemContext).not.toContain(first)
+    expect(isolated.cwd).not.toBe(multi.cwd)
+    expect(existsSync(isolated.cwd)).toBe(true)
+    const path = join(isolated.cwd, 'api')
+    expect(
+      build({
+        ...thread,
+        workspaceMode: 'worktree',
+        worktrees: [{ repoName: 'api', branch: 'feature', path }]
+      }).cwd
+    ).toBe(path)
+    repository.updateProject(project.id, { repoPaths: [second] })
+    expect(build().cwd).toBe(second)
+  } finally {
+    db.close()
+  }
 })

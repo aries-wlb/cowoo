@@ -31,6 +31,14 @@ describe('engine mention input', () => {
       '[$review](/skills/review/SKILL.md)'
     ])
   })
+  it('resolves saved mount-qualified file and folder mentions from a single mount', () => {
+    const prompt = [
+      mentionToken({ kind: 'folder', path: 'api-2' }),
+      mentionToken({ kind: 'file', path: 'api-2/src/服务.ts' })
+    ].join(' ')
+    expect(engineMentionInput(prompt, '/worktree/api-2', 'api-2').text).toBe('@./ @src/服务.ts')
+    expect(engineMentionInput(prompt, '/workspace').text).toBe('@api-2/ @api-2/src/服务.ts')
+  })
   it('preserves ordinary text and malformed references', () => {
     const text = 'Ask @Cowoo about @[file:%xx]'
     expect(engineMentionInput(text, '/workspace').text).toBe(text)

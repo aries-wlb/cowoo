@@ -161,7 +161,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             .catch(() => undefined)
         }
 
-        const userText = engineMentionInput(input.prompt, input.cwd).text
+        const userText = engineMentionInput(input.prompt, input.cwd, input.singleMountName).text
         const promptText =
           input.systemContext.trim().length > 0
             ? `${input.systemContext.trim()}\n\n---\n\n${userText}`

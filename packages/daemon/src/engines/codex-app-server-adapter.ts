@@ -66,7 +66,12 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
   private readonly pendingInteractions = new InteractionWaiterMap()
   private readonly activeTurns = new Map<
     string,
-    { client: JsonRpcStdioClient; threadId: string; turnId: string | null }
+    {
+      client: JsonRpcStdioClient
+      threadId: string
+      turnId: string | null
+      singleMountName?: string
+    }
   >()
 
   async steerTurn(
@@ -82,7 +87,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         threadId: active.threadId,
         expectedTurnId: active.turnId,
         input: [
-          ...engineMentionInput(prompt, cwd).codex,
+          ...engineMentionInput(prompt, cwd, active.singleMountName).codex,
           ...(images ?? []).map((image) => ({
             type: 'localImage' as const,
             path: image.path
@@ -203,6 +208,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
               'thread/resume',
               {
                 threadId,
+                cwd: input.cwd,
+                developerInstructions: input.systemContext,
                 approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request'
               },
               input.signal
@@ -243,17 +250,23 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         if (nativeTitle?.trim()) channel.push({ type: 'session_title', title: nativeTitle })
 
         if (input.turnKey) {
-          this.activeTurns.set(input.turnKey, { client, threadId, turnId: null })
+          this.activeTurns.set(input.turnKey, {
+            client,
+            threadId,
+            turnId: null,
+            singleMountName: input.singleMountName
+          })
         }
 
         const turnStarted = (await client.request(
           'turn/start',
           {
             threadId,
+            cwd: input.cwd,
             ...(input.model ? { model: input.model } : {}),
             ...(input.effort ? { effort: input.effort } : {}),
             input: [
-              ...engineMentionInput(input.prompt, input.cwd).codex,
+              ...engineMentionInput(input.prompt, input.cwd, input.singleMountName).codex,
               ...(input.images ?? []).map((image) => ({
                 type: 'localImage' as const,
                 path: image.path
