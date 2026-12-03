@@ -130,7 +130,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                   }}
                 >
                   <SelectTrigger
-                    className="h-9 w-full min-w-0 [&>span:first-child]:truncate"
+                    className="h-9 w-full min-w-0 [&>span:first-child]:flex [&>span:first-child]:min-w-0 [&>span:first-child]:items-center"
                     aria-label={t('agent.engineLabel')}
                   >
                     <SelectValue placeholder={t('agent.noEnabledEngine')} />

@@ -85,8 +85,9 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
+      // Radix SelectItemText drops className, so flex-center its rendered span from the item container.
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-none transition focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-none transition focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>span:last-child]:flex [&>span:last-child]:min-w-0 [&>span:last-child]:items-center',
         className
       )}
       {...props}

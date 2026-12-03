@@ -141,7 +141,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
                   setModel(DEFAULT_MODEL)
                 }}
               >
-                <SelectTrigger className="w-full min-w-0 [&>span:first-child]:truncate">
+                <SelectTrigger className="w-full min-w-0 [&>span:first-child]:flex [&>span:first-child]:min-w-0 [&>span:first-child]:items-center">
                   <SelectValue
                     placeholder={
                       enabledEngines.length
