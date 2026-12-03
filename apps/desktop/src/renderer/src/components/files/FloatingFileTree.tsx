@@ -28,8 +28,7 @@ export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingF
   )
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const available = !!projectId && same && file?.workspacePath !== null
-  const visible = available && open === true
+  const visible = !!projectId && open === true
   useEffect(() => {
     container.current
       ?.closest<HTMLElement>('aside')
@@ -68,23 +67,22 @@ export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingF
   }
   return (
     <div ref={container} className="titlebar-no-drag flex shrink-0 items-center">
-      {available && (
-        <Button
-          ref={trigger}
-          size="icon-sm"
-          variant="ghost"
-          title={t('files.tree')}
-          aria-label={t('files.tree')}
-          aria-expanded={visible}
-          aria-controls={FLOATING_FILE_TREE_ID}
-          onClick={(event) => {
-            opener.current = event.currentTarget
-            onOpenChange(!visible)
-          }}
-        >
-          <FolderTree />
-        </Button>
-      )}
+      <Button
+        disabled={!projectId}
+        ref={trigger}
+        size="icon-sm"
+        variant="ghost"
+        title={t('files.tree')}
+        aria-label={t('files.tree')}
+        aria-expanded={visible}
+        aria-controls={FLOATING_FILE_TREE_ID}
+        onClick={(event) => {
+          opener.current = event.currentTarget
+          onOpenChange(!visible)
+        }}
+      >
+        <FolderTree />
+      </Button>
       {(open !== null || pinned) && projectId && (
         <nav
           id={FLOATING_FILE_TREE_ID}
