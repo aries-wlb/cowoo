@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TurnReasoningSchema } from './turn-reasoning-schema.js'
 
 export const AgentScopeSchema = z.enum(['project', 'global', 'builtin'])
 export type AgentScope = z.infer<typeof AgentScopeSchema>
@@ -112,6 +113,7 @@ export const AgentSchema = z.object({
   engine: EngineKindSchema,
   transport: TransportKindSchema,
   model: z.string().nullable(),
+  reasoning: TurnReasoningSchema.nullish(),
   permissionMode: AgentPermissionModeSchema.nullish(),
   config: z.record(z.string(), z.unknown()),
   createdAt: z.number().int(),
@@ -197,6 +199,7 @@ export const CreateAgentInputSchema = z.object({
     ),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().default(null),
+  reasoning: TurnReasoningSchema.nullish(),
   avatar: z.union([AvatarTextSchema, AvatarAppearanceSchema]).optional(),
   learnPrompt: z.string().trim().optional(),
   config: z.record(z.string(), z.unknown()).default({})
@@ -263,6 +266,7 @@ export const UpdateAgentInputSchema = z.object({
   name: CreateAgentInputSchema.shape.name.optional(),
   avatar: CreateAgentInputSchema.shape.avatar,
   model: z.string().trim().min(1).nullable().optional(),
+  reasoning: TurnReasoningSchema.nullish(),
   engine: EngineKindSchema.optional()
 })
 export type UpdateAgentInput = z.infer<typeof UpdateAgentInputSchema>

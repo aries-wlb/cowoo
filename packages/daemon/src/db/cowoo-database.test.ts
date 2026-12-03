@@ -58,6 +58,43 @@ describe('CowooDatabase', () => {
     }
   })
 
+  it('adds nullable reasoning settings to existing agents and automations', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'cowoo-reasoning-migration-'))
+    const path = join(directory, 'cowoo.db')
+    try {
+      const legacy = new CowooDatabase(path)
+      try {
+        legacy.db.exec(`
+          ALTER TABLE agents DROP COLUMN reasoning_json;
+          ALTER TABLE automations DROP COLUMN reasoning_json;
+          DELETE FROM schema_migrations WHERE version = 16;
+          INSERT INTO agents (id, scope, name, engine, transport, model, created_at, updated_at)
+          VALUES ('agent', 'global', 'Agent', 'codex', 'codex-app-server', 'existing', 1, 1);
+          INSERT INTO automations (id, name, prompt, engine, model, schedule, created_at, updated_at)
+          VALUES ('automation', 'Task', 'Review', 'codex', 'existing', '@daily', 1, 1);
+        `)
+      } finally {
+        legacy.close()
+      }
+
+      const migrated = new CowooDatabase(path)
+      try {
+        expect(migrated.db.prepare('SELECT model, reasoning_json FROM agents').get()).toEqual({
+          model: 'existing',
+          reasoning_json: null
+        })
+        expect(migrated.db.prepare('SELECT model, reasoning_json FROM automations').get()).toEqual({
+          model: 'existing',
+          reasoning_json: null
+        })
+      } finally {
+        migrated.close()
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('requeues legacy manual handoffs and preserves pauses in automatic threads', () => {
     const directory = mkdtempSync(join(tmpdir(), 'cowoo-relay-migration-'))
     const path = join(directory, 'cowoo.db')

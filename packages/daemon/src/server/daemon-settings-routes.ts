@@ -10,6 +10,7 @@ import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
 import { loadAllEngineModelCatalogs } from '../engines/engine-model-catalog.js'
+import { UnsupportedReasoningError } from '../engines/turn-reasoning.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { inspectRepoPaths } from '../workspace/workspace-provisioner.js'
 import { readJsonBody } from './daemon-route-helpers.js'
@@ -132,12 +133,17 @@ export function registerProjectAndSettingsRoutes(
     if (!engineSettingsStore.getAll()[engineParsed.data])
       return c.json({ error: 'Unknown engine' }, 404)
     const previous = engineSettingsStore.get(engineParsed.data)
-    const updated = engineSettingsStore.update(engineParsed.data, bodyParsed.data)
-    const engines = await (previous.executableOverride !== updated.executableOverride || !probes
-      ? refreshProbes()
-      : probes)
-    if (previous.enabled !== updated.enabled) engineSettingsStore.reorder(activeOrder(engines))
-    return c.json({ settings: engineSettingsStore.getAll(), engines: ordered(engines) })
+    try {
+      const updated = engineSettingsStore.update(engineParsed.data, bodyParsed.data)
+      const engines = await (previous.executableOverride !== updated.executableOverride || !probes
+        ? refreshProbes()
+        : probes)
+      if (previous.enabled !== updated.enabled) engineSettingsStore.reorder(activeOrder(engines))
+      return c.json({ settings: engineSettingsStore.getAll(), engines: ordered(engines) })
+    } catch (error) {
+      if (error instanceof UnsupportedReasoningError) return c.json({ error: error.message }, 400)
+      throw error
+    }
   })
 
   app.post('/api/engines/refresh', async (c) => {

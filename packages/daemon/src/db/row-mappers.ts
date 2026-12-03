@@ -12,6 +12,7 @@ import type {
   WorkspaceMode
 } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
+import { readStoredReasoning } from '../engines/turn-reasoning.js'
 
 export interface ProjectRow {
   manager_agent_id: string | null
@@ -33,6 +34,7 @@ export interface AgentRow {
   engine: EngineKind
   transport: TransportKind
   model: string | null
+  reasoning_json: string | null
   permission_mode: Agent['permissionMode']
   config_json: string
   created_at: number
@@ -92,6 +94,7 @@ export function rowToAgent(row: AgentRow): Agent {
     engine: row.engine,
     transport: row.transport,
     model: row.model,
+    reasoning: readStoredReasoning(row.reasoning_json),
     ...(row.permission_mode && { permissionMode: row.permission_mode }),
     config: JSON.parse(row.config_json) as Record<string, unknown>,
     createdAt: row.created_at,

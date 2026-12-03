@@ -57,11 +57,11 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const paths = resolveCowooPaths(options.cowooHome)
   const database = new CowooDatabase(paths.dbFile)
   const memoryStore = new AgentMemoryStore(paths)
-  const repository = new ProjectRepository(database.db, paths, memoryStore)
   const engineSettingsStore = new EngineSettingsStore(paths)
+  const repository = new ProjectRepository(database.db, paths, memoryStore, engineSettingsStore)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
-  const automationStore = new AutomationStore(database.db)
+  const automationStore = new AutomationStore(database.db, engineSettingsStore)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 

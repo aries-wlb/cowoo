@@ -1,4 +1,4 @@
-import { insertAgent, listProjectAgents } from './project-agent-store.js'
+import { insertAgent, listProjectAgents, updateStoredAgentConfig } from './project-agent-store.js'
 import { assertUniqueProject } from './project-conflict.js'
 import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
 import { randomInt, randomUUID } from 'node:crypto'
@@ -7,12 +7,7 @@ import { join } from 'node:path'
 import { openingRequestForTitle } from './thread-title.js'
 import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
-import {
-  agentPermissionModes,
-  AVATAR_COLOR_KEYS,
-  enginePreset,
-  PROJECT_MANAGER_NAME
-} from '@cowoo/shared'
+import { AVATAR_COLOR_KEYS, PROJECT_MANAGER_NAME } from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
@@ -30,6 +25,7 @@ import type {
 } from '@cowoo/shared'
 import { insertMessageRow } from '../orchestrator/thread-message-store.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import {
   managerWelcome,
@@ -58,7 +54,8 @@ export class ProjectRepository {
   constructor(
     private readonly db: DatabaseSync,
     private readonly paths: CowooPaths,
-    private readonly memoryStore = new AgentMemoryStore(paths)
+    private readonly memoryStore = new AgentMemoryStore(paths),
+    private readonly engineSettingsStore?: EngineSettingsStore
   ) {}
 
   listProjects(archived = false): Project[] {
@@ -192,38 +189,12 @@ export class ProjectRepository {
     if (!existing) {
       return null
     }
-    const nextEngine = patch.engine ?? existing.engine
-    const mode =
-      patch.permissionMode === undefined
-        ? nextEngine === existing.engine
-          ? existing.permissionMode
-          : null
-        : patch.permissionMode
-    if (mode && !agentPermissionModes(nextEngine).includes(mode))
-      throw new Error(`Unsupported permission mode for ${nextEngine}: ${mode}`)
-    const nextTransport = enginePreset(nextEngine).transport
-    const nextModel = patch.model === undefined ? existing.model : patch.model
-    const nextConfig =
-      patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
-    this.db
-      .prepare(
-        'UPDATE agents SET name = ?, config_json = ?, permission_mode = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?'
-      )
-      .run(
-        patch.name ?? existing.name,
-        JSON.stringify(nextConfig),
-        mode ?? null,
-        nextEngine,
-        nextTransport,
-        nextModel,
-        Date.now(),
-        agentId
-      )
+    updateStoredAgentConfig(this.db, existing, patch, this.engineSettingsStore)
     return this.getAgentById(agentId)
   }
 
   createAgent(input: CreateAgentInput): Agent {
-    return insertAgent(this.db, input)
+    return insertAgent(this.db, input, '', this.engineSettingsStore)
   }
 
   createAgentWithWelcome(

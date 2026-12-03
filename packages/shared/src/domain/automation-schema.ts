@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TurnReasoningSchema } from './turn-reasoning-schema.js'
 import { EngineKindSchema } from './agent-schema.js'
 
 export const AutomationRunStatusSchema = z.enum(['running', 'done', 'error'])
@@ -14,6 +15,7 @@ export const AutomationSchema = z.object({
   prompt: z.string().min(1),
   engine: EngineKindSchema,
   model: z.string().nullable(),
+  reasoning: TurnReasoningSchema.nullish(),
   schedule: z.string().min(1).max(100),
   enabled: z.boolean(),
   lastRunAt: z.number().int().nullable(),
@@ -43,6 +45,7 @@ export const CreateAutomationInputSchema = z.object({
   prompt: z.string().trim().min(1),
   engine: EngineKindSchema,
   model: z.string().trim().min(1).nullable().optional(),
+  reasoning: TurnReasoningSchema.nullish(),
   schedule: z.string().trim().min(1).max(100),
   enabled: z.boolean().optional(),
   createdBy: AutomationCreatorSchema.optional()
@@ -55,6 +58,7 @@ export const UpdateAutomationInputSchema = z.object({
   prompt: z.string().trim().min(1).optional(),
   engine: EngineKindSchema.optional(),
   model: z.string().trim().min(1).nullable().optional(),
+  reasoning: TurnReasoningSchema.nullish(),
   schedule: z.string().trim().min(1).max(100).optional(),
   enabled: z.boolean().optional()
 })

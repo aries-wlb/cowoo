@@ -123,6 +123,7 @@
   "reasoning": {
     "title": "思考強度",
     "default": "引擎預設",
+    "inherit": "預設",
     "none": "無",
     "minimal": "最低",
     "low": "低",
@@ -443,6 +444,8 @@
     "modelLabel": "模型",
     "defaultModel": "引擎預設值",
     "defaultModelNamed": "預設 ({{model}})",
+    "searchModels": "搜尋模型",
+    "noModelsFound": "找不到模型",
     "createDescription": "選擇頭像並命名，接著在私聊中確認代理程式的角色。",
     "welcomeMessage": "你好！你希望我在這個專案中負責什麼？可以告訴我我該負責哪些工作、從哪裡開始，以及有哪些約定需要遵守。我們可以一起釐清我的角色與職責。",
     "createOnly": "建立代理程式",

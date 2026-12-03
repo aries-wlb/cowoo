@@ -123,6 +123,7 @@
   "reasoning": {
     "title": "思考レベル",
     "default": "エンジンの既定値",
+    "inherit": "既定値",
     "none": "なし",
     "minimal": "最小",
     "low": "低",
@@ -443,6 +444,8 @@
     "modelLabel": "モデル",
     "defaultModel": "エンジンの既定値",
     "defaultModelNamed": "既定値（{{model}}）",
+    "searchModels": "モデルを検索",
+    "noModelsFound": "モデルが見つかりません",
     "createDescription": "アバターと名前を選び、ダイレクトチャットでエージェントの役割を決めます。",
     "welcomeMessage": "こんにちは！ このプロジェクトで何を担当しましょうか？ 任せたいこと、最初に取り組むこと、守るべきルールを教えてください。それを基に、私の役割と担当範囲を決めましょう。",
     "createOnly": "エージェントを作成",

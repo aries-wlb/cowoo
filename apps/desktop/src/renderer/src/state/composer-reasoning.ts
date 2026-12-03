@@ -20,6 +20,7 @@ export function composerReasoningModel(
 }
 
 export function selectedTurnReasoning(agent: Agent, draftKey: string): TurnReasoning | undefined {
+  if (agent.engine !== 'codex') return undefined
   const settings = useEngineSettingsStore.getState()
   const { model, key } = composerReasoningModel(
     agent,
@@ -31,4 +32,15 @@ export function selectedTurnReasoning(agent: Agent, draftKey: string): TurnReaso
   return effort && model?.reasoningLevels?.includes(effort)
     ? { model: model.id, effort }
     : undefined
+}
+
+export function selectedReasoningByAgent(
+  agents: readonly Agent[],
+  draftKey: string
+): Record<string, TurnReasoning> | undefined {
+  const entries = agents.flatMap((agent) => {
+    const reasoning = selectedTurnReasoning(agent, draftKey)
+    return reasoning ? [[agent.id, reasoning] as const] : []
+  })
+  return entries.length ? Object.fromEntries(entries) : undefined
 }

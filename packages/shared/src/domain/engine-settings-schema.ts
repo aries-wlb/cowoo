@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TurnReasoningSchema } from './turn-reasoning-schema.js'
 import { CustomEngineNameSchema, EngineKindSchema, mapEngineKinds } from './agent-schema.js'
 
 export const EngineCliSettingsSchema = z.object({
@@ -6,6 +7,7 @@ export const EngineCliSettingsSchema = z.object({
   executableOverride: z.string().trim().default(''),
   extraArgs: z.string().trim().default(''),
   defaultModel: z.string().trim().min(1).nullable().default(null),
+  defaultReasoning: TurnReasoningSchema.nullish(),
   autoApprove: z.boolean().default(true),
   env: z.record(z.string(), z.string()).default({})
 })
@@ -16,6 +18,7 @@ export const UpdateEngineCliSettingsInputSchema = z.object({
   executableOverride: z.string().trim().optional(),
   extraArgs: z.string().trim().optional(),
   defaultModel: z.string().trim().min(1).nullable().optional(),
+  defaultReasoning: TurnReasoningSchema.nullish(),
   autoApprove: z.boolean().optional(),
   env: z.record(z.string(), z.string()).optional()
 })

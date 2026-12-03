@@ -113,6 +113,12 @@ When a saved Codex session fails to resume, the adapter waits five seconds and r
 
 Settings can register multiple named ACP engines via `POST /api/settings/engines`. Each `custom:<name>` entry persists its own executable, launch arguments, and environment variables in `engine-settings.json`. Only enabled, installed engines participate in sorting. Newly enabled engines join the end of the active list. The desktop saves display order with `PUT /api/settings/engines/order`. The daemon preserves engine key order on reload and returns probes in that order. Agent creation defaults to the first enabled, available engine. Agents and automations reference the engine ID. Custom commands receive the configured arguments over the standard ACP stdio transport.
 
+Chat sends accept `reasoningByAgentId`, a map from recipient ID to `{ model, effort }`. All entries must target actual recipients and pass catalog validation before the daemon records or queues the message. For a single recipient the map entry takes precedence over the legacy `reasoning` field. The legacy field applies only to single-recipient sends. Each queued turn retains its recipient's pair and checks it again against the current model and catalog at dispatch. Steering starts a fresh turn when the queued model or effort differs from the active turn.
+
+Agents and automations store a nullable `reasoning` pair in SQLite (`reasoning_json`, migration 16). Engine settings store the same pair in `defaultReasoning` in `engine-settings.json`. Omitting a setting in a patch preserves it unless the configured model or engine changes. An explicit `null` clears it. When changing the model and setting a new effort, send both fields in the same patch. An inherited model can still have an explicit effort paired with its current model ID.
+
+The effective model is the agent or automation model, followed by the engine setting and then the native model. The daemon resolves effort in this order: per-recipient send, agent or automation preference, and engine setting. Each pair must match the effective model and an advertised level. Codex currently provides the supported levels and accepts the effort through `turn/start`. Explicit unsupported writes and sends are rejected. Stale stored or queued choices fall through, and when no valid pair exists the daemon leaves effort unset so the engine uses its native default. The catalog's `defaultReasoning` on a model option is a display hint for the native default.
+
 ### 3.1 Unified Adapter Contract & Event Stream
 
 All engines implement `AgentEngineAdapter` and emit `UnifiedAgentEvent`:
@@ -126,6 +132,7 @@ export interface AgentTurnInput {
   readonly mcpServer: CowooMcpEndpoint     // scoped to projectId/threadId/agentId
   readonly env?: Record<string, string>    // includes native auto-memory isolation flags
   readonly model?: string | null
+  readonly effort?: string
   readonly signal: AbortSignal
 }
 

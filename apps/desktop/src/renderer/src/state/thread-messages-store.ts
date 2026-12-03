@@ -36,7 +36,7 @@ interface ThreadMessagesState {
     threadId: string,
     targetAgentId: string,
     content: string,
-    reasoning?: TurnReasoning,
+    reasoningByAgentId?: Record<string, TurnReasoning>,
     attachments?: readonly MessageImageAttachment[],
     targetAgentIds?: readonly string[]
   ): Promise<void>
@@ -109,7 +109,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     threadId,
     targetAgentId,
     content,
-    reasoning,
+    reasoningByAgentId,
     attachments,
     targetAgentIds
   ) {
@@ -129,7 +129,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           targetAgentId,
           ...(targetAgentIds && targetAgentIds.length > 0 ? { targetAgentIds } : {}),
           content,
-          reasoning,
+          ...(reasoningByAgentId ? { reasoningByAgentId } : {}),
           ...(attachments && attachments.length > 0 ? { attachments } : {})
         })
       })

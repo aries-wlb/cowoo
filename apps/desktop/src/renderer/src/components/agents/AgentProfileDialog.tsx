@@ -36,10 +36,11 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
     avatar,
     setAvatar,
     selectedEngine,
-    setEngine,
+    selectEngine,
     options,
     model,
-    setModel,
+    selectModel,
+    modelReasoning,
     catalog,
     identity,
     setIdentity,
@@ -124,10 +125,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                 <Select
                   value={selectedEngine ?? ''}
                   disabled={!options.length}
-                  onValueChange={(v) => {
-                    setEngine(v as EngineKind)
-                    setModel(null)
-                  }}
+                  onValueChange={(v) => selectEngine(v as EngineKind)}
                 >
                   <SelectTrigger
                     className="h-9 w-full min-w-0 [&>span:first-child]:flex [&>span:first-child]:min-w-0 [&>span:first-child]:items-center"
@@ -148,11 +146,9 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                 <ModelSelect
                   value={model}
                   catalog={catalog}
+                  reasoning={modelReasoning}
                   disabled={!selectedEngine}
-                  onChange={(value) => {
-                    setEngine(selectedEngine)
-                    setModel(value)
-                  }}
+                  onChange={selectModel}
                   align="end"
                   triggerClassName="min-w-0 [&>span:first-child]:truncate"
                 />

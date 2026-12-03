@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TurnReasoningSchema } from './turn-reasoning-schema.js'
 
 export const MessageSenderTypeSchema = z.enum(['user', 'agent', 'system'])
 export type MessageSenderType = z.infer<typeof MessageSenderTypeSchema>
@@ -80,17 +81,15 @@ export const MessageSchema = z.object({
 })
 export type Message = z.infer<typeof MessageSchema>
 
-const TurnReasoningSchema = z.object({
-  model: z.string().min(1).max(256),
-  effort: z.string().min(1).max(64)
-})
-export type TurnReasoning = z.infer<typeof TurnReasoningSchema>
-
 export const SendMessageInputSchema = z
   .object({
     targetAgentId: z.string().min(1),
     targetAgentIds: z.array(z.string().min(1)).max(12).optional(),
     reasoning: TurnReasoningSchema.optional(),
+    reasoningByAgentId: z
+      .record(z.string().min(1), TurnReasoningSchema)
+      .refine((entries) => Object.keys(entries).length <= 12)
+      .optional(),
     content: z.string().trim(),
     attachments: z.array(MessageImageAttachmentSchema).max(8).optional()
   })

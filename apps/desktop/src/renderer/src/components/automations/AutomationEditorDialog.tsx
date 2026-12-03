@@ -1,7 +1,9 @@
-import type { Automation, EngineKind } from '@cowoo/shared'
+import type { Automation, EngineKind, TurnReasoning } from '@cowoo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineLabel } from '@/components/agents/EngineLabel'
+import { ModelSelect } from '@/components/agents/ModelSelect'
+import { modelReasoningControl } from '@/components/agents/model-reasoning'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -51,6 +53,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const [projectId, setProjectId] = useState<string>(NO_PROJECT)
   const [chosenEngine, setEngine] = useState<EngineKind | null>(null)
   const [model, setModel] = useState<string>(DEFAULT_MODEL)
+  const [reasoning, setReasoning] = useState<TurnReasoning | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,13 +64,18 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
     setProjectId(editing ? (editing.projectId ?? NO_PROJECT) : (activeProjectId ?? NO_PROJECT))
     setEngine(editing?.engine ?? null)
     setModel(editing?.model ?? DEFAULT_MODEL)
+    setReasoning(editing?.reasoning ?? null)
     setError('')
   }, [open, editing, activeProjectId])
 
   const engine = chosenEngine
     ? enabledEngines.find((probe) => probe.engine === chosenEngine)?.engine
     : enabledEngines[0]?.engine
-  const models = engine ? (modelCatalogs[engine]?.models ?? []) : []
+  const catalog = engine ? modelCatalogs[engine] : undefined
+  const effectiveCatalog =
+    catalog && engine
+      ? { ...catalog, defaultModel: settings[engine]?.defaultModel ?? catalog.defaultModel }
+      : catalog
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -81,6 +89,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
         projectId: projectId === NO_PROJECT ? null : projectId,
         engine,
         model: model === DEFAULT_MODEL ? null : model,
+        reasoning,
         schedule: String(new FormData(e.currentTarget).get('schedule') ?? '').trim()
       }
       if (editing) {
@@ -161,28 +170,24 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
             </FormField>
 
             <FormField label={t('automations.modelLabel', 'Model')}>
-              <Select
-                value={engine ? model : DEFAULT_MODEL}
+              <ModelSelect
+                value={engine && model !== DEFAULT_MODEL ? model : null}
+                catalog={effectiveCatalog}
+                reasoning={modelReasoningControl(
+                  engine,
+                  model === DEFAULT_MODEL ? null : model,
+                  effectiveCatalog,
+                  reasoning,
+                  [engine ? settings[engine]?.defaultReasoning : undefined],
+                  setReasoning
+                )}
                 disabled={!engine}
-                onValueChange={(value) => {
+                onChange={(value) => {
                   if (engine) setEngine(engine)
-                  setModel(value)
+                  setModel(value ?? DEFAULT_MODEL)
+                  setReasoning(null)
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT_MODEL}>
-                    {t('reasoning.default', 'Engine default')}
-                  </SelectItem>
-                  {models.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </FormField>
           </div>
 
