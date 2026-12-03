@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EngineKindSchema, mapEngineKinds } from './agent-schema.js'
+import { CustomEngineNameSchema, EngineKindSchema, mapEngineKinds } from './agent-schema.js'
 
 export const EngineCliSettingsSchema = z.object({
   enabled: z.boolean().default(true),
@@ -29,3 +29,11 @@ export function createDefaultEngineCliSettings(): AllEngineCliSettings {
     EngineCliSettingsSchema.parse({ enabled: engine !== 'acp_custom' })
   )
 }
+
+export const CreateCustomEngineSchema = z.object({
+  name: CustomEngineNameSchema,
+  executableOverride: z.string().trim().min(1),
+  extraArgs: z.string().trim().default(''),
+  env: EngineCliSettingsSchema.shape.env
+})
+export type CreateCustomEngineInput = z.infer<typeof CreateCustomEngineSchema>

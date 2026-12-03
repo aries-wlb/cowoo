@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { openingRequestForTitle } from './thread-title.js'
 import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { agentPermissionModes, ENGINE_PRESETS, PROJECT_MANAGER_NAME } from '@cowoo/shared'
+import { agentPermissionModes, enginePreset, PROJECT_MANAGER_NAME } from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
@@ -190,7 +190,7 @@ export class ProjectRepository {
         : patch.permissionMode
     if (mode && !agentPermissionModes(nextEngine).includes(mode))
       throw new Error(`Unsupported permission mode for ${nextEngine}: ${mode}`)
-    const nextTransport = ENGINE_PRESETS[nextEngine].transport
+    const nextTransport = enginePreset(nextEngine).transport
     const nextModel = patch.model === undefined ? existing.model : patch.model
     const nextConfig =
       patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }

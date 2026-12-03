@@ -1,4 +1,5 @@
 import {
+  CreateCustomEngineSchema,
   EngineKindSchema,
   InspectPathsInputSchema,
   UpdateEngineCliSettingsInputSchema,
@@ -75,6 +76,17 @@ export function registerProjectAndSettingsRoutes(
     return c.json({ settings: engineSettingsStore.getAll(), engines })
   })
 
+  app.post('/api/settings/engines', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const input = CreateCustomEngineSchema.safeParse(body.data)
+    if (!input.success) return c.json({ error: input.error.flatten() }, 400)
+    if (!engineSettingsStore.createCustom(input.data))
+      return c.json({ error: 'An engine with this name already exists.' }, 409)
+    const engines = await refreshProbes()
+    return c.json({ settings: engineSettingsStore.getAll(), engines }, 201)
+  })
+
   app.patch('/api/settings/engines/:engine', async (c) => {
     const engineParsed = EngineKindSchema.safeParse(c.req.param('engine'))
     if (!engineParsed.success) {
@@ -86,6 +98,8 @@ export function registerProjectAndSettingsRoutes(
     if (!bodyParsed.success) {
       return c.json({ error: bodyParsed.error.flatten() }, 400)
     }
+    if (!engineSettingsStore.getAll()[engineParsed.data])
+      return c.json({ error: 'Unknown engine' }, 404)
     const previous = engineSettingsStore.get(engineParsed.data)
     const updated = engineSettingsStore.update(engineParsed.data, bodyParsed.data)
     const engines = await (previous.executableOverride !== updated.executableOverride || !probes

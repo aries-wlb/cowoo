@@ -25,7 +25,7 @@ export function selectedTurnReasoning(agent: Agent, draftKey: string): TurnReaso
     agent,
     settings.modelCatalogs[agent.engine],
     draftKey,
-    settings.engineSettings[agent.engine].defaultModel
+    settings.engineSettings[agent.engine]?.defaultModel ?? null
   )
   const effort = useComposerEfforts.getState()[key]
   return effort && model?.reasoningLevels?.includes(effort)

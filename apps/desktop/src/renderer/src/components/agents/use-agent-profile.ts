@@ -23,7 +23,7 @@ export function useAgentProfile(projectId: string, agentId?: string) {
   const [assignManager, setAssignManager] = useState(false)
   const engines = useEngineSettingsStore((s) => s.engines)
   const settings = useEngineSettingsStore((s) => s.engineSettings)
-  const enabled = engines.filter((e) => e.available && settings[e.engine].enabled)
+  const enabled = engines.filter((e) => e.available && settings[e.engine]?.enabled)
   const [name, setName] = useState(original?.name ?? '')
   const [avatar, setAvatar] = useState(() => readAvatarAppearance(original?.config.avatar))
   const [engine, setEngine] = useState<EngineKind | undefined>(original?.engine)
@@ -150,7 +150,7 @@ export function useAgentProfile(projectId: string, agentId?: string) {
       catalog && selectedEngine
         ? {
             ...catalog,
-            defaultModel: settings[selectedEngine].defaultModel ?? catalog.defaultModel
+            defaultModel: settings[selectedEngine]?.defaultModel ?? catalog.defaultModel
           }
         : catalog,
     identity,

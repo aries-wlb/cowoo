@@ -1,5 +1,5 @@
 import {
-  ENGINE_PRESETS,
+  enginePreset,
   type Agent,
   type CreateManagedAgentInput,
   type CreateAgentInput
@@ -79,7 +79,7 @@ export function insertAgent(
   const now = Date.now()
   const id = randomUUID()
   const config = { ...input.config, ...(input.avatar ? { avatar: input.avatar } : {}) }
-  const transport = ENGINE_PRESETS[input.engine].transport
+  const transport = enginePreset(input.engine).transport
   const projectId = input.scope === 'global' ? null : input.projectId
   if (input.scope !== 'global' && !projectId) {
     throw new Error('Project-scoped agent requires projectId')

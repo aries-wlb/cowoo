@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CreateProjectResultSchema, MessageSchema } from '@cowoo/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { startDaemonServer } from './daemon-http-server.js'
 
@@ -16,6 +17,78 @@ afterEach(() => {
     }
   }
 })
+
+it('registers independent custom engines for agents and automations', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'cowoo-custom-engines-'))
+  tempDirs.push(home)
+  const daemon = await startDaemonServer({ cowooHome: home })
+  const post = (path: string, body: unknown) =>
+    fetch(`http://${daemon.host}:${daemon.port}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${daemon.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  try {
+    const first = {
+      name: 'First CLI',
+      executableOverride: process.execPath,
+      extraArgs: '--profile first',
+      env: { PROFILE: 'first' }
+    }
+    const second = {
+      name: 'Second CLI',
+      executableOverride: join(home, 'missing-cli'),
+      extraArgs: '--stdio'
+    }
+    expect((await post('/api/settings/engines', first)).status).toBe(201)
+    const response = await post('/api/settings/engines', second)
+    expect(response.status).toBe(201)
+    const { engines } = await response.json()
+    expect(engines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ engine: 'custom:First CLI', available: true, transport: 'acp' }),
+        expect.objectContaining({ engine: 'custom:Second CLI', available: false, transport: 'acp' })
+      ])
+    )
+    expect((await post('/api/settings/engines', { ...second, name: first.name })).status).toBe(409)
+    const reloaded = new EngineSettingsStore(daemon.paths)
+    expect(reloaded.get('custom:First CLI')).toMatchObject({
+      executableOverride: first.executableOverride,
+      extraArgs: first.extraArgs,
+      env: first.env
+    })
+    expect(reloaded.get('custom:Second CLI')).toMatchObject({
+      executableOverride: second.executableOverride,
+      extraArgs: second.extraArgs,
+      env: {}
+    })
+    const project = await post('/api/projects', {
+      name: 'Profiles',
+      repoPaths: [],
+      defaultWorkspaceMode: 'local'
+    })
+    const {
+      project: { id }
+    } = await project.json()
+    const agent = await post(`/api/projects/${id}/agents`, {
+      name: 'Worker',
+      engine: 'custom:First CLI'
+    })
+    expect(await agent.json()).toMatchObject({
+      agent: { engine: 'custom:First CLI', transport: 'acp' }
+    })
+    const automation = await post('/api/automations', {
+      name: 'Review',
+      prompt: 'Review',
+      schedule: '0 9 * * *',
+      enabled: false,
+      engine: 'custom:Second CLI'
+    })
+    expect(await automation.json()).toMatchObject({ automation: { engine: 'custom:Second CLI' } })
+  } finally {
+    await daemon.close()
+  }
+}, 30000)
 
 it('opens a Manager chat and starts familiarization only for existing project content', async () => {
   const home = mkdtempSync(join(tmpdir(), 'cowoo-project-onboarding-'))

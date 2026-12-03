@@ -1,3 +1,4 @@
+import { engineDisplayName } from '@cowoo/shared'
 import type { Agent } from '@cowoo/shared'
 import { Archive, RefreshCw } from 'lucide-react'
 import { Tabs } from 'radix-ui'
@@ -159,7 +160,10 @@ export function ArchivedAgentsSettingsSection() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{agent.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {agent.scopeSummary || t(`engineNames.${agent.engine}`)}
+                      {agent.scopeSummary ||
+                        (agent.engine.startsWith('custom:')
+                          ? engineDisplayName(agent.engine)
+                          : t(`engineNames.${agent.engine}`))}
                     </span>
                   </span>
                 </button>

@@ -4,6 +4,7 @@ import {
   createDefaultEngineCliSettings,
   EngineKindSchema,
   EngineCliSettingsSchema,
+  type CreateCustomEngineInput,
   type AllEngineCliSettings,
   type EngineCliSettings,
   type EngineKind,
@@ -27,7 +28,10 @@ export class EngineSettingsStore {
     }
     try {
       const raw = JSON.parse(readFileSync(this.filePath, 'utf8')) as Record<string, unknown>
-      for (const engine of EngineKindSchema.options) {
+      for (const key of Object.keys(raw)) {
+        const id = EngineKindSchema.safeParse(key)
+        if (!id.success) continue
+        const engine = id.data
         const entry = raw[engine]
         if (entry && typeof entry === 'object') {
           const parsed = EngineCliSettingsSchema.safeParse({
@@ -50,11 +54,23 @@ export class EngineSettingsStore {
     writeFileSync(this.filePath, JSON.stringify(this.cached, null, 2), { mode: 0o600 })
   }
 
+  createCustom(input: CreateCustomEngineInput): boolean {
+    const engine = `custom:${input.name}` as const
+    if (this.cached[engine]) return false
+    this.update(engine, {
+      executableOverride: input.executableOverride,
+      extraArgs: input.extraArgs,
+      env: input.env
+    })
+    return true
+  }
+
   getAll(): AllEngineCliSettings {
     return structuredClone(this.cached)
   }
 
   get(engine: EngineKind): EngineCliSettings {
+    if (!this.cached[engine]) throw new Error(`Unknown engine: ${engine}`)
     return { ...this.cached[engine], env: { ...this.cached[engine].env } }
   }
 

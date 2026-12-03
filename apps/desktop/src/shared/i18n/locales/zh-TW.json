@@ -319,7 +319,10 @@
     "integrationsGroup": "整合",
     "browserNav": "瀏覽器",
     "aboutVersion": "版本",
-    "aboutCurrentVersion": "目前版本"
+    "aboutCurrentVersion": "目前版本",
+    "addCustomEngine": "新增 Agent 引擎",
+    "customEngineCommand": "執行指令",
+    "customEngineFieldsHint": "請輸入指令。名稱可包含文字、數字、空格、點、連字號和底線。"
   },
   "updates": {
     "groupTitle": "更新",

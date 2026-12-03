@@ -1,4 +1,4 @@
-import { ENGINE_DISPLAY_NAMES, type Automation, type Project } from '@cowoo/shared'
+import { engineDisplayName, type Automation, type Project } from '@cowoo/shared'
 import {
   Bot,
   ChevronDown,
@@ -60,7 +60,7 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
                 {automation.schedule}
               </Badge>
               <Badge variant="neutral" className="text-[11px]">
-                {ENGINE_DISPLAY_NAMES[automation.engine]}
+                {engineDisplayName(automation.engine)}
                 {automation.model ? ` · ${automation.model}` : ''}
               </Badge>
               {project && (

@@ -1,3 +1,4 @@
+import { engineDisplayName } from '@cowoo/shared'
 import { normalizeBrowserUrl } from '@cowoo/shared'
 import {
   ArrowRight,
@@ -124,7 +125,13 @@ export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceTools
             .filter((agent) => agent.archivedAt == null)
             .map((agent) => {
               const summary = agent.scopeSummary.trim()
-              const meta = [t(`engineNames.${agent.engine}`), agent.model, summary || null]
+              const meta = [
+                agent.engine.startsWith('custom:')
+                  ? engineDisplayName(agent.engine)
+                  : t(`engineNames.${agent.engine}`),
+                agent.model,
+                summary || null
+              ]
                 .filter(Boolean)
                 .join(' · ')
               return (

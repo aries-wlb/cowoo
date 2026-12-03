@@ -23,7 +23,9 @@ export function ComposerModelPicker({
 }) {
   const { t } = useTranslation()
   const catalog = useEngineSettingsStore((s) => s.modelCatalogs[agent.engine])
-  const engineDefault = useEngineSettingsStore((s) => s.engineSettings[agent.engine].defaultModel)
+  const engineDefault = useEngineSettingsStore(
+    (s) => s.engineSettings[agent.engine]?.defaultModel ?? null
+  )
   const { model, key } = composerReasoningModel(agent, catalog, draftKey, engineDefault)
   const chosen = useComposerEfforts((s) => s[key])
   const levels = model?.reasoningLevels

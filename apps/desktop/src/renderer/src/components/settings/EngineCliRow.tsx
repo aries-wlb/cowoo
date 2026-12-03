@@ -1,4 +1,5 @@
-import { agentPermissionModes, ENGINE_PRESETS } from '@cowoo/shared'
+import { engineDisplayName } from '@cowoo/shared'
+import { agentPermissionModes, enginePreset } from '@cowoo/shared'
 import type {
   EngineCliSettings,
   EngineModelCatalog,
@@ -32,8 +33,12 @@ export const EngineCliRow = memo(function EngineCliRow({
 }: EngineCliRowProps) {
   const { t } = useTranslation()
   const baseId = useId()
-  const preset = ENGINE_PRESETS[probe.engine]
-  const label = t(`engineNames.${probe.engine}`)
+  const preset = enginePreset(probe.engine)
+  const label = probe.engine.startsWith('custom:')
+    ? engineDisplayName(probe.engine)
+    : t(`engineNames.${probe.engine}`)
+  const expandable =
+    probe.available || probe.engine.startsWith('custom:') || probe.engine === 'acp_custom'
   const [expanded, setExpanded] = useState(false)
   const [executableOverride, setExecutableOverride] = useState(settings.executableOverride)
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs)
@@ -67,19 +72,19 @@ export const EngineCliRow = memo(function EngineCliRow({
   return (
     <div className={cn('py-2', !probe.available && 'opacity-70')}>
       <div
-        role={probe.available ? 'button' : undefined}
-        tabIndex={probe.available ? 0 : undefined}
-        aria-expanded={probe.available ? expanded : undefined}
+        role={expandable ? 'button' : undefined}
+        tabIndex={expandable ? 0 : undefined}
+        aria-expanded={expandable ? expanded : undefined}
         onClick={(event) => {
           const target = event.target as HTMLElement
           if (!window.getSelection()?.isCollapsed) return
-          if (probe.available && !target.closest('button, input, textarea, [role="switch"]')) {
+          if (expandable && !target.closest('button, input, textarea, [role="switch"]')) {
             setExpanded((open) => !open)
           }
         }}
         onKeyDown={(event) => {
           if (
-            probe.available &&
+            expandable &&
             event.target === event.currentTarget &&
             (event.key === 'Enter' || event.key === ' ')
           ) {
@@ -89,11 +94,11 @@ export const EngineCliRow = memo(function EngineCliRow({
         }}
         className={cn(
           '-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1',
-          probe.available && 'transition hover:bg-accent/70'
+          expandable && 'transition hover:bg-accent/70'
         )}
       >
         <div className="flex min-w-0 items-center gap-3">
-          {probe.available &&
+          {expandable &&
             (expanded ? (
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
             ) : (
@@ -130,7 +135,7 @@ export const EngineCliRow = memo(function EngineCliRow({
         </div>
       </div>
 
-      {probe.available && expanded && (
+      {expandable && expanded && (
         <div className="mt-2.5 -mx-4 space-y-3 border-t border-border/70 bg-muted/30 px-4 py-3">
           <div className="grid grid-cols-2 gap-4">
             <FormField

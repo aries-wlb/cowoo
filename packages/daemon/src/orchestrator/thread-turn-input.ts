@@ -1,6 +1,6 @@
 import {
   defaultAgentPermission,
-  ENGINE_DISPLAY_NAMES,
+  engineDisplayName,
   type Agent,
   type Project,
   type Thread,
@@ -72,7 +72,7 @@ export function buildThreadTurnInput(
 
   if (engineCli && !engineCli.enabled) {
     throw new Error(
-      `Engine "${ENGINE_DISPLAY_NAMES[agent.engine]}" is disabled in Settings > Agent Engines.`
+      `Engine "${engineDisplayName(agent.engine)}" is disabled in Settings > Agent Engines.`
     )
   }
 

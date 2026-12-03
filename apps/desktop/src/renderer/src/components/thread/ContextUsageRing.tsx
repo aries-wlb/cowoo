@@ -34,7 +34,7 @@ export const ContextUsageRing = memo(function ContextUsageRing({
   const catalogWindow = useEngineSettingsStore((state) => {
     const catalog = state.modelCatalogs[agent.engine]
     const model =
-      agent.model ?? state.engineSettings[agent.engine].defaultModel ?? catalog?.defaultModel
+      agent.model ?? state.engineSettings[agent.engine]?.defaultModel ?? catalog?.defaultModel
     return catalog?.models.find((entry) => entry.id === model)?.contextWindow
   })
 

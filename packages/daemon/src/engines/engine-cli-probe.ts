@@ -2,8 +2,9 @@ import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 import {
-  ENGINE_PRESETS,
-  EngineKindSchema,
+  enginePreset,
+  createDefaultEngineCliSettings,
+  type EngineKind,
   type AllEngineCliSettings,
   type EngineProbeStatus
 } from '@cowoo/shared'
@@ -38,22 +39,24 @@ async function readVersion(
 }
 
 export async function probeInstalledEngines(
-  settings?: AllEngineCliSettings
+  settings: AllEngineCliSettings = createDefaultEngineCliSettings()
 ): Promise<EngineProbeStatus[]> {
   return Promise.all(
-    EngineKindSchema.options.map(async (engine) => {
-      const { command, transport } = ENGINE_PRESETS[engine]
-      const override = settings?.[engine]?.executableOverride?.trim() || ''
-      const targetCommand = override || command
-      const executablePath = targetCommand ? await locateExecutable(targetCommand) : null
-      const version = executablePath ? await readVersion(executablePath, ['--version']) : null
-      return {
-        engine,
-        transport,
-        available: executablePath !== null,
-        executablePath,
-        version
-      }
-    })
+    (Object.keys(settings) as EngineKind[])
+      .filter((id) => id !== 'acp_custom' || settings[id].executableOverride.trim())
+      .map(async (engine) => {
+        const { command, transport } = enginePreset(engine)
+        const override = settings?.[engine]?.executableOverride?.trim() || ''
+        const targetCommand = override || command
+        const executablePath = targetCommand ? await locateExecutable(targetCommand) : null
+        const version = executablePath ? await readVersion(executablePath, ['--version']) : null
+        return {
+          engine,
+          transport,
+          available: executablePath !== null,
+          executablePath,
+          version
+        }
+      })
   )
 }

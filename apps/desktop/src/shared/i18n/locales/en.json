@@ -319,7 +319,10 @@
     "integrationsGroup": "Integrations",
     "browserNav": "Browser",
     "aboutVersion": "Version",
-    "aboutCurrentVersion": "Current Version"
+    "aboutCurrentVersion": "Current Version",
+    "addCustomEngine": "Add Agent Engine",
+    "customEngineCommand": "Executable command",
+    "customEngineFieldsHint": "Enter a command and a name using letters, numbers, spaces, dots, hyphens, or underscores."
   },
   "updates": {
     "groupTitle": "Updates",

@@ -109,6 +109,8 @@ cowoo/
 
 ## 3. Multi-Engine Integration Layer
 
+Settings can register multiple named ACP engines via `POST /api/settings/engines`. Each `custom:<name>` entry persists its own executable, launch arguments, and environment variables in `engine-settings.json`. Agents and automations reference that ID. Custom commands receive the configured arguments over the standard ACP stdio transport.
+
 ### 3.1 Unified Adapter Contract & Event Stream
 
 All engines implement `AgentEngineAdapter` and emit `UnifiedAgentEvent`:

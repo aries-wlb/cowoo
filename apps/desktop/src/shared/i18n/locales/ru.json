@@ -327,7 +327,10 @@
     "integrationsGroup": "Интеграции",
     "browserNav": "Браузер",
     "aboutVersion": "Версия",
-    "aboutCurrentVersion": "Текущая версия"
+    "aboutCurrentVersion": "Текущая версия",
+    "addCustomEngine": "Добавить движок агента",
+    "customEngineCommand": "Команда запуска",
+    "customEngineFieldsHint": "Введите команду и имя из букв, цифр, пробелов, точек, дефисов или подчёркиваний."
   },
   "updates": {
     "groupTitle": "Обновления",

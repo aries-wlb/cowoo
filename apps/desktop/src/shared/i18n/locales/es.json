@@ -323,7 +323,10 @@
     "integrationsGroup": "Integraciones",
     "browserNav": "Navegador",
     "aboutVersion": "Versión",
-    "aboutCurrentVersion": "Versión actual"
+    "aboutCurrentVersion": "Versión actual",
+    "addCustomEngine": "Añadir motor de agente",
+    "customEngineCommand": "Comando ejecutable",
+    "customEngineFieldsHint": "Introduce un comando y un nombre con letras, números, espacios, puntos, guiones o guiones bajos."
   },
   "updates": {
     "groupTitle": "Actualizaciones",

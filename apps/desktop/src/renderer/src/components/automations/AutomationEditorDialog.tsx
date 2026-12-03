@@ -1,4 +1,4 @@
-import { ENGINE_DISPLAY_NAMES, type Automation, type EngineKind } from '@cowoo/shared'
+import { engineDisplayName, type Automation, type EngineKind } from '@cowoo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -39,7 +39,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const engines = useEngineSettingsStore((s) => s.engines)
   const settings = useEngineSettingsStore((s) => s.engineSettings)
   const enabledEngines = engines.filter(
-    (probe) => probe.available && settings[probe.engine].enabled
+    (probe) => probe.available && settings[probe.engine]?.enabled
   )
   const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const createAutomation = useAutomationsStore((s) => s.createAutomation)
@@ -152,7 +152,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
                 <SelectContent>
                   {enabledEngines.map(({ engine: kind }) => (
                     <SelectItem key={kind} value={kind}>
-                      {ENGINE_DISPLAY_NAMES[kind]}
+                      {engineDisplayName(kind)}
                     </SelectItem>
                   ))}
                 </SelectContent>

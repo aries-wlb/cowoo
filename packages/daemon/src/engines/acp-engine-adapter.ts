@@ -2,8 +2,8 @@ import { engineMentionInput } from './engine-mention-input.js'
 import { buildAcpPromptBlocks } from './engine-image-blocks.js'
 import { randomUUID } from 'node:crypto'
 import {
-  ENGINE_DISPLAY_NAMES,
-  ENGINE_PRESETS,
+  engineDisplayName,
+  enginePreset,
   type InteractionResponseInput,
   type TokenUsage,
   type UnifiedAgentEvent
@@ -29,11 +29,11 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
     let activeSessionId: string | undefined
     let lastUsage: TokenUsage | null = null
 
-    const preset = ENGINE_PRESETS[input.engine]
+    const preset = enginePreset(input.engine)
     const command = input.executableOverride?.trim() || preset.command
     if (!command)
       throw new Error(
-        `Configure an executable for ${ENGINE_DISPLAY_NAMES[input.engine]} in Settings > Agent Engines.`
+        `Configure an executable for ${engineDisplayName(input.engine)} in Settings > Agent Engines.`
       )
     const client = new JsonRpcStdioClient(
       command,
@@ -181,7 +181,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           )) as SessionOptions & { sessionId?: string }
           if (!created?.sessionId) {
             throw new Error(
-              `ACP agent "${ENGINE_DISPLAY_NAMES[input.engine]}" did not return sessionId from session/new.`
+              `ACP agent "${engineDisplayName(input.engine)}" did not return sessionId from session/new.`
             )
           }
           opened = created

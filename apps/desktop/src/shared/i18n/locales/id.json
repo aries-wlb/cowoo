@@ -319,7 +319,10 @@
     "integrationsGroup": "Integrasi",
     "browserNav": "Browser",
     "aboutVersion": "Versi",
-    "aboutCurrentVersion": "Versi Saat Ini"
+    "aboutCurrentVersion": "Versi Saat Ini",
+    "addCustomEngine": "Tambahkan mesin agen",
+    "customEngineCommand": "Perintah eksekusi",
+    "customEngineFieldsHint": "Masukkan perintah dan nama dengan huruf, angka, spasi, titik, tanda hubung, atau garis bawah."
   },
   "updates": {
     "groupTitle": "Pembaruan",

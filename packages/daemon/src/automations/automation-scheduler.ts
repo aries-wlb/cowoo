@@ -1,7 +1,7 @@
 import {
   defaultAgentPermission,
-  ENGINE_DISPLAY_NAMES,
-  ENGINE_PRESETS,
+  engineDisplayName,
+  enginePreset,
   type Automation,
   type AutomationRun,
   type DaemonWsEvent,
@@ -103,7 +103,7 @@ export class AutomationScheduler {
       const engineCli = this.deps.engineSettingsStore?.get(automation.engine)
       if (engineCli && !engineCli.enabled) {
         throw new Error(
-          `Engine "${ENGINE_DISPLAY_NAMES[automation.engine]}" is disabled in Settings > Agent Engines.`
+          `Engine "${engineDisplayName(automation.engine)}" is disabled in Settings > Agent Engines.`
         )
       }
 
@@ -125,7 +125,7 @@ export class AutomationScheduler {
         .filter(Boolean)
         .join('\n\n')
 
-      const transport = ENGINE_PRESETS[automation.engine].transport
+      const transport = enginePreset(automation.engine).transport
       const adapter = this.adapters[transport]
       const extraEnv =
         engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined

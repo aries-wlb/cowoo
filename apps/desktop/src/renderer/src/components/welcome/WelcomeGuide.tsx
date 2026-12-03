@@ -27,7 +27,7 @@ function GuidePages() {
   const page = guidePages[index]!
   const hasProject = useWorkspaceStore((s) => s.projects.length > 0)
   const hasEngine = useEngineSettingsStore((s) =>
-    s.engines.some((e) => e.available && s.engineSettings[e.engine].enabled)
+    s.engines.some((e) => e.available && s.engineSettings[e.engine]?.enabled)
   )
   const dismiss = useUiShellStore((s) => s.dismissWelcome)
   const action = !hasEngine ? 'configure' : hasProject ? 'enter' : 'create'

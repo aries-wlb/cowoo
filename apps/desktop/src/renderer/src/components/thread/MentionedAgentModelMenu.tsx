@@ -67,7 +67,9 @@ export function PermissionMenu({
   nested?: boolean
 }) {
   const { t } = useTranslation()
-  const autoApprove = useEngineSettingsStore((s) => s.engineSettings[agent.engine].autoApprove)
+  const autoApprove = useEngineSettingsStore(
+    (s) => s.engineSettings[agent.engine]?.autoApprove ?? true
+  )
   const fallback = defaultAgentPermission(agent.engine, autoApprove)
   const choices = (
     <DropdownMenu.RadioGroup
@@ -129,7 +131,9 @@ function AgentSubmenu({
 }) {
   const { t } = useTranslation()
   const catalog = useEngineSettingsStore((s) => s.modelCatalogs[agent.engine])
-  const engineDefault = useEngineSettingsStore((s) => s.engineSettings[agent.engine].defaultModel)
+  const engineDefault = useEngineSettingsStore(
+    (s) => s.engineSettings[agent.engine]?.defaultModel ?? null
+  )
   const defaultModel = engineDefault ?? catalog?.defaultModel
   const { model, key } = composerReasoningModel(agent, catalog, draftKey, engineDefault)
   const effort = useComposerEfforts((s) => s[key])

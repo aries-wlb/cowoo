@@ -319,7 +319,10 @@
     "integrationsGroup": "통합",
     "browserNav": "브라우저",
     "aboutVersion": "버전",
-    "aboutCurrentVersion": "현재 버전"
+    "aboutCurrentVersion": "현재 버전",
+    "addCustomEngine": "에이전트 엔진 추가",
+    "customEngineCommand": "실행 명령",
+    "customEngineFieldsHint": "명령을 입력하세요. 이름에는 문자, 숫자, 공백, 마침표, 하이픈, 밑줄을 사용할 수 있습니다."
   },
   "updates": {
     "groupTitle": "업데이트",

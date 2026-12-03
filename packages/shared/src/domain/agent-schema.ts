@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const AgentScopeSchema = z.enum(['project', 'global', 'builtin'])
 export type AgentScope = z.infer<typeof AgentScopeSchema>
 
-export const EngineKindSchema = z.enum([
+export const BuiltinEngineKindSchema = z.enum([
   'claude',
   'codex',
   'antigravity',
@@ -13,6 +13,21 @@ export const EngineKindSchema = z.enum([
   'deepseek_harness',
   'codebuddy',
   'acp_custom'
+])
+export const CustomEngineNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[\p{L}\p{N} _.-]+$/u)
+export const EngineKindSchema = z.union([
+  BuiltinEngineKindSchema,
+  z
+    .templateLiteral(['custom:', z.string()])
+    .refine(
+      (id) =>
+        CustomEngineNameSchema.safeParse(id.slice(7)).success && id.slice(7) === id.slice(7).trim()
+    )
 ])
 export type EngineKind = z.infer<typeof EngineKindSchema>
 
@@ -29,7 +44,7 @@ export const ENGINE_DISPLAY_NAMES = {
   deepseek_harness: 'DeepSeek Harness',
   codebuddy: 'CodeBuddy Code',
   acp_custom: 'Custom Agent'
-} as const satisfies Record<EngineKind, string>
+} as const satisfies Record<z.infer<typeof BuiltinEngineKindSchema>, string>
 
 export const ENGINE_PRESETS = {
   claude: { transport: 'claude-sdk', command: 'claude', args: [] },
@@ -42,15 +57,28 @@ export const ENGINE_PRESETS = {
   codebuddy: { transport: 'acp', command: 'codebuddy', args: ['--acp'] },
   acp_custom: { transport: 'acp', command: null, args: ['acp'] }
 } as const satisfies Record<
-  EngineKind,
+  z.infer<typeof BuiltinEngineKindSchema>,
   { transport: TransportKind; command: string | null; args: readonly string[] }
 >
 
+export function engineDisplayName(engine: EngineKind): string {
+  return ENGINE_DISPLAY_NAMES[engine as keyof typeof ENGINE_DISPLAY_NAMES] ?? engine.slice(7)
+}
+
+export function enginePreset(engine: EngineKind) {
+  return (
+    ENGINE_PRESETS[engine as keyof typeof ENGINE_PRESETS] ?? {
+      transport: 'acp' as const,
+      command: null,
+      args: []
+    }
+  )
+}
+
 export function mapEngineKinds<T>(valueFor: (engine: EngineKind) => T): Record<EngineKind, T> {
-  return Object.fromEntries(EngineKindSchema.options.map((id) => [id, valueFor(id)])) as Record<
-    EngineKind,
-    T
-  >
+  return Object.fromEntries(
+    BuiltinEngineKindSchema.options.map((id) => [id, valueFor(id)])
+  ) as Record<EngineKind, T>
 }
 
 export const AgentPermissionModeSchema = z.enum(['ask', 'accept-edits', 'auto', 'full-access'])

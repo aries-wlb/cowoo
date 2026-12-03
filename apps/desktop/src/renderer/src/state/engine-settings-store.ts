@@ -3,6 +3,7 @@ import {
   type AllEngineCliSettings,
   type DaemonRuntimeInfo,
   type EngineKind,
+  type CreateCustomEngineInput,
   type EngineModelCatalog,
   type EngineProbeStatus,
   type UpdateEngineCliSettingsInput
@@ -16,6 +17,7 @@ interface EngineSettingsState {
   modelCatalogs: Partial<Record<EngineKind, EngineModelCatalog>>
   refreshing: boolean
 
+  createCustomEngine(daemon: DaemonRuntimeInfo, input: CreateCustomEngineInput): Promise<void>
   loadFromDaemon(daemon: DaemonRuntimeInfo): Promise<void>
   updateEngineSettings(
     daemon: DaemonRuntimeInfo,
@@ -49,10 +51,18 @@ export const useEngineSettingsStore = create<EngineSettingsState>((set) => ({
     })
   },
 
+  async createCustomEngine(daemon, input) {
+    const { settings, engines } = await daemonFetch<{
+      settings: AllEngineCliSettings
+      engines: EngineProbeStatus[]
+    }>(daemon, '/api/settings/engines', { method: 'POST', body: JSON.stringify(input) })
+    set({ engineSettings: settings, engines })
+  },
+
   async updateEngineSettings(daemon, engine, patch) {
     const res = await daemonFetch<{ settings: AllEngineCliSettings; engines: EngineProbeStatus[] }>(
       daemon,
-      `/api/settings/engines/${engine}`,
+      `/api/settings/engines/${encodeURIComponent(engine)}`,
       {
         method: 'PATCH',
         body: JSON.stringify(patch)
