@@ -587,13 +587,8 @@
     "modelLabel": "Model",
     "projectLabel": "Workspace Project",
     "noProject": "No project (Cowoo home)",
-    "scheduleLabel": "Schedule (5-field Cron)",
+    "scheduleLabel": "Schedule",
     "scheduleHint": "Format: minute hour day month weekday",
-    "preset15m": "Every 15 min",
-    "presetHourly": "Hourly",
-    "presetDaily9": "Daily 09:00",
-    "presetWeekdays9": "Weekdays 09:00",
-    "presetWeeklyMon": "Mon 09:00",
     "createButton": "Create",
     "runNow": "Run now",
     "edit": "Edit",
@@ -606,7 +601,10 @@
     "noRuns": "No runs recorded yet.",
     "statusRunning": "Running",
     "statusDone": "Succeeded",
-    "statusError": "Failed"
+    "statusError": "Failed",
+    "frequency": "Frequency",
+    "day": "Day",
+    "localTime": "Local time"
   },
   "permissions": {
     "title": "Permissions",
@@ -614,5 +612,13 @@
     "accept-edits": "Accept edits",
     "auto": "Auto",
     "full-access": "Full access"
+  },
+  "automationFrequency": {
+    "quarterHour": "Every 15 min",
+    "hourly": "Hourly",
+    "daily": "Daily",
+    "weekdays": "Weekdays",
+    "weekly": "Weekly",
+    "custom": "Custom Cron"
   }
 }

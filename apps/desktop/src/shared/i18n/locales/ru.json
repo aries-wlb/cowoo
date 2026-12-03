@@ -595,13 +595,8 @@
     "modelLabel": "Model",
     "projectLabel": "Workspace Project",
     "noProject": "No project (Cowoo home)",
-    "scheduleLabel": "Schedule (5-field Cron)",
+    "scheduleLabel": "Расписание",
     "scheduleHint": "Format: minute hour day month weekday",
-    "preset15m": "Every 15 min",
-    "presetHourly": "Hourly",
-    "presetDaily9": "Daily 09:00",
-    "presetWeekdays9": "Weekdays 09:00",
-    "presetWeeklyMon": "Mon 09:00",
     "createButton": "Создать",
     "runNow": "Запустить",
     "edit": "Изменить",
@@ -614,7 +609,10 @@
     "noRuns": "No runs recorded yet.",
     "statusRunning": "Running",
     "statusDone": "Succeeded",
-    "statusError": "Failed"
+    "statusError": "Failed",
+    "frequency": "Частота",
+    "day": "День",
+    "localTime": "Местное время"
   },
   "permissions": {
     "title": "Разрешения",
@@ -622,5 +620,13 @@
     "accept-edits": "Разрешать правки",
     "auto": "Автопроверка",
     "full-access": "Полный доступ"
+  },
+  "automationFrequency": {
+    "quarterHour": "Every 15 min",
+    "hourly": "Hourly",
+    "daily": "Каждый день",
+    "weekdays": "По будням",
+    "weekly": "Каждую неделю",
+    "custom": "Свой Cron"
   }
 }

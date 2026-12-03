@@ -50,7 +50,6 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const [projectId, setProjectId] = useState<string>(NO_PROJECT)
   const [engine, setEngine] = useState<EngineKind>('claude')
   const [model, setModel] = useState<string>(DEFAULT_MODEL)
-  const [schedule, setSchedule] = useState('0 9 * * *')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,13 +60,12 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
     setProjectId(editing ? (editing.projectId ?? NO_PROJECT) : (activeProjectId ?? NO_PROJECT))
     setEngine(editing?.engine ?? 'claude')
     setModel(editing?.model ?? DEFAULT_MODEL)
-    setSchedule(editing?.schedule ?? '0 9 * * *')
     setError('')
   }, [open, editing, activeProjectId])
 
   const models = modelCatalogs[engine]?.models ?? []
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSaving(true)
     setError('')
@@ -78,7 +76,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
         projectId: projectId === NO_PROJECT ? null : projectId,
         engine,
         model: model === DEFAULT_MODEL ? null : model,
-        schedule: schedule.trim()
+        schedule: String(new FormData(e.currentTarget).get('schedule') ?? '').trim()
       }
       if (editing) {
         await updateAutomation(editing.id, payload)
@@ -187,7 +185,10 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
             </Select>
           </FormField>
 
-          <AutomationScheduleField value={schedule} onChange={setSchedule} />
+          <AutomationScheduleField
+            key={editing?.id ?? 'new'}
+            initialValue={editing?.schedule ?? '0 9 * * *'}
+          />
 
           {error && <p className="text-xs text-destructive">{error}</p>}
 

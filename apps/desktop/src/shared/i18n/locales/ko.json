@@ -587,13 +587,8 @@
     "modelLabel": "Model",
     "projectLabel": "Workspace Project",
     "noProject": "No project (Cowoo home)",
-    "scheduleLabel": "Schedule (5-field Cron)",
+    "scheduleLabel": "실행 일정",
     "scheduleHint": "Format: minute hour day month weekday",
-    "preset15m": "Every 15 min",
-    "presetHourly": "Hourly",
-    "presetDaily9": "Daily 09:00",
-    "presetWeekdays9": "Weekdays 09:00",
-    "presetWeeklyMon": "Mon 09:00",
     "createButton": "만들기",
     "runNow": "지금 실행",
     "edit": "편집",
@@ -606,7 +601,10 @@
     "noRuns": "No runs recorded yet.",
     "statusRunning": "Running",
     "statusDone": "Succeeded",
-    "statusError": "Failed"
+    "statusError": "Failed",
+    "frequency": "반복 주기",
+    "day": "요일",
+    "localTime": "현지 시간"
   },
   "permissions": {
     "title": "권한",
@@ -614,5 +612,13 @@
     "accept-edits": "편집 허용",
     "auto": "자동 심사",
     "full-access": "전체 접근"
+  },
+  "automationFrequency": {
+    "quarterHour": "Every 15 min",
+    "hourly": "Hourly",
+    "daily": "매일",
+    "weekdays": "평일",
+    "weekly": "매주",
+    "custom": "사용자 지정 Cron"
   }
 }

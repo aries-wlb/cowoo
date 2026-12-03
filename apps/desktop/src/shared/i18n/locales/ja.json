@@ -587,13 +587,8 @@
     "modelLabel": "Model",
     "projectLabel": "Workspace Project",
     "noProject": "No project (Cowoo home)",
-    "scheduleLabel": "Schedule (5-field Cron)",
+    "scheduleLabel": "スケジュール",
     "scheduleHint": "Format: minute hour day month weekday",
-    "preset15m": "Every 15 min",
-    "presetHourly": "Hourly",
-    "presetDaily9": "Daily 09:00",
-    "presetWeekdays9": "Weekdays 09:00",
-    "presetWeeklyMon": "Mon 09:00",
     "createButton": "作成",
     "runNow": "今すぐ実行",
     "edit": "編集",
@@ -606,7 +601,10 @@
     "noRuns": "No runs recorded yet.",
     "statusRunning": "Running",
     "statusDone": "Succeeded",
-    "statusError": "Failed"
+    "statusError": "Failed",
+    "frequency": "繰り返し",
+    "day": "曜日",
+    "localTime": "現地時間"
   },
   "permissions": {
     "title": "権限",
@@ -614,5 +612,13 @@
     "accept-edits": "編集を許可",
     "auto": "自動審査",
     "full-access": "フルアクセス"
+  },
+  "automationFrequency": {
+    "quarterHour": "Every 15 min",
+    "hourly": "Hourly",
+    "daily": "毎日",
+    "weekdays": "平日",
+    "weekly": "毎週",
+    "custom": "カスタム Cron"
   }
 }

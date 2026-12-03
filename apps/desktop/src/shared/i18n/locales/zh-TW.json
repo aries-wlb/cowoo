@@ -587,13 +587,8 @@
     "modelLabel": "模型",
     "projectLabel": "關聯專案",
     "noProject": "不關聯專案（Cowoo 主目錄）",
-    "scheduleLabel": "定時時間（5 段 Cron）",
+    "scheduleLabel": "執行時間",
     "scheduleHint": "格式：分 時 日 月 週",
-    "preset15m": "每 15 分鐘",
-    "presetHourly": "每小時",
-    "presetDaily9": "每天 09:00",
-    "presetWeekdays9": "工作日 09:00",
-    "presetWeeklyMon": "每週一 09:00",
     "createButton": "建立",
     "runNow": "立即執行",
     "edit": "編輯",
@@ -606,7 +601,10 @@
     "noRuns": "尚無執行記錄。",
     "statusRunning": "執行中",
     "statusDone": "成功",
-    "statusError": "失敗"
+    "statusError": "失敗",
+    "frequency": "重複頻率",
+    "day": "星期",
+    "localTime": "本機時間"
   },
   "permissions": {
     "title": "權限",
@@ -614,5 +612,13 @@
     "accept-edits": "允許編輯",
     "auto": "自動審核",
     "full-access": "完整存取"
+  },
+  "automationFrequency": {
+    "quarterHour": "每 15 分鐘",
+    "hourly": "每小時",
+    "daily": "每天",
+    "weekdays": "工作日",
+    "weekly": "每週",
+    "custom": "自訂 Cron"
   }
 }
