@@ -608,7 +608,8 @@
     "day": "วัน",
     "localTime": "เวลาท้องถิ่น",
     "hour": "ชั่วโมง",
-    "minute": "นาที"
+    "minute": "นาที",
+    "chooseEngine": "เลือกเอนจินที่เปิดใช้งาน"
   },
   "permissions": {
     "title": "สิทธิ์",

@@ -608,7 +608,8 @@
     "day": "Hari",
     "localTime": "Waktu lokal",
     "hour": "Jam",
-    "minute": "Menit"
+    "minute": "Menit",
+    "chooseEngine": "Pilih mesin yang diaktifkan"
   },
   "permissions": {
     "title": "Izin",

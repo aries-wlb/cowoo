@@ -608,7 +608,8 @@
     "day": "曜日",
     "localTime": "現地時間",
     "hour": "時",
-    "minute": "分"
+    "minute": "分",
+    "chooseEngine": "有効なエンジンを選択"
   },
   "permissions": {
     "title": "権限",

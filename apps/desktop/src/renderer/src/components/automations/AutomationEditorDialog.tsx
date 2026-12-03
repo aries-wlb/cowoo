@@ -1,9 +1,4 @@
-import {
-  ENGINE_DISPLAY_NAMES,
-  EngineKindSchema,
-  type Automation,
-  type EngineKind
-} from '@cowoo/shared'
+import { ENGINE_DISPLAY_NAMES, type Automation, type EngineKind } from '@cowoo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -41,6 +36,11 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const { t } = useTranslation()
   const projects = useWorkspaceStore((s) => s.projects)
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
+  const engines = useEngineSettingsStore((s) => s.engines)
+  const settings = useEngineSettingsStore((s) => s.engineSettings)
+  const enabledEngines = engines.filter(
+    (probe) => probe.available && settings[probe.engine].enabled
+  )
   const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const createAutomation = useAutomationsStore((s) => s.createAutomation)
   const updateAutomation = useAutomationsStore((s) => s.updateAutomation)
@@ -48,7 +48,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
   const [projectId, setProjectId] = useState<string>(NO_PROJECT)
-  const [engine, setEngine] = useState<EngineKind>('claude')
+  const [chosenEngine, setEngine] = useState<EngineKind | null>(null)
   const [model, setModel] = useState<string>(DEFAULT_MODEL)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -58,15 +58,19 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
     setName(editing?.name ?? '')
     setPrompt(editing?.prompt ?? '')
     setProjectId(editing ? (editing.projectId ?? NO_PROJECT) : (activeProjectId ?? NO_PROJECT))
-    setEngine(editing?.engine ?? 'claude')
+    setEngine(editing?.engine ?? null)
     setModel(editing?.model ?? DEFAULT_MODEL)
     setError('')
   }, [open, editing, activeProjectId])
 
-  const models = modelCatalogs[engine]?.models ?? []
+  const engine = chosenEngine
+    ? enabledEngines.find((probe) => probe.engine === chosenEngine)?.engine
+    : enabledEngines[0]?.engine
+  const models = engine ? (modelCatalogs[engine]?.models ?? []) : []
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!engine) return
     setSaving(true)
     setError('')
     try {
@@ -129,17 +133,24 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
           <div className="grid grid-cols-2 gap-3">
             <FormField label={t('automations.engineLabel', 'Engine')}>
               <Select
-                value={engine}
+                value={engine ?? ''}
+                disabled={!enabledEngines.length}
                 onValueChange={(val) => {
                   setEngine(val as EngineKind)
                   setModel(DEFAULT_MODEL)
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue
+                    placeholder={
+                      enabledEngines.length
+                        ? t('automations.chooseEngine')
+                        : t('agent.noEnabledEngine')
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  {EngineKindSchema.options.map((kind) => (
+                  {enabledEngines.map(({ engine: kind }) => (
                     <SelectItem key={kind} value={kind}>
                       {ENGINE_DISPLAY_NAMES[kind]}
                     </SelectItem>
@@ -149,7 +160,14 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
             </FormField>
 
             <FormField label={t('automations.modelLabel', 'Model')}>
-              <Select value={model} onValueChange={setModel}>
+              <Select
+                value={engine ? model : DEFAULT_MODEL}
+                disabled={!engine}
+                onValueChange={(value) => {
+                  if (engine) setEngine(engine)
+                  setModel(value)
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -196,7 +214,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('common.cancel', 'Cancel')}
             </Button>
-            <Button type="submit" disabled={saving || !name.trim() || !prompt.trim()}>
+            <Button type="submit" disabled={saving || !engine || !name.trim() || !prompt.trim()}>
               {editing ? t('common.save', 'Save') : t('automations.createButton', 'Create')}
             </Button>
           </DialogFooter>

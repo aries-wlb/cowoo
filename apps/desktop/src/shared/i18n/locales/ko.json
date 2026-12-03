@@ -608,7 +608,8 @@
     "day": "요일",
     "localTime": "현지 시간",
     "hour": "시",
-    "minute": "분"
+    "minute": "분",
+    "chooseEngine": "활성화된 엔진 선택"
   },
   "permissions": {
     "title": "권한",

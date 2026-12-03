@@ -612,7 +612,8 @@
     "day": "Día",
     "localTime": "Hora local",
     "hour": "Hora",
-    "minute": "Minuto"
+    "minute": "Minuto",
+    "chooseEngine": "Selecciona un motor habilitado"
   },
   "permissions": {
     "title": "Permisos",

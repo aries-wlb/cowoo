@@ -608,7 +608,8 @@
     "day": "星期",
     "localTime": "本機時間",
     "hour": "小時",
-    "minute": "分鐘"
+    "minute": "分鐘",
+    "chooseEngine": "請選擇已啟用的引擎"
   },
   "permissions": {
     "title": "權限",

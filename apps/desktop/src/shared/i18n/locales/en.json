@@ -608,7 +608,8 @@
     "day": "Day",
     "localTime": "Local time",
     "hour": "Hour",
-    "minute": "Minute"
+    "minute": "Minute",
+    "chooseEngine": "Choose an enabled engine"
   },
   "permissions": {
     "title": "Permissions",
