@@ -1,6 +1,6 @@
 import type { DaemonRuntimeInfo, HandoffEvent } from '@cowoo/shared'
 import { create } from 'zustand'
-import { daemonFetch } from '@/lib/daemon-client'
+import { daemonFetch } from '../lib/daemon-client'
 
 export const EMPTY_HANDOFFS: readonly HandoffEvent[] = []
 
@@ -10,6 +10,61 @@ function upsertHandoff(list: readonly HandoffEvent[], incoming: HandoffEvent): H
     return [...list, incoming]
   }
   return list.map((item, idx) => (idx === index ? incoming : item))
+}
+
+interface PendingHandoffLoad {
+  readonly seq: number
+  readonly updatedIds: Set<string>
+}
+
+const latestLoadSeq = new Map<string, number>()
+const activeLoads = new Map<string, Set<PendingHandoffLoad>>()
+
+function beginHandoffLoad(threadId: string): PendingHandoffLoad {
+  const seq = (latestLoadSeq.get(threadId) ?? 0) + 1
+  latestLoadSeq.set(threadId, seq)
+  const tracker: PendingHandoffLoad = { seq, updatedIds: new Set() }
+  let set = activeLoads.get(threadId)
+  if (!set) {
+    set = new Set()
+    activeLoads.set(threadId, set)
+  }
+  set.add(tracker)
+  return tracker
+}
+
+function finishHandoffLoad(threadId: string, tracker: PendingHandoffLoad): boolean {
+  const set = activeLoads.get(threadId)
+  if (set) {
+    set.delete(tracker)
+    if (set.size === 0) activeLoads.delete(threadId)
+  }
+  return latestLoadSeq.get(threadId) === tracker.seq
+}
+
+function recordHandoffMutation(threadId: string, handoffId: string): void {
+  const set = activeLoads.get(threadId)
+  if (!set) return
+  for (const tracker of set) tracker.updatedIds.add(handoffId)
+}
+
+function mergeHandoffs(
+  localList: readonly HandoffEvent[] | undefined,
+  remoteList: readonly HandoffEvent[],
+  updatedIds: ReadonlySet<string>
+): HandoffEvent[] {
+  if (updatedIds.size === 0 || !localList) return [...remoteList]
+  const localById = new Map(localList.map((item) => [item.id, item]))
+  const seen = new Set<string>()
+  const merged = remoteList.map((remote) => {
+    seen.add(remote.id)
+    if (updatedIds.has(remote.id)) return localById.get(remote.id) ?? remote
+    return remote
+  })
+  for (const local of localList) {
+    if (!seen.has(local.id) && updatedIds.has(local.id)) merged.push(local)
+  }
+  return merged
 }
 
 interface ThreadHandoffsState {
@@ -29,13 +84,27 @@ export const useThreadHandoffsStore = create<ThreadHandoffsState>((set) => ({
   busyHandoffId: null,
 
   async loadHandoffs(daemon, threadId) {
-    const res = await daemonFetch<{ handoffs: HandoffEvent[] }>(
-      daemon,
-      `/api/threads/${threadId}/handoffs`
-    )
-    set((state) => ({
-      handoffsByThread: { ...state.handoffsByThread, [threadId]: res.handoffs }
-    }))
+    const tracker = beginHandoffLoad(threadId)
+    try {
+      const res = await daemonFetch<{ handoffs: HandoffEvent[] }>(
+        daemon,
+        `/api/threads/${threadId}/handoffs`
+      )
+      if (!finishHandoffLoad(threadId, tracker)) return
+      set((state) => ({
+        handoffsByThread: {
+          ...state.handoffsByThread,
+          [threadId]: mergeHandoffs(
+            state.handoffsByThread[threadId],
+            res.handoffs,
+            tracker.updatedIds
+          )
+        }
+      }))
+    } catch (error) {
+      finishHandoffLoad(threadId, tracker)
+      throw error
+    }
   },
 
   async approveHandoff(daemon, handoffId) {
@@ -46,6 +115,7 @@ export const useThreadHandoffsStore = create<ThreadHandoffsState>((set) => ({
         `/api/handoffs/${handoffId}/approve`,
         { method: 'POST' }
       )
+      recordHandoffMutation(res.handoff.threadId, res.handoff.id)
       set((state) => {
         const list = state.handoffsByThread[res.handoff.threadId] ?? []
         return {
@@ -69,6 +139,7 @@ export const useThreadHandoffsStore = create<ThreadHandoffsState>((set) => ({
         `/api/handoffs/${handoffId}/cancel`,
         { method: 'POST' }
       )
+      recordHandoffMutation(res.handoff.threadId, res.handoff.id)
       set((state) => {
         const list = state.handoffsByThread[res.handoff.threadId] ?? []
         return {
@@ -85,6 +156,7 @@ export const useThreadHandoffsStore = create<ThreadHandoffsState>((set) => ({
   },
 
   applyHandoffUpdated(handoff, guardReason) {
+    recordHandoffMutation(handoff.threadId, handoff.id)
     set((state) => {
       const list = state.handoffsByThread[handoff.threadId] ?? []
       const nextReasons = { ...state.guardReasonByHandoff }

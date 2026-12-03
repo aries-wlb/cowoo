@@ -12,7 +12,6 @@ import {
   Wrench,
   type LucideIcon
 } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FoldContent } from '@/components/ui/fold-content'
 import { cn } from '@/lib/class-names'
@@ -22,6 +21,7 @@ import {
   toolStepLineDelta,
   type ToolStepKind
 } from './step-summary-formatter'
+import { toolOutputFoldKey, useTraceFoldStore } from '@/state/trace-fold-state'
 
 type ToolStep = Extract<MessageStep, { kind: 'tool' }>
 
@@ -36,8 +36,17 @@ const KIND_ICONS: Record<ToolStepKind, LucideIcon> = {
   other: Wrench
 }
 
-export function ToolTraceRow({ step }: { readonly step: ToolStep }) {
-  const [showOutput, setShowOutput] = useState(false)
+export function ToolTraceRow({
+  messageId,
+  step
+}: {
+  readonly messageId: string
+  readonly step: ToolStep
+}) {
+  const showOutput = useTraceFoldStore((s) =>
+    s.expandedToolOutputs.has(toolOutputFoldKey(messageId, step.toolCallId))
+  )
+  const toggleToolOutput = useTraceFoldStore((s) => s.toggleToolOutput)
   const { t } = useTranslation()
   const { kind, verb, target } = describeToolStep(step, t)
   const delta = toolStepLineDelta(step)
@@ -54,7 +63,7 @@ export function ToolTraceRow({ step }: { readonly step: ToolStep }) {
         {...(hasOutput && {
           type: 'button' as const,
           'aria-expanded': showOutput,
-          onClick: () => setShowOutput((prev) => !prev)
+          onClick: () => toggleToolOutput(messageId, step.toolCallId)
         })}
         className={cn(
           'group -mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[12.5px] leading-5 text-muted-foreground',
