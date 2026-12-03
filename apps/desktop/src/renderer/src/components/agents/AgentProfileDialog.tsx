@@ -1,4 +1,3 @@
-import { engineDisplayName } from '@cowoo/shared'
 import { CreateAgentInputSchema, type EngineKind } from '@cowoo/shared'
 import { useAgentProfile } from './use-agent-profile'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +17,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { AgentRoleFields } from './AgentRoleFields'
+import { EngineLabel } from './EngineLabel'
 import { ModelSelect } from './ModelSelect'
 
 function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?: string }) {
@@ -138,9 +138,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                   <SelectContent>
                     {options.map((e) => (
                       <SelectItem key={e.engine} value={e.engine}>
-                        {e.engine.startsWith('custom:')
-                          ? engineDisplayName(e.engine)
-                          : t(`engineNames.${e.engine}`)}
+                        <EngineLabel engine={e.engine} />
                       </SelectItem>
                     ))}
                   </SelectContent>

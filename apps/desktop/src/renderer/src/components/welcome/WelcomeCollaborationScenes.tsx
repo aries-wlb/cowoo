@@ -1,5 +1,6 @@
 import { ChevronRight, Folder, GitBranch, MessageSquare } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { EngineLabel } from '@/components/agents/EngineLabel'
 
 export function AgentDot({
   label,
@@ -101,13 +102,13 @@ export function TeamScene() {
     {
       name: t('welcomeScene.developer'),
       role: t('welcomeScene.devRole'),
-      engine: 'Claude Code',
+      engine: 'claude' as const,
       accent: 'brand' as const
     },
     {
       name: t('welcomeScene.tester'),
       role: t('welcomeScene.testRole'),
-      engine: 'Codex',
+      engine: 'codex' as const,
       accent: 'ready' as const
     }
   ]
@@ -134,9 +135,10 @@ export function TeamScene() {
                 <AgentDot label={m.name} accent={m.accent} />
                 <span className="text-xs font-medium text-foreground">{m.name}</span>
               </div>
-              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand-text">
-                {m.engine}
-              </span>
+              <EngineLabel
+                engine={m.engine}
+                className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand-text"
+              />
             </div>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{m.role}</p>
           </div>

@@ -1,4 +1,4 @@
-import { engineDisplayName, type Automation, type Project } from '@cowoo/shared'
+import type { Automation, Project } from '@cowoo/shared'
 import {
   Bot,
   ChevronDown,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineLabel } from '@/components/agents/EngineLabel'
 import { formatMessageTimestamp } from '@/components/thread/message-timestamp'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,7 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
                 {automation.schedule}
               </Badge>
               <Badge variant="neutral" className="text-[11px]">
-                {engineDisplayName(automation.engine)}
+                <EngineLabel engine={automation.engine} />
                 {automation.model ? ` · ${automation.model}` : ''}
               </Badge>
               {project && (

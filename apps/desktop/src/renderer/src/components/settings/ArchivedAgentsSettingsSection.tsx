@@ -1,9 +1,9 @@
-import { engineDisplayName } from '@cowoo/shared'
 import type { Agent } from '@cowoo/shared'
 import { Archive, RefreshCw } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineLabel } from '@/components/agents/EngineLabel'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -160,10 +160,7 @@ export function ArchivedAgentsSettingsSection() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{agent.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {agent.scopeSummary ||
-                        (agent.engine.startsWith('custom:')
-                          ? engineDisplayName(agent.engine)
-                          : t(`engineNames.${agent.engine}`))}
+                      {agent.scopeSummary || <EngineLabel engine={agent.engine} />}
                     </span>
                   </span>
                 </button>
@@ -183,6 +180,7 @@ export function ArchivedAgentsSettingsSection() {
                 <DialogDescription>{t('agent.archived', 'Archived')}</DialogDescription>
               </div>
             </div>
+            <EngineLabel engine={selected.engine} className="text-xs text-muted-foreground" />
             {selected.scopeSummary && <p className="mt-3 text-sm">{selected.scopeSummary}</p>}
             {detailError && (
               <p role="alert" className="mt-3 text-sm text-destructive">

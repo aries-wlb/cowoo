@@ -3,6 +3,7 @@ import { MessageCircle, Settings2 } from 'lucide-react'
 import { Popover as Primitive } from 'radix-ui'
 import { useRef, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineLabel } from '@/components/agents/EngineLabel'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -59,6 +60,10 @@ export function AgentContactPopover({
                 {t('agent.archived', 'Archived')}
               </p>
             )}
+            <p className="mt-0.5 flex text-xs text-muted-foreground">
+              <span className="sr-only">{t('agent.engineLabel', 'Coding Engine')} </span>
+              <EngineLabel engine={agent.engine} />
+            </p>
             <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">
               {agent.scopeSummary.trim() || t('agent.scopeUnset')}
             </p>

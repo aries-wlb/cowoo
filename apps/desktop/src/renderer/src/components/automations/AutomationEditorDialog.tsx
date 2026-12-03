@@ -1,6 +1,7 @@
-import { engineDisplayName, type Automation, type EngineKind } from '@cowoo/shared'
+import type { Automation, EngineKind } from '@cowoo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineLabel } from '@/components/agents/EngineLabel'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -140,7 +141,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
                   setModel(DEFAULT_MODEL)
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0 [&>span:first-child]:truncate">
                   <SelectValue
                     placeholder={
                       enabledEngines.length
@@ -152,7 +153,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
                 <SelectContent>
                   {enabledEngines.map(({ engine: kind }) => (
                     <SelectItem key={kind} value={kind}>
-                      {engineDisplayName(kind)}
+                      <EngineLabel engine={kind} />
                     </SelectItem>
                   ))}
                 </SelectContent>

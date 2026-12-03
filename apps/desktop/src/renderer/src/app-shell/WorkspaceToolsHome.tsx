@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineIcon } from '@/components/agents/EngineLabel'
 import { FLOATING_FILE_TREE_ID } from '@/components/files/FloatingFileTree'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
@@ -145,8 +146,12 @@ export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceTools
                       <span className="truncate text-sm font-medium text-foreground">
                         {agent.name}
                       </span>
-                      <span title={meta} className="truncate text-xs text-muted-foreground">
-                        {meta}
+                      <span
+                        title={meta}
+                        className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+                      >
+                        <EngineIcon engine={agent.engine} />
+                        <span className="truncate">{meta}</span>
                       </span>
                     </div>
                   </div>

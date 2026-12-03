@@ -1,11 +1,12 @@
-import type { Message } from '@cowoo/shared'
+import { engineDisplayName, type EngineKind, type Message } from '@cowoo/shared'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineIcon } from '@/components/agents/EngineLabel'
 import { Button } from '@/components/ui/button'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
-export function SessionResumeRetry({ message, engine }: { message: Message; engine: string }) {
+export function SessionResumeRetry({ message, engine }: { message: Message; engine?: EngineKind }) {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
   const [pending, setPending] = useState(false)
@@ -30,13 +31,16 @@ export function SessionResumeRetry({ message, engine }: { message: Message; engi
   }
   return (
     <div className="space-y-2">
-      <p>
-        {t(
-          message.resumeFailure === 'busy'
-            ? 'workspace.sessionResumeBusy'
-            : 'workspace.sessionResumeFailed',
-          { engine }
-        )}
+      <p className="flex items-baseline gap-1.5">
+        {engine && <EngineIcon engine={engine} />}
+        <span>
+          {t(
+            message.resumeFailure === 'busy'
+              ? 'workspace.sessionResumeBusy'
+              : 'workspace.sessionResumeFailed',
+            { engine: engine ? engineDisplayName(engine) : t('agent.genericName') }
+          )}
+        </span>
       </p>
       <p className="break-words text-xs">{message.content}</p>
       <div className="flex flex-wrap gap-2">

@@ -9,6 +9,7 @@ import type {
 import { Settings } from 'lucide-react'
 import { memo, useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EngineIcon } from '@/components/agents/EngineLabel'
 import { ModelSelect } from '@/components/agents/ModelSelect'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,7 @@ export const EngineCliRow = memo(function EngineCliRow({
   const label = probe.engine.startsWith('custom:')
     ? engineDisplayName(probe.engine)
     : t(`engineNames.${probe.engine}`)
+  const labelTone = probe.available ? 'text-foreground' : 'text-[#757575] dark:text-[#808080]'
   const [expanded, setExpanded] = useState(false)
   const [executableOverride, setExecutableOverride] = useState(settings.executableOverride)
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs)
@@ -75,16 +77,10 @@ export const EngineCliRow = memo(function EngineCliRow({
       <div className="flex items-center justify-between gap-3 py-1">
         <div className="flex min-w-0 items-center gap-3">
           {grip}
+          <EngineIcon engine={probe.engine} className={cn('size-6', labelTone)} />
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  'text-sm font-semibold',
-                  probe.available ? 'text-foreground' : 'text-[#757575] dark:text-[#808080]'
-                )}
-              >
-                {label}
-              </span>
+              <span className={cn('text-sm font-semibold', labelTone)}>{label}</span>
               {probe.available ? (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-1.5 rounded-full bg-status-ready" />

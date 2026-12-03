@@ -1,10 +1,4 @@
-import {
-  engineDisplayName,
-  workspaceMentions,
-  containsAgentMention,
-  type Agent,
-  type Message
-} from '@cowoo/shared'
+import { workspaceMentions, containsAgentMention, type Agent, type Message } from '@cowoo/shared'
 import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
@@ -198,10 +192,7 @@ export const MessageItem = memo(function MessageItem({
           >
             {message.status === 'error' ? (
               message.resumeFailure ? (
-                <SessionResumeRetry
-                  engine={sender ? engineDisplayName(sender.engine) : t('agent.genericName')}
-                  message={message}
-                />
+                <SessionResumeRetry engine={sender?.engine} message={message} />
               ) : (
                 message.content
               )
