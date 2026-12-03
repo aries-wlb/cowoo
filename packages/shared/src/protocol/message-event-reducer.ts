@@ -69,6 +69,7 @@ export function applyUnifiedAgentEventToMessage(
       return {
         ...message,
         status: 'error',
+        ...(event.resumeFailure && { resumeFailure: event.resumeFailure, canFork: event.canFork }),
         content: message.content || event.message,
         completedAt: nowMs
       }

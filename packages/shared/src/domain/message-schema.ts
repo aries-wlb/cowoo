@@ -60,6 +60,8 @@ export const MessageImageAttachmentSchema = z.object({
 })
 export type MessageImageAttachment = z.infer<typeof MessageImageAttachmentSchema>
 
+export const ResumeFailureSchema = z.enum(['busy', 'failed'])
+
 export const MessageSchema = z.object({
   id: z.string().min(1),
   threadId: z.string().min(1),
@@ -70,6 +72,8 @@ export const MessageSchema = z.object({
   attachments: z.array(MessageImageAttachmentSchema).optional(),
   steps: z.array(MessageStepSchema),
   status: MessageStatusSchema,
+  canFork: z.boolean().optional(),
+  resumeFailure: ResumeFailureSchema.optional(),
   usage: TokenUsageSchema.nullable(),
   createdAt: z.number().int(),
   completedAt: z.number().int().nullable()

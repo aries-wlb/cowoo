@@ -5,10 +5,12 @@ type Handlers = {
   onNotification(method: string, params: unknown): void
   onRequest(method: string, params: unknown): Promise<unknown>
 }
-const { request, onTurn } = vi.hoisted(() => ({
+const { request, onTurn, delay } = vi.hoisted(() => ({
   request: vi.fn(),
+  delay: vi.fn(async () => {}),
   onTurn: vi.fn<(handlers: Handlers) => Promise<void>>()
 }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 vi.mock('./jsonrpc-stdio-client.js', () => ({
   JsonRpcStdioClient: class {
     constructor(
@@ -124,4 +126,70 @@ describe('Codex workspace permissions', () => {
       })
     )
   })
+})
+
+it.each([false, true])(
+  'retries only the original Codex session after five seconds (still busy=%s)',
+  async (stillBusy) => {
+    request.mockClear()
+    delay.mockClear()
+    let attempts = 0
+    request.mockImplementation((method) => {
+      if (method === 'thread/resume' && (++attempts === 1 || stillBusy))
+        throw new Error('already has an active writer')
+    })
+    try {
+      const events = await Array.fromAsync(
+        new CodexAppServerAdapter().runTurn({
+          ...turnInput,
+          resumeHandle: {
+            engine: 'codex',
+            transport: 'codex-app-server',
+            nativeSessionId: 'session'
+          }
+        })
+      )
+      expect(attempts).toBe(2)
+      expect(delay).toHaveBeenCalledExactlyOnceWith(5000, undefined, { signal: turnInput.signal })
+      expect(
+        request.mock.calls
+          .filter(([method]) => method === 'thread/resume')
+          .map(([, params]) => params.threadId)
+      ).toEqual(['session', 'session'])
+      expect(request.mock.calls.map(([method]) => method)).not.toContain('thread/start')
+      if (stillBusy)
+        expect(events).toEqual([
+          {
+            type: 'error',
+            message: 'already has an active writer',
+            resumeFailure: 'busy',
+            canFork: true
+          }
+        ])
+      else expect(events.at(-1)).toEqual({ type: 'turn_complete' })
+    } finally {
+      request.mockReset()
+    }
+  }
+)
+
+it('continues a Codex fork on its own ID without resuming or writing to the source', async () => {
+  request.mockClear()
+  const events = await Array.fromAsync(
+    new CodexAppServerAdapter().runTurn({
+      ...turnInput,
+      forkSession: true,
+      resumeHandle: { engine: 'codex', transport: 'codex-app-server', nativeSessionId: 'source' }
+    })
+  )
+  expect(request).toHaveBeenCalledWith(
+    'thread/fork',
+    expect.objectContaining({ threadId: 'source' })
+  )
+  expect(request).toHaveBeenCalledWith(
+    'turn/start',
+    expect.objectContaining({ threadId: 'session' })
+  )
+  expect(events[0]).toEqual({ type: 'session_init', nativeSessionId: 'session' })
+  expect(request.mock.calls.map(([method]) => method)).not.toContain('thread/resume')
 })

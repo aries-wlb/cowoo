@@ -1,3 +1,4 @@
+import { sessionResumeError } from './session-resume-error.js'
 import { engineMentionInput } from './engine-mention-input.js'
 import { buildAcpPromptBlocks } from './engine-image-blocks.js'
 import { randomUUID } from 'node:crypto'
@@ -136,7 +137,10 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           },
           input.signal
         )) as {
-          agentCapabilities?: { sessionCapabilities?: { resume?: object }; loadSession?: boolean }
+          agentCapabilities?: {
+            sessionCapabilities?: { resume?: object; fork?: object }
+            loadSession?: boolean
+          }
         }
 
         const mcpServers = input.mcpServer
@@ -153,27 +157,37 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           configOptions?: { id: string; category?: string; currentValue?: string }[]
         }
         let opened: SessionOptions | undefined
-        let loaded = false
         const caps = initRes?.agentCapabilities
         const resumeMethod = caps?.sessionCapabilities?.resume
           ? 'session/resume'
           : caps?.loadSession
             ? 'session/load'
             : null
-        if (sessionId && resumeMethod) {
+        if (sessionId) {
+          const canFork = caps?.sessionCapabilities?.fork != null
           try {
-            opened = await client.request<SessionOptions>(
-              resumeMethod,
+            const method = input.forkSession ? (canFork ? 'session/fork' : null) : resumeMethod
+            if (!method)
+              throw new Error(
+                `This ACP engine cannot ${input.forkSession ? 'fork' : 'resume'} the saved session.`
+              )
+            const response = await client.request<SessionOptions & { sessionId?: string }>(
+              method,
               { sessionId, cwd: input.cwd, mcpServers },
               input.signal
             )
-            loaded = true
-          } catch {
-            loaded = false
+            if (input.forkSession) {
+              if (!response?.sessionId || response.sessionId === sessionId)
+                throw new Error('ACP did not create a separate session.')
+              sessionId = response.sessionId
+            } else if (response?.sessionId && response.sessionId !== sessionId)
+              throw new Error('ACP returned a different session on resume.')
+            opened = response
+          } catch (error) {
+            push(sessionResumeError(error, canFork))
+            return
           }
-        }
-
-        if (!loaded) {
+        } else {
           const created = (await client.request(
             'session/new',
             { cwd: input.cwd, mcpServers },

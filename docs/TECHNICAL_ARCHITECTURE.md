@@ -109,6 +109,8 @@ cowoo/
 
 ## 3. Multi-Engine Integration Layer
 
+When a saved Codex session fails to resume, the adapter waits five seconds and retries that session once. A second failure ends the turn and preserves the session handle. ACP requires advertised resume or load support for existing sessions. Claude Code resumes through the SDK. All three transports report session conflicts with retry actions. An explicit `POST /api/threads/:threadId/messages/:messageId/fork` retries via Codex `thread/fork`, the Claude SDK `forkSession` option, or ACP `session/fork` when advertised. Only a confirmed fork ID becomes the new session handle. The message stores the original retry inputs in `messages.resume_retry_json`. An authenticated `POST /api/threads/:threadId/messages/:messageId/retry` restarts the same reply after verifying the agent is idle and the original session is still assigned.
+
 Settings can register multiple named ACP engines via `POST /api/settings/engines`. Each `custom:<name>` entry persists its own executable, launch arguments, and environment variables in `engine-settings.json`. Agents and automations reference that ID. Custom commands receive the configured arguments over the standard ACP stdio transport.
 
 ### 3.1 Unified Adapter Contract & Event Stream

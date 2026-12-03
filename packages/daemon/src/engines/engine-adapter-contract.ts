@@ -35,6 +35,7 @@ export interface AgentTurnInput {
   readonly workspaceMountPaths?: readonly string[]
   readonly singleMountName?: string
   readonly cwd: string
+  readonly forkSession?: boolean
   readonly prompt: string
   readonly images?: readonly AgentTurnImageAttachment[]
   readonly systemContext: string

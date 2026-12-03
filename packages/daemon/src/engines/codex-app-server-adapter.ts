@@ -1,4 +1,6 @@
+import { sessionResumeError } from './session-resume-error.js'
 import { engineMentionInput } from './engine-mention-input.js'
+import { openSavedCodexSession } from './codex-session-resume.js'
 import { randomUUID } from 'node:crypto'
 import type { InteractionResponseInput, TokenUsage, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
@@ -263,31 +265,26 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         }
         let threadId = input.resumeHandle?.nativeSessionId ?? ''
         let nativeTitle: string | null | undefined
-        let resumed = false
         if (threadId) {
           try {
-            const res = (await client.request(
-              'thread/resume',
+            const session = await openSavedCodexSession(
+              client,
+              threadId,
               {
-                threadId,
                 ...workspaceOptions,
-                developerInstructions: input.systemContext
+                developerInstructions: input.systemContext,
+                ...(input.forkSession && input.model && { model: input.model })
               },
-              input.signal
-            )) as {
-              thread?: { id?: string; name?: string | null }
-            }
-            if (res?.thread?.id) {
-              threadId = res.thread.id
-              nativeTitle = res.thread.name
-              resumed = true
-            }
-          } catch {
-            resumed = false
+              input.signal,
+              input.forkSession
+            )
+            threadId = session.id
+            nativeTitle = session.name
+          } catch (error) {
+            if (!input.signal.aborted) channel.push(sessionResumeError(error, true))
+            return
           }
-        }
-
-        if (!resumed) {
+        } else {
           const started = (await client.request(
             'thread/start',
             {

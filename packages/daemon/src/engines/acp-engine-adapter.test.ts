@@ -133,3 +133,51 @@ it('requires confirmation of a native ACP permission change before sending the p
     'session/set_config_option'
   ])
 })
+
+it.each(['unsupported', 'busy', 'fork', 'invalid-fork'] as const)(
+  'preserves the original ACP session during %s recovery',
+  async (scenario) => {
+    request.mockReset().mockImplementation(async (method) => {
+      if (method === 'initialize')
+        return {
+          agentCapabilities:
+            scenario === 'unsupported'
+              ? {}
+              : { loadSession: true, sessionCapabilities: { fork: {} } }
+        }
+      if (method === 'session/load') throw new Error('Session is locked by another client')
+      if (method === 'session/fork')
+        return { sessionId: scenario === 'invalid-fork' ? 'old' : 'copy' }
+      return {}
+    })
+    const events = await Array.fromAsync(
+      new AcpEngineAdapter().runTurn({
+        engine: 'cursor',
+        cwd: process.cwd(),
+        prompt: 'continue',
+        systemContext: '',
+        forkSession: scenario.includes('fork'),
+        resumeHandle: { engine: 'cursor', transport: 'acp', nativeSessionId: 'old' },
+        signal: new AbortController().signal
+      })
+    )
+    expect(request.mock.calls.map(([method]) => method)).not.toContain('session/new')
+    if (scenario === 'fork') {
+      expect(events[0]).toEqual({ type: 'session_init', nativeSessionId: 'copy' })
+      expect(request).toHaveBeenCalledWith(
+        'session/prompt',
+        expect.objectContaining({ sessionId: 'copy' }),
+        expect.anything()
+      )
+    } else {
+      expect(events).toMatchObject([
+        {
+          type: 'error',
+          resumeFailure: scenario === 'busy' ? 'busy' : 'failed',
+          canFork: scenario !== 'unsupported'
+        }
+      ])
+      expect(request.mock.calls.map(([method]) => method)).not.toContain('session/prompt')
+    }
+  }
+)

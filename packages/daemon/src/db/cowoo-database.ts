@@ -273,6 +273,11 @@ export class CowooDatabase {
         UPDATE projects SET manager_agent_id = (SELECT id FROM agents WHERE project_id = projects.id AND scope = 'builtin' AND archived_at IS NULL ORDER BY created_at, id LIMIT 1)`)
       this.db.prepare('INSERT INTO schema_migrations VALUES (12, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 13').get()) return
+      this.db.exec('ALTER TABLE messages ADD COLUMN resume_retry_json TEXT')
+      this.db.prepare('INSERT INTO schema_migrations VALUES (13, ?)').run(Date.now())
+    })
   }
 
   close(): void {

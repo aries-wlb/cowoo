@@ -1,4 +1,10 @@
-import { workspaceMentions, containsAgentMention, type Agent, type Message } from '@cowoo/shared'
+import {
+  engineDisplayName,
+  workspaceMentions,
+  containsAgentMention,
+  type Agent,
+  type Message
+} from '@cowoo/shared'
 import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
@@ -10,6 +16,7 @@ import { AgentContactPopover } from './AgentContactPopover'
 import { AgentMentionLink, renderTextWithMentions } from './AgentMentionText'
 import { ReferenceLabel } from './ReferenceLabel'
 import { ExecutionTraceFold } from './ExecutionTraceFold'
+import { SessionResumeRetry } from './SessionResumeRetry'
 import { MessageTurnStatus } from './MessageTurnStatus'
 import { MessageAttachmentGallery } from './MessageAttachmentGallery'
 
@@ -189,7 +196,18 @@ export const MessageItem = memo(function MessageItem({
                 : 'chat-content prose-cowoo select-text text-sm leading-[1.65] text-foreground'
             }
           >
-            {message.status === 'error' ? message.content : renderReply(message.content)}
+            {message.status === 'error' ? (
+              message.resumeFailure ? (
+                <SessionResumeRetry
+                  engine={sender ? engineDisplayName(sender.engine) : t('agent.genericName')}
+                  message={message}
+                />
+              ) : (
+                message.content
+              )
+            ) : (
+              renderReply(message.content)
+            )}
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ApprovalOptionSchema, AskUserQuestionSchema } from '../domain/interaction-schema.js'
-import { TokenUsageSchema } from '../domain/message-schema.js'
+import { ResumeFailureSchema, TokenUsageSchema } from '../domain/message-schema.js'
 
 export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
   z.object({
@@ -52,7 +52,9 @@ export const UnifiedAgentEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('error'),
     message: z.string(),
-    recoverable: z.boolean().optional()
+    recoverable: z.boolean().optional(),
+    canFork: z.boolean().optional(),
+    resumeFailure: ResumeFailureSchema.optional()
   })
 ])
 export type UnifiedAgentEvent = z.infer<typeof UnifiedAgentEventSchema>

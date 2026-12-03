@@ -23,6 +23,7 @@ export interface ThreadTurnRequest {
   readonly thread: Thread
   readonly teammates: readonly Agent[]
   readonly agent: Agent
+  readonly forkSession?: boolean
   readonly prompt: string
   readonly appendThreadTitlePrompt?: boolean
   readonly otherMentionedAgents?: readonly string[]
@@ -86,6 +87,7 @@ export function buildThreadTurnInput(
     ...(params.images?.length ? { images: params.images } : {}),
     systemContext,
     resumeHandle,
+    forkSession: params.forkSession,
     model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
     effort: params.reasoning?.effort,
     executableOverride: engineCli?.executableOverride,

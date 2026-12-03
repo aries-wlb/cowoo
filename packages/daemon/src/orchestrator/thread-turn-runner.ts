@@ -1,6 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { ThreadTurnRunnerDeps } from './thread-turn-runner-deps.js'
+export type { ThreadTurnRunnerDeps } from './thread-turn-runner-deps.js'
+import { prepareResumeRetry } from './session-resume-retry.js'
 import type {
-  DaemonWsEvent,
   HandoffEvent,
   InteractionResponseInput,
   Message,
@@ -12,18 +13,13 @@ import type {
   ThreadStatus,
   TransportKind
 } from '@cowoo/shared'
-import type { ProjectRepository } from '../db/project-repository.js'
 import { hasUserMessagesInThread } from '../db/thread-title.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
-import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
-import type { CowooPaths } from '../paths/cowoo-paths.js'
 import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
-import type { BrowserStore } from '../settings/browser-store.js'
-import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
 import {
   abortActiveTurn,
@@ -51,18 +47,6 @@ import {
 } from './thread-message-store.js'
 import { currentAgentPermission, type ThreadTurnRequest } from './thread-turn-input.js'
 import { ThreadTurnQueue, type InternalQueuedTurn } from './thread-turn-queue.js'
-
-export interface ThreadTurnRunnerDeps {
-  readonly db: DatabaseSync
-  readonly paths: CowooPaths
-  readonly repository: ProjectRepository
-  readonly memoryStore: AgentMemoryStore
-  readonly engineSettingsStore?: EngineSettingsStore
-  readonly browserStore?: BrowserStore
-  readonly getDaemonUrl: () => string
-  readonly daemonToken: string
-  readonly broadcast: (event: DaemonWsEvent) => void
-}
 
 export class ThreadTurnRunner {
   private readonly adapters: Record<TransportKind, AgentEngineAdapter>
@@ -349,17 +333,33 @@ export class ThreadTurnRunner {
     )
     insertMessageRow(this.deps.db, agentMessage)
     this.deps.broadcast({ kind: 'message_created', message: agentMessage })
+    this.runTurn({ ...request, agentMessage })
+    return agentMessage
+  }
+
+  retryResume(threadId: string, messageId: string, forkSession = false): void {
+    this.runTurn(
+      prepareResumeRetry(
+        this.deps,
+        this.resolveThreadAndProject(threadId),
+        messageId,
+        forkSession,
+        (id) => Boolean(this.findActiveAgentTurn(threadId, id))
+      )
+    )
+  }
+
+  private runTurn(params: ThreadTurnRequest): void {
     void runStreamingAgentTurn({
       deps: this.deps,
       adapters: this.adapters,
       activeTurns: this.activeTurns,
       interactionRegistry: this.interactionRegistry,
-      params: { ...request, agentMessage },
+      params,
       onRunning: (threadId) => this.setThreadStatus(threadId, 'running'),
       onFinished: (threadId, agentId, status, steered) =>
         this.handleTurnFinished(threadId, agentId, status, steered)
     })
-    return agentMessage
   }
 
   private handleTurnFinished(

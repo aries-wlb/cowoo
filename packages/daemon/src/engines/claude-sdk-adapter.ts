@@ -2,11 +2,19 @@ import { engineMentionInput } from './engine-mention-input.js'
 import { buildClaudeIsolationEnv, buildClaudePromptInput } from './engine-image-blocks.js'
 export { buildClaudeIsolationEnv }
 import { randomUUID } from 'node:crypto'
-import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { Options } from '@anthropic-ai/claude-agent-sdk'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
 import { AsyncEventChannel } from './async-event-channel.js'
-import { claudeTurnUsage } from './claude-turn-usage.js'
+import {
+  createClaudeNormalizerState,
+  normalizeClaudeSdkMessage
+} from './claude-event-normalizer.js'
+export {
+  createClaudeNormalizerState,
+  normalizeClaudeSdkMessage
+} from './claude-event-normalizer.js'
+import { sessionFailureReason, sessionResumeError } from './session-resume-error.js'
 import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { probeInstalledEngines } from './engine-cli-probe.js'
@@ -17,175 +25,6 @@ import {
   formatClaudeApprovalTitle,
   parseClaudeAskUserQuestions
 } from './engine-interaction-normalizer.js'
-
-export interface ClaudeNormalizerState {
-  streamMessageId?: string
-  sawStreamTextDelta: boolean
-  seenToolUseIds: Set<string>
-  // Usage of the latest top-level model call; result.usage sums every call in the turn.
-  lastCallUsage?: Record<string, unknown>
-}
-
-export function createClaudeNormalizerState(): ClaudeNormalizerState {
-  return {
-    sawStreamTextDelta: false,
-    seenToolUseIds: new Set<string>()
-  }
-}
-
-export function normalizeClaudeSdkMessage(
-  msg: SDKMessage,
-  state: ClaudeNormalizerState
-): UnifiedAgentEvent[] {
-  const events: UnifiedAgentEvent[] = []
-  const raw = msg as Record<string, unknown>
-
-  if (raw['parent_tool_use_id'] != null) return events
-
-  if (
-    raw['type'] === 'system' &&
-    raw['subtype'] === 'init' &&
-    typeof raw['session_id'] === 'string'
-  ) {
-    events.push({ type: 'session_init', nativeSessionId: raw['session_id'] })
-    return events
-  }
-
-  if (raw['type'] === 'stream_event' && typeof raw['event'] === 'object' && raw['event'] !== null) {
-    const inner = raw['event'] as Record<string, unknown>
-    if (inner['type'] === 'message_start') {
-      const message = inner['message'] as { id?: string } | undefined
-      state.streamMessageId = message?.id
-    }
-    if (
-      inner['type'] === 'content_block_delta' &&
-      typeof inner['delta'] === 'object' &&
-      inner['delta'] !== null
-    ) {
-      const delta = inner['delta'] as Record<string, unknown>
-      if (
-        delta['type'] === 'thinking_delta' &&
-        typeof delta['thinking'] === 'string' &&
-        delta['thinking'].length > 0
-      ) {
-        events.push({ type: 'thinking_delta', text: delta['thinking'] })
-      } else if (
-        delta['type'] === 'text_delta' &&
-        typeof delta['text'] === 'string' &&
-        delta['text'].length > 0
-      ) {
-        state.sawStreamTextDelta = true
-        events.push({
-          type: 'message_delta',
-          text: delta['text'],
-          ...(state.streamMessageId && { itemId: state.streamMessageId })
-        })
-      }
-    }
-    return events
-  }
-
-  if (
-    raw['type'] === 'assistant' &&
-    typeof raw['message'] === 'object' &&
-    raw['message'] !== null
-  ) {
-    const message = raw['message'] as Record<string, unknown>
-    // Subagent calls run in their own context window.
-    if (typeof message['usage'] === 'object' && message['usage'] !== null) {
-      state.lastCallUsage = message['usage'] as Record<string, unknown>
-    }
-    const content = Array.isArray(message['content'])
-      ? (message['content'] as Array<Record<string, unknown>>)
-      : []
-    for (const block of content) {
-      if (
-        block['type'] === 'tool_use' &&
-        typeof block['id'] === 'string' &&
-        typeof block['name'] === 'string'
-      ) {
-        if (!state.seenToolUseIds.has(block['id'])) {
-          state.seenToolUseIds.add(block['id'])
-          events.push({
-            type: 'tool_start',
-            toolCallId: block['id'],
-            name: block['name'],
-            input: block['input']
-          })
-        }
-      } else if (
-        block['type'] === 'text' &&
-        typeof block['text'] === 'string' &&
-        block['text'].length > 0 &&
-        !state.sawStreamTextDelta
-      ) {
-        events.push({
-          type: 'message_delta',
-          text: block['text'],
-          ...(typeof message['id'] === 'string' && { itemId: message['id'] })
-        })
-      }
-    }
-    state.sawStreamTextDelta = false
-    return events
-  }
-
-  if (raw['type'] === 'user' && typeof raw['message'] === 'object' && raw['message'] !== null) {
-    const message = raw['message'] as Record<string, unknown>
-    const content = Array.isArray(message['content'])
-      ? (message['content'] as Array<Record<string, unknown>>)
-      : []
-    for (const block of content) {
-      if (block['type'] === 'tool_result' && typeof block['tool_use_id'] === 'string') {
-        const isError = block['is_error'] === true
-        const output =
-          typeof block['content'] === 'string'
-            ? block['content']
-            : Array.isArray(block['content'])
-              ? block['content']
-                  .map((item) =>
-                    typeof item === 'object' && item !== null && 'text' in item
-                      ? String((item as { text: unknown }).text)
-                      : ''
-                  )
-                  .filter(Boolean)
-                  .join('\n')
-              : undefined
-        events.push({
-          type: 'tool_end',
-          toolCallId: block['tool_use_id'],
-          status: isError ? 'error' : 'ok',
-          output
-        })
-      }
-    }
-    return events
-  }
-
-  if (raw['type'] === 'result') {
-    if (typeof raw['session_id'] === 'string') {
-      events.push({ type: 'session_init', nativeSessionId: raw['session_id'] })
-    }
-    if (raw['is_error'] === true) {
-      const errorText =
-        typeof raw['result'] === 'string'
-          ? raw['result']
-          : Array.isArray(raw['errors'])
-            ? raw['errors'].map(String).join('; ')
-            : 'Claude turn failed'
-      events.push({ type: 'error', message: errorText, recoverable: false })
-      return events
-    }
-    const usage =
-      state.lastCallUsage ??
-      (typeof raw['usage'] === 'object' && raw['usage'] !== null
-        ? (raw['usage'] as Record<string, unknown>)
-        : undefined)
-    events.push({ type: 'turn_complete', usage: claudeTurnUsage(usage, raw['total_cost_usd']) })
-  }
-
-  return events
-}
 
 export class ClaudeSdkAdapter implements AgentEngineAdapter {
   readonly transport = 'claude-sdk' as const
@@ -231,7 +70,11 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
     const extraArgsRecord = input.extraArgs ? toSdkExtraArgsRecord(input.extraArgs) : {}
 
+    let lockReported = false
     const options: Options = {
+      stderr: (text) => {
+        if (sessionFailureReason(text) === 'busy') lockReported = true
+      },
       pathToClaudeCodeExecutable: executablePath,
       cwd: input.cwd,
       env: buildClaudeIsolationEnv(process.env, input.env),
@@ -251,7 +94,10 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       ...(Object.keys(extraArgsRecord).length > 0 ? { extraArgs: extraArgsRecord } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(input.resumeHandle?.nativeSessionId
-        ? { resume: input.resumeHandle.nativeSessionId }
+        ? {
+            resume: input.resumeHandle.nativeSessionId,
+            ...(input.forkSession && { forkSession: true })
+          }
         : {}),
       ...(input.systemContext.trim().length > 0
         ? {
@@ -314,22 +160,39 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
     }
 
     const textPrompt = engineMentionInput(input.prompt, input.cwd, input.singleMountName).text
-    const sdkStream = query({
-      prompt: await buildClaudePromptInput(
-        textPrompt,
-        input.images,
-        input.resumeHandle?.nativeSessionId ?? ''
-      ),
-      options
-    })
     const state = createClaudeNormalizerState()
-
+    const sourceId = input.resumeHandle?.nativeSessionId
     const pump = (async () => {
+      let sdkStream: ReturnType<typeof query> | undefined
+      let sessionId: string | undefined
+      let producedOutput = false
       try {
-        let sessionId: string | undefined
+        sdkStream = query({
+          prompt: await buildClaudePromptInput(textPrompt, input.images, sourceId ?? ''),
+          options
+        })
         for await (const sdkMsg of sdkStream) {
           for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
-            if (evt.type === 'session_init') sessionId = evt.nativeSessionId
+            if (evt.type === 'session_init') {
+              if (
+                sourceId &&
+                (input.forkSession
+                  ? evt.nativeSessionId === sourceId
+                  : evt.nativeSessionId !== sourceId)
+              )
+                throw new Error('Claude returned an unexpected session ID.')
+              sessionId = evt.nativeSessionId
+            }
+            if (
+              evt.type === 'error' &&
+              sourceId &&
+              !producedOutput &&
+              (!sessionId || lockReported || sessionFailureReason(evt.message) === 'busy')
+            ) {
+              channel.push(sessionResumeError(evt.message, true, lockReported))
+              return
+            }
+            if (evt.type !== 'session_init' && evt.type !== 'session_title') producedOutput = true
             channel.push(evt)
           }
         }
@@ -341,15 +204,18 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         }
       } catch (error) {
         if (!input.signal.aborted) {
-          channel.push({
-            type: 'error',
-            message: error instanceof Error ? error.message : String(error),
-            recoverable: false
-          })
+          const message = error instanceof Error ? error.message : String(error)
+          channel.push(
+            sourceId &&
+              !producedOutput &&
+              (!sessionId || lockReported || sessionFailureReason(message) === 'busy')
+              ? sessionResumeError(message, true, lockReported)
+              : { type: 'error', message, recoverable: false }
+          )
         }
       } finally {
         input.signal.removeEventListener('abort', onAbort)
-        sdkStream.close()
+        sdkStream?.close()
         channel.close()
       }
     })()

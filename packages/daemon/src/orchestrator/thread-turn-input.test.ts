@@ -11,7 +11,8 @@ import { resolveCowooPaths } from '../paths/cowoo-paths.js'
 import {
   createStreamingAgentMessage,
   createUserMessage,
-  insertMessageRow
+  insertMessageRow,
+  saveAgentSessionHandle
 } from './thread-message-store.js'
 import { buildThreadTurnInput } from './thread-turn-input.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
@@ -283,6 +284,46 @@ it('persists permissions per agent and clears the override on an engine change',
       repository.updateAgentConfig(agentA.id, { engine: 'cursor' })?.permissionMode
     ).toBeUndefined()
   } finally {
+    db.close()
+  }
+})
+
+it('retries a persisted Codex resume failure on the original reply and session exactly once', async () => {
+  const { db, repository, project, agentB, deps } = setupHarness()
+  const adapter = vi.spyOn(CodexAppServerAdapter.prototype, 'runTurn')
+  try {
+    const thread = repository.createThread({ projectId: project.id, workspaceMode: 'local' })
+    saveAgentSessionHandle(db.db, thread.id, agentB, 'original')
+    adapter
+      .mockImplementationOnce(async function* () {
+        yield { type: 'error', message: 'active writer', resumeFailure: 'busy' }
+      })
+      .mockImplementationOnce(async function* (input) {
+        expect(input.resumeHandle?.nativeSessionId).toBe('original')
+        expect(input.prompt).toContain('continue')
+        yield { type: 'message_delta', text: 'resumed' }
+        yield { type: 'turn_complete' }
+      })
+    const runner = new ThreadTurnRunner(deps)
+    const { agentMessage } = runner.sendUserMessage({
+      threadId: thread.id,
+      targetAgentId: agentB.id,
+      content: 'continue'
+    })
+    await vi.waitFor(() =>
+      expect(runner.listThreadMessages(thread.id).at(-1)?.resumeFailure).toBe('busy')
+    )
+    const restarted = new ThreadTurnRunner(deps)
+    restarted.retryResume(thread.id, agentMessage!.id)
+    expect(() => restarted.retryResume(thread.id, agentMessage!.id)).toThrow()
+    await vi.waitFor(() =>
+      expect(restarted.listThreadMessages(thread.id)).toMatchObject([
+        { senderType: 'user' },
+        { id: agentMessage!.id, content: 'resumed', status: 'done' }
+      ])
+    )
+  } finally {
+    adapter.mockRestore()
     db.close()
   }
 })

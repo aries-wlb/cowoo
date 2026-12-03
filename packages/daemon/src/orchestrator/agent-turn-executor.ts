@@ -62,6 +62,7 @@ export async function runStreamingAgentTurn(context: {
     activeTurns.set(message.id, record)
     onRunning(thread.id)
 
+    let sessionId = turnInput.resumeHandle?.nativeSessionId
     const adapter = adapters[agent.transport]
     for await (const event of adapter.runTurn(turnInput)) {
       if (abortController.signal.aborted && event.type === 'error') break
@@ -78,6 +79,7 @@ export async function runStreamingAgentTurn(context: {
         continue
       }
       if (event.type === 'session_init') {
+        sessionId = event.nativeSessionId
         saveAgentSessionHandle(deps.db, thread.id, agent, event.nativeSessionId)
       }
       const pendingInteraction = eventToPendingInteraction(event, {
@@ -88,6 +90,23 @@ export async function runStreamingAgentTurn(context: {
       if (pendingInteraction) {
         interactionRegistry.register(pendingInteraction, agent.transport)
         deps.broadcast({ kind: 'interaction_requested', interaction: pendingInteraction })
+      }
+      if (event.type === 'error' && event.resumeFailure && turnInput.resumeHandle) {
+        const { prompt, images, reasoning, otherMentionedAgents, appendThreadTitlePrompt } = params
+        deps.db.prepare('UPDATE messages SET resume_retry_json = ? WHERE id = ?').run(
+          JSON.stringify({
+            reason: event.resumeFailure,
+            canFork: event.canFork ?? agent.engine === 'codex',
+            engine: agent.engine,
+            sessionId,
+            prompt,
+            images,
+            reasoning,
+            otherMentionedAgents,
+            appendThreadTitlePrompt
+          }),
+          message.id
+        )
       }
       message = applyUnifiedAgentEventToMessage(message, event)
     }

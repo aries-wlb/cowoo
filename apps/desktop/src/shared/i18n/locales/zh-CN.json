@@ -166,7 +166,11 @@
     "branchFromMessage": "从此消息创建分支",
     "emptyThreadHint": "输入 @ 提及智能体开始协作，也可引用工作区文件或浏览器标签页。",
     "stopTurn": "停止 {{name}} 的当前回复",
-    "stopTurnFailed": "未能停止此回复。"
+    "stopTurnFailed": "未能停止此回复。",
+    "retryTurn": "重试",
+    "sessionResumeBusy": "{{engine}} 会话正被占用。请退出你打开的 {{engine}} 应用或命令行进程，然后点击「重试」。",
+    "sessionResumeFailed": "未能恢复 {{engine}} 会话。你可以重试这条消息。",
+    "forkAndContinue": "复制上下文并继续"
   },
   "handoff": {
     "confirmTitle": "任务交接已暂停，等待确认",

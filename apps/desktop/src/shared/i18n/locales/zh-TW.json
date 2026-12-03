@@ -166,7 +166,11 @@
     "branchFromMessage": "從此訊息建立分支",
     "emptyThreadHint": "輸入 @ 提及智能體開始協作，也可引用工作區檔案或瀏覽器分頁。",
     "stopTurn": "停止 {{name}} 的目前回覆",
-    "stopTurnFailed": "無法停止此回覆。"
+    "stopTurnFailed": "無法停止此回覆。",
+    "retryTurn": "重試",
+    "sessionResumeBusy": "{{engine}} 工作階段使用中。請退出你開啟的 {{engine}} 應用程式或命令列程序，再按「重試」。",
+    "sessionResumeFailed": "無法恢復 {{engine}} 工作階段。你可以重試這則訊息。",
+    "forkAndContinue": "複製上下文並繼續"
   },
   "handoff": {
     "confirmTitle": "任務交接已暫停，等待確認",

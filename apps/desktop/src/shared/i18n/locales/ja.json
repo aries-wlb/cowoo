@@ -166,7 +166,11 @@
     "branchFromMessage": "このメッセージから新しいスレッドに分岐",
     "emptyThreadHint": "@agent をメンションして協働を開始するか、@ でファイルやブラウザタブを参照してください。",
     "stopTurn": "{{name}} の現在の応答を停止",
-    "stopTurnFailed": "応答を停止できませんでした。"
+    "stopTurnFailed": "応答を停止できませんでした。",
+    "retryTurn": "再試行",
+    "sessionResumeBusy": "{{engine}} セッションは使用中です。開いている {{engine}} アプリまたは CLI を終了して再試行してください。",
+    "sessionResumeFailed": "{{engine}} セッションを再開できませんでした。再試行できます。",
+    "forkAndContinue": "コンテキストをコピーして続行"
   },
   "handoff": {
     "confirmTitle": "確認のため引き継ぎを一時停止しました",

@@ -214,6 +214,19 @@ export function registerThreadRoutes(
     }
   })
 
+  app.post('/api/threads/:threadId/messages/:messageId/:action{retry|fork}', (c) => {
+    try {
+      turnRunner.retryResume(
+        c.req.param('threadId'),
+        c.req.param('messageId'),
+        c.req.param('action') === 'fork'
+      )
+      return c.json({ ok: true })
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 409)
+    }
+  })
+
   app.post('/api/threads/:threadId/messages/:messageId/abort', (c) => {
     return c.json({
       aborted: turnRunner.abortTurn(c.req.param('threadId'), c.req.param('messageId'))

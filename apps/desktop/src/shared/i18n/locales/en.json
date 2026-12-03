@@ -166,7 +166,11 @@
     "branchFromMessage": "Branch into new thread",
     "emptyThreadHint": "Mention an @agent to start collaborating, or reference files and browser tabs with @.",
     "stopTurn": "Stop {{name}}’s current response",
-    "stopTurnFailed": "Could not stop this response."
+    "stopTurnFailed": "Could not stop this response.",
+    "retryTurn": "Retry",
+    "sessionResumeBusy": "{{engine}} is holding this session open. Quit the {{engine}} app or CLI you opened, then retry.",
+    "sessionResumeFailed": "Could not resume the {{engine}} session. You can retry this message.",
+    "forkAndContinue": "Copy context and continue"
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",

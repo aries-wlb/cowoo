@@ -166,7 +166,11 @@
     "branchFromMessage": "Buat cabang ke thread baru",
     "emptyThreadHint": "Sebut @agent untuk mulai berkolaborasi, atau referensikan file dan tab browser dengan @.",
     "stopTurn": "Hentikan respons {{name}} saat ini",
-    "stopTurnFailed": "Gagal menghentikan respons ini."
+    "stopTurnFailed": "Gagal menghentikan respons ini.",
+    "retryTurn": "Coba lagi",
+    "sessionResumeBusy": "Sesi {{engine}} sedang digunakan. Keluar dari aplikasi atau CLI {{engine}} yang Anda buka, lalu coba lagi.",
+    "sessionResumeFailed": "Sesi {{engine}} gagal dilanjutkan. Anda dapat mencoba lagi.",
+    "forkAndContinue": "Salin konteks dan lanjutkan"
   },
   "handoff": {
     "confirmTitle": "Penyerahan tugas dijeda untuk konfirmasi",

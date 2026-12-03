@@ -59,6 +59,7 @@ export interface MessageRow {
   sender_agent_id: string | null
   target_agent_id: string | null
   content: string
+  resume_retry_json?: string | null
   attachments_json?: string
   steps_json: string
   status: Message['status']
@@ -113,6 +114,8 @@ export function rowToThread(row: ThreadRow): Thread {
 }
 
 export function rowToMessage(row: MessageRow): Message {
+  const retry =
+    row.status === 'error' && row.resume_retry_json ? JSON.parse(row.resume_retry_json) : null
   return {
     id: row.id,
     threadId: row.thread_id,
@@ -125,6 +128,7 @@ export function rowToMessage(row: MessageRow): Message {
       : [],
     steps: JSON.parse(row.steps_json) as MessageStep[],
     status: row.status,
+    ...(retry && { resumeFailure: retry.reason, canFork: retry.canFork ?? true }),
     usage: row.usage_json ? (JSON.parse(row.usage_json) as TokenUsage) : null,
     createdAt: row.created_at,
     completedAt: row.completed_at

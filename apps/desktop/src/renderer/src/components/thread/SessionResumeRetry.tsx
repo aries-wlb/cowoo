@@ -1,0 +1,65 @@
+import type { Message } from '@cowoo/shared'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { daemonFetch } from '@/lib/daemon-client'
+import { useWorkspaceStore } from '@/state/workspace-store'
+
+export function SessionResumeRetry({ message, engine }: { message: Message; engine: string }) {
+  const { t } = useTranslation()
+  const daemon = useWorkspaceStore((s) => s.daemon)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  async function retry(fork = false) {
+    if (!daemon || pending) return
+    setPending(true)
+    setError('')
+    try {
+      await daemonFetch(
+        daemon,
+        `/api/threads/${message.threadId}/messages/${message.id}/${fork ? 'fork' : 'retry'}`,
+        {
+          method: 'POST'
+        }
+      )
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <p>
+        {t(
+          message.resumeFailure === 'busy'
+            ? 'workspace.sessionResumeBusy'
+            : 'workspace.sessionResumeFailed',
+          { engine }
+        )}
+      </p>
+      <p className="break-words text-xs">{message.content}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!daemon || pending}
+          onClick={() => void retry()}
+        >
+          {t('workspace.retryTurn')}
+        </Button>
+        {message.canFork !== false && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!daemon || pending}
+            onClick={() => void retry(true)}
+          >
+            {t('workspace.forkAndContinue')}
+          </Button>
+        )}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  )
+}

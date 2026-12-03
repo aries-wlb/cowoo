@@ -170,7 +170,11 @@
     "branchFromMessage": "Crear rama en un nuevo hilo",
     "emptyThreadHint": "Menciona a un @agente para empezar a colaborar, o referencia archivos y pestañas con @.",
     "stopTurn": "Detener la respuesta actual de {{name}}",
-    "stopTurnFailed": "No se pudo detener esta respuesta."
+    "stopTurnFailed": "No se pudo detener esta respuesta.",
+    "retryTurn": "Reintentar",
+    "sessionResumeBusy": "La sesión de {{engine}} está en uso. Sal de la aplicación o CLI de {{engine}} que abriste y reintenta.",
+    "sessionResumeFailed": "No se pudo reanudar la sesión de {{engine}}. Puedes reintentarlo.",
+    "forkAndContinue": "Copiar contexto y continuar"
   },
   "handoff": {
     "confirmTitle": "Delegación en espera de confirmación",
