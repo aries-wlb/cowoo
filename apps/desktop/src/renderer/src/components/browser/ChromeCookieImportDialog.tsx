@@ -21,28 +21,34 @@ interface ChromeCookieImportDialogProps {
 export function ChromeCookieImportDialog({ open, onOpenChange }: ChromeCookieImportDialogProps) {
   const { t } = useTranslation()
   const [customDir, setCustomDir] = useState<string | undefined>(undefined)
-  const [profiles, setProfiles] = useState<ChromeProfileInfo[]>([])
-  const [permissionDenied, setPermissionDenied] = useState(false)
-  const [loadingProfiles, setLoadingProfiles] = useState(false)
   const [selectedId, setSelectedId] = useState('')
-  const [importing, setImporting] = useState(false)
-  const [result, setResult] = useState<ChromeCookieImportResult | null>(null)
+  const [discovery, setDiscovery] = useState<{
+    profiles: ChromeProfileInfo[]
+    permissionDenied: boolean
+    loading: boolean
+  }>({ profiles: [], permissionDenied: false, loading: false })
+  const [importState, setImportState] = useState<{
+    importing: boolean
+    result: ChromeCookieImportResult | null
+  }>({ importing: false, result: null })
+  const { profiles, permissionDenied, loading: loadingProfiles } = discovery
+  const { importing, result } = importState
 
   const loadProfiles = useCallback(async (dirOverride?: string) => {
-    setLoadingProfiles(true)
-    setResult(null)
+    setDiscovery((prev) => ({ ...prev, loading: true }))
+    setImportState({ importing: false, result: null })
     try {
-      const discovery = await window.cowooDesktop?.browser?.listChromeProfiles?.(dirOverride)
-      const list = discovery?.profiles ?? []
-      setProfiles(list)
-      setPermissionDenied(discovery?.permissionDenied ?? false)
+      const found = await window.cowooDesktop?.browser?.listChromeProfiles?.(dirOverride)
+      const list = found?.profiles ?? []
+      setDiscovery({
+        profiles: list,
+        permissionDenied: found?.permissionDenied ?? false,
+        loading: false
+      })
       setSelectedId((list.find((item) => item.hasCookies) ?? list[0])?.id ?? '')
     } catch {
-      setProfiles([])
-      setPermissionDenied(false)
+      setDiscovery({ profiles: [], permissionDenied: false, loading: false })
       setSelectedId('')
-    } finally {
-      setLoadingProfiles(false)
     }
   }, [])
 
@@ -60,16 +66,15 @@ export function ChromeCookieImportDialog({ open, onOpenChange }: ChromeCookieImp
 
   async function handleImport() {
     if (!selectedId || importing) return
-    setImporting(true)
-    setResult(null)
+    setImportState({ importing: true, result: null })
     try {
       const outcome = await window.cowooDesktop?.browser?.importChromeCookies?.(
         selectedId,
         customDir
       )
-      if (outcome) setResult(outcome)
-    } finally {
-      setImporting(false)
+      setImportState({ importing: false, result: outcome ?? null })
+    } catch {
+      setImportState({ importing: false, result: null })
     }
   }
 

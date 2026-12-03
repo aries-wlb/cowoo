@@ -18,14 +18,17 @@ const PAGE_SIZE = 20
 export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialogProps) {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
-  const [data, setData] = useState<BrowserHistoryPage | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [filter, setFilter] = useState({ query: '', page: 1 })
+  const [state, setState] = useState<{ data: BrowserHistoryPage | null; loading: boolean }>({
+    data: null,
+    loading: false
+  })
+  const { query, page } = filter
+  const { data, loading } = state
 
   const loadPage = useCallback(async () => {
     if (!daemon || !open) return
-    setLoading(true)
+    setState((prev) => ({ ...prev, loading: true }))
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -33,11 +36,9 @@ export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialo
         ...(query.trim() ? { q: query.trim() } : {})
       })
       const next = await daemonFetch<BrowserHistoryPage>(daemon, `/api/browser/history?${params}`)
-      setData(next)
+      setState({ data: next, loading: false })
     } catch {
-      setData(null)
-    } finally {
-      setLoading(false)
+      setState({ data: null, loading: false })
     }
   }, [daemon, open, page, query])
 
@@ -67,10 +68,7 @@ export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialo
             value={query}
             placeholder={t('browser.searchHistoryPlaceholder', 'Search history...')}
             className="w-full min-w-0 bg-transparent text-xs text-foreground outline-none"
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setPage(1)
-            }}
+            onChange={(event) => setFilter({ query: event.target.value, page: 1 })}
           />
         </div>
 
@@ -135,7 +133,7 @@ export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialo
               variant="ghost"
               size="icon-xs"
               disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => setFilter((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
             >
               <ChevronLeft className="size-3.5" />
             </Button>
@@ -147,7 +145,9 @@ export function BrowserHistoryDialog({ open, onOpenChange }: BrowserHistoryDialo
               variant="ghost"
               size="icon-xs"
               disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() =>
+                setFilter((prev) => ({ ...prev, page: Math.min(totalPages, prev.page + 1) }))
+              }
             >
               <ChevronRight className="size-3.5" />
             </Button>

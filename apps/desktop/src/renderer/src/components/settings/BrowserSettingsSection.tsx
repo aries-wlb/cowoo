@@ -24,9 +24,9 @@ export function BrowserSettingsSection() {
   const settings = useBrowserStore((s) => s.settings)
   const updateSettings = useBrowserStore((s) => s.updateSettings)
   const [defaultDownloadDir, setDefaultDownloadDir] = useState('')
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [clearDataOpen, setClearDataOpen] = useState(false)
-  const [importCookiesOpen, setImportCookiesOpen] = useState(false)
+  const [activeDialog, setActiveDialog] = useState<'history' | 'clearData' | 'cookies' | null>(null)
+  const dialogOpenChange = (dialog: 'history' | 'clearData' | 'cookies') => (open: boolean) =>
+    setActiveDialog(open ? dialog : null)
 
   useEffect(() => {
     void window.cowooDesktop?.browser
@@ -116,7 +116,12 @@ export function BrowserSettingsSection() {
         <SettingsRow
           label={t('browserSettings.viewHistory', 'View history')}
           control={
-            <Button type="button" variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveDialog('history')}
+            >
               {t('browserSettings.viewHistoryAction', 'View')}
             </Button>
           }
@@ -128,7 +133,7 @@ export function BrowserSettingsSection() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setClearDataOpen(true)}
+              onClick={() => setActiveDialog('clearData')}
             >
               {t('browser.clearConfirm', 'Clear data')}
             </Button>
@@ -148,7 +153,7 @@ export function BrowserSettingsSection() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setImportCookiesOpen(true)}
+              onClick={() => setActiveDialog('cookies')}
             >
               {t('browserSettings.importAction', 'Import...')}
             </Button>
@@ -208,9 +213,18 @@ export function BrowserSettingsSection() {
 
       <BrowserSitePermissionsCard />
 
-      <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
-      <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
-      <ChromeCookieImportDialog open={importCookiesOpen} onOpenChange={setImportCookiesOpen} />
+      <BrowserHistoryDialog
+        open={activeDialog === 'history'}
+        onOpenChange={dialogOpenChange('history')}
+      />
+      <BrowserClearDataDialog
+        open={activeDialog === 'clearData'}
+        onOpenChange={dialogOpenChange('clearData')}
+      />
+      <ChromeCookieImportDialog
+        open={activeDialog === 'cookies'}
+        onOpenChange={dialogOpenChange('cookies')}
+      />
     </SettingsSection>
   )
 }

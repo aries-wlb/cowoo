@@ -20,27 +20,30 @@ interface BrowserClearDataDialogProps {
 export function BrowserClearDataDialog({ open, onOpenChange }: BrowserClearDataDialogProps) {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const [history, setHistory] = useState(true)
-  const [cookies, setCookies] = useState(true)
-  const [cache, setCache] = useState(true)
-  const [storage, setStorage] = useState(false)
+  const [selected, setSelected] = useState({
+    history: true,
+    cookies: true,
+    cache: true,
+    storage: false
+  })
   const [clearing, setClearing] = useState(false)
 
-  const nothingSelected = !history && !cookies && !cache && !storage
+  const nothingSelected =
+    !selected.history && !selected.cookies && !selected.cache && !selected.storage
 
   async function handleClear() {
     if (nothingSelected || clearing) return
     setClearing(true)
     try {
-      if (history && daemon) {
+      if (selected.history && daemon) {
         await daemonFetch(daemon, '/api/browser/history', { method: 'DELETE' })
       }
-      if (cookies || cache || storage) {
+      if (selected.cookies || selected.cache || selected.storage) {
         await window.cowooDesktop?.browser.clearBrowsingData({
           history: false,
-          cookies,
-          cache,
-          storage
+          cookies: selected.cookies,
+          cache: selected.cache,
+          storage: selected.storage
         })
       }
       onOpenChange(false)
@@ -49,29 +52,32 @@ export function BrowserClearDataDialog({ open, onOpenChange }: BrowserClearDataD
     }
   }
 
+  const toggle = (key: keyof typeof selected) => (checked: boolean) =>
+    setSelected((prev) => ({ ...prev, [key]: checked }))
+
   const options = [
     {
       key: 'history',
-      checked: history,
-      toggle: setHistory,
+      checked: selected.history,
+      toggle: toggle('history'),
       label: t('browser.clearHistoryLabel', 'Browsing history')
     },
     {
       key: 'cookies',
-      checked: cookies,
-      toggle: setCookies,
+      checked: selected.cookies,
+      toggle: toggle('cookies'),
       label: t('browser.clearCookiesLabel', 'Cookies and site sign-ins')
     },
     {
       key: 'cache',
-      checked: cache,
-      toggle: setCache,
+      checked: selected.cache,
+      toggle: toggle('cache'),
       label: t('browser.clearCacheLabel', 'Cached images and files')
     },
     {
       key: 'storage',
-      checked: storage,
-      toggle: setStorage,
+      checked: selected.storage,
+      toggle: toggle('storage'),
       label: t('browser.clearStorageLabel', 'Site storage (localStorage, IndexedDB)')
     }
   ]
