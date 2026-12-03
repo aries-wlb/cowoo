@@ -56,9 +56,9 @@ export const InteractionBannerDock = memo(function InteractionBannerDock({
   }
 
   return (
-    <div className="shrink-0 px-6 pt-1">
-      <div className="mx-auto max-w-3xl space-y-2">
-        <div className="rounded-xl border border-brand/35 bg-card px-4 py-3 shadow-xs">
+    <div className="shrink-0 pt-2">
+      <div className="thread-content-column space-y-2">
+        <div className="overflow-hidden rounded-2xl border border-border/80 bg-card px-4 py-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
           {interactions.length > 1 && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-border pb-2.5">
               <span className="mr-1 text-[11px] font-medium text-muted-foreground">
@@ -78,7 +78,7 @@ export const InteractionBannerDock = memo(function InteractionBannerDock({
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium transition',
                       isSelected
-                        ? 'border-brand/40 bg-brand-soft text-brand'
+                        ? 'border-primary/30 bg-brand-soft text-brand-text'
                         : 'border-border bg-secondary/40 text-muted-foreground hover:bg-accent hover:text-foreground'
                     )}
                   >

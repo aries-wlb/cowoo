@@ -29,6 +29,10 @@ function formatDetailPreview(detail: unknown): string | null {
   }
 }
 
+function approvalOptionRank(kind: ApprovalOption['kind']): number {
+  return kind === 'deny' ? 0 : kind === 'allow_session' ? 1 : 2
+}
+
 export function ApprovalInteractionCard({
   interaction,
   agent,
@@ -46,32 +50,72 @@ export function ApprovalInteractionCard({
     return opt.label
   }
 
+  const action = interaction.action.trim()
+  const title = interaction.title.trim()
+  const showActionBadge = Boolean(action && action !== title)
+  const orderedOptions = interaction.options.toSorted(
+    (a, b) => approvalOptionRank(a.kind) - approvalOptionRank(b.kind)
+  )
+
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <ShieldAlert className="size-3.5 shrink-0 text-status-working" />
-            <span className="font-semibold text-foreground">
-              {t('interaction.approvalTitle', 'Permission requested')}
+    <div className="space-y-3">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-status-working/15 text-status-working">
+            <ShieldAlert className="size-3.5" />
+          </span>
+          <span className="font-semibold text-foreground">
+            {t('interaction.approvalTitle', 'Permission requested')}
+          </span>
+          <span className="text-muted-foreground/50">·</span>
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            {agent && <AgentAvatar agent={agent} size="sm" className="size-4 text-[9px]" />}
+            <span className="truncate font-medium text-foreground">
+              {agent?.name ?? t('agent.genericName', 'Agent')}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              {agent && <AgentAvatar agent={agent} size="sm" className="size-4 text-[9px]" />}
-              <span className="font-medium text-foreground">
-                @{agent?.name ?? t('agent.genericName', 'Agent')}
-              </span>
-            </span>
-            <Badge variant="neutral" className="font-mono text-[10.5px]">
-              {interaction.action}
+          </span>
+          {showActionBadge && (
+            <Badge
+              variant="neutral"
+              className="max-w-[200px] truncate rounded-md font-mono text-[11px]"
+              title={action}
+            >
+              {action}
             </Badge>
-          </div>
-          <div className="break-words text-[13px] font-medium text-foreground">
-            {interaction.title}
-          </div>
+          )}
+        </div>
+      </div>
+
+      {title && (
+        <div className="max-h-24 overflow-y-auto rounded-lg border border-border/60 bg-muted/50 px-3 py-2 font-mono text-[12px] leading-relaxed text-foreground break-all">
+          {title}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div>
+          {detailText && (
+            <button
+              type="button"
+              onClick={() => setShowDetail((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            >
+              {showDetail ? (
+                <ChevronDown className="size-3.5" />
+              ) : (
+                <ChevronRight className="size-3.5" />
+              )}
+              <span>
+                {showDetail
+                  ? t('interaction.hideDetails', 'Hide details')
+                  : t('interaction.showDetails', 'Show details')}
+              </span>
+            </button>
+          )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          {interaction.options.map((opt) => (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {orderedOptions.map((opt) => (
             <Button
               key={opt.id}
               size="sm"
@@ -91,7 +135,9 @@ export function ApprovalInteractionCard({
                 })
               }
               className={
-                opt.kind === 'deny' ? 'text-muted-foreground hover:text-destructive' : undefined
+                opt.kind === 'deny'
+                  ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+                  : undefined
               }
             >
               {opt.kind === 'deny' ? <X className="size-3.5" /> : <Check className="size-3.5" />}
@@ -101,26 +147,10 @@ export function ApprovalInteractionCard({
         </div>
       </div>
 
-      {detailText && (
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowDetail((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground transition hover:text-foreground"
-          >
-            {showDetail ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-            <span>
-              {showDetail
-                ? t('interaction.hideDetails', 'Hide details')
-                : t('interaction.showDetails', 'Show details')}
-            </span>
-          </button>
-          {showDetail && (
-            <pre className="mt-1.5 max-h-40 overflow-auto rounded-lg border border-border bg-secondary/40 p-2.5 font-mono text-[11px] leading-relaxed text-foreground">
-              {detailText}
-            </pre>
-          )}
-        </div>
+      {detailText && showDetail && (
+        <pre className="max-h-44 overflow-auto rounded-lg border border-border/70 bg-muted/40 p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-foreground">
+          {detailText}
+        </pre>
       )}
     </div>
   )
