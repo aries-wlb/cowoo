@@ -2,6 +2,32 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.2] - 2026-12-03
+
+Changes since `v0.9.1`:
+
+### Features
+
+- **desktop:** reorder active engines and group inactive engines separately (71e653b)
+- **daemon:** persist priority for enabled and installed engines (1329819)
+- **desktop:** show project agents in a collapsible avatar row (57f36d9)
+- **desktop:** highlight thread activity and unread replies in the sidebar (30f7720)
+- **daemon:** expose thread completion and handoff dispatch times (400b2a0)
+
+### Bug Fixes
+
+- **desktop:** reserve space for macOS controls in the automations header (0d83433)
+- **desktop:** align settings headers across sections (ccd8de0)
+- **desktop:** address the receiving agent after a handoff (6371a89)
+- **desktop:** preserve the active conversation when toggling projects (c1ed432)
+
+### Styling
+
+- **desktop:** default the interface font size to 13px (ddd957a)
+- **desktop:** increase navigation text contrast across sidebars (a7d52c6)
+- **desktop:** use the configured UI font size for sidebar navigation (da178dc)
+- **desktop:** use text color for composer mentions (ed9a772)
+
 ## [v0.9.1] - 2026-12-03
 
 Changes since `v0.9.0`:
