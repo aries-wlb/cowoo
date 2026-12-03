@@ -9,6 +9,8 @@ import type {
   EngineKind,
   UpdateAutomationInput
 } from '@cowoo/shared'
+import { readStoredReasoning, validateTurnReasoning } from '../engines/turn-reasoning.js'
+import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { computeNextCronRun, parseCronSchedule } from './cron-schedule.js'
 
 interface AutomationRow {
@@ -18,6 +20,7 @@ interface AutomationRow {
   readonly prompt: string
   readonly engine: EngineKind
   readonly model: string | null
+  readonly reasoning_json: string | null
   readonly schedule: string
   readonly enabled: number
   readonly last_run_at: number | null
@@ -47,6 +50,7 @@ function rowToAutomation(row: AutomationRow): Automation {
     prompt: row.prompt,
     engine: row.engine,
     model: row.model,
+    reasoning: readStoredReasoning(row.reasoning_json),
     schedule: row.schedule,
     enabled: Boolean(row.enabled),
     lastRunAt: row.last_run_at,
@@ -72,7 +76,10 @@ function rowToRun(row: AutomationRunRow): AutomationRun {
 }
 
 export class AutomationStore {
-  constructor(private readonly db: DatabaseSync) {
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly engineSettingsStore?: EngineSettingsStore
+  ) {
     this.reconcileOrphanedRuns()
   }
 
@@ -119,13 +126,20 @@ export class AutomationStore {
     const nextRunAt = enabled ? computeNextCronRun(input.schedule, now) : null
     const projectId = input.projectId ?? null
     const model = input.model ?? null
+    if (input.reasoning) {
+      validateTurnReasoning(
+        input.engine,
+        model ?? this.engineSettingsStore?.get(input.engine).defaultModel ?? null,
+        input.reasoning
+      )
+    }
     const createdBy = input.createdBy ?? 'user'
 
     this.db
       .prepare(
         `INSERT INTO automations
-          (id, project_id, name, prompt, engine, model, schedule, enabled, next_run_at, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (id, project_id, name, prompt, engine, model, reasoning_json, schedule, enabled, next_run_at, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -134,6 +148,7 @@ export class AutomationStore {
         input.prompt,
         input.engine,
         model,
+        input.reasoning ? JSON.stringify(input.reasoning) : null,
         input.schedule,
         enabled ? 1 : 0,
         nextRunAt,
@@ -149,6 +164,22 @@ export class AutomationStore {
     const existing = this.get(id)
     if (!existing) return null
 
+    const nextEngine = patch.engine ?? existing.engine
+    const nextModel = patch.model !== undefined ? patch.model : existing.model
+    const nextReasoning =
+      patch.reasoning === undefined &&
+      nextEngine === existing.engine &&
+      nextModel === existing.model
+        ? existing.reasoning
+        : patch.reasoning
+    if (patch.reasoning) {
+      validateTurnReasoning(
+        nextEngine,
+        nextModel ?? this.engineSettingsStore?.get(nextEngine).defaultModel ?? null,
+        patch.reasoning
+      )
+    }
+
     const nextSchedule = patch.schedule ?? existing.schedule
     parseCronSchedule(nextSchedule)
     const nextEnabled = patch.enabled ?? existing.enabled
@@ -163,15 +194,16 @@ export class AutomationStore {
     this.db
       .prepare(
         `UPDATE automations
-         SET project_id = ?, name = ?, prompt = ?, engine = ?, model = ?, schedule = ?, enabled = ?, next_run_at = ?, updated_at = ?
+         SET project_id = ?, name = ?, prompt = ?, engine = ?, model = ?, reasoning_json = ?, schedule = ?, enabled = ?, next_run_at = ?, updated_at = ?
          WHERE id = ?`
       )
       .run(
         patch.projectId !== undefined ? patch.projectId : existing.projectId,
         patch.name ?? existing.name,
         patch.prompt ?? existing.prompt,
-        patch.engine ?? existing.engine,
-        patch.model !== undefined ? patch.model : existing.model,
+        nextEngine,
+        nextModel,
+        nextReasoning ? JSON.stringify(nextReasoning) : null,
         nextSchedule,
         nextEnabled ? 1 : 0,
         nextRunAt,

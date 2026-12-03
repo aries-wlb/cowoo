@@ -173,6 +173,17 @@ it.each([false, true])(
   }
 )
 
+it('passes explicit model and effort to turn/start and omits unset effort', async () => {
+  const adapter = new CodexAppServerAdapter()
+  request.mockClear()
+  await Array.fromAsync(adapter.runTurn({ ...turnInput, model: 'first-model', effort: 'high' }))
+  await Array.fromAsync(adapter.runTurn({ ...turnInput, model: 'second-model' }))
+  const starts = request.mock.calls.filter(([method]) => method === 'turn/start')
+  expect(starts[0]?.[1]).toMatchObject({ model: 'first-model', effort: 'high' })
+  expect(starts[1]?.[1]).toMatchObject({ model: 'second-model' })
+  expect(starts[1]?.[1]).not.toHaveProperty('effort')
+})
+
 it('continues a Codex fork on its own ID without resuming or writing to the source', async () => {
   request.mockClear()
   const events = await Array.fromAsync(

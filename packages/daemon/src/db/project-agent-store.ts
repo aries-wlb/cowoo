@@ -1,13 +1,17 @@
 import {
+  agentPermissionModes,
   enginePreset,
   type Agent,
   type CreateManagedAgentInput,
+  type UpdateAgentInput,
   type CreateAgentInput
 } from '@cowoo/shared'
 import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
+import { validateTurnReasoning } from '../engines/turn-reasoning.js'
+import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { projectAgentsDir, type CowooPaths } from '../paths/cowoo-paths.js'
 import { rowToAgent, withTransaction, type AgentRow } from './row-mappers.js'
@@ -74,8 +78,16 @@ export function createManagedAgents(
 export function insertAgent(
   db: DatabaseSync,
   input: Omit<CreateAgentInput, 'scope'> & { scope: Agent['scope'] },
-  scopeSummary = ''
+  scopeSummary = '',
+  engineSettingsStore?: EngineSettingsStore
 ): Agent {
+  if (input.reasoning) {
+    validateTurnReasoning(
+      input.engine,
+      input.model ?? engineSettingsStore?.get(input.engine).defaultModel ?? null,
+      input.reasoning
+    )
+  }
   const now = Date.now()
   const id = randomUUID()
   const config = { ...input.config, ...(input.avatar ? { avatar: input.avatar } : {}) }
@@ -86,8 +98,8 @@ export function insertAgent(
   }
 
   db.prepare(
-    `INSERT INTO agents (id, scope, project_id, name, scope_summary, engine, transport, model, config_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO agents (id, scope, project_id, name, scope_summary, engine, transport, model, reasoning_json, config_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     input.scope,
@@ -97,6 +109,7 @@ export function insertAgent(
     input.engine,
     transport,
     input.model,
+    input.reasoning ? JSON.stringify(input.reasoning) : null,
     JSON.stringify(config),
     now,
     now
@@ -111,9 +124,55 @@ export function insertAgent(
     engine: input.engine,
     transport,
     model: input.model,
+    reasoning: input.reasoning ?? null,
     config,
     createdAt: now,
     updatedAt: now,
     archivedAt: null
   }
+}
+
+export function updateStoredAgentConfig(
+  db: DatabaseSync,
+  existing: Agent,
+  patch: UpdateAgentInput,
+  engineSettingsStore?: EngineSettingsStore
+): void {
+  const nextEngine = patch.engine ?? existing.engine
+  const mode =
+    patch.permissionMode === undefined
+      ? nextEngine === existing.engine
+        ? existing.permissionMode
+        : null
+      : patch.permissionMode
+  if (mode && !agentPermissionModes(nextEngine).includes(mode))
+    throw new Error(`Unsupported permission mode for ${nextEngine}: ${mode}`)
+  const nextTransport = enginePreset(nextEngine).transport
+  const nextModel = patch.model === undefined ? existing.model : patch.model
+  const nextReasoning =
+    patch.reasoning === undefined && nextEngine === existing.engine && nextModel === existing.model
+      ? existing.reasoning
+      : patch.reasoning
+  if (patch.reasoning) {
+    validateTurnReasoning(
+      nextEngine,
+      nextModel ?? engineSettingsStore?.get(nextEngine).defaultModel ?? null,
+      patch.reasoning
+    )
+  }
+  const nextConfig =
+    patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
+  db.prepare(
+    'UPDATE agents SET name = ?, config_json = ?, permission_mode = ?, engine = ?, transport = ?, model = ?, reasoning_json = ?, updated_at = ? WHERE id = ?'
+  ).run(
+    patch.name ?? existing.name,
+    JSON.stringify(nextConfig),
+    mode ?? null,
+    nextEngine,
+    nextTransport,
+    nextModel,
+    nextReasoning ? JSON.stringify(nextReasoning) : null,
+    Date.now(),
+    existing.id
+  )
 }

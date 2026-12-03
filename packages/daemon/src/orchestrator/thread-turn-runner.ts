@@ -18,7 +18,6 @@ import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
-import { validateTurnReasoning } from '../engines/engine-model-catalog.js'
 import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.js'
 import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
 import {
@@ -45,7 +44,11 @@ import {
   listThreadMessagesFromDb,
   reconcileOrphanedStreamingMessages
 } from './thread-message-store.js'
-import { currentAgentPermission, type ThreadTurnRequest } from './thread-turn-input.js'
+import {
+  matchesActiveTurnSettings,
+  resolveMessageReasoning,
+  type ThreadTurnRequest
+} from './thread-turn-input.js'
 import { ThreadTurnQueue, type InternalQueuedTurn } from './thread-turn-queue.js'
 
 export class ThreadTurnRunner {
@@ -99,8 +102,11 @@ export class ThreadTurnRunner {
 
     const adapter = this.adapters[active.transport]
     const agent = this.deps.repository.getAgentById(item.targetAgentId)
-    const mode = agent && currentAgentPermission(this.deps, agent)
-    if (adapter.steerTurn && mode === active.permissionMode) {
+    if (
+      adapter.steerTurn &&
+      agent &&
+      matchesActiveTurnSettings(this.deps, active, agent, item.reasoning)
+    ) {
       const images = resolveTurnImageAttachments(this.deps.paths, threadId, item.attachments ?? [])
       const ok = await adapter.steerTurn(active.turnKey, item.content, active.cwd, images)
       if (ok) {
@@ -211,14 +217,7 @@ export class ThreadTurnRunner {
       input.targetAgentIds
     )
 
-    if (input.reasoning && recipients.length === 1) {
-      validateTurnReasoning(
-        recipients[0]!,
-        this.deps.engineSettingsStore?.get(recipients[0]!.engine).defaultModel,
-        input.reasoning
-      )
-    }
-
+    const reasoningByAgent = resolveMessageReasoning(this.deps, recipients, input)
     const attachments = input.attachments ?? []
     const idleTargets = recipients.filter((agent) => !this.findActiveAgentTurn(thread.id, agent.id))
     const busyTargets = recipients.filter((agent) =>
@@ -249,7 +248,7 @@ export class ThreadTurnRunner {
             ? recipients.filter((r) => r.id !== agent.id).map((r) => r.name)
             : undefined,
         createdAt: now + 1 + idx,
-        reasoning: recipients.length === 1 ? input.reasoning : undefined,
+        reasoning: reasoningByAgent.get(agent.id),
         images
       })
     )
@@ -261,7 +260,7 @@ export class ThreadTurnRunner {
           threadId: thread.id,
           targetAgentId: agent.id,
           content: input.content,
-          reasoning: recipients.length === 1 ? input.reasoning : undefined,
+          reasoning: reasoningByAgent.get(agent.id),
           attachments,
           alreadyRecordedUserMessage: Boolean(userMessage)
         })

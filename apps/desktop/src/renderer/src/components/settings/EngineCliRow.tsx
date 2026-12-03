@@ -11,6 +11,7 @@ import { memo, useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineIcon } from '@/components/agents/EngineLabel'
 import { ModelSelect } from '@/components/agents/ModelSelect'
+import { modelReasoningControl } from '@/components/agents/model-reasoning'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FoldContent } from '@/components/ui/fold-content'
@@ -142,7 +143,17 @@ export const EngineCliRow = memo(function EngineCliRow({
                 <ModelSelect
                   value={settings.defaultModel}
                   catalog={catalog}
-                  onChange={(model) => void onUpdate({ defaultModel: model })}
+                  reasoning={modelReasoningControl(
+                    probe.engine,
+                    settings.defaultModel,
+                    catalog,
+                    settings.defaultReasoning,
+                    [],
+                    (defaultReasoning) => void onUpdate({ defaultReasoning })
+                  )}
+                  onChange={(model) =>
+                    void onUpdate({ defaultModel: model, defaultReasoning: null })
+                  }
                   triggerClassName="h-8 text-xs"
                 />
               </FormField>

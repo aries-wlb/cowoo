@@ -10,6 +10,7 @@ import {
   type EngineKind,
   type UpdateEngineCliSettingsInput
 } from '@cowoo/shared'
+import { validateTurnReasoning } from '../engines/turn-reasoning.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 
 export class EngineSettingsStore {
@@ -88,11 +89,18 @@ export class EngineSettingsStore {
 
   get(engine: EngineKind): EngineCliSettings {
     if (!this.cached[engine]) throw new Error(`Unknown engine: ${engine}`)
-    return { ...this.cached[engine], env: { ...this.cached[engine].env } }
+    return structuredClone(this.cached[engine])
   }
 
   update(engine: EngineKind, patch: UpdateEngineCliSettingsInput): EngineCliSettings {
     const current = this.cached[engine]
+    const defaultModel =
+      patch.defaultModel !== undefined ? patch.defaultModel : (current?.defaultModel ?? null)
+    validateTurnReasoning(engine, defaultModel, patch.defaultReasoning)
+    const defaultReasoning =
+      patch.defaultReasoning === undefined && defaultModel === current?.defaultModel
+        ? current.defaultReasoning
+        : patch.defaultReasoning
     const next = EngineCliSettingsSchema.parse({
       ...current,
       ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
@@ -100,7 +108,8 @@ export class EngineSettingsStore {
         ? { executableOverride: patch.executableOverride }
         : {}),
       ...(patch.extraArgs !== undefined ? { extraArgs: patch.extraArgs } : {}),
-      ...(patch.defaultModel !== undefined ? { defaultModel: patch.defaultModel } : {}),
+      defaultModel,
+      defaultReasoning,
       ...(patch.autoApprove !== undefined ? { autoApprove: patch.autoApprove } : {}),
       ...(patch.env !== undefined ? { env: patch.env } : {})
     })

@@ -1,23 +1,21 @@
 import type { EngineModelCatalog } from '@cowoo/shared'
-import { memo } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
-
-const DEFAULT_MODEL_VALUE = '__default__'
+import { ModelPickerContent } from './ModelPickerContent'
+import type { ModelReasoning } from './ModelReasoningOptions'
 
 interface ModelSelectProps {
   readonly value: string | null
   readonly catalog?: EngineModelCatalog
+  readonly reasoning?: ModelReasoning
   readonly triggerClassName?: string
   readonly contentClassName?: string
   readonly align?: 'start' | 'center' | 'end'
+  readonly side?: 'top' | 'bottom' | 'left' | 'right'
   readonly disabled?: boolean
   onChange(model: string | null): void
 }
@@ -25,39 +23,70 @@ interface ModelSelectProps {
 export const ModelSelect = memo(function ModelSelect({
   value,
   catalog,
+  reasoning,
   triggerClassName,
   contentClassName,
   align = 'start',
+  side = 'bottom',
   disabled = false,
   onChange
 }: ModelSelectProps) {
   const { t } = useTranslation()
-  const models = catalog?.models ?? []
+  const [open, setOpen] = useState(false)
+  const defaultId = catalog?.defaultModel
+  const defaultName = catalog?.models.find((model) => model.id === defaultId)?.label ?? defaultId
+  const defaultLabel = defaultName ?? t('agent.defaultModel', 'Engine Default')
+  const selectedLabel = value
+    ? (catalog?.models.find((model) => model.id === value)?.label ?? value)
+    : (defaultName ?? defaultLabel)
+  const effective =
+    reasoning?.value && reasoning.levels.includes(reasoning.value)
+      ? reasoning.value
+      : reasoning?.defaultValue && reasoning.levels.includes(reasoning.defaultValue)
+        ? reasoning.defaultValue
+        : undefined
+  const levelLabel = effective
+    ? t(`reasoning.${effective}`, { defaultValue: effective })
+    : undefined
 
   return (
-    <Select
-      value={value ?? DEFAULT_MODEL_VALUE}
-      disabled={disabled}
-      onValueChange={(next) => onChange(next === DEFAULT_MODEL_VALUE ? null : next)}
-    >
-      <SelectTrigger className={cn('h-9 w-full', triggerClassName)}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align={align} sideOffset={8} className={cn('min-w-[300px]', contentClassName)}>
-        <SelectItem value={DEFAULT_MODEL_VALUE}>
-          {catalog?.defaultModel
-            ? t('agent.defaultModelNamed', {
-                model: catalog.defaultModel,
-                defaultValue: 'Default ({{model}})'
-              })
-            : t('agent.defaultModel', 'Engine Default')}
-        </SelectItem>
-        {models.map((item) => (
-          <SelectItem key={item.id} value={item.id}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          disabled={disabled}
+          aria-label={`${t('agent.modelLabel', 'Model')} · ${selectedLabel}${levelLabel ? ` · ${levelLabel}` : ''}`}
+          className={cn(
+            'h-9 w-full min-w-0 justify-between gap-2 px-2 text-left font-normal',
+            triggerClassName
+          )}
+        >
+          <span className="min-w-0 truncate">{selectedLabel}</span>
+          {levelLabel && (
+            <span className="shrink-0 text-xs text-muted-foreground">{levelLabel}</span>
+          )}
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align={align}
+        side={side}
+        className={cn(
+          'flex max-h-[min(17.5rem,var(--radix-popper-available-height,calc(100dvh-1rem)))] w-[min(21rem,calc(100vw-1rem))] flex-col overflow-hidden p-0',
+          contentClassName
+        )}
+      >
+        <ModelPickerContent
+          value={value}
+          catalog={catalog}
+          reasoning={reasoning}
+          disabled={disabled}
+          onSelect={(next) => {
+            onChange(next)
+            if (!reasoning?.levels.length) setOpen(false)
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   )
 })

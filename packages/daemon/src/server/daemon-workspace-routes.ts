@@ -10,6 +10,7 @@ import type { Hono } from 'hono'
 import { z } from 'zod'
 import { ProjectAlreadyExistsError } from '../db/project-conflict.js'
 import type { ProjectRepository } from '../db/project-repository.js'
+import { UnsupportedReasoningError } from '../engines/turn-reasoning.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { projectFamiliarizationPrompt } from '../prompts/project-manager.js'
@@ -120,12 +121,17 @@ export function registerWorkspaceRoutes(
     if (!parsed.success) {
       return c.json({ error: parsed.error.flatten() }, 400)
     }
-    const updated = repository.updateAgentConfig(c.req.param('agentId'), parsed.data)
-    if (!updated) {
-      return c.json({ error: 'Agent not found' }, 404)
+    try {
+      const updated = repository.updateAgentConfig(c.req.param('agentId'), parsed.data)
+      if (!updated) {
+        return c.json({ error: 'Agent not found' }, 404)
+      }
+      broadcast({ kind: 'agent_updated', agent: updated })
+      return c.json({ agent: updated })
+    } catch (error) {
+      if (error instanceof UnsupportedReasoningError) return c.json({ error: error.message }, 400)
+      throw error
     }
-    broadcast({ kind: 'agent_updated', agent: updated })
-    return c.json({ agent: updated })
   })
 
   app.get('/api/agents/:agentId/memory', (c) => {

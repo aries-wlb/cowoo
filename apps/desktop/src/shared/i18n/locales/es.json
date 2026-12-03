@@ -127,6 +127,7 @@
   "reasoning": {
     "title": "Nivel de razonamiento",
     "default": "Predeterminado del motor",
+    "inherit": "Predeterminado",
     "none": "Ninguno",
     "minimal": "Mínimo",
     "low": "Bajo",
@@ -447,6 +448,8 @@
     "modelLabel": "Modelo",
     "defaultModel": "Predeterminado del motor",
     "defaultModelNamed": "Predeterminado ({{model}})",
+    "searchModels": "Buscar modelos",
+    "noModelsFound": "No se encontraron modelos",
     "createDescription": "Elige un avatar y un nombre. Luego define la función del agente en un chat directo.",
     "welcomeMessage": "¡Hola! ¿De qué debería encargarme en este proyecto? Dime qué quieres que lleve, por dónde debo empezar y qué convenciones debo seguir. Con eso podemos definir mi perfil y mis responsabilidades.",
     "createOnly": "Crear agente",

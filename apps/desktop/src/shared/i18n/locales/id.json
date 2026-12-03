@@ -123,6 +123,7 @@
   "reasoning": {
     "title": "Tingkat penalaran",
     "default": "Bawaan mesin",
+    "inherit": "Bawaan",
     "none": "Tidak ada",
     "minimal": "Minimal",
     "low": "Rendah",
@@ -443,6 +444,8 @@
     "modelLabel": "Model",
     "defaultModel": "Bawaan mesin",
     "defaultModelNamed": "Bawaan ({{model}})",
+    "searchModels": "Cari model",
+    "noModelsFound": "Model tidak ditemukan",
     "createDescription": "Pilih avatar dan nama, lalu tentukan peran agen dalam obrolan langsung.",
     "welcomeMessage": "Halo! Apa tanggung jawab saya di proyek ini? Beri tahu saya tugas yang perlu saya tangani, dari mana saya harus mulai, dan aturan apa yang perlu saya ikuti. Dari situ kita dapat menentukan profil dan tanggung jawab saya.",
     "createOnly": "Buat agen",

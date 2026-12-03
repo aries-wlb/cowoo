@@ -4,13 +4,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { mapEngineKinds } from '@cowoo/shared'
-import type {
-  Agent,
-  TurnReasoning,
-  EngineKind,
-  EngineModelCatalog,
-  EngineModelOption
-} from '@cowoo/shared'
+import type { EngineKind, EngineModelCatalog, EngineModelOption } from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
 
@@ -285,21 +279,5 @@ export async function loadAllEngineModelCatalogs(
     claude,
     codex,
     antigravity
-  }
-}
-
-export function validateTurnReasoning(
-  agent: Agent,
-  engineDefault: string | null | undefined,
-  preference: TurnReasoning
-): void {
-  if (agent.engine !== 'codex') {
-    throw new Error('The selected model no longer supports this reasoning effort.')
-  }
-  const catalog = loadCodexModelCatalog()
-  const model = agent.model ?? engineDefault ?? catalog.defaultModel
-  const matched = catalog.models.find((item) => item.id === model)
-  if (preference.model !== model || !matched?.reasoningLevels?.includes(preference.effort)) {
-    throw new Error('The selected model no longer supports this reasoning effort.')
   }
 }

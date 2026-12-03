@@ -1,9 +1,15 @@
-import { readAvatarAppearance, type Agent, type EngineKind } from '@cowoo/shared'
+import {
+  readAvatarAppearance,
+  type Agent,
+  type EngineKind,
+  type TurnReasoning
+} from '@cowoo/shared'
 import { useEffect, useRef, useState } from 'react'
 import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { modelReasoningControl } from './model-reasoning'
 interface ProfileMemory {
   agent: Agent
   identityMd: string
@@ -32,6 +38,7 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     ? options.find((option) => option.engine === engine)?.engine
     : enabled[0]?.engine
   const [model, setModel] = useState<string | null>(original?.model ?? null)
+  const [reasoning, setReasoning] = useState<TurnReasoning | null>(original?.reasoning ?? null)
   const catalog = useEngineSettingsStore((s) =>
     selectedEngine ? s.modelCatalogs[selectedEngine] : undefined
   )
@@ -55,6 +62,7 @@ export function useAgentProfile(projectId: string, agentId?: string) {
         setAvatar(readAvatarAppearance(data.agent.config.avatar))
         setEngine(data.agent.engine)
         setModel(data.agent.model)
+        setReasoning(data.agent.reasoning ?? null)
         setIdentity(data.identityMd)
         setMemory(data.memoryIndexMd)
         setTopics(data.topics)
@@ -76,7 +84,7 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     setArchiveError(null)
     try {
       const workspace = useWorkspaceStore.getState()
-      const fields = { name: name.trim(), avatar, engine: selectedEngine, model }
+      const fields = { name: name.trim(), avatar, engine: selectedEngine, model, reasoning }
       if (!agentId) {
         const { thread } = await workspace.createAgent(projectId, { ...fields, welcomeMessage })
         workspace.selectThread(projectId, thread.id)
@@ -130,6 +138,13 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     }
   }
 
+  const effectiveCatalog =
+    catalog && selectedEngine
+      ? {
+          ...catalog,
+          defaultModel: settings[selectedEngine]?.defaultModel ?? catalog.defaultModel
+        }
+      : catalog
   return {
     original,
     isManager,
@@ -142,17 +157,27 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     avatar,
     setAvatar,
     selectedEngine,
-    setEngine,
+    selectEngine: (next: EngineKind) => {
+      setEngine(next)
+      setModel(null)
+      setReasoning(null)
+    },
     options,
     model,
-    setModel,
-    catalog:
-      catalog && selectedEngine
-        ? {
-            ...catalog,
-            defaultModel: settings[selectedEngine]?.defaultModel ?? catalog.defaultModel
-          }
-        : catalog,
+    selectModel: (value: string | null) => {
+      setEngine(selectedEngine)
+      setModel(value)
+      setReasoning(null)
+    },
+    modelReasoning: modelReasoningControl(
+      selectedEngine,
+      model,
+      effectiveCatalog,
+      reasoning,
+      [selectedEngine ? settings[selectedEngine]?.defaultReasoning : undefined],
+      setReasoning
+    ),
+    catalog: effectiveCatalog,
     identity,
     setIdentity,
     memory,

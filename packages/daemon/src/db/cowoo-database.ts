@@ -291,6 +291,12 @@ export class CowooDatabase {
       )
       this.db.prepare('INSERT INTO schema_migrations VALUES (15, ?)').run(Date.now())
     })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 16').get()) return
+      this.db.exec('ALTER TABLE agents ADD COLUMN reasoning_json TEXT')
+      this.db.exec('ALTER TABLE automations ADD COLUMN reasoning_json TEXT')
+      this.db.prepare('INSERT INTO schema_migrations VALUES (16, ?)').run(Date.now())
+    })
   }
 
   close(): void {

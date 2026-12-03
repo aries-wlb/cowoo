@@ -3,11 +3,13 @@ import {
   engineDisplayName,
   type Agent,
   type Project,
+  type SendMessageInput,
   type Thread,
   type TurnReasoning,
   type Message
 } from '@cowoo/shared'
 import { openingRequestForTitle } from '../db/thread-title.js'
+import { resolveTurnModel, validateTurnReasoning } from '../engines/turn-reasoning.js'
 import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import type {
   AgentTurnImageAttachment,
@@ -17,6 +19,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { fileWorkspace } from '../workspace/thread-workspace.js'
 import { provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
+import type { ActiveTurnRecord } from './agent-turn-executor.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 export interface ThreadTurnRequest {
@@ -41,6 +44,61 @@ export function currentAgentPermission(deps: ThreadTurnRunnerDeps, agent: Agent)
     )
   )
 }
+function currentAgentTurnModel(
+  deps: ThreadTurnRunnerDeps,
+  agent: Agent,
+  reasoning?: TurnReasoning
+) {
+  const settings = deps.engineSettingsStore?.get(agent.engine)
+  return resolveTurnModel(
+    agent.engine,
+    agent.model ?? settings?.defaultModel ?? null,
+    reasoning,
+    agent.reasoning,
+    settings?.defaultReasoning
+  )
+}
+
+export function matchesActiveTurnSettings(
+  deps: ThreadTurnRunnerDeps,
+  active: ActiveTurnRecord,
+  agent: Agent,
+  reasoning?: TurnReasoning
+): boolean {
+  if (
+    agent.engine !== active.engine ||
+    currentAgentPermission(deps, agent) !== active.permissionMode
+  ) {
+    return false
+  }
+  const selection = currentAgentTurnModel(deps, agent, reasoning)
+  return selection.model === active.model && selection.effort === active.effort
+}
+
+export function resolveMessageReasoning(
+  deps: ThreadTurnRunnerDeps,
+  recipients: readonly Agent[],
+  input: SendMessageInput
+): ReadonlyMap<string, TurnReasoning> {
+  const reasoningByAgent = new Map<string, TurnReasoning>(
+    Object.entries(input.reasoningByAgentId ?? {})
+  )
+  const onlyRecipient = recipients.length === 1 ? recipients[0] : undefined
+  if (onlyRecipient && input.reasoning && !reasoningByAgent.has(onlyRecipient.id)) {
+    reasoningByAgent.set(onlyRecipient.id, input.reasoning)
+  }
+  for (const [id, preference] of reasoningByAgent) {
+    const agent = recipients.find((recipient) => recipient.id === id)
+    if (!agent) throw new Error('Reasoning preferences must target a message recipient.')
+    validateTurnReasoning(
+      agent.engine,
+      agent.model ?? deps.engineSettingsStore?.get(agent.engine).defaultModel ?? null,
+      preference
+    )
+  }
+  return reasoningByAgent
+}
+
 export function buildThreadTurnInput(
   deps: ThreadTurnRunnerDeps,
   params: ThreadTurnRequest,
@@ -95,8 +153,7 @@ export function buildThreadTurnInput(
     systemContext,
     resumeHandle,
     forkSession: params.forkSession,
-    model: params.reasoning?.model ?? agent.model ?? engineCli?.defaultModel ?? null,
-    effort: params.reasoning?.effort,
+    ...currentAgentTurnModel(deps, agent, params.reasoning),
     executableOverride: engineCli?.executableOverride,
     extraArgs,
     env: extraEnv,

@@ -5,7 +5,7 @@ import type { Agent } from '@cowoo/shared'
 import { memo, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
-import { selectedTurnReasoning } from '@/state/composer-reasoning'
+import { selectedReasoningByAgent } from '@/state/composer-reasoning'
 import {
   composerDraftKey,
   useComposerDraft,
@@ -117,8 +117,8 @@ export const ThreadComposer = memo(function ThreadComposer({
       const uploaded = await uploadAll(daemon, id, images)
       setCaret(0)
       setDismissedAtStart(null)
-      const targetAgentIds =
-        pickerAgents.length > 0 ? pickerAgents.map((agent) => agent.id) : [activeTarget.id]
+      const recipients = pickerAgents.length > 0 ? pickerAgents : [activeTarget]
+      const targetAgentIds = recipients.map((agent) => agent.id)
       await useThreadMessagesStore
         .getState()
         .sendMessage(
@@ -126,7 +126,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           id,
           activeTarget.id,
           trimmed,
-          pickerAgents.length <= 1 ? selectedTurnReasoning(activeTarget, draftKey) : undefined,
+          selectedReasoningByAgent(recipients, draftKey),
           uploaded,
           targetAgentIds
         )

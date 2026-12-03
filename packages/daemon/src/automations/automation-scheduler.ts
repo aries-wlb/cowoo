@@ -12,6 +12,7 @@ import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
+import { resolveTurnModel } from '../engines/turn-reasoning.js'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import { projectWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
@@ -137,7 +138,12 @@ export class AutomationScheduler {
         cwd,
         prompt: automation.prompt,
         systemContext,
-        model: automation.model ?? engineCli?.defaultModel ?? null,
+        ...resolveTurnModel(
+          automation.engine,
+          automation.model ?? engineCli?.defaultModel ?? null,
+          automation.reasoning,
+          engineCli?.defaultReasoning
+        ),
         executableOverride: engineCli?.executableOverride,
         extraArgs,
         env: extraEnv,
