@@ -2,6 +2,32 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.1] - 2026-12-03
+
+Changes since `v0.9.0`:
+
+### Features
+
+- retry or fork saved agent sessions without losing context (363cdff)
+- register multiple ACP engines with independent launch settings (3063d73)
+- assign project managers and prefill composer mentions (63a8bed)
+- **desktop:** open web links in the alternate browser with Shift (6cd28ea)
+
+### Bug Fixes
+
+- **daemon:** browse linked directories and preserve workspace paths (140747e)
+- **desktop:** keep the workspace file tree entry visible (217de36)
+- **daemon:** route manager requests to specialist teammates first (1b18b60)
+- **desktop:** set consistent spacing below dialog headers (14fc89b)
+- **desktop:** keep three-character avatar labels on one line (2da8d32)
+- **desktop:** show engine and model choices when creating agents (815e31d)
+- **desktop:** limit automation engine choices to enabled CLIs (5dda4f8)
+- **desktop:** wrap longer avatar labels across two lines (4f342e8)
+
+### Styling
+
+- **desktop:** separate top-level navigation from projects (1ca7c2d)
+
 ## [v0.9.0] - 2026-12-03
 
 Changes since `v0.8.2`:
