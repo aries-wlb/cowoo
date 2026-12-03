@@ -42,8 +42,12 @@ function ProjectEditorBody({
     initialProject?.defaultWorkspaceMode ?? 'local'
   )
   const [repos, setRepos] = useState<ProjectRepo[]>(initialProject?.repos ?? [])
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [submit, setSubmit] = useState<{ submitting: boolean; error: string | null }>({
+    submitting: false,
+    error: null
+  })
+  const { submitting, error } = submit
+  const setError = (next: string | null) => setSubmit((prev) => ({ ...prev, error: next }))
 
   const gitError = t(
     'project.worktreeRequiresGit',
@@ -81,8 +85,7 @@ function ProjectEditorBody({
   const handleSubmit = async () => {
     const trimmedName = name.trim()
     if (!trimmedName || submitting) return
-    setSubmitting(true)
-    setError(null)
+    setSubmit({ submitting: true, error: null })
     try {
       const repoPaths = repos.map((item) => item.path)
       if (target.mode === 'create') {
@@ -110,18 +113,18 @@ function ProjectEditorBody({
       }
       closeProjectEditor()
     } catch (err) {
-      setError(
-        err instanceof DaemonRequestError && err.status === 409
-          ? t(
-              'project.duplicate',
-              'A project with this name and these linked folders already exists.'
-            )
-          : err instanceof Error
-            ? err.message
-            : String(err)
-      )
-    } finally {
-      setSubmitting(false)
+      setSubmit({
+        submitting: false,
+        error:
+          err instanceof DaemonRequestError && err.status === 409
+            ? t(
+                'project.duplicate',
+                'A project with this name and these linked folders already exists.'
+              )
+            : err instanceof Error
+              ? err.message
+              : String(err)
+      })
     }
   }
 

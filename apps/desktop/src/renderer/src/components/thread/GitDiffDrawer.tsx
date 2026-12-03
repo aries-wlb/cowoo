@@ -1,6 +1,6 @@
 import type { GitDiffFile, ThreadGitDiffResponse } from '@cowoo/shared'
 import { FileDiff, GitBranch, Loader2, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -47,36 +47,37 @@ export function GitDiffDrawer({ projectId, threadId, open }: GitDiffDrawerProps)
     return list.find((item) => item.id === threadId) ?? null
   })
 
-  const [diff, setDiff] = useState<ThreadGitDiffResponse | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<{
+    diff: ThreadGitDiffResponse | null
+    loading: boolean
+    error: string | null
+  }>({ diff: null, loading: false, error: null })
   const [selected, setSelected] = useState<SelectedFileRef | null>(null)
   const requestSeqRef = useRef(0)
 
   const refreshDiff = useCallback(async () => {
     if (!daemon || !threadId) return
     const seq = ++requestSeqRef.current
-    setLoading(true)
-    setError(null)
+    setState((prev) => ({ ...prev, loading: true, error: null }))
     try {
       const next = await daemonFetch<ThreadGitDiffResponse>(daemon, `/api/threads/${threadId}/diff`)
       if (seq === requestSeqRef.current) {
-        setDiff(next)
+        setState({ diff: next, loading: false, error: null })
       }
     } catch (err) {
       if (seq === requestSeqRef.current) {
-        setError(err instanceof Error ? err.message : String(err))
-      }
-    } finally {
-      if (seq === requestSeqRef.current) {
-        setLoading(false)
+        setState((prev) => ({
+          ...prev,
+          loading: false,
+          error: err instanceof Error ? err.message : String(err)
+        }))
       }
     }
   }, [daemon, threadId])
 
   useEffect(() => {
     setSelected(null)
-    setDiff(null)
+    setState({ diff: null, loading: false, error: null })
   }, [threadId])
 
   useEffect(() => {
@@ -84,7 +85,8 @@ export function GitDiffDrawer({ projectId, threadId, open }: GitDiffDrawerProps)
     void refreshDiff()
   }, [open, threadId, thread?.status, thread?.workspaceMode, thread?.worktrees.length, refreshDiff])
 
-  const activeSelection = findSelectedFile(diff, selected)
+  const { diff, loading, error } = state
+  const activeSelection = useMemo(() => findSelectedFile(diff, selected), [diff, selected])
 
   return (
     <div className="flex h-full flex-col">

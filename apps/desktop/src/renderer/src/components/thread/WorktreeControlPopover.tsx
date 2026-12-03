@@ -24,8 +24,11 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
   const [open, setOpen] = useState(false)
   const [selectedRepos, setSelectedRepos] = useState<string[]>([])
   const [branchName, setBranchName] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [request, setRequest] = useState<{ busy: boolean; error: string | null }>({
+    busy: false,
+    error: null
+  })
+  const { busy, error } = request
 
   const repos = project?.repos ?? []
   const hasGitRepos = repos.some((repo) => repo.isGit)
@@ -41,7 +44,7 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
         : project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
     setSelectedRepos(defaults)
     setBranchName(thread.worktrees[0]?.branch ?? '')
-    setError(null)
+    setRequest((prev) => (prev.error ? { ...prev, error: null } : prev))
   }, [open, project, thread.id, thread.worktrees])
 
   const toggleRepo = (name: string) => {
@@ -54,8 +57,7 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
     if (!daemon || selectedRepos.length === 0) {
       return
     }
-    setBusy(true)
-    setError(null)
+    setRequest({ busy: true, error: null })
     try {
       const payload: { repos: string[]; branchName?: string } = { repos: selectedRepos }
       if (branchName.trim()) {
@@ -67,11 +69,10 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
         { method: 'POST', body: JSON.stringify(payload) }
       )
       upsertThread(updated)
+      setRequest({ busy: false, error: null })
       setOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
+      setRequest({ busy: false, error: err instanceof Error ? err.message : String(err) })
     }
   }
 
@@ -79,8 +80,7 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
     if (!daemon) {
       return
     }
-    setBusy(true)
-    setError(null)
+    setRequest({ busy: true, error: null })
     try {
       const { thread: updated } = await daemonFetch<{ thread: Thread }>(
         daemon,
@@ -88,11 +88,10 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
         { method: 'DELETE' }
       )
       upsertThread(updated)
+      setRequest({ busy: false, error: null })
       setOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
+      setRequest({ busy: false, error: err instanceof Error ? err.message : String(err) })
     }
   }
 
