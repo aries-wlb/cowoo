@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { openingRequestForTitle } from './thread-title.js'
 import { branchThreadFromMessage } from './thread-branch.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { ENGINE_PRESETS, PROJECT_MANAGER_NAME } from '@cowoo/shared'
+import { agentPermissionModes, ENGINE_PRESETS, PROJECT_MANAGER_NAME } from '@cowoo/shared'
 import type {
   Agent,
   CreateAgentInput,
@@ -184,17 +184,26 @@ export class ProjectRepository {
       return null
     }
     const nextEngine = patch.engine ?? existing.engine
+    const mode =
+      patch.permissionMode === undefined
+        ? nextEngine === existing.engine
+          ? existing.permissionMode
+          : null
+        : patch.permissionMode
+    if (mode && !agentPermissionModes(nextEngine).includes(mode))
+      throw new Error(`Unsupported permission mode for ${nextEngine}: ${mode}`)
     const nextTransport = ENGINE_PRESETS[nextEngine].transport
     const nextModel = patch.model === undefined ? existing.model : patch.model
     const nextConfig =
       patch.avatar === undefined ? existing.config : { ...existing.config, avatar: patch.avatar }
     this.db
       .prepare(
-        'UPDATE agents SET name = ?, config_json = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?'
+        'UPDATE agents SET name = ?, config_json = ?, permission_mode = ?, engine = ?, transport = ?, model = ?, updated_at = ? WHERE id = ?'
       )
       .run(
         patch.name ?? existing.name,
         JSON.stringify(nextConfig),
+        mode ?? null,
         nextEngine,
         nextTransport,
         nextModel,

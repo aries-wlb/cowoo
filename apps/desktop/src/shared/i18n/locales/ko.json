@@ -305,8 +305,8 @@
     "cliExecutable": "실행 파일 재지정",
     "cliDefaultModel": "기본 모델",
     "cliExtraArgs": "추가 실행 인수",
-    "cliAutoApprove": "작업 공간 도구 자동 승인",
-    "cliAutoApproveDesc": "확인 없이 파일 읽기와 편집, 프로젝트 명령 실행을 허용합니다.",
+    "cliAutoApprove": "자동 심사를 기본값으로 사용",
+    "cliAutoApproveDesc": "개별 권한 설정이 없으면 엔진이 요청을 검토합니다.",
     "cliEnvVars": "환경 변수(한 줄에 KEY=VALUE 하나)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "권한",
+    "ask": "묻기",
+    "accept-edits": "편집 허용",
+    "auto": "자동 심사",
+    "full-access": "전체 접근"
   }
 }

@@ -166,12 +166,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     return result
   },
 
-  async updateAgentModel(agentId, projectId, model) {
+  async updateAgentOptions(agentId, projectId, patch) {
     const daemon = get().daemon
     if (!daemon) return
     const { agent } = await daemonFetch<{ agent: Agent }>(daemon, `/api/agents/${agentId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ model })
+      body: JSON.stringify(patch)
     })
     get().upsertAgent(agent)
     if (projectId && !agent.projectId) await get().loadProjectChildren(projectId)

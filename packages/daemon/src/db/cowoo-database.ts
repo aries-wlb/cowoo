@@ -213,7 +213,13 @@ export class CowooDatabase {
       this.db.prepare('INSERT INTO schema_migrations VALUES (9, ?)').run(Date.now())
     })
     withTransaction(this.db, () => {
-      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 10').get()) return
+      // Early local builds used version 10 for agent permissions instead of automations.
+      if (
+        this.db
+          .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'automations'")
+          .get()
+      )
+        return
       const now = Date.now()
       this.db.exec(`
         CREATE TABLE IF NOT EXISTS automations (
@@ -247,7 +253,18 @@ export class CowooDatabase {
         CREATE INDEX IF NOT EXISTS idx_automation_runs_started
           ON automation_runs(automation_id, started_at DESC);
       `)
-      this.db.prepare('INSERT INTO schema_migrations VALUES (10, ?)').run(now)
+      this.db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (10, ?)').run(now)
+    })
+    withTransaction(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM schema_migrations WHERE version = 11').get()) return
+      if (
+        !this.db
+          .prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'permission_mode'")
+          .get()
+      ) {
+        this.db.exec('ALTER TABLE agents ADD COLUMN permission_mode TEXT')
+      }
+      this.db.prepare('INSERT INTO schema_migrations VALUES (11, ?)').run(Date.now())
     })
   }
 

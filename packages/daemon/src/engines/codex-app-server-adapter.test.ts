@@ -65,6 +65,32 @@ it('keeps the parent turn open and excludes child notifications after spawnAgent
   ])
 })
 
+it.each(['allow_once', 'allow_session', 'deny'] as const)(
+  'returns a typed MCP tool approval for %s',
+  async (decision) => {
+    let reply: unknown
+    onTurn.mockImplementationOnce(async ({ onRequest }) => {
+      reply = await onRequest('mcpServer/elicitation/request', {
+        threadId: 'session',
+        mode: 'form',
+        message: 'Open a page?',
+        _meta: { codex_approval_kind: 'mcp_tool_call', persist: ['session'] },
+        requestedSchema: { type: 'object', properties: {} }
+      })
+    })
+    const adapter = new CodexAppServerAdapter()
+    for await (const event of adapter.runTurn(turnInput)) {
+      if (event.type === 'permission_request')
+        await adapter.respondInteraction(event.requestId, { kind: 'approval', decision })
+    }
+    expect(reply).toEqual({
+      action: decision === 'deny' ? 'decline' : 'accept',
+      content: null,
+      _meta: decision === 'allow_session' ? { persist: 'session' } : null
+    })
+  }
+)
+
 describe('Codex workspace permissions', () => {
   it.each([false, true])('applies the current writable mounts on resume=%s', async (resume) => {
     request.mockClear()
@@ -76,7 +102,7 @@ describe('Codex workspace permissions', () => {
         prompt: 'Edit a project file',
         systemContext: 'Current workspace',
         signal: new AbortController().signal,
-        autoApprovePermissions: !resume,
+        permissionMode: resume ? 'ask' : 'auto',
         ...(resume && {
           resumeHandle: {
             engine: 'codex',
@@ -91,8 +117,9 @@ describe('Codex workspace permissions', () => {
       resume ? 'thread/resume' : 'thread/start',
       expect.objectContaining({
         cwd: '/workspace',
-        sandbox: 'workspace-write',
-        approvalPolicy: resume ? 'on-request' : 'never',
+        sandbox: resume ? 'read-only' : 'workspace-write',
+        approvalPolicy: 'on-request',
+        approvalsReviewer: resume ? 'user' : 'auto_review',
         config: { 'sandbox_workspace_write.writable_roots': ['/repos/frontend', '/repos/backend'] }
       })
     )

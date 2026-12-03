@@ -1,4 +1,5 @@
 import type {
+  AgentPermissionMode,
   EngineKind,
   InteractionResponseInput,
   MessageImageMimeType,
@@ -44,7 +45,7 @@ export interface AgentTurnInput {
   readonly model?: string | null
   readonly executableOverride?: string
   readonly extraArgs?: readonly string[]
-  readonly autoApprovePermissions?: boolean
+  readonly permissionMode?: AgentPermissionMode
   readonly signal: AbortSignal
 }
 

@@ -125,6 +125,7 @@ export function registerWorkspaceRoutes(
     if (!updated) {
       return c.json({ error: 'Agent not found' }, 404)
     }
+    broadcast({ kind: 'agent_updated', agent: updated })
     return c.json({ agent: updated })
   })
 

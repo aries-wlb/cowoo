@@ -305,8 +305,8 @@
     "cliExecutable": "Jalur alternatif file yang dapat dijalankan",
     "cliDefaultModel": "Model bawaan",
     "cliExtraArgs": "Argumen peluncuran tambahan",
-    "cliAutoApprove": "Setujui alat ruang kerja secara otomatis",
-    "cliAutoApproveDesc": "Izinkan pembacaan dan pengeditan file serta eksekusi perintah proyek tanpa meminta konfirmasi.",
+    "cliAutoApprove": "Gunakan mode otomatis secara default",
+    "cliAutoApproveDesc": "Mesin meninjau permintaan jika agen tidak memiliki pengaturan izin sendiri.",
     "cliEnvVars": "Variabel lingkungan (satu KEY=VALUE per baris)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "Izin",
+    "ask": "Tanyakan",
+    "accept-edits": "Izinkan edit",
+    "auto": "Otomatis",
+    "full-access": "Akses penuh"
   }
 }

@@ -234,7 +234,12 @@ export function selectAcpPermissionResponse(
 
   if (response.kind === 'approval' && response.optionId) {
     const exact = rawOptions.find((opt) => opt['optionId'] === response.optionId)
-    if (exact && typeof exact['optionId'] === 'string') {
+    if (
+      exact &&
+      typeof exact['optionId'] === 'string' &&
+      typeof exact['kind'] === 'string' &&
+      mapAcpKindToDecision(exact['kind']) === response.decision
+    ) {
       return { outcome: { outcome: 'selected', optionId: exact['optionId'] } }
     }
   }
@@ -243,7 +248,7 @@ export function selectAcpPermissionResponse(
     response.kind === 'approval' && response.decision === 'allow_session'
       ? ['allow_always', 'allow_once']
       : response.kind === 'approval' && response.decision === 'allow_once'
-        ? ['allow_once', 'allow_always']
+        ? ['allow_once']
         : ['reject_once', 'reject_always']
 
   const chosen = rawOptions.find(

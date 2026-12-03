@@ -1,4 +1,4 @@
-import { ENGINE_PRESETS } from '@cowoo/shared'
+import { agentPermissionModes, ENGINE_PRESETS } from '@cowoo/shared'
 import type {
   EngineCliSettings,
   EngineModelCatalog,
@@ -169,23 +169,25 @@ export const EngineCliRow = memo(function EngineCliRow({
             />
           </FormField>
 
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border/70 bg-card px-3.5 py-2.5">
-            <div className="space-y-0.5">
-              <div className="text-[13px] font-medium text-foreground">
-                {t('settings.cliAutoApprove', 'Auto-approve workspace tools')}
+          {agentPermissionModes(probe.engine).includes('auto') && (
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-border/70 bg-card px-3.5 py-2.5">
+              <div className="space-y-0.5">
+                <div className="text-[13px] font-medium text-foreground">
+                  {t('settings.cliAutoApprove', 'Use Auto mode by default')}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    'settings.cliAutoApproveDesc',
+                    'Let the engine review requests unless the agent has its own permission mode.'
+                  )}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  'settings.cliAutoApproveDesc',
-                  'Allow file reads, edits, and project commands without pausing for prompts.'
-                )}
-              </p>
+              <Switch
+                checked={settings.autoApprove}
+                onCheckedChange={(checked) => void onUpdate({ autoApprove: checked })}
+              />
             </div>
-            <Switch
-              checked={settings.autoApprove}
-              onCheckedChange={(checked) => void onUpdate({ autoApprove: checked })}
-            />
-          </div>
+          )}
 
           <FormField
             label={t('settings.cliEnvVars', 'Environment Variables (KEY=VALUE per line)')}

@@ -305,8 +305,8 @@
     "cliExecutable": "実行ファイルの上書き指定",
     "cliDefaultModel": "既定のモデル",
     "cliExtraArgs": "追加の起動引数",
-    "cliAutoApprove": "ワークスペースツールを自動承認",
-    "cliAutoApproveDesc": "確認を求めずにファイルの読み取り、編集、プロジェクトコマンドの実行を許可します。",
+    "cliAutoApprove": "既定で自動審査を使用",
+    "cliAutoApproveDesc": "個別設定のないエージェントの要求はエンジンが審査します。",
     "cliEnvVars": "環境変数（1 行に KEY=VALUE）",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "権限",
+    "ask": "確認",
+    "accept-edits": "編集を許可",
+    "auto": "自動審査",
+    "full-access": "フルアクセス"
   }
 }

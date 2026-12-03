@@ -37,7 +37,13 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
       )
     const client = new JsonRpcStdioClient(
       command,
-      [...preset.args, ...(input.extraArgs ?? [])],
+      [
+        ...preset.args,
+        ...(input.extraArgs ?? []),
+        ...(input.engine === 'antigravity' && input.permissionMode === 'full-access'
+          ? ['--dangerously-skip-permissions']
+          : [])
+      ],
       {
         cwd: input.cwd,
         env:
@@ -62,7 +68,21 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           if (method !== 'session/request_permission') {
             return {}
           }
-          if (input.autoApprovePermissions) {
+          const permission = params as {
+            sessionId?: string
+            toolCall?: { toolCallId?: string }
+            options?: { kind: string; _meta?: Record<string, unknown> }[]
+          } | null
+          if (!activeSessionId || permission?.sessionId !== activeSessionId || input.signal.aborted)
+            return { outcome: { outcome: 'cancelled' } }
+          if (
+            input.permissionMode === 'full-access' &&
+            input.engine !== 'codebuddy' &&
+            !permission.toolCall?.toolCallId?.startsWith('interaction_') &&
+            Array.isArray(permission.options) &&
+            permission.options.some((option) => option.kind === 'allow_once') &&
+            !permission.options.some((option) => option['_meta']?.['agy.security.warning'])
+          ) {
             return selectAcpPermissionResponse(params, {
               kind: 'approval',
               decision: 'allow_once'
@@ -129,6 +149,10 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           : []
 
         let sessionId = input.resumeHandle?.nativeSessionId ?? ''
+        type SessionOptions = {
+          configOptions?: { id: string; category?: string; currentValue?: string }[]
+        }
+        let opened: SessionOptions | undefined
         let loaded = false
         const caps = initRes?.agentCapabilities
         const resumeMethod = caps?.sessionCapabilities?.resume
@@ -138,7 +162,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             : null
         if (sessionId && resumeMethod) {
           try {
-            await client.request(
+            opened = await client.request<SessionOptions>(
               resumeMethod,
               { sessionId, cwd: input.cwd, mcpServers },
               input.signal
@@ -154,15 +178,50 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             'session/new',
             { cwd: input.cwd, mcpServers },
             input.signal
-          )) as { sessionId?: string }
+          )) as SessionOptions & { sessionId?: string }
           if (!created?.sessionId) {
             throw new Error(
               `ACP agent "${ENGINE_DISPLAY_NAMES[input.engine]}" did not return sessionId from session/new.`
             )
           }
+          opened = created
           sessionId = created.sessionId
         }
 
+        if (
+          input.permissionMode &&
+          (input.engine === 'antigravity' || input.engine === 'codebuddy')
+        ) {
+          const modes =
+            input.engine === 'antigravity'
+              ? {
+                  ask: 'default',
+                  'accept-edits': 'accept-edits',
+                  'full-access': 'default',
+                  auto: undefined
+                }
+              : {
+                  ask: 'default',
+                  'accept-edits': 'acceptEdits',
+                  'full-access': 'fullAccess',
+                  auto: 'auto'
+                }
+          const value = modes[input.permissionMode]
+          const option = opened?.configOptions?.find(
+            (o) => o.category === 'mode' || o.id === 'mode'
+          )
+          if (!value) throw new Error(`Unsupported permission mode: ${input.permissionMode}`)
+          if (option?.currentValue !== value) {
+            const configId = option?.id ?? 'mode'
+            const result = await client.request<SessionOptions>(
+              'session/set_config_option',
+              { sessionId, configId, value },
+              input.signal
+            )
+            if (!result?.configOptions?.some((o) => o.id === configId && o.currentValue === value))
+              throw new Error(`ACP did not confirm permission mode ${value}`)
+          }
+        }
         push({ type: 'session_init', nativeSessionId: sessionId })
 
         if (input.model) {

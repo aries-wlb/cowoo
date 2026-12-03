@@ -305,8 +305,8 @@
     "cliExecutable": "自訂執行檔路徑",
     "cliDefaultModel": "預設模型",
     "cliExtraArgs": "額外啟動引數",
-    "cliAutoApprove": "自動核准工作區工具操作",
-    "cliAutoApproveDesc": "自動核准讀取檔案、編輯檔案及執行專案指令。",
+    "cliAutoApprove": "預設使用自動審核",
+    "cliAutoApproveDesc": "未個別設定權限的 Agent 由引擎審核工具請求。",
     "cliEnvVars": "環境變數（每行一組 KEY=VALUE）",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "執行中",
     "statusDone": "成功",
     "statusError": "失敗"
+  },
+  "permissions": {
+    "title": "權限",
+    "ask": "詢問",
+    "accept-edits": "允許編輯",
+    "auto": "自動審核",
+    "full-access": "完整存取"
   }
 }

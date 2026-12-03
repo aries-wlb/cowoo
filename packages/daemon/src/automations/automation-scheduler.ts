@@ -1,4 +1,5 @@
 import {
+  defaultAgentPermission,
   ENGINE_DISPLAY_NAMES,
   ENGINE_PRESETS,
   type Automation,
@@ -140,9 +141,14 @@ export class AutomationScheduler {
         executableOverride: engineCli?.executableOverride,
         extraArgs,
         env: extraEnv,
-        autoApprovePermissions: engineCli?.autoApprove ?? true,
+        permissionMode: defaultAgentPermission(automation.engine, engineCli?.autoApprove ?? true),
         signal: controller.signal
       })) {
+        if (event.type === 'permission_request' || event.type === 'ask_user_request') {
+          errorMessage = 'The automation requires human input to continue.'
+          controller.abort(new Error(errorMessage))
+          break
+        }
         if (event.type === 'message_delta') {
           output += event.text
         } else if (event.type === 'error') {

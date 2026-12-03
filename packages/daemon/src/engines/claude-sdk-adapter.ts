@@ -209,7 +209,6 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
     const executablePath = await this.resolveClaudeExecutable(input.executableOverride)
     const { query, getSessionInfo } = await import('@anthropic-ai/claude-agent-sdk')
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
-    const sessionAllowedTools = new Set<string>()
 
     const abortController = new AbortController()
     const onAbort = () => abortController.abort(input.signal.reason)
@@ -232,7 +231,6 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
     const extraArgsRecord = input.extraArgs ? toSdkExtraArgsRecord(input.extraArgs) : {}
 
-    // Always route through canUseTool so AskUserQuestion is forwarded even when autoApprove is enabled.
     const options: Options = {
       pathToClaudeCodeExecutable: executablePath,
       cwd: input.cwd,
@@ -241,7 +239,15 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       abortController,
       mcpServersDelivery: 'argv',
       settingSources: ['user', 'project', 'local'],
-      permissionMode: 'default',
+      permissionMode:
+        input.permissionMode === 'auto'
+          ? 'auto'
+          : input.permissionMode === 'accept-edits'
+            ? 'acceptEdits'
+            : input.permissionMode === 'full-access'
+              ? 'bypassPermissions'
+              : 'default',
+      allowDangerouslySkipPermissions: input.permissionMode === 'full-access',
       ...(Object.keys(extraArgsRecord).length > 0 ? { extraArgs: extraArgsRecord } : {}),
       ...(input.model ? { model: input.model } : {}),
       ...(input.resumeHandle?.nativeSessionId
@@ -258,7 +264,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           }
         : {}),
       ...(mcpServers ? { mcpServers } : {}),
-      canUseTool: async (toolName, toolInput) => {
+      canUseTool: async (toolName, toolInput, context) => {
         if (toolName === 'AskUserQuestion') {
           const questions = parseClaudeAskUserQuestions(toolInput)
           if (questions.length === 0) {
@@ -278,13 +284,9 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           return { behavior: 'allow', updatedInput: { ...toolInput, answers } }
         }
 
-        if (
-          toolName.startsWith('mcp__cowoo__') ||
-          input.autoApprovePermissions ||
-          sessionAllowedTools.has(toolName)
-        ) {
-          return { behavior: 'allow', updatedInput: toolInput }
-        }
+        const rules = context.suggestions
+          ?.filter((update) => update.type === 'addRules' && update.behavior === 'allow')
+          .map((update) => ({ ...update, destination: 'session' as const }))
 
         const requestId = randomUUID()
         channel.push({
@@ -293,15 +295,16 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
           action: toolName,
           title: formatClaudeApprovalTitle(toolName, toolInput),
           detail: toolInput,
-          options: [...STANDARD_APPROVAL_OPTIONS]
+          options: STANDARD_APPROVAL_OPTIONS.filter(
+            (option) => option.kind !== 'allow_session' || Boolean(rules?.length)
+          )
         })
         const response = await this.pendingInteractions.wait(requestId, input.signal, {
           kind: 'approval',
           decision: 'deny'
         })
         if (response.kind === 'approval' && response.decision === 'allow_session') {
-          sessionAllowedTools.add(toolName)
-          return { behavior: 'allow', updatedInput: toolInput }
+          return { behavior: 'allow', updatedInput: toolInput, updatedPermissions: rules }
         }
         if (response.kind === 'approval' && response.decision === 'allow_once') {
           return { behavior: 'allow', updatedInput: toolInput }

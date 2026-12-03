@@ -305,8 +305,8 @@
     "cliExecutable": "Executable Override",
     "cliDefaultModel": "Default Model",
     "cliExtraArgs": "Extra Launch Arguments",
-    "cliAutoApprove": "Auto-approve workspace tools",
-    "cliAutoApproveDesc": "Allow file reads, edits, and project commands without pausing for prompts.",
+    "cliAutoApprove": "Use Auto mode by default",
+    "cliAutoApproveDesc": "Let the engine review requests unless the agent has its own permission mode.",
     "cliEnvVars": "Environment Variables (KEY=VALUE per line)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "ask": "Ask",
+    "accept-edits": "Accept edits",
+    "auto": "Auto",
+    "full-access": "Full access"
   }
 }

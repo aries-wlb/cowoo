@@ -1,5 +1,5 @@
 import { applyUnifiedAgentEventToMessage, type Message, type TransportKind } from '@cowoo/shared'
-import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
+import type { AgentTurnInput, AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import {
   eventToPendingInteraction,
   type PendingInteractionRegistry
@@ -13,6 +13,7 @@ export interface ActiveTurnRecord {
   readonly agentId: string
   readonly transport: TransportKind
   readonly turnKey: string
+  readonly permissionMode: AgentTurnInput['permissionMode']
   readonly cwd: string
   readonly controller: AbortController
   steered: boolean
@@ -54,6 +55,7 @@ export async function runStreamingAgentTurn(context: {
       transport: agent.transport,
       turnKey: turnInput.turnKey ?? `${thread.id}:${agent.id}:${message.id}`,
       cwd: turnInput.cwd,
+      permissionMode: turnInput.permissionMode,
       controller: abortController,
       steered: false
     }

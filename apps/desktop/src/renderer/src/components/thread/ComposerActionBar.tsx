@@ -1,8 +1,8 @@
-import { ALLOWED_IMAGE_MIME_TYPES, type Agent } from '@cowoo/shared'
+import { ALLOWED_IMAGE_MIME_TYPES, type Agent, type AgentPermissionMode } from '@cowoo/shared'
 import { ArrowUp, ImagePlus, Square } from 'lucide-react'
 import { memo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MentionedAgentModelMenu } from './MentionedAgentModelMenu'
+import { PermissionMenu, MentionedAgentModelMenu } from './MentionedAgentModelMenu'
 import { ComposerModelPicker } from './ComposerModelPicker'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -12,6 +12,8 @@ const ACCEPT_IMAGES = ALLOWED_IMAGE_MIME_TYPES.join(',')
 interface ComposerActionBarProps {
   readonly draftKey: string
   readonly pickerAgents: readonly Agent[]
+  savingOptions: boolean
+  onPermission(agent: Agent, mode: AgentPermissionMode | null): void
   readonly canSend: boolean
   readonly isRunning: boolean
   readonly isAborting: boolean
@@ -29,6 +31,8 @@ export const ComposerActionBar = memo(function ComposerActionBar({
   isAborting,
   onPickImages,
   onChangeModel,
+  savingOptions,
+  onPermission,
   onSend,
   onAbort
 }: ComposerActionBarProps) {
@@ -69,22 +73,27 @@ export const ComposerActionBar = memo(function ComposerActionBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        {pickerAgents.length > 1 ? (
-          <MentionedAgentModelMenu
-            agents={pickerAgents}
-            draftKey={draftKey}
-            onChange={onChangeModel}
-          />
-        ) : (
-          pickerAgents[0] && (
-            <ComposerModelPicker
-              agent={pickerAgents[0]}
+        <fieldset disabled={savingOptions} className="flex min-w-0 items-center gap-1">
+          {pickerAgents.length === 1 && pickerAgents[0] && (
+            <PermissionMenu agent={pickerAgents[0]} onPermission={onPermission} />
+          )}
+          {pickerAgents.length > 1 ? (
+            <MentionedAgentModelMenu
+              agents={pickerAgents}
+              onPermission={onPermission}
               draftKey={draftKey}
               onChange={onChangeModel}
             />
-          )
-        )}
-
+          ) : (
+            pickerAgents[0] && (
+              <ComposerModelPicker
+                agent={pickerAgents[0]}
+                draftKey={draftKey}
+                onChange={onChangeModel}
+              />
+            )
+          )}
+        </fieldset>
         {isRunning && (
           <Tooltip>
             <TooltipTrigger asChild>

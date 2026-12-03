@@ -313,8 +313,8 @@
     "cliExecutable": "Путь к исполняемому файлу",
     "cliDefaultModel": "Модель по умолчанию",
     "cliExtraArgs": "Дополнительные аргументы запуска",
-    "cliAutoApprove": "Автоматически разрешать инструменты рабочего пространства",
-    "cliAutoApproveDesc": "Разрешать чтение и редактирование файлов и запуск команд проекта без подтверждения.",
+    "cliAutoApprove": "Автопроверка по умолчанию",
+    "cliAutoApproveDesc": "Движок проверяет запросы, если для агента не задан отдельный режим.",
     "cliEnvVars": "Переменные окружения (KEY=VALUE, по одной на строку)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -615,5 +615,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "Разрешения",
+    "ask": "Спрашивать",
+    "accept-edits": "Разрешать правки",
+    "auto": "Автопроверка",
+    "full-access": "Полный доступ"
   }
 }

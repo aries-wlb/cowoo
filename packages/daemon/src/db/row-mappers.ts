@@ -32,6 +32,7 @@ export interface AgentRow {
   engine: EngineKind
   transport: TransportKind
   model: string | null
+  permission_mode: Agent['permissionMode']
   config_json: string
   created_at: number
   updated_at: number
@@ -87,6 +88,7 @@ export function rowToAgent(row: AgentRow): Agent {
     engine: row.engine,
     transport: row.transport,
     model: row.model,
+    ...(row.permission_mode && { permissionMode: row.permission_mode }),
     config: JSON.parse(row.config_json) as Record<string, unknown>,
     createdAt: row.created_at,
     updatedAt: row.updated_at

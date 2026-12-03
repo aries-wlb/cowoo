@@ -309,8 +309,8 @@
     "cliExecutable": "Ruta alternativa del ejecutable",
     "cliDefaultModel": "Modelo predeterminado",
     "cliExtraArgs": "Argumentos de inicio adicionales",
-    "cliAutoApprove": "Aprobar automáticamente las herramientas del espacio de trabajo",
-    "cliAutoApproveDesc": "Permite leer y editar archivos y ejecutar comandos del proyecto sin pedir confirmación.",
+    "cliAutoApprove": "Usar el modo automático por defecto",
+    "cliAutoApproveDesc": "El motor revisa las solicitudes si el agente no tiene un modo propio.",
     "cliEnvVars": "Variables de entorno (una por línea, CLAVE=VALOR)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -611,5 +611,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "Permisos",
+    "ask": "Preguntar",
+    "accept-edits": "Permitir ediciones",
+    "auto": "Automático",
+    "full-access": "Acceso completo"
   }
 }

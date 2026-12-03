@@ -1,4 +1,5 @@
 import {
+  defaultAgentPermission,
   ENGINE_DISPLAY_NAMES,
   type Agent,
   type Project,
@@ -28,6 +29,15 @@ export interface ThreadTurnRequest {
   readonly images?: readonly AgentTurnImageAttachment[]
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
+}
+export function currentAgentPermission(deps: ThreadTurnRunnerDeps, agent: Agent) {
+  return (
+    agent.permissionMode ??
+    defaultAgentPermission(
+      agent.engine,
+      deps.engineSettingsStore?.get(agent.engine).autoApprove ?? true
+    )
+  )
 }
 export function buildThreadTurnInput(
   deps: ThreadTurnRunnerDeps,
@@ -81,7 +91,7 @@ export function buildThreadTurnInput(
     executableOverride: engineCli?.executableOverride,
     extraArgs,
     env: extraEnv,
-    autoApprovePermissions: engineCli?.autoApprove ?? true,
+    permissionMode: currentAgentPermission(deps, agent),
     mcpServer: {
       url: deps.getDaemonUrl(),
       bearerToken: deps.daemonToken,

@@ -6,6 +6,7 @@ import type {
   Project,
   Thread,
   ThreadStatus,
+  UpdateAgentInput,
   UpdateProjectInput,
   UpdateThreadInput
 } from '@cowoo/shared'
@@ -38,7 +39,11 @@ export interface WorkspaceState {
     projectId: string,
     input: CreateProjectAgentInput & { welcomeMessage: string }
   ): Promise<{ agent: Agent; thread: Thread }>
-  updateAgentModel(agentId: string, projectId: string | null, model: string | null): Promise<void>
+  updateAgentOptions(
+    agentId: string,
+    projectId: string | null,
+    patch: Pick<UpdateAgentInput, 'model' | 'permissionMode'>
+  ): Promise<void>
   setAgentArchived(agentId: string, archived: boolean): Promise<Agent>
   upsertAgent(agent: Agent): void
   upsertThread(thread: Thread): void

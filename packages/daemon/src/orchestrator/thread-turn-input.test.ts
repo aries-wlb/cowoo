@@ -269,3 +269,20 @@ it('stops only the selected message and keeps queued work and other agents intac
     db.close()
   }
 })
+
+it('persists permissions per agent and clears the override on an engine change', () => {
+  const { repository, agentA, agentB, db } = setupHarness()
+  try {
+    repository.updateAgentConfig(agentA.id, { permissionMode: 'full-access' })
+    expect(repository.getAgentById(agentA.id)?.permissionMode).toBe('full-access')
+    expect(repository.getAgentById(agentB.id)?.permissionMode).toBeUndefined()
+    expect(() =>
+      repository.updateAgentConfig(agentB.id, { permissionMode: 'accept-edits' })
+    ).toThrow()
+    expect(
+      repository.updateAgentConfig(agentA.id, { engine: 'cursor' })?.permissionMode
+    ).toBeUndefined()
+  } finally {
+    db.close()
+  }
+})

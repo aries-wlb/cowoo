@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react'
-import type { Agent } from '@cowoo/shared'
+import {
+  agentPermissionModes,
+  defaultAgentPermission,
+  type Agent,
+  type AgentPermissionMode
+} from '@cowoo/shared'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
@@ -49,14 +54,69 @@ function Choice({ value, label }: { value: string; label: string }) {
   )
 }
 
+type PermissionChange = (agent: Agent, mode: AgentPermissionMode | null) => void
+
+export function PermissionMenu({
+  agent,
+  onPermission,
+  nested = false
+}: {
+  agent: Agent
+  onPermission: PermissionChange
+  nested?: boolean
+}) {
+  const { t } = useTranslation()
+  const autoApprove = useEngineSettingsStore((s) => s.engineSettings[agent.engine].autoApprove)
+  const fallback = defaultAgentPermission(agent.engine, autoApprove)
+  const choices = (
+    <DropdownMenu.RadioGroup
+      value={agent.permissionMode ?? ''}
+      onValueChange={(value) =>
+        onPermission(
+          agent,
+          agentPermissionModes(agent.engine).find((mode) => mode === value) ?? null
+        )
+      }
+    >
+      <Choice value="" label={`${t('reasoning.default')} · ${t(`permissions.${fallback}`)}`} />
+      {agentPermissionModes(agent.engine).map((mode) => (
+        <Choice key={mode} value={mode} label={t(`permissions.${mode}`)} />
+      ))}
+    </DropdownMenu.RadioGroup>
+  )
+  if (nested) return <Submenu label={t('permissions.title')}>{choices}</Submenu>
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`${agent.name} · ${t('permissions.title')} · ${t(`permissions.${agent.permissionMode ?? fallback}`)}`}
+          className="gap-1 text-muted-foreground"
+        >
+          {t(`permissions.${agent.permissionMode ?? fallback}`)}
+          <ChevronDown className="size-3" />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content side="top" sideOffset={6} className={surface}>
+          {choices}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+
 function AgentSubmenu({
   agent,
   draftKey,
-  onChange
+  onChange,
+  onPermission
 }: {
   agent: Agent
   draftKey: string
   onChange: AgentModelChange
+  onPermission: PermissionChange
 }) {
   const { t } = useTranslation()
   const catalog = useEngineSettingsStore((s) => s.modelCatalogs[agent.engine])
@@ -85,6 +145,7 @@ function AgentSubmenu({
           ))}
         </DropdownMenu.RadioGroup>
       </Submenu>
+      <PermissionMenu nested agent={agent} onPermission={onPermission} />
       {levels && levels.length > 0 && (
         <Submenu label={t('reasoning.title')}>
           <DropdownMenu.RadioGroup
@@ -109,11 +170,13 @@ function AgentSubmenu({
 export function MentionedAgentModelMenu({
   agents,
   draftKey,
-  onChange
+  onChange,
+  onPermission
 }: {
   agents: readonly Agent[]
   draftKey: string
   onChange: AgentModelChange
+  onPermission: PermissionChange
 }) {
   const { t } = useTranslation()
   return (
@@ -132,7 +195,13 @@ export function MentionedAgentModelMenu({
           className={`${surface} min-w-36`}
         >
           {agents.map((agent) => (
-            <AgentSubmenu key={agent.id} agent={agent} draftKey={draftKey} onChange={onChange} />
+            <AgentSubmenu
+              key={agent.id}
+              agent={agent}
+              onPermission={onPermission}
+              draftKey={draftKey}
+              onChange={onChange}
+            />
           ))}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

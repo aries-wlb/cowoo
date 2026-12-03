@@ -49,7 +49,7 @@ import {
   listThreadMessagesFromDb,
   reconcileOrphanedStreamingMessages
 } from './thread-message-store.js'
-import type { ThreadTurnRequest } from './thread-turn-input.js'
+import { currentAgentPermission, type ThreadTurnRequest } from './thread-turn-input.js'
 import { ThreadTurnQueue, type InternalQueuedTurn } from './thread-turn-queue.js'
 
 export interface ThreadTurnRunnerDeps {
@@ -108,19 +108,19 @@ export class ThreadTurnRunner {
 
     const active = this.findActiveAgentTurn(threadId, item.targetAgentId)
     if (!active) {
-      this.turnQueue.remove(threadId, queueId)
-      this.broadcastQueue(threadId)
+      this.removeQueuedTurn(threadId, queueId)
       this.startQueuedTurn(item)
       return { steered: true }
     }
 
     const adapter = this.adapters[active.transport]
-    if (adapter.steerTurn) {
+    const agent = this.deps.repository.getAgentById(item.targetAgentId)
+    const mode = agent && currentAgentPermission(this.deps, agent)
+    if (adapter.steerTurn && mode === active.permissionMode) {
       const images = resolveTurnImageAttachments(this.deps.paths, threadId, item.attachments ?? [])
       const ok = await adapter.steerTurn(active.turnKey, item.content, active.cwd, images)
       if (ok) {
-        this.turnQueue.remove(threadId, queueId)
-        this.broadcastQueue(threadId)
+        this.removeQueuedTurn(threadId, queueId)
         if (!item.alreadyRecordedUserMessage) {
           this.recordUserMessage(threadId, item.targetAgentId, item.content, item.attachments ?? [])
         }

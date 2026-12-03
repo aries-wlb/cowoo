@@ -305,8 +305,8 @@
     "cliExecutable": "กำหนดไฟล์ปฏิบัติการเอง",
     "cliDefaultModel": "โมเดลเริ่มต้น",
     "cliExtraArgs": "อาร์กิวเมนต์เพิ่มเติมเมื่อเริ่มทำงาน",
-    "cliAutoApprove": "อนุมัติเครื่องมือในพื้นที่ทำงานโดยอัตโนมัติ",
-    "cliAutoApproveDesc": "อนุญาตให้อ่านและแก้ไขไฟล์ รวมถึงเรียกใช้คำสั่งของโปรเจกต์โดยไม่ต้องขอการยืนยัน",
+    "cliAutoApprove": "ใช้โหมดอัตโนมัติเป็นค่าเริ่มต้น",
+    "cliAutoApproveDesc": "เอนจินตรวจสอบคำขอหากเอเจนต์ไม่ได้กำหนดสิทธิ์เฉพาะ",
     "cliEnvVars": "ตัวแปรสภาพแวดล้อม (KEY=VALUE หนึ่งคู่ต่อบรรทัด)",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "Running",
     "statusDone": "Succeeded",
     "statusError": "Failed"
+  },
+  "permissions": {
+    "title": "สิทธิ์",
+    "ask": "ถามก่อน",
+    "accept-edits": "อนุญาตการแก้ไข",
+    "auto": "ตรวจสอบอัตโนมัติ",
+    "full-access": "เข้าถึงทั้งหมด"
   }
 }

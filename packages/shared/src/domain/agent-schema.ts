@@ -53,6 +53,23 @@ export function mapEngineKinds<T>(valueFor: (engine: EngineKind) => T): Record<E
   >
 }
 
+export const AgentPermissionModeSchema = z.enum(['ask', 'accept-edits', 'auto', 'full-access'])
+export type AgentPermissionMode = z.infer<typeof AgentPermissionModeSchema>
+
+export function agentPermissionModes(engine: EngineKind): readonly AgentPermissionMode[] {
+  if (engine === 'claude' || engine === 'codebuddy') return AgentPermissionModeSchema.options
+  if (engine === 'codex') return ['ask', 'auto', 'full-access']
+  if (engine === 'antigravity') return ['ask', 'accept-edits', 'full-access']
+  return ['ask', 'full-access']
+}
+
+export function defaultAgentPermission(
+  engine: EngineKind,
+  autoApprove: boolean
+): AgentPermissionMode {
+  return autoApprove && agentPermissionModes(engine).includes('auto') ? 'auto' : 'ask'
+}
+
 export const AgentSchema = z.object({
   id: z.string().min(1),
   scope: AgentScopeSchema,
@@ -63,6 +80,7 @@ export const AgentSchema = z.object({
   engine: EngineKindSchema,
   transport: TransportKindSchema,
   model: z.string().nullable(),
+  permissionMode: AgentPermissionModeSchema.nullish(),
   config: z.record(z.string(), z.unknown()),
   createdAt: z.number().int(),
   updatedAt: z.number().int()
@@ -209,6 +227,7 @@ export const EngineModelCatalogSchema = z.object({
 export type EngineModelCatalog = z.infer<typeof EngineModelCatalogSchema>
 
 export const UpdateAgentInputSchema = z.object({
+  permissionMode: AgentPermissionModeSchema.nullish(),
   name: CreateAgentInputSchema.shape.name.optional(),
   avatar: CreateAgentInputSchema.shape.avatar,
   model: z.string().trim().min(1).nullable().optional(),

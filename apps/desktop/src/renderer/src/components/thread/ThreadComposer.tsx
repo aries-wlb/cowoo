@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view'
 import { ComposerEditor } from './ComposerEditor'
 import { useMentionOptions } from './use-mention-options'
 import type { Agent } from '@cowoo/shared'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
 import { selectedTurnReasoning } from '@/state/composer-reasoning'
@@ -17,6 +17,7 @@ import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { useComposerTarget } from './use-composer-target'
 import { useComposerImages } from './use-composer-images'
 import { useThreadAbort } from './use-escape-abort'
+import { useComposerAgentOptions } from './use-composer-agent-options'
 import { ComposerActionBar } from './ComposerActionBar'
 import { ComposerImageStrip, ComposerStatusBanners } from './ComposerImageStrip'
 import { ComposerQueueDock } from './ComposerQueueDock'
@@ -40,13 +41,16 @@ export const ThreadComposer = memo(function ThreadComposer({
 
   const roster = useWorkspaceStore((s) => s.agentsByProject[projectId] ?? EMPTY_AGENTS)
   const agents = useMemo(() => roster.filter((agent) => agent.archivedAt == null), [roster])
-  const updateAgentModel = useWorkspaceStore((s) => s.updateAgentModel)
   const isSending = useThreadMessagesStore((s) => Boolean(s.sendingByThread[threadId]))
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
 
   const draftKey = composerDraftKey(projectId, threadId, directAgent?.id)
   const draft = useComposerDraft(draftKey)
   const [sendError, setSendError] = useState('')
+  const { savingOptions, onChangeModel, onPermission } = useComposerAgentOptions(
+    projectId,
+    setSendError
+  )
   const opening = useRef(false)
   const [caret, setCaret] = useState(0)
   const [dismissedAtStart, setDismissedAtStart] = useState<number | null>(null)
@@ -92,18 +96,16 @@ export const ThreadComposer = memo(function ThreadComposer({
     pickerOpen
   })
 
+  const canSend =
+    !isSending &&
+    !savingOptions &&
+    Boolean(activeTarget) &&
+    (Boolean(draft.trim()) || images.length > 0)
   // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
   const handleSubmit = useLatestCallback(async () => {
     const trimmed = draft.trim()
     const daemon = useWorkspaceStore.getState().daemon
-    if (
-      (!trimmed && images.length === 0) ||
-      !activeTarget ||
-      !daemon ||
-      isSending ||
-      opening.current
-    )
-      return
+    if (!activeTarget || !daemon || opening.current || !canSend) return
     opening.current = true
     setSendError('')
     try {
@@ -137,15 +139,6 @@ export const ThreadComposer = memo(function ThreadComposer({
       opening.current = false
     }
   })
-
-  const handleChangeModel = useCallback(
-    (agent: Agent, model: string | null) => {
-      void updateAgentModel(agent.id, projectId, model).catch((error) => {
-        setSendError(error instanceof Error ? error.message : String(error))
-      })
-    },
-    [projectId, updateAgentModel]
-  )
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
     handleComposerKeyDown({
@@ -219,14 +212,14 @@ export const ThreadComposer = memo(function ThreadComposer({
 
           <ComposerActionBar
             draftKey={draftKey}
-            pickerAgents={pickerAgents}
-            canSend={
-              !isSending && Boolean(activeTarget) && (Boolean(draft.trim()) || images.length > 0)
-            }
+            pickerAgents={pickerAgents.length ? pickerAgents : activeTarget ? [activeTarget] : []}
+            savingOptions={savingOptions}
+            canSend={canSend}
             isRunning={isRunning}
             isAborting={isAborting}
             onPickImages={addFiles}
-            onChangeModel={handleChangeModel}
+            onChangeModel={onChangeModel}
+            onPermission={onPermission}
             onSend={handleSubmit}
             onAbort={handleAbort}
           />

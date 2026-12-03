@@ -105,7 +105,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     const mcpSpecs = input.mcpServer ? buildCowooMcpStdioSpecs(input.mcpServer) : []
     const args = buildCodexLaunchArgs({
       mcpSpecs,
-      autoApprovePermissions: input.autoApprovePermissions,
+      autoApprovePermissions:
+        input.permissionMode === 'auto' || input.permissionMode === 'full-access',
       extraArgs: input.extraArgs
     })
 
@@ -162,24 +163,64 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             return buildCodexUserInputResponse(questions, response)
           }
 
-          if (method.includes('Approval') || method.includes('approval')) {
-            if (input.autoApprovePermissions) {
-              return { decision: 'accept' }
-            }
+          const mcp = method === 'mcpServer/elicitation/request'
+          const payload = params as {
+            message?: string
+            mode?: string
+            threadId?: string
+            requestedSchema?: { type?: string; properties?: Record<string, unknown> }
+            _meta?: { codex_approval_kind?: string; persist?: unknown }
+            permissions?: Record<string, unknown>
+          } | null
+          const persist = payload?.['_meta']?.persist
+          const supportsSession =
+            persist === 'session' || (Array.isArray(persist) && persist.includes('session'))
+          if (
+            mcp &&
+            (payload?.['_meta']?.codex_approval_kind !== 'mcp_tool_call' ||
+              payload.mode !== 'form' ||
+              (payload.requestedSchema != null &&
+                (payload.requestedSchema.type !== 'object' ||
+                  !payload.requestedSchema.properties ||
+                  typeof payload.requestedSchema.properties !== 'object' ||
+                  Array.isArray(payload.requestedSchema.properties) ||
+                  Object.keys(payload.requestedSchema.properties).length > 0)))
+          ) {
+            return { action: 'decline', content: null, _meta: null }
+          }
+          if (mcp || method.includes('Approval') || method.includes('approval')) {
             const requestId = randomUUID()
             channel.push({
               type: 'permission_request',
               requestId,
               action: method,
-              title: formatCodexApprovalTitle(method, params),
+              title:
+                mcp && typeof payload?.message === 'string'
+                  ? payload.message
+                  : formatCodexApprovalTitle(method, params),
               detail: params,
-              options: [...STANDARD_APPROVAL_OPTIONS]
+              options: STANDARD_APPROVAL_OPTIONS.filter(
+                (option) => !mcp || supportsSession || option.kind !== 'allow_session'
+              )
             })
             const response = await this.pendingInteractions.wait(requestId, input.signal, {
               kind: 'approval',
               decision: 'deny'
             })
-            return { decision: mapCodexApprovalDecision(response) }
+            const decision = mapCodexApprovalDecision(response)
+            if (mcp)
+              return {
+                action: decision === 'decline' ? 'decline' : 'accept',
+                content: null,
+                _meta:
+                  supportsSession && decision === 'acceptForSession' ? { persist: 'session' } : null
+              }
+            if (method === 'item/permissions/requestApproval')
+              return {
+                permissions: decision === 'decline' ? {} : (payload?.permissions ?? {}),
+                scope: decision === 'acceptForSession' ? 'session' : 'turn'
+              }
+            return { decision }
           }
 
           return {}
@@ -207,8 +248,16 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
 
         const workspaceOptions = {
           cwd: input.cwd,
-          approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request',
-          sandbox: 'workspace-write',
+          approvalPolicy: input.permissionMode === 'full-access' ? 'never' : 'on-request',
+          ...(input.permissionMode !== 'full-access' && {
+            approvalsReviewer: input.permissionMode === 'auto' ? 'auto_review' : 'user'
+          }),
+          sandbox:
+            input.permissionMode === 'full-access'
+              ? 'danger-full-access'
+              : input.permissionMode === 'auto'
+                ? 'workspace-write'
+                : 'read-only',
           // Local multi-repo mounts can point outside the symlink workspace.
           config: { 'sandbox_workspace_write.writable_roots': input.workspaceMountPaths ?? [] }
         }

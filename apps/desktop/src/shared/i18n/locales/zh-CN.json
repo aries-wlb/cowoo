@@ -305,8 +305,8 @@
     "cliExecutable": "自定义可执行文件路径",
     "cliDefaultModel": "默认模型",
     "cliExtraArgs": "额外启动参数",
-    "cliAutoApprove": "自动批准工作区工具操作",
-    "cliAutoApproveDesc": "读取文件、编辑文件和执行项目命令时自动批准。",
+    "cliAutoApprove": "默认使用自动审批",
+    "cliAutoApproveDesc": "未单独设置权限的 Agent 由引擎审核工具请求。",
     "cliEnvVars": "环境变量（每行一个 KEY=VALUE）",
     "languageChinese": "简体中文",
     "languageTraditionalChinese": "繁體中文",
@@ -607,5 +607,12 @@
     "statusRunning": "运行中",
     "statusDone": "成功",
     "statusError": "失败"
+  },
+  "permissions": {
+    "title": "权限",
+    "ask": "询问",
+    "accept-edits": "允许编辑",
+    "auto": "自动审批",
+    "full-access": "完全访问"
   }
 }
