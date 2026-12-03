@@ -39,17 +39,21 @@ export function AutomationsWorkspace() {
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-background">
       <header className="titlebar-drag flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <div className="titlebar-no-drag flex items-center gap-2">
+        <div className="flex items-center gap-2">
           {!sidebarOpen && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setSidebarOpen(true)}
-              aria-label={t('sidebar.expand', 'Expand Sidebar')}
-            >
-              <PanelLeft className="size-4" />
-            </Button>
+            <>
+              <div aria-hidden="true" className="traffic-light-pad hidden [.mac-window_&]:block" />
+              <Button
+                className="titlebar-no-drag"
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSidebarOpen(true)}
+                aria-label={t('sidebar.expand', 'Expand Sidebar')}
+              >
+                <PanelLeft className="size-4" />
+              </Button>
+            </>
           )}
           <Clock className="size-4 text-muted-foreground" />
           <h1 className="text-sm font-semibold text-foreground">
