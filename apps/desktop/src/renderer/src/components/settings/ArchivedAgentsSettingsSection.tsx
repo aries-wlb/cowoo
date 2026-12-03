@@ -1,7 +1,7 @@
 import type { Agent } from '@cowoo/shared'
 import { Archive, RefreshCw } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineLabel } from '@/components/agents/EngineLabel'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
@@ -27,57 +27,65 @@ export function ArchivedAgentsSettingsSection() {
   const daemon = useWorkspaceStore((state) => state.daemon)
   const projects = useWorkspaceStore((state) => state.projects)
   const [tab, setTab] = useState(GLOBAL_TAB)
-  const [agents, setAgents] = useState<Agent[]>([])
-  const [selected, setSelected] = useState<Agent | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [detailError, setDetailError] = useState('')
   const [refresh, setRefresh] = useState(0)
-  const activeTab = projects.some((project) => project.id === tab) ? tab : GLOBAL_TAB
-  const visibleAgents = agents.filter((agent) =>
-    activeTab === GLOBAL_TAB ? agent.scope === 'global' : agent.projectId === activeTab
+  const [list, setList] = useState({ agents: [] as Agent[], loading: false, error: '' })
+  const [detail, setDetail] = useState({ agent: null as Agent | null, busy: false, error: '' })
+  const closeDetail = () => setDetail({ agent: null, busy: false, error: '' })
+  const activeTab = projects.some((p) => p.id === tab) ? tab : GLOBAL_TAB
+  const visibleAgents = useMemo(
+    () =>
+      list.agents.filter((a) =>
+        activeTab === GLOBAL_TAB ? a.scope === 'global' : a.projectId === activeTab
+      ),
+    [list.agents, activeTab]
   )
 
   useEffect(() => {
     if (!daemon) return
     const request = new AbortController()
-    setLoading(true)
-    setError('')
+    setList((prev) => ({ ...prev, loading: true, error: '' }))
     void daemonFetch<{ agents: Agent[] }>(daemon, '/api/settings/archived-agents', {
       signal: request.signal
     })
       .then((result) => {
-        if (!request.signal.aborted) setAgents(result.agents)
+        if (!request.signal.aborted) {
+          setList({ agents: result.agents, loading: false, error: '' })
+        }
       })
       .catch(() => {
-        if (!request.signal.aborted)
-          setError(t('settings.archivedAgentsLoadError', 'Could not load archived agents.'))
-      })
-      .finally(() => {
-        if (!request.signal.aborted) setLoading(false)
+        if (!request.signal.aborted) {
+          setList((prev) => ({
+            ...prev,
+            loading: false,
+            error: t('settings.archivedAgentsLoadError', 'Could not load archived agents.')
+          }))
+        }
       })
     return () => request.abort()
-  }, [daemon, refresh, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-fetching when i18n t ref updates
+  }, [daemon, refresh])
 
   async function restore(agent: Agent) {
-    setBusy(true)
-    setDetailError('')
+    setDetail((prev) => ({ ...prev, busy: true, error: '' }))
     try {
       await useWorkspaceStore.getState().setAgentArchived(agent.id, false)
-      setAgents((previous) => previous.filter((item) => item.id !== agent.id))
-      setSelected(null)
+      setList((prev) => ({
+        ...prev,
+        agents: prev.agents.filter((item) => item.id !== agent.id)
+      }))
+      setDetail({ agent: null, busy: false, error: '' })
     } catch {
-      setDetailError(t('agent.restoreError', 'Could not restore this agent.'))
-    } finally {
-      setBusy(false)
+      setDetail((prev) => ({
+        ...prev,
+        busy: false,
+        error: t('agent.restoreError', 'Could not restore this agent.')
+      }))
     }
   }
 
   async function openHistory(agent: Agent) {
     if (!agent.projectId) return
-    setBusy(true)
-    setDetailError('')
+    setDetail((prev) => ({ ...prev, busy: true, error: '' }))
     try {
       const workspace = useWorkspaceStore.getState()
       await workspace.loadProjectChildren(agent.projectId)
@@ -85,15 +93,21 @@ export function ArchivedAgentsSettingsSection() {
         .getState()
         .threadsByProject[agent.projectId]?.find((item) => item.directAgentId === agent.id)
       if (!thread) {
-        setDetailError(t('agent.noDirectHistory', 'This agent has no direct chat history.'))
+        setDetail((prev) => ({
+          ...prev,
+          busy: false,
+          error: t('agent.noDirectHistory', 'This agent has no direct chat history.')
+        }))
         return
       }
       workspace.selectThread(agent.projectId, thread.id)
       useUiShellStore.getState().closeSettings()
     } catch {
-      setDetailError(t('agent.historyLoadError', 'Could not load direct chat history.'))
-    } finally {
-      setBusy(false)
+      setDetail((prev) => ({
+        ...prev,
+        busy: false,
+        error: t('agent.historyLoadError', 'Could not load direct chat history.')
+      }))
     }
   }
 
@@ -104,7 +118,7 @@ export function ArchivedAgentsSettingsSection() {
         <Button
           variant="secondary"
           size="sm"
-          disabled={loading || busy}
+          disabled={list.loading || detail.busy}
           onClick={() => setRefresh((value) => value + 1)}
         >
           <RefreshCw className="size-3.5" />
@@ -128,14 +142,14 @@ export function ArchivedAgentsSettingsSection() {
         </Tabs.List>
 
         <Tabs.Content key={activeTab} value={activeTab}>
-          {error ? (
+          {list.error ? (
             <p
               role="alert"
               className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive"
             >
-              {error}
+              {list.error}
             </p>
-          ) : loading ? (
+          ) : list.loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {t('files.loading', 'Loading…')}
             </p>
@@ -151,10 +165,7 @@ export function ArchivedAgentsSettingsSection() {
                   key={agent.id}
                   type="button"
                   className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/40 focus-visible:bg-muted/40"
-                  onClick={() => {
-                    setDetailError('')
-                    setSelected(agent)
-                  }}
+                  onClick={() => setDetail({ agent, busy: false, error: '' })}
                 >
                   <AgentAvatar agent={agent} size="sm" />
                   <span className="min-w-0">
@@ -170,34 +181,39 @@ export function ArchivedAgentsSettingsSection() {
         </Tabs.Content>
       </Tabs.Root>
 
-      {selected && (
-        <Dialog open onOpenChange={(open) => !open && !busy && setSelected(null)}>
-          <DialogContent showClose={!busy}>
+      {detail.agent && (
+        <Dialog open onOpenChange={(open) => !open && !detail.busy && closeDetail()}>
+          <DialogContent showClose={!detail.busy}>
             <div className="flex items-center gap-3 pr-8">
-              <AgentAvatar agent={selected} />
+              <AgentAvatar agent={detail.agent} />
               <div className="min-w-0">
-                <DialogTitle>{selected.name}</DialogTitle>
+                <DialogTitle>{detail.agent.name}</DialogTitle>
                 <DialogDescription>{t('agent.archived', 'Archived')}</DialogDescription>
               </div>
             </div>
-            <EngineLabel engine={selected.engine} className="text-xs text-muted-foreground" />
-            {selected.scopeSummary && <p className="mt-3 text-sm">{selected.scopeSummary}</p>}
-            {detailError && (
+            <EngineLabel engine={detail.agent.engine} className="text-xs text-muted-foreground" />
+            {detail.agent.scopeSummary && (
+              <p className="mt-3 text-sm">{detail.agent.scopeSummary}</p>
+            )}
+            {detail.error && (
               <p role="alert" className="mt-3 text-sm text-destructive">
-                {detailError}
+                {detail.error}
               </p>
             )}
             <DialogFooter>
-              {selected.projectId && (
+              {detail.agent.projectId && (
                 <Button
                   variant="outline"
-                  disabled={busy}
-                  onClick={() => void openHistory(selected)}
+                  disabled={detail.busy}
+                  onClick={() => detail.agent && void openHistory(detail.agent)}
                 >
                   {t('agent.viewDirectHistory', 'View direct chat')}
                 </Button>
               )}
-              <Button disabled={busy || loading} onClick={() => void restore(selected)}>
+              <Button
+                disabled={detail.busy || list.loading}
+                onClick={() => detail.agent && void restore(detail.agent)}
+              >
                 {t('agent.restore', 'Restore Agent')}
               </Button>
             </DialogFooter>

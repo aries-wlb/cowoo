@@ -18,9 +18,11 @@ export function SkillsSettingsSection() {
   const daemon = useWorkspaceStore((s) => s.daemon)
   const projects = useWorkspaceStore((s) => s.projects)
   const [activeTab, setActiveTab] = useState<string>(GLOBAL_TAB)
-  const [skills, setSkills] = useState<SkillCatalogEntry[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [list, setList] = useState<{
+    readonly skills: SkillCatalogEntry[]
+    readonly loading: boolean
+    readonly error: string | null
+  }>({ skills: [], loading: false, error: null })
   const [togglingPath, setTogglingPath] = useState<string | null>(null)
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
@@ -31,8 +33,7 @@ export function SkillsSettingsSection() {
   useEffect(() => {
     if (!daemon) return
     const abort = new AbortController()
-    setLoading(true)
-    setError(null)
+    setList((prev) => ({ ...prev, loading: true, error: null }))
     const params =
       resolvedTab === GLOBAL_TAB
         ? new URLSearchParams({ scope: 'user' })
@@ -43,36 +44,47 @@ export function SkillsSettingsSection() {
     })
       .then((entries) => {
         if (!abort.signal.aborted) {
-          setSkills(entries.map((item) => ({ ...item, enabled: item.enabled ?? true })))
-          setLoading(false)
+          setList({
+            skills: entries.map((item) => ({ ...item, enabled: item.enabled ?? true })),
+            loading: false,
+            error: null
+          })
         }
       })
       .catch((err) => {
         if (abort.signal.aborted) return
-        setError(
-          err instanceof Error
-            ? err.message
-            : t('settings.skillsLoadError', 'Failed to load skills')
-        )
-        setLoading(false)
+        setList((prev) => ({
+          ...prev,
+          loading: false,
+          error:
+            err instanceof Error
+              ? err.message
+              : t('settings.skillsLoadError', 'Failed to load skills')
+        }))
       })
     return () => abort.abort()
-  }, [daemon, resolvedTab, reloadNonce, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-fetching when i18n t ref updates
+  }, [daemon, resolvedTab, reloadNonce])
 
   const handleToggle = useCallback(
     async (path: string, enabled: boolean) => {
       if (!daemon) return
       setTogglingPath(path)
-      setSkills((prev) => prev.map((item) => (item.path === path ? { ...item, enabled } : item)))
+      const updateSkill = (nextEnabled: boolean) =>
+        setList((prev) => ({
+          ...prev,
+          skills: prev.skills.map((item) =>
+            item.path === path ? { ...item, enabled: nextEnabled } : item
+          )
+        }))
+      updateSkill(enabled)
       try {
         await daemonFetch<{ path: string; enabled: boolean }>(daemon, '/api/settings/skills', {
           method: 'PATCH',
           body: JSON.stringify({ path, enabled })
         })
       } catch {
-        setSkills((prev) =>
-          prev.map((item) => (item.path === path ? { ...item, enabled: !enabled } : item))
-        )
+        updateSkill(!enabled)
       } finally {
         setTogglingPath((current) => (current === path ? null : current))
       }
@@ -81,7 +93,7 @@ export function SkillsSettingsSection() {
   )
 
   const selectedSkill = selectedPath
-    ? (skills.find((item) => item.path === selectedPath) ?? null)
+    ? (list.skills.find((item) => item.path === selectedPath) ?? null)
     : null
 
   return (
@@ -91,10 +103,10 @@ export function SkillsSettingsSection() {
         <Button
           variant="secondary"
           size="sm"
-          disabled={loading}
+          disabled={list.loading}
           onClick={() => setReloadNonce((n) => n + 1)}
         >
-          <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
+          <RefreshCw className={cn('size-3.5', list.loading && 'animate-spin')} />
           <span>{t('settings.refreshClis', 'Refresh')}</span>
         </Button>
       }
@@ -121,19 +133,19 @@ export function SkillsSettingsSection() {
           ))}
         </Tabs.List>
 
-        {error && (
+        {list.error && (
           <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
+            {list.error}
           </div>
         )}
 
-        {!error && loading && skills.length === 0 && (
+        {!list.error && list.loading && list.skills.length === 0 && (
           <p className="py-8 text-center text-sm text-muted-foreground">
             {t('files.loading', 'Loading…')}
           </p>
         )}
 
-        {!error && !loading && skills.length === 0 && (
+        {!list.error && !list.loading && list.skills.length === 0 && (
           <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
             <Sparkles className="mb-2.5 size-6 text-muted-foreground/60" />
             <p className="text-sm font-medium text-foreground">
@@ -153,9 +165,9 @@ export function SkillsSettingsSection() {
           </div>
         )}
 
-        {skills.length > 0 && (
+        {list.skills.length > 0 && (
           <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {skills.map((skill) => (
+            {list.skills.map((skill) => (
               <div
                 key={skill.path}
                 className="flex items-center justify-between gap-4 px-4 py-3.5 transition hover:bg-muted/40"
