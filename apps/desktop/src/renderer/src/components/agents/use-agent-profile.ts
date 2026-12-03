@@ -1,21 +1,21 @@
 import {
-  readAvatarAppearance,
   type Agent,
+  type AvatarAppearance,
   type EngineKind,
   type TurnReasoning
 } from '@cowoo/shared'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
+import { useLatestCallback } from '@/lib/use-latest-callback'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import {
+  agentProfileReducer,
+  createInitialAgentProfileState,
+  type ProfileMemory
+} from './agent-profile-state'
 import { modelReasoningControl } from './model-reasoning'
-interface ProfileMemory {
-  agent: Agent
-  identityMd: string
-  memoryIndexMd: string
-  topics: string[]
-}
 
 export function useAgentProfile(projectId: string, agentId?: string) {
   const daemon = useWorkspaceStore((s) => s.daemon)
@@ -26,31 +26,29 @@ export function useAgentProfile(projectId: string, agentId?: string) {
     (s) => s.projects.find((p) => p.id === projectId)?.managerAgentId
   )
   const isManager = Boolean(agentId && managerId === agentId)
-  const [assignManager, setAssignManager] = useState(false)
   const engines = useEngineSettingsStore((s) => s.engines)
   const settings = useEngineSettingsStore((s) => s.engineSettings)
-  const enabled = engines.filter((e) => e.available && settings[e.engine]?.enabled)
-  const [name, setName] = useState(original?.name ?? '')
-  const [avatar, setAvatar] = useState(() => readAvatarAppearance(original?.config.avatar))
-  const [engine, setEngine] = useState<EngineKind | undefined>(original?.engine)
-  const options = engines.filter((e) => enabled.includes(e) || e.engine === original?.engine)
-  const selectedEngine = engine
-    ? options.find((option) => option.engine === engine)?.engine
+
+  const [state, dispatch] = useReducer(agentProfileReducer, undefined, () =>
+    createInitialAgentProfileState(original, !agentId)
+  )
+  const baseline = useRef<ProfileMemory | null>(null)
+
+  const enabled = useMemo(
+    () => engines.filter((e) => e.available && settings[e.engine]?.enabled),
+    [engines, settings]
+  )
+  const options = useMemo(
+    () => engines.filter((e) => enabled.includes(e) || e.engine === original?.engine),
+    [engines, enabled, original?.engine]
+  )
+  const selectedEngine = state.engine
+    ? options.find((option) => option.engine === state.engine)?.engine
     : enabled[0]?.engine
-  const [model, setModel] = useState<string | null>(original?.model ?? null)
-  const [reasoning, setReasoning] = useState<TurnReasoning | null>(original?.reasoning ?? null)
   const catalog = useEngineSettingsStore((s) =>
     selectedEngine ? s.modelCatalogs[selectedEngine] : undefined
   )
-  const [identity, setIdentity] = useState('')
-  const [memory, setMemory] = useState('')
-  const [topics, setTopics] = useState<string[]>([])
-  const [scope, setScope] = useState('')
-  const [ready, setReady] = useState(!agentId)
-  const [saving, setSaving] = useState(false)
-  const [archiveError, setArchiveError] = useState<'busy' | 'failed' | null>(null)
-  const [error, setError] = useState('')
-  const baseline = useRef<ProfileMemory | null>(null)
+
   useEffect(() => {
     if (!daemon || !agentId) return
     let active = true
@@ -58,36 +56,34 @@ export function useAgentProfile(projectId: string, agentId?: string) {
       .then((data) => {
         if (!active) return
         baseline.current = data
-        setName(data.agent.name)
-        setAvatar(readAvatarAppearance(data.agent.config.avatar))
-        setEngine(data.agent.engine)
-        setModel(data.agent.model)
-        setReasoning(data.agent.reasoning ?? null)
-        setIdentity(data.identityMd)
-        setMemory(data.memoryIndexMd)
-        setTopics(data.topics)
-        setScope(data.agent.scopeSummary)
-        setReady(true)
+        dispatch({ type: 'loaded', data })
       })
       .catch((e) => {
-        if (active) setError(String(e))
+        if (active) dispatch({ type: 'load_error', error: String(e) })
       })
     return () => {
       active = false
     }
   }, [daemon, agentId])
+
   const close = useUiShellStore((s) => s.closeAgentEditor)
-  async function save(welcomeMessage: string) {
-    if (!daemon || !ready || saving || !selectedEngine) return
-    setSaving(true)
-    setError('')
-    setArchiveError(null)
+
+  const save = useLatestCallback(async (welcomeMessage: string) => {
+    if (!daemon || !state.ready || state.saving || !selectedEngine) return
+    dispatch({ type: 'submit_start' })
     try {
       const workspace = useWorkspaceStore.getState()
-      const fields = { name: name.trim(), avatar, engine: selectedEngine, model, reasoning }
+      const fields = {
+        name: state.name.trim(),
+        avatar: state.avatar,
+        engine: selectedEngine,
+        model: state.model,
+        reasoning: state.reasoning
+      }
       if (!agentId) {
         const { thread } = await workspace.createAgent(projectId, { ...fields, welcomeMessage })
         workspace.selectThread(projectId, thread.id)
+        dispatch({ type: 'submit_done' })
         close()
         return
       }
@@ -98,96 +94,129 @@ export function useAgentProfile(projectId: string, agentId?: string) {
       workspace.upsertAgent(agent)
       const before = baseline.current
       const patch = {
-        ...(identity !== (before?.identityMd ?? '') && { identityMd: identity }),
-        ...(memory !== (before?.memoryIndexMd ?? '') && { memoryIndexMd: memory }),
-        ...(scope !== (before?.agent.scopeSummary ?? '') && { scopeSummary: scope })
+        ...(state.identity !== (before?.identityMd ?? '') && { identityMd: state.identity }),
+        ...(state.memory !== (before?.memoryIndexMd ?? '') && { memoryIndexMd: state.memory }),
+        ...(state.scope !== (before?.agent.scopeSummary ?? '') && { scopeSummary: state.scope })
       }
+      let nextTopics: string[] | undefined
       if (Object.keys(patch).length) {
         const data = await daemonFetch<ProfileMemory>(daemon, `/api/agents/${agent.id}/memory`, {
           method: 'PUT',
           body: JSON.stringify(patch)
         })
         baseline.current = data
-        setTopics(data.topics)
+        nextTopics = data.topics
         workspace.upsertAgent(data.agent)
       }
-      if (assignManager && !isManager)
+      if (state.assignManager && !isManager) {
         await workspace.updateProject(projectId, { managerAgentId: agent.id })
+      }
       if (!agent.projectId) await workspace.loadProjectChildren(projectId)
+      dispatch({ type: 'submit_done', topics: nextTopics })
       close()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setSaving(false)
+      dispatch({ type: 'submit_error', error: e instanceof Error ? e.message : String(e) })
     }
-  }
-  async function archive() {
-    if (!agentId || saving) return
-    setSaving(true)
-    setError('')
-    setArchiveError(null)
+  })
+
+  const archive = useLatestCallback(async () => {
+    if (!agentId || state.saving) return
+    dispatch({ type: 'submit_start' })
     try {
       await useWorkspaceStore.getState().setAgentArchived(agentId, true)
+      dispatch({ type: 'submit_done' })
       close()
     } catch (failure) {
-      setArchiveError(
-        failure instanceof DaemonRequestError && failure.status === 409 ? 'busy' : 'failed'
-      )
-    } finally {
-      setSaving(false)
+      dispatch({
+        type: 'submit_error',
+        archiveError:
+          failure instanceof DaemonRequestError && failure.status === 409 ? 'busy' : 'failed'
+      })
     }
-  }
+  })
 
-  const effectiveCatalog =
-    catalog && selectedEngine
-      ? {
-          ...catalog,
-          defaultModel: settings[selectedEngine]?.defaultModel ?? catalog.defaultModel
-        }
-      : catalog
+  const effectiveCatalog = useMemo(
+    () =>
+      catalog && selectedEngine
+        ? {
+            ...catalog,
+            defaultModel: settings[selectedEngine]?.defaultModel ?? catalog.defaultModel
+          }
+        : catalog,
+    [catalog, selectedEngine, settings]
+  )
+
+  const setAssignManager = useCallback(
+    (assignManager: boolean) => dispatch({ type: 'patch', patch: { assignManager } }),
+    []
+  )
+  const setName = useCallback((name: string) => dispatch({ type: 'patch', patch: { name } }), [])
+  const setAvatar = useCallback(
+    (avatar: AvatarAppearance) => dispatch({ type: 'patch', patch: { avatar } }),
+    []
+  )
+  const selectEngine = useCallback(
+    (next: EngineKind) =>
+      dispatch({ type: 'patch', patch: { engine: next, model: null, reasoning: null } }),
+    []
+  )
+  const selectModel = useCallback(
+    (value: string | null) =>
+      dispatch({
+        type: 'patch',
+        patch: { engine: selectedEngine, model: value, reasoning: null }
+      }),
+    [selectedEngine]
+  )
+  const setReasoning = useCallback(
+    (reasoning: TurnReasoning | null) => dispatch({ type: 'patch', patch: { reasoning } }),
+    []
+  )
+  const setIdentity = useCallback(
+    (identity: string) => dispatch({ type: 'patch', patch: { identity } }),
+    []
+  )
+  const setMemory = useCallback(
+    (memory: string) => dispatch({ type: 'patch', patch: { memory } }),
+    []
+  )
+  const setScope = useCallback((scope: string) => dispatch({ type: 'patch', patch: { scope } }), [])
+
   return {
     original,
     isManager,
-    assignManager,
+    assignManager: state.assignManager,
     setAssignManager,
     archive,
-    archiveError,
-    name,
+    archiveError: state.archiveError,
+    name: state.name,
     setName,
-    avatar,
+    avatar: state.avatar,
     setAvatar,
     selectedEngine,
-    selectEngine: (next: EngineKind) => {
-      setEngine(next)
-      setModel(null)
-      setReasoning(null)
-    },
+    selectEngine,
     options,
-    model,
-    selectModel: (value: string | null) => {
-      setEngine(selectedEngine)
-      setModel(value)
-      setReasoning(null)
-    },
+    model: state.model,
+    selectModel,
     modelReasoning: modelReasoningControl(
       selectedEngine,
-      model,
+      state.model,
       effectiveCatalog,
-      reasoning,
+      state.reasoning,
       [selectedEngine ? settings[selectedEngine]?.defaultReasoning : undefined],
       setReasoning
     ),
     catalog: effectiveCatalog,
-    identity,
+    identity: state.identity,
     setIdentity,
-    memory,
+    memory: state.memory,
     setMemory,
-    topics,
-    scope,
+    topics: state.topics,
+    scope: state.scope,
     setScope,
-    ready,
-    saving,
-    error,
+    ready: state.ready,
+    saving: state.saving,
+    error: state.error,
     close,
     save
   }
