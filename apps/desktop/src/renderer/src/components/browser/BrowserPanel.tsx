@@ -22,19 +22,25 @@ interface BrowserPanelProps {
   readonly occluded: boolean
 }
 
+type BrowserDialog = 'downloads' | 'cookies' | 'history' | 'clearData'
+
+interface BrowserFindState {
+  readonly open: boolean
+  readonly query: string
+  readonly active: number
+  readonly total: number
+}
+
+const CLOSED_FIND: BrowserFindState = { open: false, query: '', active: 0, total: 0 }
+
 export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null)
   const [pickingElement, setPickingElement] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [findOpen, setFindOpen] = useState(false)
-  const [findQuery, setFindQuery] = useState('')
-  const [findMatches, setFindMatches] = useState({ active: 0, total: 0 })
-  const [downloadsOpen, setDownloadsOpen] = useState(false)
-  const [importCookiesOpen, setImportCookiesOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [clearDataOpen, setClearDataOpen] = useState(false)
+  const [find, setFind] = useState<BrowserFindState>(CLOSED_FIND)
+  const [activeDialog, setActiveDialog] = useState<BrowserDialog | null>(null)
 
   const liveState = useBrowserStore((s) => s.tabStates[tab.tabId])
   const globalOccluded = useIsBrowserOccluded()
@@ -57,7 +63,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
     if (!browserApi) return
     return browserApi.onFindResult((result) => {
       if (result.tabId === tab.tabId) {
-        setFindMatches({ active: result.activeMatchOrdinal, total: result.matches })
+        setFind((prev) => ({ ...prev, active: result.activeMatchOrdinal, total: result.matches }))
       }
     })
   }, [browserApi, tab.tabId])
@@ -138,11 +144,12 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   }
 
   function handleCloseFind() {
-    setFindOpen(false)
-    setFindQuery('')
-    setFindMatches({ active: 0, total: 0 })
+    setFind(CLOSED_FIND)
     void browserApi?.stopFindInPage(tab.tabId)
   }
+
+  const dialogOpenChange = (dialog: BrowserDialog) => (open: boolean) =>
+    setActiveDialog(open ? dialog : null)
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-background">
@@ -164,15 +171,15 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
             zoomFactor={zoomFactor}
             devicePreset={devicePreset}
             onOpenChange={setMenuOpen}
-            onFindInPage={() => setFindOpen(true)}
+            onFindInPage={() => setFind((prev) => ({ ...prev, open: true }))}
             onPrint={() => void browserApi?.print(tab.tabId)}
             onChangeZoom={(next) => void browserApi?.setZoom(tab.tabId, next)}
             onSelectDevicePreset={(preset) => void browserApi?.setDevicePreset(tab.tabId, preset)}
             onCaptureScreenshot={() => void handleCaptureScreenshot()}
-            onOpenImportCookies={() => setImportCookiesOpen(true)}
-            onOpenDownloads={() => setDownloadsOpen(true)}
-            onOpenHistory={() => setHistoryOpen(true)}
-            onOpenClearData={() => setClearDataOpen(true)}
+            onOpenImportCookies={() => setActiveDialog('cookies')}
+            onOpenDownloads={() => setActiveDialog('downloads')}
+            onOpenHistory={() => setActiveDialog('history')}
+            onOpenClearData={() => setActiveDialog('clearData')}
             onOpenSettings={() => {
               const shell = useUiShellStore.getState()
               shell.selectSettingsSection('browser')
@@ -181,17 +188,17 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
           />
         }
       />
-      {findOpen && (
+      {find.open && (
         <BrowserFindBar
-          query={findQuery}
-          activeMatch={findMatches.active}
-          totalMatches={findMatches.total}
+          query={find.query}
+          activeMatch={find.active}
+          totalMatches={find.total}
           onChangeQuery={(next) => {
-            setFindQuery(next)
+            setFind((prev) => ({ ...prev, query: next }))
             void browserApi?.findInPage(tab.tabId, next, { forward: true, findNext: false })
           }}
           onFindNext={(forward) => {
-            void browserApi?.findInPage(tab.tabId, findQuery, { forward, findNext: true })
+            void browserApi?.findInPage(tab.tabId, find.query, { forward, findNext: true })
           }}
           onClose={handleCloseFind}
         />
@@ -211,10 +218,22 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
         )}
       </div>
 
-      <BrowserDownloadsDialog open={downloadsOpen} onOpenChange={setDownloadsOpen} />
-      <ChromeCookieImportDialog open={importCookiesOpen} onOpenChange={setImportCookiesOpen} />
-      <BrowserHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
-      <BrowserClearDataDialog open={clearDataOpen} onOpenChange={setClearDataOpen} />
+      <BrowserDownloadsDialog
+        open={activeDialog === 'downloads'}
+        onOpenChange={dialogOpenChange('downloads')}
+      />
+      <ChromeCookieImportDialog
+        open={activeDialog === 'cookies'}
+        onOpenChange={dialogOpenChange('cookies')}
+      />
+      <BrowserHistoryDialog
+        open={activeDialog === 'history'}
+        onOpenChange={dialogOpenChange('history')}
+      />
+      <BrowserClearDataDialog
+        open={activeDialog === 'clearData'}
+        onOpenChange={dialogOpenChange('clearData')}
+      />
     </div>
   )
 }
