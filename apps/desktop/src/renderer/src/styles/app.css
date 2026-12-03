@@ -68,7 +68,7 @@
 :root {
   --app-header-height: 38px;
   --radius: 0.625rem;
-  --ui-type-scale: 1;
+  --ui-type-scale: calc(13 / 14);
   --content-size: 14px;
   --system-mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
   --code-font: var(--system-mono);

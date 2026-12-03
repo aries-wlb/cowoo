@@ -48,7 +48,7 @@ export function useDocumentTheme() {
     (stored) => CODE_THEMES.find((value) => value === stored) ?? 'auto'
   )
   const [codeFont, setCodeFont] = usePreference('cowoo.codeFontFamily', (v) => v ?? '')
-  const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 14)
+  const [fontSize, setFontSize] = useFontSize('cowoo.fontSize', 13)
   const [contentSize, setContentSize] = useFontSize('cowoo.contentSize', 14)
   const [codeSize, setCodeSize] = useFontSize('cowoo.codeSize', 12)
   const [smoothing, setSmoothing] = usePreference('cowoo.fontSmoothing', (v) => v !== 'false')
