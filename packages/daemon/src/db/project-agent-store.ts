@@ -1,4 +1,9 @@
-import { ENGINE_PRESETS, type Agent, type CreateAgentInput } from '@cowoo/shared'
+import {
+  ENGINE_PRESETS,
+  type Agent,
+  type CreateManagedAgentInput,
+  type CreateAgentInput
+} from '@cowoo/shared'
 import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,34 +28,45 @@ export function listProjectAgents(
   return rows.map(rowToAgent)
 }
 
-export function createManagedAgent(
+export function createManagedAgents(
   db: DatabaseSync,
   paths: CowooPaths,
   memoryStore: AgentMemoryStore,
-  input: CreateAgentInput & { scope: 'project'; projectId: string },
-  scopeSummary: string,
-  identityMd: string
-): Agent {
-  let agent: Agent | undefined
+  projectId: string,
+  manager: Agent,
+  definitions: readonly CreateManagedAgentInput[]
+): Agent[] {
+  const agents: Agent[] = []
   try {
     return withTransaction(db, () => {
-      if (
-        listProjectAgents(db, input.projectId, true).some(
-          (item) => item.name.toLowerCase() === input.name.toLowerCase()
+      const names = new Set(
+        listProjectAgents(db, projectId, true).map((agent) => agent.name.toLowerCase())
+      )
+      for (const definition of definitions) {
+        const name = definition.name.toLowerCase()
+        if (names.has(name))
+          throw new Error(`An agent named "${definition.name}" already exists in this project.`)
+        names.add(name)
+        const agent = insertAgent(
+          db,
+          {
+            scope: 'project',
+            projectId,
+            name: definition.name,
+            engine: definition.engine ?? manager.engine,
+            model: definition.model,
+            config: {}
+          },
+          definition.scope_summary
         )
-      ) {
-        throw new Error(`An agent named "${input.name}" already exists in this project.`)
+        agents.push(agent)
+        memoryStore.writeIdentity(agent, definition.identity_md)
       }
-      agent = insertAgent(db, input, scopeSummary)
-      memoryStore.writeIdentity(agent, identityMd)
-      return agent
+      return agents
     })
   } catch (error) {
-    if (agent)
-      rmSync(join(projectAgentsDir(paths, input.projectId), agent.id), {
-        recursive: true,
-        force: true
-      })
+    for (const agent of agents)
+      rmSync(join(projectAgentsDir(paths, projectId), agent.id), { recursive: true, force: true })
     throw error
   }
 }

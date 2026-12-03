@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   buildAgentPairKey,
-  CreateManagedAgentInputSchema,
+  CreateAgentToolInputSchema,
   type CreateManagedAgentInput,
   type Agent,
   type HandoffEvent,
@@ -48,7 +48,7 @@ export interface CowooMcpExecutorDeps {
   readonly onSetThreadTitle?: (caller: CowooMcpCallerContext, title: string) => boolean
   readonly onHandoffQueued?: (handoff: HandoffEvent) => void
   readonly onIdentityUpdated?: (agentId: string, scopeSummary: string) => void
-  readonly onCreateAgent?: (manager: Agent, input: CreateManagedAgentInput) => Agent
+  readonly onCreateAgents?: (manager: Agent, definitions: CreateManagedAgentInput[]) => Agent[]
   readonly onSetupThreadWorktree?: (input: {
     readonly projectId: string
     readonly threadId: string
@@ -277,24 +277,25 @@ export function executeCowooMcpTool(
             )
         `)
           .get(caller.projectId, caller.threadId, caller.sourceMessageId, callerAgent.id)
-        if (!activeTurn || !deps.onCreateAgent) {
+        if (!activeTurn || !deps.onCreateAgents) {
           return textResult(
             'Agent creation requires an active coordinator turn responding to the user in this project.',
             true
           )
         }
-        const parsed = CreateManagedAgentInputSchema.safeParse(rawArgs)
+        const parsed = CreateAgentToolInputSchema.safeParse(rawArgs)
         if (!parsed.success) return textResult(`Invalid arguments: ${parsed.error.message}`, true)
-        const agent = deps.onCreateAgent(callerAgent, parsed.data)
-        return textResult(
-          JSON.stringify({
-            id: agent.id,
-            name: agent.name,
-            engine: agent.engine,
-            model: agent.model,
-            scopeSummary: agent.scopeSummary
-          })
-        )
+        const definitions = 'agents' in parsed.data ? parsed.data.agents : [parsed.data]
+        const agents = deps
+          .onCreateAgents(callerAgent, definitions)
+          .map(({ id, name, engine, model, scopeSummary }) => ({
+            id,
+            name,
+            engine,
+            model,
+            scopeSummary
+          }))
+        return textResult(JSON.stringify('agents' in parsed.data ? { agents } : agents[0]))
       }
 
       case COWOO_MCP_TOOL_NAMES.setupThreadWorktree: {

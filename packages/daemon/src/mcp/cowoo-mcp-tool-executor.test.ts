@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hono } from 'hono'
@@ -273,6 +273,25 @@ describe('Cowoo MCP tool executor', () => {
       })
       expect(memoryStore.readIdentity(agent)).toBe(args.identity_md)
       expect(events).toEqual([{ kind: 'agent_updated', agent }])
+      const batch = (agents: unknown[]) =>
+        request('call', { caller, name: 'create_agent', arguments: { agents } })
+      const definitions = [
+        { ...args, name: 'Docs' },
+        { ...args, name: 'Reviewer', engine: 'codex', model: 'custom' }
+      ]
+      const directory = join(paths.projectsDir, project.id, 'agents')
+      const before = readdirSync(directory)
+      expect((await batch([definitions[0], { ...args, name: 'docs' }])).isError).toBe(true)
+      expect((await batch([])).isError).toBe(true)
+      expect(readdirSync(directory)).toEqual(before)
+      expect(events).toHaveLength(1)
+      const result = await batch(definitions)
+      expect(result.isError).toBe(false)
+      expect(JSON.parse(result.content[0].text).agents).toMatchObject([
+        { name: 'Docs', engine: builtin.engine },
+        { name: 'Reviewer', engine: 'codex', model: 'custom' }
+      ])
+      expect(events).toHaveLength(3)
     } finally {
       cowooDb.close()
     }

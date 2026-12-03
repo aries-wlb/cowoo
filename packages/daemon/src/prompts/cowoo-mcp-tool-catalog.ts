@@ -1,4 +1,4 @@
-import { CreateManagedAgentInputSchema } from '@cowoo/shared'
+import { CreateAgentBatchInputSchema, CreateManagedAgentInputSchema } from '@cowoo/shared'
 import { z } from 'zod'
 import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 
@@ -128,8 +128,11 @@ export const BASE_COWOO_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
 export const CREATE_AGENT_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
   name: COWOO_MCP_TOOL_NAMES.createAgent,
   description:
-    'Create a teammate in the current project when requested by the user. Provide a distinct name, a short roster scope_summary, and a Markdown identity_md describing responsibilities. The engine defaults to your engine and the model defaults to the selected engine’s configured model.',
-  inputSchema: z.toJSONSchema(CreateManagedAgentInputSchema, { io: 'input' })
+    'Create approved teammates in the current project. Supply one definition directly, or pass an agents array containing the entire team in one call. Each definition needs a distinct name, scope_summary and identity_md. The engine defaults to your engine and the model defaults to the selected engine’s configured model.',
+  inputSchema: z.toJSONSchema(
+    CreateManagedAgentInputSchema.partial().extend(CreateAgentBatchInputSchema.partial().shape),
+    { io: 'input' }
+  )
 }
 
 export const WORKTREE_COWOO_MCP_TOOL: CowooMcpToolDefinition = {

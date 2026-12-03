@@ -174,6 +174,14 @@ export const CreateManagedAgentInputSchema = CreateAgentInputSchema.pick({
   .strict()
 export type CreateManagedAgentInput = z.output<typeof CreateManagedAgentInputSchema>
 
+export const CreateAgentBatchInputSchema = z
+  .object({ agents: z.array(CreateManagedAgentInputSchema).min(1) })
+  .strict()
+export const CreateAgentToolInputSchema = z.union([
+  CreateManagedAgentInputSchema,
+  CreateAgentBatchInputSchema
+])
+
 export const EngineProbeStatusSchema = z.object({
   engine: EngineKindSchema,
   transport: TransportKindSchema,

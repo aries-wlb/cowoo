@@ -1,4 +1,4 @@
-import { createManagedAgent, insertAgent, listProjectAgents } from './project-agent-store.js'
+import { insertAgent, listProjectAgents } from './project-agent-store.js'
 import { assertUniqueProject } from './project-conflict.js'
 import { listArchivedAgents, setAgentArchived } from './agent-archive-store.js'
 import { randomUUID } from 'node:crypto'
@@ -206,21 +206,6 @@ export class ProjectRepository {
 
   createAgent(input: CreateAgentInput): Agent {
     return insertAgent(this.db, input)
-  }
-
-  createManagedAgent(
-    input: CreateAgentInput & { scope: 'project'; projectId: string },
-    scopeSummary: string,
-    identityMd: string
-  ): Agent {
-    return createManagedAgent(
-      this.db,
-      this.paths,
-      this.memoryStore,
-      input,
-      scopeSummary,
-      identityMd
-    )
   }
 
   createAgentWithWelcome(

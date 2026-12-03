@@ -179,7 +179,7 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
   * Memory (all agents, sandboxed): `update_identity`, `write_memory`, `read_memory`, `list_memories`, `delete_memory`
   * Collaboration (all agents): `handoff_to_agent`
   * Built-in project coordinator: `setup_thread_worktree`, `create_agent`
-    * `create_agent` requires an active coordinator turn in the current project preceded by a user message in the same thread, which excludes the automatic familiarization turn. It accepts `name`, `scope_summary`, `identity_md`, optional `engine`, and optional `model`. It creates a project-scoped agent with an identity, rejects duplicate names in the project roster, and broadcasts `agent_updated`. With no engine specified it uses the coordinator's engine.
+    * `create_agent` requires an active coordinator turn in the current project preceded by a user message in the same thread, which excludes the automatic familiarization turn. It accepts `name`, `scope_summary`, `identity_md`, optional `engine`, and optional `model`. The same tool accepts `{ agents: [definition, ...] }` to create a team atomically. The batch response contains an `agents` array in request order. An invalid definition, conflicting name, or identity-write failure leaves the roster unchanged. The single-definition form returns one agent as before. Each definition creates a project-scoped agent with an identity, rejects duplicate names in the project roster, and broadcasts `agent_updated`. With no engine specified it uses the coordinator's engine.
 
 ---
 

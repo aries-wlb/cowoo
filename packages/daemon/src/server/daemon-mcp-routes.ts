@@ -2,6 +2,7 @@ import type { DaemonWsEvent } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Hono } from 'hono'
 import { z } from 'zod'
+import { createManagedAgents } from '../db/project-agent-store.js'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
 import { executeBrowserMcpTool, listBrowserMcpTools } from '../mcp/browser-mcp-tools.js'
@@ -85,21 +86,17 @@ export function registerMcpRoutes(
             broadcast({ kind: 'agent_updated', agent: updatedAgent })
           }
         },
-        onCreateAgent: (manager, input) => {
-          const agent = repository.createManagedAgent(
-            {
-              scope: 'project',
-              projectId: parsed.data.caller.projectId,
-              name: input.name,
-              engine: input.engine ?? manager.engine,
-              model: input.model,
-              config: {}
-            },
-            input.scope_summary,
-            input.identity_md
+        onCreateAgents: (manager, definitions) => {
+          const agents = createManagedAgents(
+            db,
+            paths,
+            memoryStore,
+            parsed.data.caller.projectId,
+            manager,
+            definitions
           )
-          broadcast({ kind: 'agent_updated', agent })
-          return agent
+          for (const agent of agents) broadcast({ kind: 'agent_updated', agent })
+          return agents
         },
         onSetupThreadWorktree: ({ projectId, threadId, repos, branchName }) => {
           const project = repository.getProjectById(projectId)
