@@ -10,7 +10,9 @@ export function SettingsSection({ title, headerAction, children }: SettingsSecti
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
-        <h2 className="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+        <h2 className="flex min-h-7 items-center text-xl font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
         {headerAction}
       </div>
       <div className="space-y-6">{children}</div>
