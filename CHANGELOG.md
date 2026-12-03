@@ -2,6 +2,38 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.3] - 2026-12-04
+
+Changes since `v0.9.2`:
+
+### Features
+
+- **desktop:** show agent engine icons and details (3852de9)
+- **desktop:** add searchable model picker and thinking level selection (342956e)
+- **daemon:** rename default manager to Lead and default direct chats to local mode (c7e8994, d4520c8)
+- **workspace:** enforce single-folder local mode, git-only worktree mode, and `workspace-0` layout (4395d63, deda7f8)
+
+### Bug Fixes
+
+- **desktop:** distinguish unread thread icon from active selection (41b1fc3)
+- **desktop:** vertically center select item and trigger content (3d4cde3)
+- **desktop:** omit agent mentions in direct chats (23ad73d)
+- **desktop:** preserve streaming state and trace folds across thread switches (82262f7)
+- **desktop:** position sidebar agent popovers to the right (844197e)
+- **shared:** fall back to `full-access` when `autoApprove` is enabled without `auto` mode (183285b)
+
+### Performance & Refactoring
+
+- **desktop:** coalesce timeline scroll frames and memoize message text renderer (b7cc4be)
+- **desktop:** isolate composer mention picker state from caret updates (03005ae)
+- **desktop:** consolidate state with `useReducer` and memoization across `useAgentProfile`, `AutomationEditorDialog`, `BrowserPanel`, settings, and dialogs (84a42f2..997464e)
+
+### Styling
+
+- **desktop:** simplify inline agent mention styling (18a8db3)
+- **desktop:** redesign approval card with destructive deny and localized labels (96efe90, 8e0e43e)
+- **desktop:** soften markdown `hr` border and stop linking bare filenames (d2811c2)
+
 ## [v0.9.2] - 2026-12-03
 
 Changes since `v0.9.1`:

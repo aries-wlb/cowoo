@@ -1,6 +1,6 @@
 {
   "name": "@cowoo/desktop",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "description": "A local multi-agents collaborative development environment for AI-native developers.",
   "author": "Cowoo",
