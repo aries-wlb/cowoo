@@ -199,6 +199,13 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         )
         client.notify('initialized')
 
+        const workspaceOptions = {
+          cwd: input.cwd,
+          approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request',
+          sandbox: 'workspace-write',
+          // Local multi-repo mounts can point outside the symlink workspace.
+          config: { 'sandbox_workspace_write.writable_roots': input.workspaceMountPaths ?? [] }
+        }
         let threadId = input.resumeHandle?.nativeSessionId ?? ''
         let nativeTitle: string | null | undefined
         let resumed = false
@@ -208,9 +215,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
               'thread/resume',
               {
                 threadId,
-                cwd: input.cwd,
-                developerInstructions: input.systemContext,
-                approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request'
+                ...workspaceOptions,
+                developerInstructions: input.systemContext
               },
               input.signal
             )) as {
@@ -230,8 +236,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           const started = (await client.request(
             'thread/start',
             {
-              cwd: input.cwd,
-              approvalPolicy: input.autoApprovePermissions ? 'never' : 'on-request',
+              ...workspaceOptions,
               ...(input.model ? { model: input.model } : {}),
               ...(input.systemContext.trim().length > 0
                 ? { developerInstructions: input.systemContext }

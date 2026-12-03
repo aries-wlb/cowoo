@@ -31,6 +31,7 @@ export interface CowooMcpEndpoint {
 export interface AgentTurnInput {
   readonly turnKey?: string
   readonly engine: EngineKind
+  readonly workspaceMountPaths?: readonly string[]
   readonly singleMountName?: string
   readonly cwd: string
   readonly prompt: string

@@ -70,6 +70,7 @@ export function buildThreadTurnInput(
     turnKey: `${thread.id}:${agent.id}:${params.agentMessage.id}`,
     engine: agent.engine,
     cwd,
+    workspaceMountPaths: mounts.map((mount) => mount.path),
     singleMountName: singleMount?.name,
     prompt,
     ...(params.images?.length ? { images: params.images } : {}),

@@ -192,11 +192,13 @@ it('selects cwd and describes the current mounts as a project and its worktrees 
     expect(build().cwd).toBe(first)
     repository.updateProject(project.id, { repoPaths: [first, second] })
     const multi = build()
+    expect(multi.workspaceMountPaths).toEqual([first, second])
     expect(multi.cwd).toBe(empty.cwd)
     for (const mount of repository.getProjectById(project.id)!.repos)
       expect(multi.systemContext).toContain(`./${mount.name}/ -> ${mount.path}`)
     const isolated = build({ ...thread, workspaceMode: 'worktree', worktrees: [] })
     expect(isolated.systemContext).not.toContain(first)
+    expect(isolated.workspaceMountPaths).toEqual([])
     expect(isolated.cwd).not.toBe(multi.cwd)
     expect(existsSync(isolated.cwd)).toBe(true)
     const path = join(isolated.cwd, 'api')
@@ -205,8 +207,8 @@ it('selects cwd and describes the current mounts as a project and its worktrees 
         ...thread,
         workspaceMode: 'worktree',
         worktrees: [{ repoName: 'api', branch: 'feature', path }]
-      }).cwd
-    ).toBe(path)
+      })
+    ).toMatchObject({ cwd: path, workspaceMountPaths: [path] })
     repository.updateProject(project.id, { repoPaths: [second] })
     expect(build().cwd).toBe(second)
   } finally {
