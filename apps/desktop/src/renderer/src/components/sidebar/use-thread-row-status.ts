@@ -9,7 +9,6 @@ import { useWorkspaceStore } from '@/state/workspace-store'
 
 export function useThreadRowStatus(thread: Thread) {
   const { t } = useTranslation()
-  const daemon = useWorkspaceStore((s) => s.daemon)
   const unread = useUnreadCompletion(thread.id, thread.lastCompletedAt)
   const awaitingReply = useThreadInteractionsStore((s) =>
     Boolean(s.interactionsByThread[thread.id]?.length)
@@ -35,8 +34,9 @@ export function useThreadRowStatus(thread: Thread) {
         ? t('sidebar.unreadReply')
         : undefined
   useEffect(() => {
+    const daemon = useWorkspaceStore.getState().daemon
     if (daemon && thread.status === 'running')
       void useThreadInteractionsStore.getState().loadInteractions(daemon, thread.id)
-  }, [daemon, thread.id, thread.status])
+  }, [thread.id, thread.status])
   return { RowIcon, running, highlight, iconLabel }
 }
