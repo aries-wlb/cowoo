@@ -99,6 +99,7 @@ export function defaultAgentPermission(
   if (!autoApprove) return 'ask'
   const modes = agentPermissionModes(engine)
   if (modes.includes('auto')) return 'auto'
+  if (modes.includes('full-access')) return 'full-access'
   if (modes.includes('accept-edits')) return 'accept-edits'
   return 'ask'
 }
