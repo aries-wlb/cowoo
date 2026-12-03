@@ -98,6 +98,24 @@ function prepareMacosDevBundle() {
 }
 
 const env = { ...process.env }
+// Dev Electron spawns packages/daemon/dist, so build it before launch and keep it compiling.
+const repoRoot = resolve(desktopRoot, '../..')
+const tscPackages = ['--filter', '@cowoo/shared', '--filter', '@cowoo/daemon']
+execFileSync('pnpm', [...tscPackages, 'run', 'build'], { cwd: repoRoot, stdio: 'inherit' })
+const tscWatch = spawn(
+  'pnpm',
+  [
+    ...tscPackages,
+    '--parallel',
+    'exec',
+    'tsc',
+    '-p',
+    'tsconfig.json',
+    '--watch',
+    '--preserveWatchOutput'
+  ],
+  { cwd: repoRoot, stdio: 'inherit' }
+)
 // Resolving Electron through its entry point downloads the runtime on first launch.
 env['ELECTRON_EXEC_PATH'] ||= require('electron')
 if (process.platform === 'darwin') {
@@ -115,6 +133,7 @@ const child = spawn(electronViteBin, ['dev', ...process.argv.slice(2)], {
 })
 
 child.on('exit', (code, signal) => {
+  tscWatch.kill('SIGTERM')
   if (signal) {
     process.kill(process.pid, signal)
     return
