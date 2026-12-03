@@ -21,6 +21,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const { t } = useTranslation()
 
   // Scope subscriptions strictly to this project so sibling branches never re-render.
+  const isChatView = useUiShellStore((s) => s.workspaceView === 'chat')
   const expanded = useWorkspaceStore((s) => s.expandedProjectIds.has(project.id))
   const isActiveProject = useWorkspaceStore((s) => s.activeProjectId === project.id)
   const activeThreadId = useWorkspaceStore((s) =>
@@ -115,7 +116,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
-              activeId={activeDirectAgentId}
+              activeId={isChatView ? activeDirectAgentId : null}
             />
             <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground">
               <span>{t('agent.tasks')}</span>
@@ -143,7 +144,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                   <SidebarThreadItem
                     key={thread.id}
                     thread={thread}
-                    active={thread.id === activeThreadId}
+                    active={isChatView && thread.id === activeThreadId}
                   />
                 ))}
               </ul>
