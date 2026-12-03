@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
+import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/class-names'
 import { useAutomationsStore } from '@/state/automations-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
@@ -67,6 +68,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
             )}
           </button>
 
+          <Separator />
           <SidebarProjectTree />
         </div>
 
