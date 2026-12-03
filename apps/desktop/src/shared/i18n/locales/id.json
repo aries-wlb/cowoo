@@ -164,7 +164,9 @@
     "copyMarkdown": "Salin Markdown",
     "copiedMarkdown": "Disalin",
     "branchFromMessage": "Buat cabang ke thread baru",
-    "emptyThreadHint": "Sebut @agent untuk mulai berkolaborasi, atau referensikan file dan tab browser dengan @."
+    "emptyThreadHint": "Sebut @agent untuk mulai berkolaborasi, atau referensikan file dan tab browser dengan @.",
+    "stopTurn": "Hentikan respons {{name}} saat ini",
+    "stopTurnFailed": "Gagal menghentikan respons ini."
   },
   "handoff": {
     "confirmTitle": "Penyerahan tugas dijeda untuk konfirmasi",

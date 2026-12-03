@@ -18,6 +18,13 @@ export interface ActiveTurnRecord {
   steered: boolean
 }
 
+export function abortActiveTurn(entry: ActiveTurnRecord | undefined, threadId: string): boolean {
+  if (!entry || entry.threadId !== threadId || entry.controller.signal.aborted) return false
+  entry.steered = false
+  entry.controller.abort(new Error('Aborted by user'))
+  return true
+}
+
 export async function runStreamingAgentTurn(context: {
   readonly deps: ThreadTurnRunnerDeps
   readonly adapters: Record<TransportKind, AgentEngineAdapter>

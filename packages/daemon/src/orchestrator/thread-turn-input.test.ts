@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CreateAgentInputSchema } from '@cowoo/shared'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
@@ -14,7 +14,10 @@ import {
   insertMessageRow
 } from './thread-message-store.js'
 import { buildThreadTurnInput } from './thread-turn-input.js'
-import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
+import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
+import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
+import type { AgentTurnInput } from '../engines/engine-adapter-contract.js'
+import { ThreadTurnRunner, type ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 
 const tempDirs: string[] = []
 
@@ -212,6 +215,57 @@ it('selects cwd and describes the current mounts as a project and its worktrees 
     repository.updateProject(project.id, { repoPaths: [second] })
     expect(build().cwd).toBe(second)
   } finally {
+    db.close()
+  }
+})
+
+async function* waitForStop({ signal }: AgentTurnInput) {
+  yield { type: 'message_delta' as const, text: 'Working' }
+  if (!signal.aborted)
+    await new Promise<void>((resolve) =>
+      signal.addEventListener('abort', () => resolve(), { once: true })
+    )
+}
+
+it('stops only the selected message and keeps queued work and other agents intact', async () => {
+  const { db, repository, project, agentA, agentB, deps } = setupHarness()
+  const runner = new ThreadTurnRunner(deps)
+  const thread = repository.createThread({ projectId: project.id })
+  const first = vi.spyOn(ClaudeSdkAdapter.prototype, 'runTurn').mockImplementation(waitForStop)
+  const second = vi
+    .spyOn(CodexAppServerAdapter.prototype, 'runTurn')
+    .mockImplementation(waitForStop)
+  const send = (id: string) =>
+    runner.sendUserMessage({ threadId: thread.id, targetAgentId: id, content: 'Review' })
+  try {
+    const a = send(agentA.id).agentMessage!
+    const b = send(agentB.id).agentMessage!
+    const { queuedItems } = send(agentB.id)
+    expect(runner.abortTurn('other', a.id)).toBe(false)
+    expect(runner.abortTurn(thread.id, a.id)).toBe(true)
+    await vi.waitFor(() =>
+      expect(runner.listThreadMessages(thread.id).find((m) => m.id === a.id)?.status).toBe(
+        'aborted'
+      )
+    )
+    const next = send(agentA.id).agentMessage!
+    expect(runner.abortTurn(thread.id, a.id)).toBe(false)
+    expect(
+      runner
+        .listThreadMessages(thread.id)
+        .filter((m) => m.status === 'streaming')
+        .map((m) => m.id)
+    ).toEqual(expect.arrayContaining([b.id, next.id]))
+    expect(runner.listThreadQueue(thread.id).map((item) => item.id)).toEqual(
+      queuedItems.map((item) => item.id)
+    )
+  } finally {
+    runner.abortThread(thread.id)
+    await vi.waitFor(() =>
+      expect(runner.listThreadMessages(thread.id).some((m) => m.status === 'streaming')).toBe(false)
+    )
+    first.mockRestore()
+    second.mockRestore()
     db.close()
   }
 })

@@ -168,7 +168,9 @@
     "copyMarkdown": "Copiar Markdown",
     "copiedMarkdown": "Copiado",
     "branchFromMessage": "Crear rama en un nuevo hilo",
-    "emptyThreadHint": "Menciona a un @agente para empezar a colaborar, o referencia archivos y pestañas con @."
+    "emptyThreadHint": "Menciona a un @agente para empezar a colaborar, o referencia archivos y pestañas con @.",
+    "stopTurn": "Detener la respuesta actual de {{name}}",
+    "stopTurnFailed": "No se pudo detener esta respuesta."
   },
   "handoff": {
     "confirmTitle": "Delegación en espera de confirmación",

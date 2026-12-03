@@ -164,7 +164,9 @@
     "copyMarkdown": "Copy markdown",
     "copiedMarkdown": "Copied",
     "branchFromMessage": "Branch into new thread",
-    "emptyThreadHint": "Mention an @agent to start collaborating, or reference files and browser tabs with @."
+    "emptyThreadHint": "Mention an @agent to start collaborating, or reference files and browser tabs with @.",
+    "stopTurn": "Stop {{name}}’s current response",
+    "stopTurnFailed": "Could not stop this response."
   },
   "handoff": {
     "confirmTitle": "Handoff paused for confirmation",

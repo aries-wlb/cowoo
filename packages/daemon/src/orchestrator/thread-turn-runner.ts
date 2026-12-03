@@ -25,7 +25,11 @@ import { buildLearnPrompt, extractLearnCommand } from '../prompts/learn-prompt.j
 import type { BrowserStore } from '../settings/browser-store.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { resolveTurnImageAttachments } from '../workspace/thread-image-attachments.js'
-import { runStreamingAgentTurn, type ActiveTurnRecord } from './agent-turn-executor.js'
+import {
+  abortActiveTurn,
+  runStreamingAgentTurn,
+  type ActiveTurnRecord
+} from './agent-turn-executor.js'
 import { listThreadHandoffs } from './handoff-dispatcher.js'
 import {
   approvePendingHandoff,
@@ -131,16 +135,16 @@ export class ThreadTurnRunner {
     return { steered: true }
   }
 
+  abortTurn(threadId: string, messageId: string): boolean {
+    return abortActiveTurn(this.activeTurns.get(messageId), threadId)
+  }
+
   abortThread(threadId: string): boolean {
     this.turnQueue.clearThread(threadId)
     this.broadcastQueue(threadId)
     let aborted = false
-    for (const entry of this.activeTurns.values()) {
-      if (entry.threadId === threadId && !entry.controller.signal.aborted) {
-        entry.steered = false
-        entry.controller.abort(new Error('Aborted by user'))
-        aborted = true
-      }
+    for (const messageId of this.activeTurns.keys()) {
+      if (this.abortTurn(threadId, messageId)) aborted = true
     }
     return aborted
   }
@@ -179,10 +183,7 @@ export class ThreadTurnRunner {
   }
 
   private hasActiveTurnsInThread(threadId: string): boolean {
-    for (const entry of this.activeTurns.values()) {
-      if (entry.threadId === threadId) return true
-    }
-    return false
+    return [...this.activeTurns.values()].some((entry) => entry.threadId === threadId)
   }
 
   private setThreadStatus(threadId: string, status: ThreadStatus): void {

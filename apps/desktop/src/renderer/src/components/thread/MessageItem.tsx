@@ -166,6 +166,9 @@ export const MessageItem = memo(function MessageItem({
             </span>
           )}
           <MessageTurnStatus
+            threadId={message.threadId}
+            messageId={message.id}
+            agentName={sender?.name ?? t('agent.genericName')}
             status={message.status}
             startedAt={message.createdAt}
             completedAt={message.completedAt}
