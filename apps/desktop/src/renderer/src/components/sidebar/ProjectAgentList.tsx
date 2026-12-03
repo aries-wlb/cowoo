@@ -38,7 +38,7 @@ export const ProjectAgentList = memo(function ProjectAgentList({
   const toggleLabel = t(expanded ? 'sidebar.collapseAgents' : 'sidebar.expandAgents')
   return (
     <div className="space-y-0.5">
-      <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between px-2 text-xs text-sidebar-foreground/80">
         <span>{t('sidebar.agents')}</span>
         <div className="flex items-center gap-1">
           {hiddenCount > 0 && (

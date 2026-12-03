@@ -13,7 +13,7 @@ export function SidebarFooter() {
       <button
         type="button"
         onClick={() => openSettings()}
-        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground"
+        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sidebar-foreground transition hover:bg-sidebar-accent hover:text-foreground"
       >
         <span className="inline-flex items-center gap-2">
           <Settings className="size-4 shrink-0" />

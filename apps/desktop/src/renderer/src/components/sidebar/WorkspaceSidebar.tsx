@@ -54,7 +54,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
               'flex w-full items-center justify-between rounded-lg px-2.5 py-2 font-medium transition',
               workspaceView === 'automations'
                 ? 'bg-sidebar-accent text-foreground'
-                : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
+                : 'text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
             )}
           >
             <span className="inline-flex items-center gap-2">

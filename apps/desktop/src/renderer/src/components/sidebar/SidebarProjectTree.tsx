@@ -24,7 +24,7 @@ export function SidebarProjectTree() {
         <button
           type="button"
           onClick={openCreateProject}
-          className="mt-1 flex w-full items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-2 text-left text-xs text-muted-foreground transition hover:border-foreground/30 hover:text-foreground"
+          className="mt-1 flex w-full items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-2 text-left text-xs text-sidebar-foreground transition hover:border-foreground/30 hover:text-foreground"
         >
           <FolderPlus className="size-3.5 shrink-0 text-brand-text" />
           <span>{t('sidebar.openFolders', 'Create a Project from local folders')}</span>

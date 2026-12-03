@@ -61,7 +61,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
               'flex min-w-0 flex-1 items-center py-0.5 text-left transition-colors',
               isActiveProject
                 ? 'font-semibold text-foreground'
-                : 'font-medium text-sidebar-foreground/80 hover:text-foreground'
+                : 'font-medium text-sidebar-foreground hover:text-foreground'
             )}
           >
             <span className="truncate">{project.name}</span>
@@ -118,7 +118,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
               agents={projectAgents}
               activeId={isChatView ? activeDirectAgentId : null}
             />
-            <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between px-2 pt-1 text-xs text-sidebar-foreground/80">
               <span>{t('agent.tasks')}</span>
               <Tooltip>
                 <TooltipTrigger asChild>

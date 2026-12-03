@@ -69,7 +69,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
           'flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13.5px] transition',
           activeSection === id
             ? 'bg-brand-soft font-semibold text-brand-text'
-            : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground'
         )}
       >
         <span className="inline-flex min-w-0 items-center gap-2.5">
@@ -99,7 +99,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
           variant="ghost-sidebar"
           size="sm"
           onClick={onBack}
-          className="h-8 w-full justify-start gap-2 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+          className="h-8 w-full justify-start gap-2 rounded-lg px-2.5 text-[13px] font-medium text-sidebar-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
           <span>{t('settings.backToWorkspace', 'Back to app')}</span>
