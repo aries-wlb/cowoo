@@ -18,19 +18,24 @@ interface ThreadInteractionsState {
   ): Promise<void>
 }
 
-export const useThreadInteractionsStore = create<ThreadInteractionsState>((set) => ({
+export const useThreadInteractionsStore = create<ThreadInteractionsState>((set, get) => ({
   interactionsByThread: {},
   busyRequestId: null,
 
   async loadInteractions(daemon, threadId) {
+    const before = get().interactionsByThread[threadId]
     try {
       const { interactions } = await daemonFetch<{ interactions: PendingInteraction[] }>(
         daemon,
         `/api/threads/${threadId}/interactions`
       )
-      set((state) => ({
-        interactionsByThread: { ...state.interactionsByThread, [threadId]: interactions }
-      }))
+      set((state) =>
+        state.interactionsByThread[threadId] === before
+          ? {
+              interactionsByThread: { ...state.interactionsByThread, [threadId]: interactions }
+            }
+          : state
+      )
     } catch {
       return
     }
@@ -54,10 +59,7 @@ export const useThreadInteractionsStore = create<ThreadInteractionsState>((set) 
   removeInteraction(threadId, requestId) {
     set((state) => {
       const existing = state.interactionsByThread[threadId]
-      if (!existing) {
-        return state
-      }
-      const next = existing.filter((item) => item.requestId !== requestId)
+      const next = (existing ?? []).filter((item) => item.requestId !== requestId)
       return {
         interactionsByThread: { ...state.interactionsByThread, [threadId]: next }
       }

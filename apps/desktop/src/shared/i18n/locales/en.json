@@ -61,7 +61,9 @@
     "settings": "Settings",
     "connecting": "Connecting...",
     "daemonConnected": "daemon :{{port}}",
-    "automations": "Automations"
+    "automations": "Automations",
+    "waitingForReply": "Waiting for your reply",
+    "unreadReply": "Unread reply"
   },
   "files": {
     "frontmatter": "Document metadata (YAML)",

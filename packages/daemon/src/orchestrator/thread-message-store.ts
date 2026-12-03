@@ -61,6 +61,7 @@ export function reconcileOrphanedStreamingMessages(db: DatabaseSync): void {
      SET status = 'aborted', completed_at = COALESCE(completed_at, ?)
      WHERE status = 'streaming'`
   ).run(Date.now())
+  db.prepare("UPDATE threads SET status = 'idle' WHERE status = 'running'").run()
 }
 
 export function insertMessageRow(db: DatabaseSync, message: Message): void {

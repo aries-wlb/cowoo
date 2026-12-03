@@ -7,6 +7,7 @@ import { useAppUpdateStore } from '@/state/app-update-store'
 import { useAutomationsStore } from '@/state/automations-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
+import { recordThreadCompletion } from '@/state/thread-read-state'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
@@ -41,7 +42,14 @@ export function DaemonSyncBridge() {
     (events: readonly DaemonWsEvent[]) => {
       applyDaemonEventsBatch(events)
       for (const event of events) {
-        if (event.kind === 'agent_updated') {
+        if (
+          event.kind === 'message_updated' &&
+          event.message.senderType === 'agent' &&
+          event.message.status === 'done' &&
+          event.message.completedAt
+        ) {
+          recordThreadCompletion(event.message.threadId, event.message.completedAt)
+        } else if (event.kind === 'agent_updated') {
           upsertAgent(event.agent)
         } else if (event.kind === 'thread_updated') {
           upsertThread(event.thread)

@@ -61,7 +61,9 @@
     "settings": "Pengaturan",
     "connecting": "Menghubungkan…",
     "daemonConnected": "Daemon :{{port}}",
-    "automations": "Otomatisasi"
+    "automations": "Otomatisasi",
+    "waitingForReply": "Menunggu balasan Anda",
+    "unreadReply": "Balasan belum dibaca"
   },
   "files": {
     "frontmatter": "Metadata dokumen (YAML)",

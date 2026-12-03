@@ -1,5 +1,5 @@
 import type { Thread } from '@cowoo/shared'
-import { MessageSquare, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { ContextMenu } from 'radix-ui'
 import { memo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
 import { useWorkspaceStore } from '@/state/workspace-store'
+
+import { useThreadRowStatus } from './use-thread-row-status'
 
 const menuItem =
   'flex select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] outline-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground'
@@ -32,7 +34,7 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
   const [error, setError] = useState('')
   const trigger = useRef<HTMLButtonElement>(null)
   const store = useWorkspaceStore.getState
-  const RowIcon = thread.pinned ? Pin : MessageSquare
+  const { RowIcon, running, highlight, iconLabel } = useThreadRowStatus(thread)
   const PinIcon = thread.pinned ? PinOff : Pin
 
   async function apply(operation: 'pin' | 'rename' | 'delete') {
@@ -67,12 +69,21 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
             onClick={() => store().selectThread(thread.projectId, thread.id)}
             className={cn(
               'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
-              active
+              active || highlight
                 ? 'bg-brand-soft font-semibold text-brand-text'
                 : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
             )}
           >
-            <RowIcon className="size-3.5 shrink-0 opacity-75" />
+            <RowIcon
+              strokeWidth={2.5}
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 shrink-0',
+                running && 'motion-safe:animate-spin',
+                highlight ? 'text-brand-text' : 'opacity-75'
+              )}
+            />
+            {iconLabel && <span className="sr-only">{iconLabel}</span>}
             <span className="truncate">{thread.title}</span>
           </button>
         </ContextMenu.Trigger>

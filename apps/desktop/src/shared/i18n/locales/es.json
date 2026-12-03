@@ -61,7 +61,9 @@
     "settings": "Configuración",
     "connecting": "Conectando…",
     "daemonConnected": "Servicio local :{{port}}",
-    "automations": "Automatizaciones"
+    "automations": "Automatizaciones",
+    "waitingForReply": "Esperando tu respuesta",
+    "unreadReply": "Respuesta sin leer"
   },
   "files": {
     "frontmatter": "Metadatos del documento (YAML)",

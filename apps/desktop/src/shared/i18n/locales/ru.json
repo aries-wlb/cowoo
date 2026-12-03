@@ -61,7 +61,9 @@
     "settings": "Настройки",
     "connecting": "Подключение…",
     "daemonConnected": "Демон :{{port}}",
-    "automations": "Автоматизация"
+    "automations": "Автоматизация",
+    "waitingForReply": "Ожидает вашего ответа",
+    "unreadReply": "Непрочитанный ответ"
   },
   "files": {
     "frontmatter": "Метаданные документа (YAML)",

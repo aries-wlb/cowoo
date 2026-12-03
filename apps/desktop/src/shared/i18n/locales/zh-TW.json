@@ -61,7 +61,9 @@
     "settings": "設定",
     "connecting": "正在連線…",
     "daemonConnected": "背景服務 :{{port}}",
-    "automations": "自動化"
+    "automations": "自動化",
+    "waitingForReply": "等待你回覆",
+    "unreadReply": "有未讀回覆"
   },
   "files": {
     "frontmatter": "文件中繼資料（YAML）",

@@ -61,7 +61,9 @@
     "settings": "การตั้งค่า",
     "connecting": "กำลังเชื่อมต่อ…",
     "daemonConnected": "ดีมอน :{{port}}",
-    "automations": "ระบบอัตโนมัติ"
+    "automations": "ระบบอัตโนมัติ",
+    "waitingForReply": "กำลังรอคำตอบของคุณ",
+    "unreadReply": "มีคำตอบที่ยังไม่ได้อ่าน"
   },
   "files": {
     "frontmatter": "ข้อมูลเมตาของเอกสาร (YAML)",

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
+import { useMarkVisibleThreadRead } from '@/state/thread-read-state'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { InteractionBannerDock } from './InteractionBannerDock'
@@ -13,6 +14,7 @@ export function ThreadWorkspace() {
   const { t } = useTranslation()
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
   const activeThreadId = useWorkspaceStore((s) => s.activeThreadId)
+  useMarkVisibleThreadRead(activeProjectId, activeThreadId)
   const directAgent = useWorkspaceStore((s) => {
     if (!activeProjectId) return undefined
     const id =

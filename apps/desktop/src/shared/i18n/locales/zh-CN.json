@@ -61,7 +61,9 @@
     "settings": "设置",
     "connecting": "正在连接…",
     "daemonConnected": "后台服务 :{{port}}",
-    "automations": "自动化"
+    "automations": "自动化",
+    "waitingForReply": "等待你回复",
+    "unreadReply": "有未读回复"
   },
   "files": {
     "frontmatter": "文档元数据（YAML）",

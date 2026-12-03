@@ -61,7 +61,9 @@
     "settings": "設定",
     "connecting": "接続中…",
     "daemonConnected": "デーモン :{{port}}",
-    "automations": "オートメーション"
+    "automations": "オートメーション",
+    "waitingForReply": "返信待ち",
+    "unreadReply": "未読の返信"
   },
   "files": {
     "frontmatter": "ドキュメントのメタデータ（YAML）",
