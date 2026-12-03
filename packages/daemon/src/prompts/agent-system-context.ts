@@ -1,6 +1,8 @@
 import type { Agent, Project } from '@cowoo/shared'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 
+import { MANAGER_ROUTING_GUIDANCE } from './project-manager.js'
+
 function formatProjectRoster(agents: readonly Pick<Agent, 'name' | 'scopeSummary'>[]): string {
   if (agents.length === 0) {
     return 'No other agents are registered in this project.'
@@ -40,7 +42,8 @@ export function buildAgentSystemContext(
 
   if (agent.id === project.managerAgentId) {
     sections.push(
-      'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. In direct chat, help the user choose an agent and move delivery work to a task thread.'
+      'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. ' +
+        MANAGER_ROUTING_GUIDANCE
     )
     if (directChat) sections.push(`Project Roster:\n${roster}`)
   } else if (directChat) {
