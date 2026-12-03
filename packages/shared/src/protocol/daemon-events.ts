@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AgentSchema } from '../domain/agent-schema.js'
+import { AutomationRunSchema, AutomationSchema } from '../domain/automation-schema.js'
 import { BrowserCommandRequestSchema } from '../domain/browser-schema.js'
 import { HandoffEventSchema } from '../domain/handoff-schema.js'
 import { PendingInteractionSchema } from '../domain/interaction-schema.js'
@@ -77,6 +78,18 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('thread_queue_updated'),
     threadId: z.string().min(1),
     queue: z.array(QueuedTurnItemSchema)
+  }),
+  z.object({
+    kind: z.literal('automation_updated'),
+    automation: AutomationSchema
+  }),
+  z.object({
+    kind: z.literal('automation_deleted'),
+    automationId: z.string().min(1)
+  }),
+  z.object({
+    kind: z.literal('automation_run_updated'),
+    run: AutomationRunSchema
   })
 ])
 export type DaemonWsEvent = z.infer<typeof DaemonWsEventSchema>
