@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cowoo — Your coding agents, working as one team</title>
+    <meta
+      name="description"
+      content="Cowoo brings Claude Code, Codex, Antigravity and any ACP agent into one local group chat. Mention who you need, let them hand off work, and stay in control."
+    />
+    <meta property="og:title" content="Cowoo — Your coding agents, working as one team" />
+    <meta property="og:image" content="cowoo-icon.png" />
+    <link rel="icon" href="cowoo-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="#"><img src="cowoo-icon.png" alt="" />Cowoo</a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#engines">Engines</a>
+        <a href="#how">How it works</a>
+        <a href="https://github.com/jas0ncn/cowoo">GitHub</a>
+      </nav>
+      <a class="btn btn-sm" href="https://github.com/jas0ncn/cowoo/releases/latest">Download</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="glow"></div>
+        <a class="pill" href="https://github.com/jas0ncn/cowoo/releases/latest">
+          <span class="dot"></span> New · Every project now starts with <b>@Manager</b> →
+        </a>
+        <h1>Your coding agents,<br /><span class="grad">working as one team.</span></h1>
+        <p class="lede">
+          Bring Claude Code, Codex, Antigravity and any ACP agent into one local group chat.
+          <code>@mention</code> who you need, let teammates hand off work, and stay in control.
+        </p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/jas0ncn/cowoo/releases/latest">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.8-1.1-2.8-4.1zM14 5.2c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"
+              />
+            </svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/jas0ncn/cowoo">View on GitHub</a>
+        </div>
+        <p class="fine">
+          Uses the CLI subscriptions you already have. No API keys, nothing proxied.
+        </p>
+
+        <!-- Product mockup -->
+        <div class="window" aria-label="Cowoo app preview">
+          <div class="titlebar">
+            <span class="lights"><i></i><i></i><i></i></span>
+            <span class="wtitle">Cowoo</span>
+          </div>
+          <div class="app">
+            <aside class="side">
+              <div class="proj">▾ shop</div>
+              <div class="label">Agents</div>
+              <div class="row"><span class="av av-m">M</span>Manager</div>
+              <div class="row"><span class="av av-fe">F</span>FE <em>claude</em></div>
+              <div class="row"><span class="av av-be">B</span>BE <em>codex</em></div>
+              <div class="row"><span class="av av-qa">Q</span>QA <em>agy</em></div>
+              <div class="label">Threads</div>
+              <div class="row active"># orders-pagination</div>
+              <div class="row"># checkout-flaky-test</div>
+              <div class="row"># i18n-sweep</div>
+            </aside>
+            <section class="thread">
+              <div class="thead">
+                <b># orders-pagination</b>
+                <span class="badge">⎇ Worktree · feat/orders-pagination</span>
+              </div>
+              <div class="msg">
+                <span class="av av-you">J</span>
+                <div>
+                  <div class="who">You</div>
+                  <p>
+                    <span class="mention">@BE</span> add cursor pagination to <code>/orders</code>,
+                    then hand the contract to FE.
+                  </p>
+                </div>
+              </div>
+              <div class="msg">
+                <span class="av av-be">B</span>
+                <div>
+                  <div class="who">BE <em>codex · gpt-5</em><span class="ok">✓ 2m 14s</span></div>
+                  <div class="trace">▸ 9 steps · 3 files modified</div>
+                  <p>
+                    Added <code>cursor</code> + <code>limit</code> params and tests. Contract is in
+                    <code>notes/orders-api.md</code>.
+                  </p>
+                  <div class="handoff">
+                    <b>BE → FE</b> Update the orders table to use cursor pagination
+                    <span>Delivered</span>
+                  </div>
+                </div>
+              </div>
+              <div class="msg">
+                <span class="av av-fe">F</span>
+                <div>
+                  <div class="who">
+                    FE <em>claude · sonnet</em
+                    ><span class="working">working<i></i><i></i><i></i></span>
+                  </div>
+                  <div class="steps">
+                    <div>Read <code>notes/orders-api.md</code></div>
+                    <div>
+                      Edit <code>src/orders/OrdersTable.tsx</code> <span class="add">+42</span>
+                      <span class="del">−17</span>
+                    </div>
+                    <div class="live">Run <code>pnpm test orders</code></div>
+                  </div>
+                </div>
+              </div>
+              <div class="composer">
+                <span class="mention">@QA</span> verify the empty-page edge case<span
+                  class="caret"
+                ></span>
+              </div>
+            </section>
+            <aside class="diff">
+              <div class="label">Changes · shop-fe</div>
+              <div class="file">
+                OrdersTable.tsx <span class="add">+42</span> <span class="del">−17</span>
+              </div>
+              <div class="file">
+                useOrders.ts <span class="add">+18</span> <span class="del">−6</span>
+              </div>
+              <pre><span class="d">- useOrders(page)</span>
+<span class="a">+ useOrders(cursor)</span>
+<span class="a">+ loadMore = () =&gt;</span>
+<span class="a">+   setCursor(next)</span></pre>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="engines" id="engines">
+        <p class="eyebrow">Bring your own agent</p>
+        <h2>Mix engines by role.</h2>
+        <p class="sub">
+          Run each teammate on the local CLI that fits it best. Cowoo detects what's installed and
+          signed in.
+        </p>
+        <ul class="chips">
+          <li>Claude Code <code>claude</code></li>
+          <li>OpenAI Codex <code>codex</code></li>
+          <li>Antigravity <code>agy</code></li>
+          <li>Cursor CLI <code>agent</code></li>
+          <li>OpenCode <code>opencode</code></li>
+          <li>Pi <code>pi-acp</code></li>
+          <li>CodeBuddy Code <code>codebuddy</code></li>
+          <li class="any">+ any ACP-compatible agent</li>
+        </ul>
+      </section>
+
+      <section id="features">
+        <p class="eyebrow">Why Cowoo</p>
+        <h2>A team, not a wall of terminals.</h2>
+        <p class="sub">
+          Most agents work alone in separate tabs. Cowoo gives them a shared workspace, clear roles
+          and a calm group chat, so you stop copy-pasting context between windows.
+        </p>
+
+        <div class="bento">
+          <article class="card wide">
+            <h3>Wake only who you mention</h3>
+            <p>
+              Strict single-target <code>@</code> routing. No broadcasts, no teammates burning
+              tokens reading each other's logs. Each agent keeps its own native session per thread.
+            </p>
+            <div class="demo route">
+              <span class="mention">@FE</span>
+              <div class="targets">
+                <span class="on">FE ● awake</span><span>BE ○ idle</span><span>QA ○ idle</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Async handoffs</h3>
+            <p>
+              Teammates pass finished work, summaries and file refs to the next agent—without
+              blocking their own turn.
+            </p>
+            <div class="demo flow"><span>QA</span><i></i><span>FE</span><i></i><span>QA</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Loop guardrails</h3>
+            <p>
+              A sliding-window guard pauses runaway agent ping-pong and asks you before it
+              continues.
+            </p>
+            <div class="demo guard">
+              <div><b>1m</b><span style="--w: 100%"></span>4</div>
+              <div><b>10m</b><span style="--w: 62%"></span>8</div>
+              <div><b>1h</b><span style="--w: 30%"></span>16</div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Agents that learn</h3>
+            <p>
+              Send <code>/learn</code> and an agent explores your codebase, then writes its own
+              editable identity and memory.
+            </p>
+            <pre class="demo md"><span class="h"># MEMORY.md</span>
+- api-client: React Query only
+- tests: vitest, colocated
+- see <u>topics/routing.md</u></pre>
+          </article>
+
+          <article class="card">
+            <h3>Switch engines, keep memory</h3>
+            <p>
+              Cowoo owns the memory store, so moving <code>@FE</code> from Claude Code to Codex
+              keeps everything it learned.
+            </p>
+            <div class="demo swap"><span>claude</span>⇄<span>codex</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Multi-repo projects</h3>
+            <p>
+              Group <code>shop-fe</code>, <code>shop-be</code> and more into one Project with a
+              unified workspace.
+            </p>
+            <pre class="demo tree">
+workspace/
+├─ shop-fe → ~/code/shop-fe
+└─ shop-be → ~/code/shop-be</pre>
+          </article>
+
+          <article class="card wide">
+            <h3>Local or Worktree, per thread</h3>
+            <p>
+              Iterate fast in Local mode, or give a thread its own <code>git worktree</code> branch
+              so experiments never touch main. Repos without a worktree are never exposed as
+              writable.
+            </p>
+            <div class="demo modes">
+              <span class="seg"><b>Local</b><span>Worktree</span></span>
+              <code>⎇ feat/orders-pagination</code>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Files & diffs, side by side</h3>
+            <p>
+              Click any file in a reply to inspect or edit it next to the chat, and review live Git
+              diffs.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Calm, controllable traces</h3>
+            <p>
+              Watch thinking and tool calls stream live, then fold into one line. Press
+              <kbd>Esc</kbd> <kbd>Esc</kbd> to stop.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Local-first & private</h3>
+            <p>
+              Runs on your machine, binds to <code>127.0.0.1</code>, reuses each CLI's own login.
+              Cowoo never stores your keys.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="how">
+        <p class="eyebrow">How it works</p>
+        <h2>From zero to a working team in minutes.</h2>
+        <ol class="steps-grid">
+          <li>
+            <span>01</span>
+            <h3>Create a Project</h3>
+            <p>
+              Mount one or more local folders or repos. <code>@Manager</code> reviews them and
+              proposes a starter team.
+            </p>
+          </li>
+          <li>
+            <span>02</span>
+            <h3>Build your team</h3>
+            <p>
+              Name agents like <code>@FE</code>, <code>@BE</code>, <code>@QA</code>, pick an engine
+              each, and let them <code>/learn</code>.
+            </p>
+          </li>
+          <li>
+            <span>03</span>
+            <h3>Open a thread</h3>
+            <p>
+              One thread per feature or bug. Mention the teammate you need, plus files or Skills.
+            </p>
+          </li>
+          <li>
+            <span>04</span>
+            <h3>Review and ship</h3>
+            <p>Follow handoffs, inspect diffs side by side, and step in whenever you want.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="final">
+        <img src="cowoo-icon.png" alt="Cowoo app icon" />
+        <h2>Give your agents a team.</h2>
+        <p class="sub">
+          Available for macOS with built-in automatic updates. In English, 简体中文, 繁體中文,
+          日本語, 한국어 and more.
+        </p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/jas0ncn/cowoo/releases/latest"
+            >Download for macOS</a
+          >
+          <a class="btn btn-ghost" href="https://github.com/jas0ncn/cowoo#quick-start"
+            >Read the quick start</a
+          >
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span class="brand"><img src="cowoo-icon.png" alt="" />Cowoo</span>
+      <span>A local multi-agent collaborative development environment.</span>
+      <a href="https://github.com/jas0ncn/cowoo">GitHub</a>
+    </footer>
+  </body>
+</html>
