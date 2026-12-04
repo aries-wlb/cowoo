@@ -55,9 +55,9 @@ export class ThreadTurnRunner {
 
   constructor(private readonly deps: ThreadTurnRunnerDeps) {
     this.adapters = {
-      'claude-sdk': new ClaudeSdkAdapter(),
-      'codex-app-server': new CodexAppServerAdapter(),
-      acp: new AcpEngineAdapter()
+      'claude-sdk': new ClaudeSdkAdapter(deps.log),
+      'codex-app-server': new CodexAppServerAdapter(deps.log),
+      acp: new AcpEngineAdapter(deps.log)
     }
     reconcileOrphanedStreamingMessages(deps.db)
   }

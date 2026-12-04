@@ -6,6 +6,7 @@ import type { CowooPaths } from '../paths/cowoo-paths.js'
 import type { SessionContextService } from '../sessions/session-context-loader.js'
 import type { BrowserStore } from '../settings/browser-store.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 
 export interface ThreadTurnRunnerDeps {
   readonly db: DatabaseSync
@@ -18,5 +19,6 @@ export interface ThreadTurnRunnerDeps {
   readonly onNativeSessionRecorded?: (nativeSessionId: string) => void
   readonly getDaemonUrl: () => string
   readonly daemonToken: string
+  readonly log?: DaemonLogWriter
   readonly broadcast: (event: DaemonWsEvent) => void
 }

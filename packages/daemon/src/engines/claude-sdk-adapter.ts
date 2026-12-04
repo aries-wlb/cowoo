@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import type { Options } from '@anthropic-ai/claude-agent-sdk'
 import type { InteractionResponseInput, UnifiedAgentEvent } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import {
   createClaudeNormalizerState,
@@ -18,6 +19,7 @@ import { sessionFailureReason, sessionResumeError } from './session-resume-error
 import { toSdkExtraArgsRecord } from './cli-arg-parser.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
 import { probeInstalledEngines } from './engine-cli-probe.js'
+import { createEngineTurnDiagnostics } from './engine-turn-diagnostics.js'
 import {
   InteractionWaiterMap,
   STANDARD_APPROVAL_OPTIONS,
@@ -29,24 +31,41 @@ import {
 export class ClaudeSdkAdapter implements AgentEngineAdapter {
   readonly transport = 'claude-sdk' as const
   private readonly pendingInteractions = new InteractionWaiterMap()
-  private cachedExecutablePath: string | null = null
+  private cachedExecutable: { path: string; version?: string } | undefined
 
-  private async resolveClaudeExecutable(overridePath?: string): Promise<string> {
+  constructor(private readonly log?: DaemonLogWriter) {}
+
+  private async resolveClaudeExecutable(overridePath?: string) {
     const trimmed = overridePath?.trim()
-    if (trimmed) return trimmed
-    if (this.cachedExecutablePath) return this.cachedExecutablePath
+    if (trimmed) return { path: trimmed }
+    if (this.cachedExecutable) return this.cachedExecutable
     const probes = await probeInstalledEngines()
     const claude = probes.find((probe) => probe.engine === 'claude')
     if (!claude?.available || !claude.executablePath) {
       throw new Error('Claude CLI executable ("claude") was not found in PATH.')
     }
-    this.cachedExecutablePath = claude.executablePath
-    return claude.executablePath
+    this.cachedExecutable = { path: claude.executablePath, version: claude.version ?? undefined }
+    return this.cachedExecutable
   }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
-    const executablePath = await this.resolveClaudeExecutable(input.executableOverride)
-    const { query, getSessionInfo } = await import('@anthropic-ai/claude-agent-sdk')
+    const diagnostics = createEngineTurnDiagnostics(input, this.transport, this.log)
+    diagnostics.mark('resolve_cli')
+    const executable = await this.resolveClaudeExecutable(input.executableOverride).catch(
+      (error) => {
+        diagnostics.failed(error, 'executable_not_found')
+        throw error
+      }
+    )
+    diagnostics.mark('cli_resolved', executable.version)
+
+    diagnostics.mark('load_sdk')
+    const { query, getSessionInfo } = await import('@anthropic-ai/claude-agent-sdk').catch(
+      (error) => {
+        diagnostics.failed(error)
+        throw error
+      }
+    )
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
 
     const abortController = new AbortController()
@@ -76,9 +95,10 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         additionalDirectories: [...input.workspaceMountPaths]
       }),
       stderr: (text) => {
+        diagnostics.stderr(text)
         if (sessionFailureReason(text) === 'busy') lockReported = true
       },
-      pathToClaudeCodeExecutable: executablePath,
+      pathToClaudeCodeExecutable: executable.path,
       cwd: input.cwd,
       env: buildClaudeIsolationEnv(process.env, input.env),
       includePartialMessages: true,
@@ -170,10 +190,11 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
       let sessionId: string | undefined
       let producedOutput = false
       try {
-        sdkStream = query({
-          prompt: await buildClaudePromptInput(textPrompt, input.images, sourceId ?? ''),
-          options
-        })
+        diagnostics.mark('prompt')
+        const prompt = await buildClaudePromptInput(textPrompt, input.images, sourceId ?? '')
+        diagnostics.mark('session_open')
+        sdkStream = query({ prompt, options })
+
         for await (const sdkMsg of sdkStream) {
           for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
             if (evt.type === 'session_init') {
@@ -184,8 +205,13 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
                   : evt.nativeSessionId !== sourceId)
               )
                 throw new Error('Claude returned an unexpected session ID.')
+              if (!sessionId) {
+                diagnostics.mark('session_ready')
+                diagnostics.mark('stream')
+              }
               sessionId = evt.nativeSessionId
             }
+            if (evt.type === 'error') diagnostics.failed(evt.message)
             if (
               evt.type === 'error' &&
               sourceId &&
@@ -207,6 +233,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         }
       } catch (error) {
         if (!input.signal.aborted) {
+          diagnostics.failed(error)
           const message = error instanceof Error ? error.message : String(error)
           channel.push(
             sourceId &&

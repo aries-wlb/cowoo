@@ -3,16 +3,17 @@ import { engineMentionInput } from './engine-mention-input.js'
 import { openSavedCodexSession } from './codex-session-resume.js'
 import { randomUUID } from 'node:crypto'
 import type { InteractionResponseInput, TokenUsage, UnifiedAgentEvent } from '@cowoo/shared'
-import { buildCowooMcpStdioSpecs, type CowooMcpStdioSpec } from '../mcp/cowoo-mcp-launcher.js'
-import { BROWSER_MCP_SERVER_NAME, BROWSER_MCP_TOOL_NAMES } from '../mcp/browser-mcp-tools.js'
-import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
+import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification, parseCodexTokenUsage } from './codex-event-normalizer.js'
+import { buildCodexLaunchArgs } from './codex-launch-args.js'
 import type {
   AgentEngineAdapter,
   AgentTurnImageAttachment,
   AgentTurnInput
 } from './engine-adapter-contract.js'
+import { createEngineTurnDiagnostics } from './engine-turn-diagnostics.js'
 import {
   InteractionWaiterMap,
   STANDARD_APPROVAL_OPTIONS,
@@ -22,46 +23,6 @@ import {
   parseCodexUserInputQuestions
 } from './engine-interaction-normalizer.js'
 import { JsonRpcStdioClient } from './jsonrpc-stdio-client.js'
-
-function formatTomlString(value: string): string {
-  return JSON.stringify(value)
-}
-
-export function buildCodexLaunchArgs(options: {
-  readonly autoApprovePermissions?: boolean
-  readonly mcpSpec?: CowooMcpStdioSpec
-  readonly mcpSpecs?: readonly CowooMcpStdioSpec[]
-  readonly extraArgs?: readonly string[]
-}): string[] {
-  // Isolate Codex native memories via CLI override without modifying user's global config.toml.
-  const args = ['app-server', '-c', 'features.memories=false']
-  if (options.extraArgs && options.extraArgs.length > 0) {
-    args.push(...options.extraArgs)
-  }
-  const specs = options.mcpSpecs ?? (options.mcpSpec ? [options.mcpSpec] : [])
-  for (const spec of specs) {
-    if (options.autoApprovePermissions) {
-      const toolNames =
-        spec.name === BROWSER_MCP_SERVER_NAME
-          ? Object.values(BROWSER_MCP_TOOL_NAMES)
-          : Object.values(COWOO_MCP_TOOL_NAMES)
-      for (const tool of toolNames) {
-        args.push('-c', `mcp_servers.${spec.name}.tools.${tool}.approval_mode="approve"`)
-      }
-    }
-    const { command, args: mcpArgs, env } = spec
-    args.push('-c', `mcp_servers.${spec.name}.command=${formatTomlString(command)}`)
-    args.push(
-      '-c',
-      `mcp_servers.${spec.name}.args=[${mcpArgs.map((arg) => formatTomlString(arg)).join(', ')}]`
-    )
-    const envPairs = Object.entries(env)
-      .map(([k, v]) => `${formatTomlString(k)} = ${formatTomlString(v)}`)
-      .join(', ')
-    args.push('-c', `mcp_servers.${spec.name}.env={ ${envPairs} }`)
-  }
-  return args
-}
 
 export class CodexAppServerAdapter implements AgentEngineAdapter {
   readonly transport = 'codex-app-server' as const
@@ -75,6 +36,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       singleMountName?: string
     }
   >()
+
+  constructor(private readonly log?: DaemonLogWriter) {}
 
   async steerTurn(
     turnKey: string,
@@ -103,6 +66,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
   }
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
+    const diagnostics = createEngineTurnDiagnostics(input, this.transport, this.log)
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const mcpSpecs = input.mcpServer ? buildCowooMcpStdioSpecs(input.mcpServer) : []
     const args = buildCodexLaunchArgs({
@@ -114,6 +78,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
 
     let parentThreadId: string | undefined
     let lastUsage: TokenUsage | null = null
+    let turnSettled = false
+    let streaming = false
     let resolveTurnFinished: (() => void) | null = null
     const turnFinished = new Promise<void>((resolve) => {
       resolveTurnFinished = resolve
@@ -124,6 +90,15 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
       args,
       { cwd: input.cwd, env: input.env },
       {
+        onSpawn: () => diagnostics.mark('process_spawned'),
+        onStderr: diagnostics.stderr,
+        onExit: (error) => {
+          if (!streaming || turnSettled || input.signal.aborted) return
+
+          diagnostics.failed(error)
+          channel.push({ type: 'error', message: error.message, recoverable: false })
+          resolveTurnFinished?.()
+        },
         onNotification: (method, params) => {
           if (
             !parentThreadId ||
@@ -145,6 +120,8 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
                 : normalized
             channel.push(evt)
             if (evt.type === 'turn_complete' || (evt.type === 'error' && !evt.recoverable)) {
+              if (!turnSettled && evt.type === 'error') diagnostics.failed(evt.message)
+              turnSettled = true
               resolveTurnFinished?.()
             }
           }
@@ -238,6 +215,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
 
     const runProtocol = (async () => {
       try {
+        diagnostics.mark('initialize')
         await client.request(
           'initialize',
           {
@@ -248,6 +226,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         )
         client.notify('initialized')
 
+        diagnostics.mark('session_open')
         const workspaceOptions = {
           cwd: input.cwd,
           approvalPolicy: input.permissionMode === 'full-access' ? 'never' : 'on-request',
@@ -281,7 +260,10 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
             threadId = session.id
             nativeTitle = session.name
           } catch (error) {
-            if (!input.signal.aborted) channel.push(sessionResumeError(error, true))
+            if (!input.signal.aborted) {
+              diagnostics.failed(error)
+              channel.push(sessionResumeError(error, true))
+            }
             return
           }
         } else {
@@ -304,6 +286,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         }
 
         parentThreadId = threadId
+        diagnostics.mark('session_ready')
         channel.push({ type: 'session_init', nativeSessionId: threadId })
         if (nativeTitle?.trim()) channel.push({ type: 'session_title', title: nativeTitle })
 
@@ -316,6 +299,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           })
         }
 
+        diagnostics.mark('prompt')
         const turnStarted = (await client.request(
           'turn/start',
           {
@@ -338,9 +322,12 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           if (entry) entry.turnId = turnStarted.turn.id
         }
 
+        streaming = true
+        if (!turnSettled) diagnostics.mark('stream')
         await turnFinished
       } catch (error) {
         if (!input.signal.aborted) {
+          diagnostics.failed(error)
           channel.push({
             type: 'error',
             message: error instanceof Error ? error.message : String(error),

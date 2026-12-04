@@ -23,7 +23,7 @@ import { registerBrowserRoutes } from './daemon-browser-routes.js'
 import { SessionContextService } from '../sessions/session-context-loader.js'
 import { SessionIndexService } from '../sessions/session-index-service.js'
 import { SessionLiveWatcher } from '../sessions/session-live-watcher.js'
-import type { DaemonLogEvent } from './daemon-log.js'
+import type { DaemonLogWriter } from './daemon-log.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
   generateDaemonToken,
@@ -41,7 +41,7 @@ export interface DaemonServerOptions {
   readonly cowooHome?: string
   readonly port?: number
   readonly token?: string
-  readonly log?: (event: DaemonLogEvent) => void
+  readonly log?: DaemonLogWriter
 }
 
 export interface RunningDaemon {
@@ -75,9 +75,6 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   let boundPort = options.port ?? 0
 
   const broadcast = (event: DaemonWsEvent): void => {
-    if (event.kind === 'message_updated' && event.message.status === 'error') {
-      options.log?.({ event: 'turn_failed' })
-    }
     const payload = JSON.stringify(event)
     for (const client of clients) {
       if (client.readyState === client.OPEN) {
@@ -92,6 +89,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     memoryStore,
     paths,
     engineSettingsStore,
+    log: options.log,
     broadcast
   })
   automationScheduler.start()
@@ -121,6 +119,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     },
     getDaemonUrl: () => `http://${host}:${boundPort}`,
     daemonToken: token,
+    log: options.log,
     broadcast
   })
 

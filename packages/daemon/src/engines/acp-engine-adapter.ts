@@ -10,9 +10,11 @@ import {
   type UnifiedAgentEvent
 } from '@cowoo/shared'
 import { buildCowooMcpStdioSpecs } from '../mcp/cowoo-mcp-launcher.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { normalizeAcpSessionUpdate, parseAcpUsageUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import type { AgentEngineAdapter, AgentTurnInput } from './engine-adapter-contract.js'
+import { createEngineTurnDiagnostics } from './engine-turn-diagnostics.js'
 import {
   InteractionWaiterMap,
   parseAcpApprovalOptions,
@@ -24,7 +26,10 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
   readonly transport = 'acp' as const
   private readonly pendingInteractions = new InteractionWaiterMap()
 
+  constructor(private readonly log?: DaemonLogWriter) {}
+
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
+    const diagnostics = createEngineTurnDiagnostics(input, this.transport, this.log)
     const channel = new AsyncEventChannel<UnifiedAgentEvent>()
     const push = (event: UnifiedAgentEvent) => channel.push(event)
     let activeSessionId: string | undefined
@@ -32,10 +37,14 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
     const preset = enginePreset(input.engine)
     const command = input.executableOverride?.trim() || preset.command
-    if (!command)
-      throw new Error(
+    if (!command) {
+      const error = new Error(
         `Configure an executable for ${engineDisplayName(input.engine)} in Settings > Agent Engines.`
       )
+      diagnostics.failed(error, 'executable_not_found')
+      throw error
+    }
+
     const client = new JsonRpcStdioClient(
       command,
       [
@@ -53,6 +62,8 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             : input.env
       },
       {
+        onSpawn: () => diagnostics.mark('process_spawned'),
+        onStderr: diagnostics.stderr,
         onNotification: (method, params) => {
           if (
             activeSessionId &&
@@ -123,6 +134,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
 
     const runProtocol = (async () => {
       try {
+        diagnostics.mark('initialize')
         const initRes = (await client.request(
           'initialize',
           {
@@ -143,6 +155,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           }
         }
 
+        diagnostics.mark('session_open')
         const mcpServers = input.mcpServer
           ? buildCowooMcpStdioSpecs(input.mcpServer).map((spec) => ({
               name: spec.name,
@@ -184,6 +197,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
               throw new Error('ACP returned a different session on resume.')
             opened = response
           } catch (error) {
+            diagnostics.failed(error)
             push(sessionResumeError(error, canFork))
             return
           }
@@ -206,6 +220,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           input.permissionMode &&
           (input.engine === 'antigravity' || input.engine === 'codebuddy')
         ) {
+          diagnostics.mark('session_configure')
           const modes =
             input.engine === 'antigravity'
               ? {
@@ -236,6 +251,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
               throw new Error(`ACP did not confirm permission mode ${value}`)
           }
         }
+        diagnostics.mark('session_ready')
         push({ type: 'session_init', nativeSessionId: sessionId })
 
         if (input.model) {
@@ -244,6 +260,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             .catch(() => undefined)
         }
 
+        diagnostics.mark('prompt')
         const userText = engineMentionInput(input.prompt, input.cwd, input.singleMountName).text
         const promptText =
           input.systemContext.trim().length > 0
@@ -264,6 +281,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
         push(lastUsage ? { type: 'turn_complete', usage: lastUsage } : { type: 'turn_complete' })
       } catch (error) {
         if (!input.signal.aborted) {
+          diagnostics.failed(error)
           push({
             type: 'error',
             message: error instanceof Error ? error.message : String(error),

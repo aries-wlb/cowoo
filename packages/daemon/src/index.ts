@@ -1,13 +1,9 @@
+import { diagnosticErrorCode, writeDiagnosticLog } from '@cowoo/shared'
 import { startDaemonServer } from './server/daemon-http-server.js'
 import { resolveCowooPaths } from './paths/cowoo-paths.js'
 import { createDaemonLog } from './server/daemon-log.js'
 
 const log = createDaemonLog(resolveCowooPaths().rootDir)
-
-function safeErrorCode(error: unknown) {
-  const code = error instanceof Error && (error as NodeJS.ErrnoException).code
-  return code && /^[A-Z][A-Z0-9_]{1,30}$/u.test(code) ? code : undefined
-}
 
 async function main(): Promise<void> {
   const portEnv = process.env['COWOO_DAEMON_PORT']
@@ -20,7 +16,7 @@ async function main(): Promise<void> {
 
   log.write({ event: 'listening', port: daemon.port })
 
-  console.log(`[cowoo-daemon] listening on http://${daemon.host}:${daemon.port}`)
+  writeDiagnosticLog(console.info, 'daemon', 'listening', { port: daemon.port })
 
   const shutdown = async (signal: 'SIGINT' | 'SIGTERM') => {
     log.write({ event: 'stopping', signal })
@@ -34,12 +30,13 @@ async function main(): Promise<void> {
 }
 
 process.on('uncaughtExceptionMonitor', (error) => {
-  log.write({ event: 'process_failed', code: safeErrorCode(error) })
+  log.write({ event: 'process_failed', code: diagnosticErrorCode(error) })
 })
 
 void main().catch((error) => {
-  log.write({ event: 'startup_failed', code: safeErrorCode(error) })
+  const code = diagnosticErrorCode(error)
+  log.write({ event: 'startup_failed', code })
   log.close()
-  console.error('[cowoo-daemon] fatal startup error:', error)
+  writeDiagnosticLog(console.error, 'daemon', 'startup_failed', { code })
   process.exit(1)
 })

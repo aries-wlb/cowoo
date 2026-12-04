@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCodexLaunchArgs } from './codex-app-server-adapter.js'
+import { buildCodexLaunchArgs } from './codex-launch-args.js'
 import { normalizeCodexNotification, parseCodexTokenUsage } from './codex-event-normalizer.js'
 
 describe('CodexAppServerAdapter normalization & isolation', () => {

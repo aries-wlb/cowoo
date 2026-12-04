@@ -14,6 +14,7 @@ import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { currentAgentPermission, currentAgentTurnModel } from '../orchestrator/thread-turn-input.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { fileWorkspace } from '../workspace/thread-workspace.js'
 import { ensureProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
@@ -27,6 +28,7 @@ export interface AutomationSchedulerDeps {
   readonly paths: CowooPaths
   readonly engineSettingsStore?: EngineSettingsStore
   readonly broadcast: (event: DaemonWsEvent) => void
+  readonly log?: DaemonLogWriter
   readonly adapters?: Record<TransportKind, AgentEngineAdapter>
 }
 
@@ -38,9 +40,9 @@ export class AutomationScheduler {
 
   constructor(private readonly deps: AutomationSchedulerDeps) {
     this.adapters = deps.adapters ?? {
-      'claude-sdk': new ClaudeSdkAdapter(),
-      'codex-app-server': new CodexAppServerAdapter(),
-      acp: new AcpEngineAdapter()
+      'claude-sdk': new ClaudeSdkAdapter(deps.log),
+      'codex-app-server': new CodexAppServerAdapter(deps.log),
+      acp: new AcpEngineAdapter(deps.log)
     }
   }
 
@@ -100,6 +102,11 @@ export class AutomationScheduler {
 
     let output = ''
     let errorMessage: string | null = null
+    let failureKind: 'turn_setup_failed' | 'engine_error' | 'human_input_required' =
+      'turn_setup_failed'
+    const turnKey = `automation:${automation.id}:${run.id}`
+    const startedAt = performance.now()
+    this.deps.log?.({ event: 'turn_started', turnKey, source: 'automation' })
 
     try {
       const { project, agent } = this.deps.store.resolveTarget(
@@ -134,8 +141,9 @@ export class AutomationScheduler {
         engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
       const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
 
+      failureKind = 'engine_error'
       for await (const event of adapter.runTurn({
-        turnKey: `automation:${automation.id}:${run.id}`,
+        turnKey,
         engine: agent.engine,
         cwd,
         workspaceMountPaths: mounts.map((mount) => mount.path),
@@ -149,6 +157,7 @@ export class AutomationScheduler {
         signal: controller.signal
       })) {
         if (event.type === 'permission_request' || event.type === 'ask_user_request') {
+          failureKind = 'human_input_required'
           errorMessage = 'The automation requires human input to continue.'
           controller.abort(new Error(errorMessage))
           break
@@ -168,6 +177,13 @@ export class AutomationScheduler {
         status: errorMessage ? 'error' : 'done',
         output,
         errorMessage
+      })
+      this.deps.log?.({
+        event: 'turn_finished',
+        turnKey,
+        status: errorMessage ? 'error' : 'done',
+        elapsedMs: Math.round(performance.now() - startedAt),
+        ...(errorMessage && { failureKind })
       })
       this.deps.broadcast({ kind: 'automation_run_updated', run: finished.run })
       this.deps.broadcast({ kind: 'automation_updated', automation: finished.automation })

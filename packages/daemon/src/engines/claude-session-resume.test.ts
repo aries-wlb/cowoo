@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { ClaudeSdkAdapter } from './claude-sdk-adapter.js'
+import type { DaemonLogEvent } from '../server/daemon-log.js'
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }))
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query, getSessionInfo: async () => null }))
@@ -58,3 +59,41 @@ it.each(['locked', 'fork', 'wrong-id', 'stderr-lock'] as const)(
       ])
   }
 )
+
+it('reports an OAuth refresh failure without logging the CLI stderr or profile path', async () => {
+  query.mockReset().mockImplementation(({ options }) => {
+    options.stderr(
+      'Failed to authenticate: OAuth session expired and could not be refreshed: private-detail'
+    )
+    throw new Error('Claude Code process exited with code 1')
+  })
+
+  const entries: DaemonLogEvent[] = []
+  const adapter = new ClaudeSdkAdapter((entry) => entries.push(entry))
+  await Array.fromAsync(
+    adapter.runTurn({
+      turnKey: 'turn-oauth',
+      engine: 'claude',
+      cwd: '/private-workspace',
+      prompt: 'private-prompt',
+      systemContext: '',
+      executableOverride: '/private-cli',
+      env: { CLAUDE_CONFIG_DIR: '/private-profile' },
+      signal: new AbortController().signal
+    })
+  )
+
+  expect(entries[0]).toMatchObject({
+    event: 'engine_launch',
+    turnKey: 'turn-oauth',
+    profileSource: 'engine_settings'
+  })
+  expect(entries.at(-1)).toMatchObject({
+    event: 'engine_failed',
+    stage: 'session_open',
+    reason: 'oauth_refresh_failed',
+    exitCode: 1,
+    stderrSeen: true
+  })
+  expect(JSON.stringify(entries)).not.toContain('private-')
+})

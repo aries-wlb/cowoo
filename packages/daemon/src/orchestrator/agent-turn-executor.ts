@@ -54,9 +54,12 @@ export async function runStreamingAgentTurn(context: {
   const abortController = new AbortController()
   let record: ActiveTurnRecord | undefined
   const startedAt = performance.now()
+  const turnKey = `${thread.id}:${agent.id}:${message.id}`
   let firstReplyTime: ReturnType<typeof usageDuration> | undefined
   let failureKind: Extract<UsageEvent, { name: 'agent_turn_finished' }>['failure_kind'] =
     'turn_setup_failed'
+
+  deps.log?.({ event: 'turn_started', turnKey, source: 'thread', transport: agent.transport })
 
   try {
     const baseInput = buildThreadTurnInput(deps, params, abortController.signal)
@@ -156,6 +159,13 @@ export async function runStreamingAgentTurn(context: {
       })
     }
     updateMessageRow(deps.db, message)
+    deps.log?.({
+      event: 'turn_finished',
+      turnKey,
+      status: message.status,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      ...(message.status === 'error' && { failureKind })
+    })
     deps.broadcast({ kind: 'message_updated', message })
     const engine = BuiltinEngineKindSchema.safeParse(agent.engine)
     deps.broadcast({

@@ -1,3 +1,4 @@
+import { diagnosticErrorCode, writeDiagnosticLog } from '@cowoo/shared'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
@@ -68,6 +69,8 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error) => {
-  console.error('[cowoo-mcp-shim] fatal error:', error)
+  writeDiagnosticLog(console.error, 'mcp-shim', 'startup_failed', {
+    code: diagnosticErrorCode(error)
+  })
   process.exit(1)
 })

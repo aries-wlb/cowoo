@@ -257,7 +257,11 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 
 ### 4.1.1 Daemon Diagnostics
 
-The daemon records timestamped startup, shutdown, request failure, and turn failure events in `logs/daemon-<start-ms>.log` under `COWOO_HOME` or `~/.cowoo`. It appends to the active six-hour file across restarts, opens a new file at expiry, and removes older daemon log files. Diagnostic entries omit prompts, message content, credentials, request headers, query strings, and raw engine output. Privacy & Diagnostics settings can export the current log to a local file selected in the native Save dialog. The export works without a live daemon when the current log is available.
+The daemon records timestamped startup, shutdown, request failure, and turn diagnostics in `logs/daemon-<start-ms>.log` under `COWOO_HOME` or `~/.cowoo`. It appends to the active six-hour file across restarts, opens a new file at expiry, and removes older daemon log files. Privacy & Diagnostics settings can export the current log to a local file selected in the native Save dialog. The export works without a live daemon when the current log is available.
+
+Thread and automation turns log their start, outcome, and elapsed time. Claude SDK, Codex App Server, and ACP add engine launch and protocol stages under the same `turnKey`. Engine failures record the stage, a fixed reason, and process exit or RPC codes when available. Claude and Codex launches also record the source of their profile configuration. These engine events omit prompts, message content, credentials, arguments, raw engine output, and executable, workspace, and profile paths.
+
+Daemon logs use one text line per event in the form `timestamp | scope | event | key=value`. Objects and arrays are encoded as JSON. Pipes and line breaks inside fields are escaped.
 
 ### 4.2 Edge-Case Mitigations
 1. **Symlink Traversal (`rg`/`glob`)**: Every turn selects its cwd from the current mounts. One mount uses the folder or isolated checkout itself. Zero or multiple mounts use the container. For multiple mounts the system context explicitly lists top-level repo subdirectories (e.g., `./shop-fe`, `./shop-be`) so agents search inside target folders even when `rg` skips symlinks at root.

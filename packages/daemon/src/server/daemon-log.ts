@@ -12,15 +12,80 @@ import {
   activeDaemonLog,
   DAEMON_LOG_DIRECTORY,
   DAEMON_LOG_FILENAME,
-  DAEMON_LOG_WINDOW_MS
+  DAEMON_LOG_WINDOW_MS,
+  formatDiagnosticLine,
+  writeDiagnosticLog,
+  type EngineKind,
+  type MessageStatus,
+  type TransportKind
 } from '@cowoo/shared'
 
+type EngineLogContext = {
+  turnKey?: string
+  transport: TransportKind
+  engine: Exclude<EngineKind, `custom:${string}`> | 'custom'
+}
+
+export type EngineDiagnosticStage =
+  | 'launch'
+  | 'resolve_cli'
+  | 'cli_resolved'
+  | 'load_sdk'
+  | 'process_spawned'
+  | 'initialize'
+  | 'session_open'
+  | 'session_configure'
+  | 'session_ready'
+  | 'prompt'
+  | 'stream'
+
+export type EngineFailureReason =
+  | 'oauth_refresh_failed'
+  | 'authentication_failed'
+  | 'session_busy'
+  | 'executable_not_found'
+  | 'permission_denied'
+  | 'cli_exit'
+  | 'rpc_error'
+  | 'unknown'
+
 export type DaemonLogEvent =
-  | { event: 'starting' | 'log_rotated' | 'turn_failed' }
+  | { event: 'starting' | 'log_rotated' }
   | { event: 'listening'; port: number }
   | { event: 'startup_failed' | 'process_failed'; code?: string }
   | { event: 'stopping'; signal: 'SIGINT' | 'SIGTERM' }
   | { event: 'request_failed'; status: number; route: string }
+  | {
+      event: 'turn_started'
+      turnKey: string
+      source: 'thread' | 'automation'
+      transport?: TransportKind
+    }
+  | {
+      event: 'turn_finished'
+      turnKey: string
+      status: MessageStatus
+      elapsedMs: number
+      failureKind?: 'turn_setup_failed' | 'engine_error' | 'resume_failed' | 'human_input_required'
+    }
+  | (EngineLogContext & {
+      event: 'engine_launch'
+      executableSource: 'override' | 'default'
+      profileSource?: 'default' | 'inherited' | 'engine_settings'
+      sessionMode: 'new' | 'resume' | 'fork'
+    })
+  | (EngineLogContext & { event: 'engine_stage'; stage: EngineDiagnosticStage; version?: string })
+  | (EngineLogContext & {
+      event: 'engine_failed'
+      stage: EngineDiagnosticStage
+      reason: EngineFailureReason
+      stderrSeen: boolean
+      exitCode?: number | null
+      signal?: NodeJS.Signals | null
+      rpcCode?: number
+    })
+
+export type DaemonLogWriter = (event: DaemonLogEvent) => void
 
 export function createDaemonLog(rootDir: string) {
   const directory = join(rootDir, DAEMON_LOG_DIRECTORY)
@@ -28,9 +93,9 @@ export function createDaemonLog(rootDir: string) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let reportedFailure = false
 
-  function write(event: DaemonLogEvent) {
+  function write({ event, ...fields }: DaemonLogEvent) {
     const now = Date.now()
-    const entry = `${JSON.stringify({ time: new Date(now).toISOString(), ...event })}\n`
+    const entry = `${formatDiagnosticLine('daemon', event, fields, now)}\n`
     const append = (name: string) => {
       const file = openSync(
         join(directory, name),
@@ -69,7 +134,7 @@ export function createDaemonLog(rootDir: string) {
         next.startedAt + DAEMON_LOG_WINDOW_MS - now
       ).unref()
     } catch {
-      if (!reportedFailure) console.warn('[cowoo-daemon] could not write local diagnostics')
+      if (!reportedFailure) writeDiagnosticLog(console.warn, 'daemon', 'log_write_failed')
       reportedFailure = true
     }
   }

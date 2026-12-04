@@ -30,7 +30,27 @@ export interface JsonRpcStdioHandlers {
   onNotification?(method: string, params: unknown): void
   onRequest?(method: string, params: unknown): Promise<unknown>
   onStderr?(line: string): void
-  onExit?(code: number | null, signal: NodeJS.Signals | null): void
+  onSpawn?(): void
+  onExit?(error: JsonRpcProcessExitError): void
+}
+
+export class JsonRpcProcessExitError extends Error {
+  constructor(
+    command: string,
+    readonly exitCode: number | null,
+    readonly signal: NodeJS.Signals | null
+  ) {
+    super(`JSON-RPC process "${command}" exited (code=${exitCode}, signal=${signal})`)
+  }
+}
+
+export class JsonRpcRequestError extends Error {
+  constructor(
+    readonly rpcCode: number,
+    message: string
+  ) {
+    super(`RPC error (${rpcCode}): ${message}`)
+  }
 }
 
 export class JsonRpcStdioClient {
@@ -68,6 +88,7 @@ export class JsonRpcStdioClient {
     this.child.once('error', (error) => {
       this.rejectAllPending(error)
     })
+    this.child.once('spawn', () => this.handlers.onSpawn?.())
 
     // Prevent EPIPE on early child exit from emitting an unhandled stream error.
     this.child.stdin.on('error', () => {
@@ -76,10 +97,9 @@ export class JsonRpcStdioClient {
 
     this.child.once('exit', (code, signal) => {
       this.closed = true
-      this.rejectAllPending(
-        new Error(`JSON-RPC process "${command}" exited (code=${code}, signal=${signal})`)
-      )
-      this.handlers.onExit?.(code, signal)
+      const error = new JsonRpcProcessExitError(command, code, signal)
+      this.rejectAllPending(error)
+      this.handlers.onExit?.(error)
     })
   }
 
@@ -106,7 +126,7 @@ export class JsonRpcStdioClient {
       this.pending.delete(message['id'])
       const err = message['error'] as { code?: number; message?: string } | undefined
       if (err) {
-        entry.reject(new Error(`RPC error (${err.code ?? -1}): ${err.message ?? 'Unknown error'}`))
+        entry.reject(new JsonRpcRequestError(err.code ?? -1, err.message ?? 'Unknown error'))
       } else {
         entry.resolve(message['result'])
       }
