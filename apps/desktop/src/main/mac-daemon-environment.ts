@@ -5,25 +5,35 @@ import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
-export async function resolveMacDaemonPath(): Promise<string> {
+export async function resolveMacDaemonEnvironment(): Promise<NodeJS.ProcessEnv> {
   const inherited = process.env['PATH'] ?? '/usr/bin:/bin:/usr/sbin:/sbin'
   let shellPath = ''
+  let claudeConfigDir = process.env['CLAUDE_CONFIG_DIR']
+
   try {
     const shell = process.env['SHELL'] || userInfo().shell || '/bin/zsh'
-    // Frame the exported PATH so profile banners and logout hooks cannot become path entries.
+
+    // Read only exported launch settings and frame them to ignore shell startup messages.
     const { stdout } = await execFileAsync(
       shell,
-      ['-ilc', `exec /bin/sh -c 'printf "\\000%s\\000" "$PATH"'`],
+      ['-ilc', `exec /bin/sh -c 'printf "\\000%s\\000%s\\000" "$PATH" "$CLAUDE_CONFIG_DIR"'`],
       {
         cwd: homedir(),
         timeout: 3_000,
         killSignal: 'SIGKILL'
       }
     )
-    shellPath = stdout.match(/\0([^\0]*)\0/)?.[1] ?? ''
+
+    const settings = stdout.match(/\0([^\0]*)\0([^\0]*)\0/)
+    if (settings) {
+      shellPath = settings[1] ?? ''
+      // Explicitly setting ~/.claude can change the Keychain identity of the default profile.
+      claudeConfigDir = settings[2] || undefined
+    }
   } catch {
     // Finder can start the app with a minimal PATH even when shell initialization fails.
   }
+
   const paths = [
     ...shellPath.split(':'),
     ...inherited.split(':'),
@@ -31,5 +41,9 @@ export async function resolveMacDaemonPath(): Promise<string> {
     '/opt/homebrew/bin',
     '/usr/local/bin'
   ]
-  return [...new Set(paths.filter(isAbsolute))].join(':')
+
+  return {
+    PATH: [...new Set(paths.filter(isAbsolute))].join(':'),
+    CLAUDE_CONFIG_DIR: claudeConfigDir
+  }
 }
