@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { defaultUrlTransform } from 'react-markdown'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useBrowserStore } from '@/state/browser-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { messageLinkTarget, PLAIN_TEXT_LINK_RE } from './message-link-target'
@@ -13,11 +14,13 @@ export function WorkspaceLink({
   href,
   workspace,
   sourceFile,
+  showTarget = false,
   children
 }: {
   href?: string
   workspace: BrowserWorkspace
   sourceFile?: string
+  showTarget?: boolean
   children: ReactNode
 }) {
   const target = messageLinkTarget(href ?? '', sourceFile)
@@ -26,7 +29,7 @@ export function WorkspaceLink({
     if (target.kind === 'web') useBrowserStore.getState().openUrl(target.url, alternate)
     else useUiShellStore.getState().openTool({ ...workspace, ...target })
   }
-  return (
+  const link = (
     <a
       href={href}
       className="text-brand-text underline decoration-current/50 underline-offset-2 hover:decoration-current"
@@ -43,6 +46,19 @@ export function WorkspaceLink({
     >
       {children}
     </a>
+  )
+  if (!showTarget) return link
+  const address =
+    target.kind === 'web'
+      ? target.url
+      : `${target.path}${target.line != null ? `:${target.line}` : ''}`
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent className="max-w-[min(32rem,calc(100vw-1rem))] break-all">
+        {address}
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
