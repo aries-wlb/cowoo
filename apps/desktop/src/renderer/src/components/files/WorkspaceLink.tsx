@@ -14,13 +14,11 @@ export function WorkspaceLink({
   href,
   workspace,
   sourceFile,
-  showTarget = false,
   children
 }: {
   href?: string
   workspace: BrowserWorkspace
   sourceFile?: string
-  showTarget?: boolean
   children: ReactNode
 }) {
   const target = messageLinkTarget(href ?? '', sourceFile)
@@ -47,7 +45,6 @@ export function WorkspaceLink({
       {children}
     </a>
   )
-  if (!showTarget) return link
   const address =
     target.kind === 'web'
       ? target.url
@@ -55,7 +52,7 @@ export function WorkspaceLink({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent className="max-w-[min(32rem,calc(100vw-1rem))] break-all">
+      <TooltipContent className="max-w-[min(20rem,calc(100vw-1rem))] break-all">
         {address}
       </TooltipContent>
     </Tooltip>

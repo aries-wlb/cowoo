@@ -65,7 +65,7 @@ export const FileMarkdown = memo(function FileMarkdown({
         />
       ),
       a: ({ href, children }) => (
-        <WorkspaceLink workspace={workspace} sourceFile={path} href={href} showTarget>
+        <WorkspaceLink workspace={workspace} sourceFile={path} href={href}>
           {children}
         </WorkspaceLink>
       )
