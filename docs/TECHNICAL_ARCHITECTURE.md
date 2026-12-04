@@ -376,7 +376,7 @@ For any unordered pair `pair_key = min(A, B) + ':' + max(A, B)` within a Thread:
 
 ### Usage statistics
 
-Privacy & Diagnostics has an opt-in switch for usage statistics. Production builds get the Aptabase App Key from the `COWOO_APTABASE_APP_KEY` GitHub Actions variable. Local desktop builds can read the same variable from `apps/desktop/.env.local`. Builds without a configured US or EU App Key leave the switch disabled.
+Privacy & Diagnostics has an opt-in switch for usage statistics. Production builds get the Aptabase App Key from the `COWOO_APTABASE_APP_KEY` GitHub Actions variable. Local desktop builds read the same variable from the repository root `.env`. Builds without a configured US or EU App Key leave the switch disabled.
 
 The Electron main process validates typed events and sends the startup, project creation, agent turn, worktree setup, file preview, and external session events directly to Aptabase. Only the main process has access to the locally persisted random installation ID. When enabled, `app_started` carries `anonymous_user_id` and a startup time range on normal launches. A mid-session opt-in records the active installation without a startup duration. To calculate unique active installations over a period, export the startup events and count distinct values of this custom property. Aptabase's built-in user metric uses its own counting method.
 
@@ -399,3 +399,28 @@ Modeled after Orca's dual-process `i18next` pattern so both Electron Main (nativ
 2. **Process Supervision**: Electron Main checks `~/.cowoo/daemon.json` for a healthy running daemon before spawning one via `ELECTRON_RUN_AS_NODE=1` using Electron's embedded Node 24+ runtime.
 3. **Transparent Permission Flow**: Destructive tool operations surface via `permission_request` events in the UI and await explicit user approval before resuming.
 4. **Zero Credential Custody**: Cowoo never stores or proxies third-party model API keys or OAuth tokens, relying solely on each installed CLI's native authentication state.
+
+## 9. macOS Distribution
+
+Cloudflare Pages serves the website. Public downloads use the `cowoo-downloads` R2 bucket at `download.cowoo.dev`. The website links to `latest/Cowoo-arm64.dmg` and offers `latest/Cowoo-x64.dmg` for Intel Macs. The website workflow checks both links before deploying.
+
+Tagged builds package arm64 and x64 DMGs, updater ZIPs, and their blockmaps. Electron Builder writes `dist/latest-mac.yml` for the generic R2 provider and `dist/github/latest-mac.yml` for GitHub. Newly packaged apps check `https://download.cowoo.dev/mac`. Previously installed builds continue to check GitHub. Keep publishing the matching binaries, blockmaps, and GitHub manifest for clients with access during the migration. While the GitHub repository is private, users without GitHub access can install an R2-enabled build once from `https://cowoo.dev/#download`. Subsequent updates and the app's manual download link use public Cloudflare endpoints without GitHub credentials.
+
+The release workflow publishes GitHub assets first, then runs `bash scripts/publish-mac-r2.sh "$TAG_NAME"`. R2 keeps immutable assets under `releases/<tag>/` and copies them under `mac/` for update and differential downloads. It refreshes both website aliases, then writes `mac/latest-mac.yml` last. Repeating a tag accepts identical archived assets, and publishing an older tag leaves the current aliases and feed in place. Versioned objects have a one-year cache header. The aliases and update feed have a five-minute cache header. Configure the [R2 custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/#custom-domains) to make these paths cache-eligible and respect the origin cache headers.
+
+### 9.1 Initial Cutover
+
+1. Create the R2 bucket and bind `download.cowoo.dev` as its custom domain. Keep the bucket dedicated to public release artifacts.
+2. Create a bucket-scoped R2 object read/write token. Set `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` as GitHub Actions secrets. The workflow reuses the existing `CLOUDFLARE_ACCOUNT_ID` secret. Set the optional `R2_BUCKET` variable if the bucket name differs from `cowoo-downloads`.
+3. Seed R2 with the latest signed GitHub release. Install AWS CLI v2, copy `.env.example` to `.env` in the repository root, and fill in `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. Set `R2_BUCKET` if it differs from `cowoo-downloads`. Git ignores `.env` and the local publishing command loads it automatically. The CI script also accepts credentials through `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+
+   ```bash
+   tag=$(gh release view --json tagName --jq .tagName)
+   artifacts=$(mktemp -d)
+   gh release download "$tag" --dir "$artifacts" --pattern '*.dmg*' --pattern '*.zip*' --pattern 'latest-mac.yml'
+   pnpm publish:r2 "$tag" "$artifacts"
+   ```
+
+4. Verify that the public manifest returns the seeded version and that both architecture aliases respond successfully. Deploy the website after the seed succeeds. The tagged release workflow checks the public feed before publishing a new GitHub release.
+
+For a local release, configure macOS signing and notarization in the repository root `.env`. `CSC_NAME` selects an existing Developer ID identity in Keychain. `CSC_LINK` and `CSC_KEY_PASSWORD` import a `.p12` certificate when needed. `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID` configure Apple notarization. You can also store notarization credentials using `xcrun notarytool store-credentials` and set `APPLE_KEYCHAIN_PROFILE` while leaving `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD` empty. Run `pnpm dist:mac`, upload the binaries and `apps/desktop/dist/github/latest-mac.yml` to the matching GitHub release, then run `pnpm publish:r2 vX.Y.Z` using the same build output. Keep one publishing run active at a time across CI and local execution. Retry a partially uploaded release with the original artifacts.

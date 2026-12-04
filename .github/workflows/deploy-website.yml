@@ -32,6 +32,13 @@ jobs:
         run: |
           git clone --depth 1 --branch "${REF_NAME}" "https://x-access-token:${GH_TOKEN}@github.com/${REPO_SLUG}.git" .
 
+      - name: Check public macOS downloads
+        run: |
+          for arch in arm64 x64; do
+            curl --fail --head --silent --show-error --retry 2 --max-time 20 \
+              "https://download.cowoo.dev/latest/Cowoo-$arch.dmg" --output /dev/null
+          done
+
       - name: Deploy apps/website
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

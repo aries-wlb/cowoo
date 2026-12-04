@@ -218,6 +218,17 @@ main > section {
   margin-top: 36px;
   flex-wrap: wrap;
 }
+.download-alt {
+  align-self: center;
+  padding: 6px 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.download-alt:hover {
+  color: var(--foreground);
+}
 .fine {
   margin-top: 16px;
   font-size: 13px;
