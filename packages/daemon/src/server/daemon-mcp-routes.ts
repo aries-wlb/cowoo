@@ -5,8 +5,14 @@ import { z } from 'zod'
 import type { AutomationStore } from '../automations/automation-store.js'
 import { createManagedAgents } from '../db/project-agent-store.js'
 import type { ProjectRepository } from '../db/project-repository.js'
+import { AUTOMATION_MCP_TOOL_NAMES } from '../mcp/automation-mcp-tools.js'
 import type { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
-import { executeBrowserMcpTool, listBrowserMcpTools } from '../mcp/browser-mcp-tools.js'
+import {
+  BROWSER_MCP_TOOL_NAMES,
+  executeBrowserMcpTool,
+  listBrowserMcpTools
+} from '../mcp/browser-mcp-tools.js'
+import { COWOO_MCP_TOOL_NAMES } from '../mcp/cowoo-mcp-contract.js'
 import {
   listCowooMcpToolsForCaller,
   type CowooMcpCallerContext
@@ -17,6 +23,7 @@ import type { CowooPaths } from '../paths/cowoo-paths.js'
 import type { SessionContextService } from '../sessions/session-context-loader.js'
 import type { BrowserStore } from '../settings/browser-store.js'
 import { provisionThreadWorktrees } from '../workspace/thread-worktree-manager.js'
+import type { DaemonLogWriter } from './daemon-log.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
 const McpCallerSchema = z.object({
@@ -25,6 +32,12 @@ const McpCallerSchema = z.object({
   agentId: z.string().min(1),
   sourceMessageId: z.string().min(1)
 })
+
+const cowooToolNames = new Set<string>([
+  ...Object.values(COWOO_MCP_TOOL_NAMES),
+  ...Object.values(AUTOMATION_MCP_TOOL_NAMES)
+])
+const browserToolNames = new Set<string>(Object.values(BROWSER_MCP_TOOL_NAMES))
 
 const McpCallBodySchema = z.object({
   caller: McpCallerSchema,
@@ -47,6 +60,7 @@ export function registerMcpRoutes(
       caller: CowooMcpCallerContext,
       url: string
     ) => Promise<'allow_once' | 'allow_always' | 'deny'>
+    readonly log?: DaemonLogWriter
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
@@ -164,6 +178,14 @@ export function registerMcpRoutes(
       parsed.data.name,
       parsed.data.arguments ?? {}
     )
+    if (result.isError) {
+      const tool = parsed.data.name
+      deps.log?.({
+        event: 'mcp_call_failed',
+        server: 'cowoo',
+        tool: cowooToolNames.has(tool) ? tool : undefined
+      })
+    }
     return c.json(result)
   })
 
@@ -206,6 +228,14 @@ export function registerMcpRoutes(
       parsed.data.name,
       parsed.data.arguments ?? {}
     )
+    if (result.isError) {
+      const tool = parsed.data.name
+      deps.log?.({
+        event: 'mcp_call_failed',
+        server: 'browser',
+        tool: browserToolNames.has(tool) ? tool : undefined
+      })
+    }
     return c.json(result)
   })
 }

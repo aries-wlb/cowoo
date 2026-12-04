@@ -19,6 +19,7 @@ import {
   type MessageStatus,
   type TransportKind
 } from '@cowoo/shared'
+import type { DaemonOperationalEvent } from './daemon-operational-events.js'
 
 type EngineLogContext = {
   turnKey?: string
@@ -50,11 +51,12 @@ export type EngineFailureReason =
   | 'unknown'
 
 export type DaemonLogEvent =
+  | DaemonOperationalEvent
   | { event: 'starting' | 'log_rotated' }
   | { event: 'listening'; port: number }
   | { event: 'startup_failed' | 'process_failed'; code?: string }
   | { event: 'stopping'; signal: 'SIGINT' | 'SIGTERM' }
-  | { event: 'request_failed'; status: number; route: string }
+  | { event: 'request_failed'; status: number; route: string; code?: string }
   | {
       event: 'turn_started'
       turnKey: string

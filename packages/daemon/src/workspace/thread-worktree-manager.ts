@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import type { Project, Thread, WorktreeRef } from '@cowoo/shared'
+import { diagnosticErrorCode, type Project, type Thread, type WorktreeRef } from '@cowoo/shared'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 
 export function buildWorktreeBranchName(name: string): string {
@@ -90,7 +91,12 @@ export function provisionThreadWorktrees(
   return Array.from(existingByRepo.values())
 }
 
-export function removeThreadWorktrees(paths: CowooPaths, project: Project, thread: Thread): void {
+export function removeThreadWorktrees(
+  paths: CowooPaths,
+  project: Project,
+  thread: Thread,
+  log?: DaemonLogWriter
+): void {
   const reposByName = new Map(project.repos.map((r) => [r.name, r]))
   for (const wt of thread.worktrees) {
     const repo = reposByName.get(wt.repoName)
@@ -99,7 +105,13 @@ export function removeThreadWorktrees(paths: CowooPaths, project: Project, threa
         execFileSync('git', ['-C', repo.path, 'worktree', 'remove', '--force', wt.path], {
           stdio: 'ignore'
         })
-      } catch {
+      } catch (error) {
+        log?.({
+          event: 'worktree_cleanup_issue',
+          threadId: thread.id,
+          stage: 'git_remove',
+          code: diagnosticErrorCode(error)
+        })
         rmSync(wt.path, { recursive: true, force: true })
       }
     } else {

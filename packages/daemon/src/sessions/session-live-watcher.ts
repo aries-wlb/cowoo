@@ -1,10 +1,12 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import {
+  diagnosticErrorCode,
   formatSessionRefKey,
   type DaemonWsEvent,
   type ExternalSessionSourceKind
 } from '@cowoo/shared'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { getFileRevision } from './safe-jsonl-reader.js'
 import type { SessionIndexService } from './session-index-service.js'
 
@@ -26,7 +28,8 @@ export class SessionLiveWatcher {
 
   constructor(
     private readonly indexService: SessionIndexService,
-    private readonly broadcast: (event: DaemonWsEvent) => void
+    private readonly broadcast: (event: DaemonWsEvent) => void,
+    private readonly log?: DaemonLogWriter
   ) {}
 
   async watchSession(source: ExternalSessionSourceKind, sessionId: string): Promise<boolean> {
@@ -56,12 +59,14 @@ export class SessionLiveWatcher {
         lastRevision: initialRevision,
         timer: null
       }
-      entry.watcher.on('error', () => {
+      entry.watcher.on('error', (error) => {
+        this.log?.({ event: 'session_watch_failed', source, code: diagnosticErrorCode(error) })
         this.unwatchSession(source, sessionId)
       })
       this.active.set(key, entry)
       return true
-    } catch {
+    } catch (error) {
+      this.log?.({ event: 'session_watch_failed', source, code: diagnosticErrorCode(error) })
       return false
     }
   }

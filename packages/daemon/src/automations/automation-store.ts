@@ -9,6 +9,7 @@ import type {
   UpdateAutomationInput
 } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { computeNextCronRun, parseCronSchedule } from './cron-schedule.js'
 
 interface AutomationRow {
@@ -72,14 +73,15 @@ function rowToRun(row: AutomationRunRow): AutomationRun {
 export class AutomationStore {
   constructor(
     private readonly db: DatabaseSync,
-    private readonly repository: Pick<ProjectRepository, 'listProjects' | 'listProjectAgents'>
+    private readonly repository: Pick<ProjectRepository, 'listProjects' | 'listProjectAgents'>,
+    private readonly log?: DaemonLogWriter
   ) {
     this.reconcileOrphanedRuns()
   }
 
   private reconcileOrphanedRuns(): void {
     const now = Date.now()
-    this.db
+    const interrupted = this.db
       .prepare(
         `UPDATE automation_runs
          SET status = 'error', error_message = COALESCE(error_message, 'Interrupted by daemon restart.'), completed_at = COALESCE(completed_at, ?)
@@ -93,6 +95,9 @@ export class AutomationStore {
          WHERE last_run_status = 'running'`
       )
       .run(now)
+    if (interrupted.changes) {
+      this.log?.({ event: 'automation_runs_interrupted', count: Number(interrupted.changes) })
+    }
   }
 
   list(projectId?: string): Automation[] {

@@ -1,5 +1,6 @@
 import {
   BranchThreadInputSchema,
+  diagnosticErrorCode,
   CreateThreadInputSchema,
   InteractionResponseInputSchema,
   SendMessageInputSchema,
@@ -22,6 +23,7 @@ import {
   provisionThreadWorktrees,
   removeThreadWorktrees
 } from '../workspace/thread-worktree-manager.js'
+import type { DaemonLogWriter } from './daemon-log.js'
 import { readJsonBody } from './daemon-route-helpers.js'
 
 export function registerThreadRoutes(
@@ -31,6 +33,7 @@ export function registerThreadRoutes(
     readonly repository: ProjectRepository
     readonly turnRunner: ThreadTurnRunner
     readonly sessionContextService?: SessionContextService
+    readonly log?: DaemonLogWriter
     readonly broadcast: (event: DaemonWsEvent) => void
   }
 ): void {
@@ -140,12 +143,18 @@ export function registerThreadRoutes(
       return c.json({ error: 'A turn is still running in this thread.' }, 409)
     }
     try {
-      removeThreadWorktrees(paths, project, thread)
+      removeThreadWorktrees(paths, project, thread, deps.log)
       const updated = repository.updateThreadWorktrees(thread.id, 'local', [])
       if (!updated) return c.json({ error: 'Thread not found' }, 404)
       broadcast({ kind: 'thread_updated', thread: updated })
       return c.json({ thread: updated })
     } catch (error) {
+      deps.log?.({
+        event: 'worktree_cleanup_issue',
+        threadId: thread.id,
+        stage: 'cleanup',
+        code: diagnosticErrorCode(error)
+      })
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
   })

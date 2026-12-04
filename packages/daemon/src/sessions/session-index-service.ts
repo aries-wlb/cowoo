@@ -15,6 +15,7 @@ import {
 } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import type { ExternalSessionSettingsStore } from '../settings/external-session-settings-store.js'
 import { AntigravitySessionProvider } from './antigravity-session-provider.js'
 import { ClaudeSessionProvider } from './claude-session-provider.js'
@@ -25,6 +26,7 @@ import { CursorSessionProvider } from './cursor-session-provider.js'
 import { readFilePrefixUtf8 } from './safe-jsonl-reader.js'
 import { groupExternalSessions, rankSessionMentions } from './session-mention-ranker.js'
 import { SessionProjectMatcher } from './session-project-matcher.js'
+import { scanExternalSessionProvider } from './session-provider-scan.js'
 import {
   withTimeout,
   type ExternalSessionProvider,
@@ -55,6 +57,7 @@ export interface SessionIndexServiceDeps {
   readonly settingsStore: ExternalSessionSettingsStore
   readonly externalProviders?: readonly ExternalSessionProvider[]
   readonly providerTimeoutMs?: number
+  readonly log?: DaemonLogWriter
 }
 
 export class SessionIndexService implements UnifiedSessionReader {
@@ -94,7 +97,7 @@ export class SessionIndexService implements UnifiedSessionReader {
 
     const promise = (async (): Promise<ProviderCacheEntry> => {
       try {
-        const records = await provider.listRawSessions()
+        const records = await scanExternalSessionProvider(provider, this.timeoutMs, this.deps.log)
         const entry: ProviderCacheEntry = { fetchedAt: Date.now(), records, error: null }
         this.cache.set(provider.group, entry)
         return entry

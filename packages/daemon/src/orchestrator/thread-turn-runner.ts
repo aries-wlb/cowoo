@@ -280,6 +280,7 @@ export class ThreadTurnRunner {
       db: this.deps.db,
       repository: this.deps.repository,
       broadcast: this.deps.broadcast,
+      log: this.deps.log,
       resolveThreadAndProject: (threadId) => this.resolveThreadAndProject(threadId),
       hasActiveTurnsInThread: (threadId) => this.hasActiveTurnsInThread(threadId),
       setThreadStatus: (threadId, status) => this.setThreadStatus(threadId, status),

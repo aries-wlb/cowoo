@@ -3,12 +3,14 @@ import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { withTransaction } from '../db/row-mappers.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
+import type { DaemonLogWriter } from './daemon-log.js'
 
 export function registerProjectLifecycleRoutes(
   app: Hono,
   db: DatabaseSync,
   repository: ProjectRepository,
-  runner: Pick<ThreadTurnRunner, 'listThreadQueue'>
+  runner: Pick<ThreadTurnRunner, 'listThreadQueue'>,
+  log?: DaemonLogWriter
 ) {
   app.get('/api/settings/archived-projects', (c) =>
     c.json({ projects: repository.listProjects(true) })
@@ -48,7 +50,11 @@ export function registerProjectLifecycleRoutes(
     const path =
       action === 'delete' ? '/api/projects/:projectId' : `/api/projects/:projectId/${action}`
     app[method](path, (c) => {
-      const result = change(c.req.param('projectId')!, action)
+      const projectId = c.req.param('projectId')!
+      const result = change(projectId, action)
+      if (result.error !== 'not_found') {
+        log?.({ event: 'project_lifecycle', projectId, action, outcome: result.error ?? 'done' })
+      }
       return c.json(
         result,
         result.error === 'not_found' ? 404 : result.error === 'busy' ? 409 : 200

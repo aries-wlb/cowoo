@@ -1,8 +1,9 @@
 import { timingSafeEqual } from 'node:crypto'
 import { serve } from '@hono/node-server'
-import type { DaemonWsEvent } from '@cowoo/shared'
+import { diagnosticErrorCode, type DaemonWsEvent } from '@cowoo/shared'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
 import { routePath } from 'hono/route'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -24,6 +25,7 @@ import { SessionContextService } from '../sessions/session-context-loader.js'
 import { SessionIndexService } from '../sessions/session-index-service.js'
 import { SessionLiveWatcher } from '../sessions/session-live-watcher.js'
 import type { DaemonLogWriter } from './daemon-log.js'
+import { describeOperationalEvent } from './daemon-operational-events.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
   generateDaemonToken,
@@ -70,11 +72,15 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const externalSessionSettingsStore = new ExternalSessionSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
-  const automationStore = new AutomationStore(database.db, repository)
+  const automationStore = new AutomationStore(database.db, repository, options.log)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 
   const broadcast = (event: DaemonWsEvent): void => {
+    if (options.log) {
+      const diagnostic = describeOperationalEvent(event)
+      if (diagnostic) options.log(diagnostic)
+    }
     const payload = JSON.stringify(event)
     for (const client of clients) {
       if (client.readyState === client.OPEN) {
@@ -83,7 +89,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     }
   }
 
-  const browserBridge = new BrowserCommandBridge(broadcast)
+  const browserBridge = new BrowserCommandBridge(broadcast, options.log)
   const automationScheduler = new AutomationScheduler({
     store: automationStore,
     memoryStore,
@@ -97,14 +103,15 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     db: database.db,
     paths,
     repository,
-    settingsStore: externalSessionSettingsStore
+    settingsStore: externalSessionSettingsStore,
+    log: options.log
   })
   const sessionContextService = new SessionContextService(
     database.db,
     sessionIndexService,
     externalSessionSettingsStore
   )
-  const sessionLiveWatcher = new SessionLiveWatcher(sessionIndexService, broadcast)
+  const sessionLiveWatcher = new SessionLiveWatcher(sessionIndexService, broadcast, options.log)
 
   const turnRunner = new ThreadTurnRunner({
     db: database.db,
@@ -124,6 +131,13 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   const app = new Hono()
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) {
+      const response = error.getResponse()
+      return c.newResponse(response.body, response)
+    }
+    return c.text('Internal Server Error', 500)
+  })
 
   // Allow local Electron renderer (file:// -> "null" origin) and Vite dev server on loopback only.
   app.use(
@@ -151,7 +165,12 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     }
     await next()
     if (c.res.status >= 500) {
-      options.log?.({ event: 'request_failed', status: c.res.status, route: routePath(c) })
+      options.log?.({
+        event: 'request_failed',
+        status: c.res.status,
+        route: routePath(c),
+        code: diagnosticErrorCode(c.error)
+      })
     }
   })
 
@@ -159,7 +178,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     return c.json({ status: 'ok', version: '0.0.1', pid: process.pid })
   })
 
-  registerProjectLifecycleRoutes(app, database.db, repository, turnRunner)
+  registerProjectLifecycleRoutes(app, database.db, repository, turnRunner, options.log)
   const getEngineProbes = registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
   registerBrowserRoutes(app, browserStore, browserBridge)
   registerAutomationRoutes(app, {
@@ -182,7 +201,14 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
       )
     }
   })
-  registerThreadRoutes(app, { paths, repository, turnRunner, sessionContextService, broadcast })
+  registerThreadRoutes(app, {
+    paths,
+    repository,
+    turnRunner,
+    sessionContextService,
+    log: options.log,
+    broadcast
+  })
   registerSessionRoutes(app, {
     repository,
     indexService: sessionIndexService,
@@ -207,10 +233,14 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
         detail: url
       }),
     sessionContextService,
+    log: options.log,
     broadcast
   })
 
   const wss = new WebSocketServer({ noServer: true })
+  wss.on('error', (error) => {
+    options.log?.({ event: 'websocket_failed', side: 'server', code: diagnosticErrorCode(error) })
+  })
 
   const server = serve({
     fetch: app.fetch,
@@ -234,6 +264,13 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     wss.handleUpgrade(req, socket, head, (ws) => {
       clients.add(ws)
       ws.on('close', () => clients.delete(ws))
+      ws.on('error', (error) => {
+        options.log?.({
+          event: 'websocket_failed',
+          side: 'client',
+          code: diagnosticErrorCode(error)
+        })
+      })
       const ready: DaemonWsEvent = { kind: 'daemon_ready', version: '0.0.1' }
       ws.send(JSON.stringify(ready))
     })

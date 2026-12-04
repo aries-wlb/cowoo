@@ -2,12 +2,14 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Agent, DaemonWsEvent, HandoffEvent, Message, Project, Thread } from '@cowoo/shared'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { buildHandoffPrompt } from '../prompts/handoff-prompt.js'
+import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { dequeueNextHandoff, getHandoffById, setHandoffStatus } from './handoff-dispatcher.js'
 
 export interface HandoffCoordinatorHost {
   readonly db: DatabaseSync
   readonly repository: ProjectRepository
   readonly broadcast: (event: DaemonWsEvent) => void
+  readonly log?: DaemonLogWriter
   resolveThreadAndProject(threadId: string): { thread: Thread; project: Project }
   hasActiveTurnsInThread(threadId: string): boolean
   setThreadStatus(threadId: string, status: Thread['status']): void
@@ -46,7 +48,10 @@ export function approvePendingHandoff(
   const teammates = host.repository.listProjectAgents(project.id)
   const toAgent = teammates.find((a) => a.id === existing.toAgentId)
   const fromAgent = teammates.find((a) => a.id === existing.fromAgentId)
-  if (!toAgent) throw new Error(`Target agent not found: ${existing.toAgentId}`)
+  if (!toAgent) {
+    host.log?.({ event: 'handoff_target_missing', handoffId: existing.id, threadId: thread.id })
+    throw new Error(`Target agent not found: ${existing.toAgentId}`)
+  }
 
   const now = Date.now()
   host.recordUserMessage(
@@ -109,6 +114,11 @@ export function drainNextThreadHandoff(host: HandoffCoordinatorHost, threadId: s
   const fromAgent = teammates.find((a) => a.id === decision.handoff.fromAgentId)
   host.broadcast({ kind: 'handoff_updated', handoff: decision.handoff })
   if (!toAgent) {
+    host.log?.({
+      event: 'handoff_target_missing',
+      handoffId: decision.handoff.id,
+      threadId: thread.id
+    })
     if (!host.hasActiveTurnsInThread(thread.id)) host.setThreadStatus(thread.id, 'idle')
     return
   }
