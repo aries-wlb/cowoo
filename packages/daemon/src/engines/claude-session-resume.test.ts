@@ -35,6 +35,7 @@ it.each(['locked', 'fork', 'wrong-id', 'stderr-lock'] as const)(
       new ClaudeSdkAdapter().runTurn({
         engine: 'claude',
         cwd: '/workspace',
+        workspaceMountPaths: ['/repos/frontend'],
         prompt: 'continue',
         systemContext: '',
         executableOverride: 'claude',
@@ -45,6 +46,7 @@ it.each(['locked', 'fork', 'wrong-id', 'stderr-lock'] as const)(
     )
     expect(query.mock.calls[0]?.[0].options).toMatchObject({
       resume: 'old',
+      additionalDirectories: ['/repos/frontend'],
       ...(forkSession && { forkSession: true })
     })
     if (scenario === 'fork') {

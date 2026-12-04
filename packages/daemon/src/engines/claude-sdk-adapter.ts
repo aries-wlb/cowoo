@@ -72,6 +72,9 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
     let lockReported = false
     const options: Options = {
+      ...(input.workspaceMountPaths?.length && {
+        additionalDirectories: [...input.workspaceMountPaths]
+      }),
       stderr: (text) => {
         if (sessionFailureReason(text) === 'busy') lockReported = true
       },
