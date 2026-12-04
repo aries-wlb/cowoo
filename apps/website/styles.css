@@ -196,6 +196,30 @@ main > section {
   height: 24px;
 }
 
+.brand-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.pronunciation {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  font-size: 14px;
+  line-height: 1;
+}
+.pronunciation:hover {
+  background: color-mix(in oklch, var(--brand) 18%, var(--background));
+}
+.pronunciation:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 /* Hero */
 .hero {
   text-align: center;

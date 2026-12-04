@@ -86,7 +86,16 @@
     </svg>
 
     <header class="nav">
-      <a class="brand" href="#"><img src="cowoo-icon.png" alt="" />Cowoo</a>
+      <div class="brand-group">
+        <a class="brand" href="#"><img src="cowoo-icon.png" alt="" />Cowoo</a>
+        <a
+          class="pronunciation"
+          href="cowoo-pronunciation.mp3"
+          aria-label="Listen to Cowoo, pronounced KOH-woo"
+          title="Hear Cowoo pronounced KOH-woo"
+          ><span aria-hidden="true">🔊</span></a
+        >
+      </div>
       <nav>
         <a href="#features">Features</a>
         <a href="#faq">FAQ</a>
@@ -495,5 +504,17 @@
       <a href="https://www.apache.org/licenses/LICENSE-2.0">Free and open source · Apache-2.0</a>
       <a href="https://github.com/jas0ncn/cowoo">GitHub</a>
     </footer>
+    <script>
+      const pronunciationLink = document.querySelector('.pronunciation')
+      const pronunciation = new Audio()
+      pronunciation.preload = 'none'
+      pronunciation.src = pronunciationLink.href
+      pronunciationLink.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        pronunciation.currentTime = 0
+        pronunciation.play().catch(() => window.location.assign(pronunciationLink.href))
+      })
+    </script>
   </body>
 </html>

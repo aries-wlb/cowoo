@@ -7,7 +7,11 @@
 <h1 align="center">Cowoo</h1>
 <p align="center"><strong>Your AI coding team in one chat.</strong></p>
 <p align="center">
-  <a href="https://cowoo.dev/"><strong>Download for macOS at cowoo.dev</strong></a> ·
+  Pronounced <strong>KOH-woo</strong> (/ˈkoʊ.wuː/), inspired by <em>coworker</em>.
+  <a href="https://cowoo.dev/cowoo-pronunciation.mp3">🔊 Listen</a>
+</p>
+<p align="center">
+  <a href="https://cowoo.dev/">Download</a> ·
   <a href="#get-started">Get started</a>
 </p>
 
