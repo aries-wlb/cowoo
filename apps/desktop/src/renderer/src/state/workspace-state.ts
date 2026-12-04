@@ -3,6 +3,7 @@ import type {
   DaemonRuntimeInfo,
   CreateProjectAgentInput,
   CreateProjectInput,
+  CreateProjectResult,
   Project,
   Thread,
   ThreadStatus,
@@ -28,7 +29,7 @@ export interface WorkspaceState {
   loadProjectChildren(projectId: string): Promise<void>
   toggleProject(projectId: string): Promise<void>
   selectThread(projectId: string, threadId: string): void
-  createProject(input: CreateProjectInput): Promise<Project>
+  createProject(input: CreateProjectInput): Promise<CreateProjectResult>
   updateProject(projectId: string, input: UpdateProjectInput): Promise<Project | null>
   createThread(projectId: string, title?: string, draft?: string): Promise<Thread | null>
   branchThread(sourceThreadId: string, sourceMessageId: string): Promise<Thread | null>

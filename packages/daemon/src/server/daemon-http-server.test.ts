@@ -110,7 +110,7 @@ it('registers independent custom engines for agents and automations', async () =
   }
 }, 30000)
 
-it('opens a Manager chat and starts familiarization only for existing project content', async () => {
+it('starts Lead familiarization only after confirmation and only once for a project with content', async () => {
   const home = mkdtempSync(join(tmpdir(), 'cowoo-project-onboarding-'))
   tempDirs.push(home)
   writeFileSync(
@@ -149,7 +149,10 @@ it('opens a Manager chat and starts familiarization only for existing project co
       return MessageSchema.array().parse((await response.json()).messages)
     }
 
+    const startReview = (projectId: string) =>
+      request(`/api/projects/${projectId}/lead/familiarization`, { language: 'zh-CN' })
     const empty = await createProject('Empty', [])
+    expect(empty.hasContent).toBe(false)
     expect(empty.manager).toMatchObject({
       name: 'Lead',
       projectId: empty.project.id,
@@ -178,6 +181,8 @@ it('opens a Manager chat and starts familiarization only for existing project co
     expect(identity).toContain('create_agent')
 
     const gitOnly = await createProject('Fresh Git repository', [repoPath])
+    expect(gitOnly.hasContent).toBe(false)
+    expect((await startReview(gitOnly.project.id)).status).toBe(200)
     expect(await messages(gitOnly.thread.id)).toHaveLength(1)
     expect(runTurn).not.toHaveBeenCalled()
 
@@ -190,6 +195,14 @@ it('opens a Manager chat and starts familiarization only for existing project co
     })
     expect(duplicate.status).toBe(409)
     expect((await (await request('/api/projects')).json()).projects).toHaveLength(3)
+    expect(existing.hasContent).toBe(true)
+    expect(await messages(existing.thread.id)).toHaveLength(1)
+    expect(runTurn).not.toHaveBeenCalled()
+    const confirmations = await Promise.all([
+      startReview(existing.project.id),
+      startReview(existing.project.id)
+    ])
+    expect(confirmations.map((response) => response.status)).toEqual([200, 200])
     expect(runTurn).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         cwd: join(daemon.paths.projectsDir, existing.project.id, 'workspace-0'),
@@ -203,9 +216,14 @@ it('opens a Manager chat and starts familiarization only for existing project co
     expect(prompt).toContain(
       'Ask whether the user wants you to create these agents now or adjust the plan first'
     )
+    expect(prompt).toContain('locale zh-CN')
     expect(systemContext).toContain('Cowoo project "Existing"')
     expect(await messages(existing.thread.id)).toMatchObject([
-      { senderType: 'agent', content: expect.stringContaining('@Lead'), status: 'done' },
+      {
+        senderType: 'agent',
+        content: expect.stringContaining('your project lead'),
+        status: 'done'
+      },
       { senderType: 'agent', content: 'I found the project README.', status: 'done' }
     ])
   } finally {

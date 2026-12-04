@@ -48,10 +48,14 @@ export function createStreamingAgentMessage(
   }
 }
 
-export function listThreadMessagesFromDb(db: DatabaseSync, threadId: string): Message[] {
+export function listThreadMessagesFromDb(
+  db: DatabaseSync,
+  threadId: string,
+  limit = -1
+): Message[] {
   const rows = db
-    .prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC')
-    .all(threadId) as unknown as MessageRow[]
+    .prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC LIMIT ?')
+    .all(threadId, limit) as unknown as MessageRow[]
   return rows.map(rowToMessage)
 }
 

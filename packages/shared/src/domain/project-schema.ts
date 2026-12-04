@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { SupportedUiLocaleSchema } from '../i18n/ui-locale.js'
 
 export const PROJECT_MANAGER_NAME = 'Lead'
 
@@ -31,7 +30,6 @@ export const CreateProjectInputSchema = z
     defaultWorkspaceMode: WorkspaceModeSchema.default('local'),
     onboarding: z
       .object({
-        language: SupportedUiLocaleSchema,
         emptyWelcome: z.string().trim().min(1).max(2000),
         reviewWelcome: z.string().trim().min(1).max(2000)
       })

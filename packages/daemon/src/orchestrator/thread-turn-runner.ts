@@ -66,8 +66,8 @@ export class ThreadTurnRunner {
     reconcileOrphanedStreamingMessages(deps.db)
   }
 
-  listThreadMessages(threadId: string): Message[] {
-    return listThreadMessagesFromDb(this.deps.db, threadId)
+  listThreadMessages(threadId: string, limit?: number): Message[] {
+    return listThreadMessagesFromDb(this.deps.db, threadId, limit)
   }
 
   listThreadHandoffs(threadId: string): HandoffEvent[] {

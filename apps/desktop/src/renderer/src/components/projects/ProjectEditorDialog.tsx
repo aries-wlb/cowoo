@@ -1,10 +1,4 @@
-import {
-  PROJECT_MANAGER_NAME,
-  resolveUiLocale,
-  type Project,
-  type ProjectRepo,
-  type WorkspaceMode
-} from '@cowoo/shared'
+import type { CreateProjectResult, Project, ProjectRepo, WorkspaceMode } from '@cowoo/shared'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -22,6 +16,7 @@ import { cn } from '@/lib/class-names'
 import { DaemonRequestError, daemonFetch } from '@/lib/daemon-client'
 import { useUiShellStore, type ProjectEditorTarget } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { ProjectLeadSetup } from './ProjectLeadSetup'
 import { ProjectModePicker } from './ProjectModePicker'
 import { ProjectRepoList } from './ProjectRepoList'
 
@@ -32,7 +27,7 @@ function ProjectEditorBody({
   readonly target: ProjectEditorTarget
   readonly initialProject: Project | null
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const closeProjectEditor = useUiShellStore((s) => s.closeProjectEditor)
   const createProject = useWorkspaceStore((s) => s.createProject)
   const updateProject = useWorkspaceStore((s) => s.updateProject)
@@ -42,6 +37,7 @@ function ProjectEditorBody({
     initialProject?.defaultWorkspaceMode ?? 'local'
   )
   const [repos, setRepos] = useState<ProjectRepo[]>(initialProject?.repos ?? [])
+  const [created, setCreated] = useState<CreateProjectResult | null>(null)
   const [submit, setSubmit] = useState<{ submitting: boolean; error: string | null }>({
     submitting: false,
     error: null
@@ -91,19 +87,19 @@ function ProjectEditorBody({
       if (target.mode === 'create') {
         const intro = t(
           'project.managerIntro',
-          'I’m {{manager}}, this project’s manager agent. Mention me in any project thread whenever you need help managing it.',
-          { manager: `@${PROJECT_MANAGER_NAME}` }
+          'I’m your project lead. Mention me in any project thread whenever you need help managing it.'
         )
-        await createProject({
+        const result = await createProject({
           name: trimmedName,
           repoPaths,
           defaultWorkspaceMode: workspaceMode,
           onboarding: {
-            language: resolveUiLocale('system', i18n.resolvedLanguage),
             emptyWelcome: `${intro} ${t('project.managerEmpty', 'What would you like to do first?')}`,
-            reviewWelcome: `${intro} ${t('project.managerReview', 'I’ll review the linked folders and propose a starter team.')}`
+            reviewWelcome: `${intro} ${t('project.managerReview', 'When you’re ready, I can review the linked folders and propose a starter team.')}`
           }
         })
+        setCreated(result)
+        return
       } else {
         await updateProject(target.projectId, {
           name: trimmedName,
@@ -143,11 +139,20 @@ function ProjectEditorBody({
     }
   }
 
+  if (created) return <ProjectLeadSetup created={created} onClose={closeProjectEditor} />
+
   const invalidWorktree = workspaceMode === 'worktree' && repos.some((repo) => !repo.isGit)
   const isEdit = target.mode === 'edit'
 
   return (
     <DialogContent
+      showClose={!submitting}
+      onEscapeKeyDown={(event) => {
+        if (submitting) event.preventDefault()
+      }}
+      onInteractOutside={(event) => {
+        if (submitting) event.preventDefault()
+      }}
       className={cn(
         'w-[calc(100%-2rem)] max-h-[calc(100%-2rem)] overflow-y-auto',
         isEdit ? 'max-w-lg' : 'max-w-xl p-6'
@@ -196,7 +201,7 @@ function ProjectEditorBody({
       </div>
 
       <DialogFooter>
-        <Button variant="ghost" onClick={closeProjectEditor}>
+        <Button variant="ghost" disabled={submitting} onClick={closeProjectEditor}>
           {t('common.cancel', 'Cancel')}
         </Button>
         <Button

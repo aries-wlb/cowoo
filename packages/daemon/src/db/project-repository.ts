@@ -98,7 +98,7 @@ export class ProjectRepository {
   createProjectWithManager(
     input: CreateProjectInput,
     engine: EngineKind = 'claude'
-  ): CreateProjectResult & { hasContent: boolean } {
+  ): CreateProjectResult {
     const now = Date.now()
     const id = randomUUID()
     const repos = inspectRepoPaths(input.repoPaths)

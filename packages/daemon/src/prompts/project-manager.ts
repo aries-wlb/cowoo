@@ -1,8 +1,4 @@
-import {
-  PROJECT_MANAGER_NAME,
-  type CreateProjectInput,
-  type SupportedUiLocale
-} from '@cowoo/shared'
+import { type CreateProjectInput, type SupportedUiLocale } from '@cowoo/shared'
 
 export const PROJECT_MANAGER_SCOPE =
   'Manages project planning, teammate setup, and workspace coordination.'
@@ -35,11 +31,12 @@ export function managerWelcome(
   hasContent: boolean,
   onboarding: CreateProjectInput['onboarding']
 ): string {
-  const intro = `I’m @${PROJECT_MANAGER_NAME}, this project’s lead agent. Mention me in any project thread whenever you need help managing it.`
+  const intro =
+    'I’m your project lead. Mention me in any project thread whenever you need help managing it.'
 
   return hasContent
     ? (onboarding?.reviewWelcome ??
-        `${intro} I’ll review the linked folders and propose a starter team.`)
+        `${intro} When you’re ready, I can review the linked folders and propose a starter team.`)
     : (onboarding?.emptyWelcome ?? `${intro} What would you like to do first?`)
 }
 

@@ -10,6 +10,8 @@ import { create } from 'zustand'
 import { createThreadActions } from './workspace-thread-actions'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from './engine-settings-store'
+import { useExternalSessionsStore } from './external-sessions-store'
+import { useUiShellStore } from './ui-shell-store'
 import { seedThreadActivity } from './thread-activity-store'
 import { useThreadMessagesStore } from './thread-messages-store'
 import { patchThreadStatusInRecord, upsertById } from './workspace-store-helpers'
@@ -92,24 +94,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
   async createProject(input) {
     const daemon = get().daemon
     if (!daemon) throw new Error('Daemon unavailable')
-    const { project, manager, thread } = await daemonFetch<CreateProjectResult>(
-      daemon,
-      '/api/projects',
-      {
-        method: 'POST',
-        body: JSON.stringify(input)
-      }
-    )
+    const result = await daemonFetch<CreateProjectResult>(daemon, '/api/projects', {
+      method: 'POST',
+      body: JSON.stringify(input)
+    })
+    const { project, manager, thread } = result
+    useUiShellStore.getState().setWorkspaceView('chat')
+    useExternalSessionsStore.getState().closeExternalSession(daemon)
     set((state) => ({
       projects: [project, ...state.projects],
       activeProjectId: project.id,
-      activeThreadId: thread.id,
+      activeThreadId: null,
       pendingDirectAgentId: null,
       agentsByProject: { ...state.agentsByProject, [project.id]: [manager] },
       threadsByProject: { ...state.threadsByProject, [project.id]: [thread] },
       expandedProjectIds: new Set([...state.expandedProjectIds, project.id])
     }))
-    return project
+    return result
   },
 
   async updateProject(projectId, input) {

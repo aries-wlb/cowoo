@@ -160,7 +160,7 @@ Cowoo stays visually calm and focused with a three-region desktop layout:
 ## 7. Phase 1 MVP Scope
 
 ### In Scope
-1. **Projects**: Multi-folder/multi-repo Project creation with automatic symlink workspace provisioning.
+1. **Projects**: Multi-folder/multi-repo Project creation with automatic symlink workspace provisioning. After creating a project, the user can enter it immediately or configure the built-in Lead's name and coding engine. The user can then start a read-only review of existing linked folders or open a regular Lead chat in an empty project.
 2. **Multi-Engine Foundation**: Unified streaming, session resume, and native auto-memory isolation across **Claude Code**, **Codex**, and **Antigravity**.
 3. **Agent Creation & `/learn`**: Project and Global agents, Cowoo MCP memory tools, editable Markdown profiles/memories, and roster synchronization.
 4. **Workspace Modes & `@Manager`**: Default `Local` mode plus on-demand `Worktree` mode via UI or `@Manager`.

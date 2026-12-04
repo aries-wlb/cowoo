@@ -4,6 +4,7 @@ import {
   type DaemonWsEvent,
   type EngineKind,
   CreateProjectInputSchema,
+  StartProjectFamiliarizationInputSchema,
   UpdateAgentInputSchema
 } from '@cowoo/shared'
 import type { Hono } from 'hono'
@@ -15,6 +16,7 @@ import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import type { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { projectFamiliarizationPrompt } from '../prompts/project-manager.js'
 import { readJsonBody } from './daemon-route-helpers.js'
+import { hasProjectContent } from '../workspace/workspace-provisioner.js'
 
 const UpdateAgentMemoryBodySchema = z.object({
   scopeSummary: z.string().max(160).optional(),
@@ -47,28 +49,47 @@ export function registerWorkspaceRoutes(
     }
     try {
       const engine = await deps.selectManagerEngine()
-      const { project, manager, thread, hasContent } = repository.createProjectWithManager(
-        parsed.data,
-        engine
-      )
-      if (hasContent) {
-        deps.turnRunner.startStreamingAgentMessage({
-          project,
-          thread,
-          agent: manager,
-          teammates: [manager],
-          prompt: projectFamiliarizationPrompt(parsed.data.onboarding?.language),
-          createdAt: Math.max(Date.now(), thread.createdAt + 1)
-        })
-      }
-      return c.json(
-        { project, manager, thread: repository.getThreadById(thread.id) ?? thread },
-        201
-      )
+      return c.json(repository.createProjectWithManager(parsed.data, engine), 201)
     } catch (error) {
       if (error instanceof ProjectAlreadyExistsError) return c.json({ error: error.message }, 409)
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
+  })
+
+  app.post('/api/projects/:projectId/lead/familiarization', async (c) => {
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = StartProjectFamiliarizationInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+
+    const project = repository.getProjectById(c.req.param('projectId'))
+    if (!project?.managerAgentId) return c.json({ error: 'Project lead not found' }, 404)
+    const manager = repository
+      .listProjectAgents(project.id)
+      .find((agent) => agent.id === project.managerAgentId)
+    if (!manager) return c.json({ error: 'Project lead not found' }, 404)
+    const thread = repository.getOrCreateDirectThread(project.id, manager.id)
+    if (!thread) return c.json({ error: 'Project lead thread not found' }, 404)
+    // The welcome is a completed agent message without a completion timestamp.
+    const hasStarted = deps.turnRunner
+      .listThreadMessages(thread.id, 2)
+      .some(
+        (message) =>
+          message.senderType !== 'agent' ||
+          message.status !== 'done' ||
+          message.completedAt !== null
+      )
+    if (!hasStarted && hasProjectContent(project.repos)) {
+      deps.turnRunner.startStreamingAgentMessage({
+        project,
+        thread,
+        agent: manager,
+        teammates: [manager],
+        prompt: projectFamiliarizationPrompt(parsed.data.language),
+        createdAt: Math.max(Date.now(), thread.createdAt + 1)
+      })
+    }
+    return c.json({ thread })
   })
 
   app.get('/api/projects/:projectId/agents', (c) => {
