@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view'
 import { mentionToken, type Agent } from '@cowoo/shared'
 import type { KeyboardEvent } from 'react'
 import { insertAgentMention } from './composer-mention-parser'
+import { handleMarkdownKey } from './composer-markdown-keys'
 import type { MentionOption } from './MentionPickerPopover'
 
 export function dispatchMentionSelection(params: {
@@ -24,6 +25,7 @@ export function dispatchMentionSelection(params: {
 }
 
 export interface ComposerKeyHandlerParams {
+  readonly editor: EditorView | null
   readonly event: KeyboardEvent<HTMLDivElement>
   readonly pickerOpen: boolean
   readonly options: readonly MentionOption[]
@@ -38,6 +40,14 @@ export interface ComposerKeyHandlerParams {
 export function handleComposerKeyDown(params: ComposerKeyHandlerParams): void {
   const { event, pickerOpen, options, clampedIndex } = params
   if (event.nativeEvent.isComposing) return
+  if (
+    !pickerOpen &&
+    params.editor &&
+    handleMarkdownKey(params.editor, event.key, event.shiftKey, event.metaKey)
+  ) {
+    event.preventDefault()
+    return
+  }
   if (pickerOpen) {
     if (options.length && event.key === 'ArrowDown') {
       event.preventDefault()

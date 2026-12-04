@@ -1,5 +1,6 @@
 import {
   agentMentionPattern,
+  maskMarkdownCode,
   type HandoffEvent,
   type Message,
   type QueuedTurnItem,
@@ -19,7 +20,9 @@ export function detectActiveMentionQuery(
   agents: readonly Agent[] = []
 ): ActiveMentionRange | null {
   const safeCaret = Math.max(0, Math.min(caret, text.length))
-  const beforeCaret = text.slice(0, safeCaret)
+  const beforeCaret = maskMarkdownCode(text).slice(0, safeCaret)
+  const currentLine = beforeCaret.slice(beforeCaret.lastIndexOf('\n') + 1)
+  if ((currentLine.match(/(?<!\\)`/g)?.length ?? 0) % 2 === 1) return null
   const match = beforeCaret.match(/(?:^|[\s(\uff08])@([^@\n\r\t[\]]*)$/)
   if (!match) {
     return null
@@ -44,7 +47,7 @@ export function findMentionedAgents(text: string, agents: readonly Agent[]): Age
   const pattern = text && agentMentionPattern(agents.map((agent) => agent.name))
   if (!pattern) return []
   const mentioned = new Set<Agent>()
-  for (const match of text.matchAll(pattern)) {
+  for (const match of maskMarkdownCode(text).matchAll(pattern)) {
     const agent = agents.find((item) => item.name.toLowerCase() === match[1]?.toLowerCase())
     if (agent) mentioned.add(agent)
   }
@@ -87,7 +90,9 @@ export function lastAddressedAgent(
   if (!pattern) return undefined
   function recipient(item: { content: string; targetAgentId: string | null }) {
     if (!item.content.includes('@')) return undefined
-    const name = Array.from(item.content.matchAll(pattern!)).at(-1)?.[1]?.toLowerCase()
+    const name = Array.from(maskMarkdownCode(item.content).matchAll(pattern!))
+      .at(-1)?.[1]
+      ?.toLowerCase()
     return (
       agents.find((agent) => agent.name.toLowerCase() === name) ??
       (/^@[a-z0-9_-]/i.test(item.content)

@@ -1,3 +1,4 @@
+import { maskMarkdownCode } from './markdown-code.js'
 import { z } from 'zod'
 import { parseSessionRefKey, SessionSourceKindSchema } from './session-reference-schema.js'
 
@@ -76,7 +77,7 @@ export function mentionToken(mention: WorkspaceMention): string {
 }
 
 export function* workspaceMentions(text: string) {
-  for (const match of text.matchAll(
+  for (const match of maskMarkdownCode(text).matchAll(
     /@\[(file|folder|skill|browser|session):([^\s|\]]+)(?:\|([^\s|\]]*))?(?:\|([^\s|\]]+))?\]/g
   )) {
     try {

@@ -1,5 +1,6 @@
 import {
   agentMentionPattern,
+  maskMarkdownCode,
   workspaceMentions,
   type Agent,
   type WorkspaceMention
@@ -52,7 +53,7 @@ export function composerDecorations(agents: readonly Agent[], workspace: Browser
     for (const { from, to, mention } of workspaceMentions(text))
       refs.add(from, to, Decoration.replace({ widget: new ReferenceWidget(mention, workspace) }))
     if (pattern)
-      for (const m of text.matchAll(pattern))
+      for (const m of maskMarkdownCode(text).matchAll(pattern))
         marks.add(
           m.index,
           m.index + m[0].length,

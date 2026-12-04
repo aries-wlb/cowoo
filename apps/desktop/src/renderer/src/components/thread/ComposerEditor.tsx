@@ -4,6 +4,7 @@ import { EditorView, keymap, placeholder } from '@codemirror/view'
 import type { Agent } from '@cowoo/shared'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { useLatestCallback } from '@/lib/use-latest-callback'
+import { composerMarkdown } from './composer-markdown'
 import { composerDecorations } from './composer-decorations'
 
 const syncDraft = Annotation.define<boolean>()
@@ -46,6 +47,7 @@ export function ComposerEditor({
           config.current.of([]),
           EditorView.lineWrapping,
           history(),
+          composerMarkdown,
           keymap.of([...historyKeymap, ...defaultKeymap]),
           EditorView.updateListener.of((u) => {
             const nextText = u.state.doc.toString()

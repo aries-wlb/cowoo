@@ -125,6 +125,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const handleKeyDownCapture = useLatestCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     handleComposerKeyDown({
       event,
+      editor: editor.current,
       pickerOpen,
       options,
       clampedIndex,
