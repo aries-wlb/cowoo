@@ -1,19 +1,26 @@
 import type { ExternalSessionAccessPolicy, ExternalSessionGroupKey } from '@cowoo/shared'
-import { RefreshCw } from 'lucide-react'
-import { useEffect } from 'react'
+import { LoaderCircle, RefreshCw } from 'lucide-react'
+import { RadioGroup } from 'radix-ui'
+import { useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SessionSourceIcon, sessionGroupLabel } from '@/components/thread/SessionSourceIcon'
+import { EngineIcon } from '@/components/agents/EngineLabel'
+import { sessionGroupLabel } from '@/components/thread/SessionSourceIcon'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/class-names'
 import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
-import { SettingsGroup } from './SettingsGroup'
+import { SettingsGroup, SettingsSection } from './SettingsGroup'
 
 export function ExternalSessionsSettingsSection() {
   const { t } = useTranslation()
+  const policyId = useId()
   const daemon = useWorkspaceStore((s) => s.daemon)
   const response = useExternalSessionsStore((s) => s.settingsResponse)
-  const loading = useExternalSessionsStore((s) => s.settingsLoading)
+  const scanStatus = useExternalSessionsStore((s) => s.settingsScanStatus)
+  const pendingAccessPolicy = useExternalSessionsStore((s) => s.pendingAccessPolicy)
+  const saveFailed = useExternalSessionsStore((s) => s.settingsSaveFailed)
   const loadSettings = useExternalSessionsStore((s) => s.loadSettings)
   const updateSettings = useExternalSessionsStore((s) => s.updateSettings)
 
@@ -23,13 +30,58 @@ export function ExternalSessionsSettingsSection() {
     }
   }, [daemon, loadSettings])
 
-  const sources = response?.sources ?? []
-  const accessPolicy: ExternalSessionAccessPolicy =
-    response?.settings.accessPolicy ?? 'referenced_only'
+  const sources = response?.sources
+  const hasSourceRows = Boolean(sources?.length)
+  const scanning =
+    Boolean(daemon) && (scanStatus === 'scanning' || (!response && scanStatus === 'idle'))
+  const sourcesUnavailable = !daemon || scanStatus === 'failed'
+  const sourceStatus = scanning
+    ? t('settings.externalSourcesScanning', 'Scanning local sources…')
+    : sourcesUnavailable
+      ? t('settings.externalSourcesLoadFailed', 'Could not load local sources.')
+      : sources?.some((source) => source.available)
+        ? null
+        : t('settings.externalSourcesEmpty', 'No local sources detected.')
+  const sourceStatusMessage = sourceStatus && (
+    <p
+      role="status"
+      className={cn(
+        'flex items-center gap-2 text-xs',
+        !hasSourceRows && (scanning && !response ? 'min-h-48 justify-center' : 'min-h-11 py-2.5'),
+        sourcesUnavailable ? 'text-destructive' : 'text-muted-foreground'
+      )}
+    >
+      {scanning && (
+        <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 motion-safe:animate-spin" />
+      )}
+      {sourceStatus}
+    </p>
+  )
+  const accessPolicy = pendingAccessPolicy ?? response?.settings.accessPolicy ?? 'referenced_only'
+  const policyTitle = t('settings.externalAccessPolicyGroup', 'Agent Context Access')
+  const policyOptions = [
+    {
+      id: 'referenced_only',
+      title: t('settings.policyReferencedOnly', 'Referenced sessions only'),
+      description: t(
+        'settings.policyReferencedOnlyDesc',
+        'Agents can only read sessions you explicitly @-mention in the active thread.'
+      )
+    },
+    {
+      id: 'project_search',
+      title: t('settings.policyProjectSearch', 'Project external history'),
+      description: t(
+        'settings.policyProjectSearchDesc',
+        'Allow agents to inspect enabled external sessions matched to the current project.'
+      )
+    }
+  ] satisfies { id: ExternalSessionAccessPolicy; title: string; description: string }[]
 
   const handleToggleGroup = (group: ExternalSessionGroupKey, enabled: boolean) => {
     if (!daemon) return
-    void updateSettings(daemon, { enabledGroups: { [group]: enabled } }).then(() => {
+    void updateSettings(daemon, { enabledGroups: { [group]: enabled } }).then((saved) => {
+      if (!saved) return
       const projectId = useWorkspaceStore.getState().activeProjectId
       if (projectId) {
         void useExternalSessionsStore
@@ -39,118 +91,134 @@ export function ExternalSessionsSettingsSection() {
     })
   }
 
-  const handlePolicyChange = (policy: ExternalSessionAccessPolicy) => {
-    if (!daemon || policy === accessPolicy) return
-    void updateSettings(daemon, { accessPolicy: policy })
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            {t('settings.externalSessionsTitle', 'External Sessions')}
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t(
-              'settings.externalSessionsDesc',
-              'Read-only live access to local sessions from other coding tools without copying data.'
-            )}
-          </p>
-        </div>
+    <SettingsSection
+      title={t('settings.externalSessionsTitle', 'External Sessions')}
+      headerAction={
         <Button
-          type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
-          disabled={!daemon || loading}
+          disabled={!daemon || scanStatus === 'scanning'}
           onClick={() => daemon && void loadSettings(daemon)}
         >
-          <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw aria-hidden="true" className="size-3.5" />
           {t('settings.refreshSources', 'Rescan')}
         </Button>
-      </div>
-
-      <SettingsGroup title={t('settings.externalSourcesGroup', 'Local Sources')}>
-        {sources.map((source) => (
-          <div key={source.group} className="flex items-center justify-between gap-4 px-4 py-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground">
-                <SessionSourceIcon source={source.group} className="size-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span>{sessionGroupLabel(source.group)}</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {source.available
-                      ? t('settings.externalSourceCount', '{{count}} sessions', {
+      }
+    >
+      <SettingsGroup
+        title={t('settings.externalSourcesGroup', 'Local Sources')}
+        status={hasSourceRows && sourceStatusMessage}
+      >
+        {!hasSourceRows && sourceStatusMessage}
+        {sources?.map((source) => {
+          const label = sessionGroupLabel(source.group)
+          const path = source.paths[0]
+          return (
+            <div key={source.group} className="flex items-center justify-between gap-3 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <EngineIcon engine={source.group} className="size-6" />
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span
+                      className={cn(
+                        'text-sm font-semibold',
+                        source.available ? 'text-foreground' : 'text-muted-foreground'
+                      )}
+                    >
+                      {label}
+                    </span>
+                    {source.available ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-status-ready"
+                        />
+                        {t('settings.externalSourceCount', '{{count}} sessions', {
                           count: source.sessionCount
-                        })
-                      : t('settings.externalSourceUnavailable', 'Not detected')}
-                  </span>
+                        })}
+                      </span>
+                    ) : (
+                      <Badge variant="outline">
+                        {t('settings.externalSourceUnavailable', 'Not detected')}
+                      </Badge>
+                    )}
+                  </div>
+                  {path && (
+                    <p
+                      className="select-text truncate font-mono text-xs text-muted-foreground"
+                      title={path}
+                    >
+                      {path}
+                    </p>
+                  )}
                 </div>
-                {source.paths[0] && (
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
-                    {source.paths[0]}
-                  </p>
-                )}
               </div>
+              <Switch
+                checked={source.enabled}
+                disabled={!daemon}
+                aria-label={label}
+                onCheckedChange={(checked) => handleToggleGroup(source.group, checked)}
+              />
             </div>
-            <Switch
-              checked={source.enabled}
-              aria-label={sessionGroupLabel(source.group)}
-              onCheckedChange={(checked) => handleToggleGroup(source.group, checked)}
-            />
-          </div>
-        ))}
+          )
+        })}
       </SettingsGroup>
 
-      <SettingsGroup title={t('settings.externalAccessPolicyGroup', 'Agent Context Access')}>
-        <div className="space-y-2 p-4">
-          {(
-            [
-              {
-                id: 'referenced_only',
-                title: t('settings.policyReferencedOnly', 'Referenced sessions only'),
-                desc: t(
-                  'settings.policyReferencedOnlyDesc',
-                  'Agents can only read sessions you explicitly @-mention in the active thread.'
-                )
-              },
-              {
-                id: 'project_search',
-                title: t('settings.policyProjectSearch', 'Project external history'),
-                desc: t(
-                  'settings.policyProjectSearchDesc',
-                  'Allow agents to inspect enabled external sessions matched to the current project.'
-                )
-              }
-            ] as const
-          ).map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => handlePolicyChange(option.id)}
-              className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
-                accessPolicy === option.id
-                  ? 'border-brand-text/40 bg-brand-soft/50'
-                  : 'border-border hover:bg-accent/50'
-              }`}
+      <SettingsGroup title={policyTitle}>
+        <RadioGroup.Root
+          aria-label={policyTitle}
+          className="divide-y divide-border/75"
+          orientation="vertical"
+          disabled={!daemon || !response}
+          value={accessPolicy}
+          onValueChange={(value) => {
+            const option = policyOptions.find((item) => item.id === value)
+            if (daemon && option) void updateSettings(daemon, { accessPolicy: option.id })
+          }}
+        >
+          {policyOptions.map(({ id, title, description }) => (
+            <RadioGroup.Item
+              key={id}
+              value={id}
+              aria-labelledby={`${policyId}-${id}-label`}
+              aria-describedby={`${policyId}-${id}-description`}
+              asChild
             >
-              <span
-                className={`mt-0.5 size-4 shrink-0 rounded-full border-2 ${
-                  accessPolicy === option.id
-                    ? 'border-primary bg-primary'
-                    : 'border-muted-foreground/40'
-                }`}
-              />
-              <div>
-                <div className="text-[13px] font-medium text-foreground">{option.title}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{option.desc}</div>
-              </div>
-            </button>
+              <Button
+                variant="ghost"
+                className="group h-auto w-full items-start justify-start gap-2.5 rounded-none px-0 py-2.5 text-left whitespace-normal hover:bg-transparent focus-visible:ring-inset"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-muted-foreground group-data-[state=checked]:border-primary"
+                >
+                  <RadioGroup.Indicator className="size-2 rounded-full bg-primary" />
+                </span>
+                <span className="min-w-0 space-y-1">
+                  <span
+                    id={`${policyId}-${id}-label`}
+                    className="block text-[13.5px] font-medium text-foreground"
+                  >
+                    {title}
+                  </span>
+                  <span
+                    id={`${policyId}-${id}-description`}
+                    className="block text-xs leading-relaxed font-normal text-muted-foreground"
+                  >
+                    {description}
+                  </span>
+                </span>
+              </Button>
+            </RadioGroup.Item>
           ))}
-        </div>
+        </RadioGroup.Root>
       </SettingsGroup>
-    </div>
+      {saveFailed && (
+        <p role="alert" className="text-xs text-destructive">
+          {t('settings.externalSessionsSaveFailed', 'Could not save external session settings.')}
+        </p>
+      )}
+    </SettingsSection>
   )
 }

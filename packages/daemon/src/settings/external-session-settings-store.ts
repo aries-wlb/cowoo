@@ -71,11 +71,11 @@ export class ExternalSessionSettingsStore {
       },
       accessPolicy: patch.accessPolicy ?? this.cached.accessPolicy
     }
-    this.cached = next
     mkdirSync(dirname(this.filePath), { recursive: true })
     const tmpPath = `${this.filePath}.tmp-${process.pid}-${Date.now()}`
     writeFileSync(tmpPath, JSON.stringify(next, null, 2), { encoding: 'utf8', mode: 0o600 })
     renameSync(tmpPath, this.filePath)
+    this.cached = next
     return this.get()
   }
 }

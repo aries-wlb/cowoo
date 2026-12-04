@@ -1,5 +1,6 @@
 import type {
   DaemonRuntimeInfo,
+  ExternalSessionAccessPolicy,
   ExternalSessionGroupKey,
   ExternalSessionSettingsResponse,
   ExternalSessionSourceKind,
@@ -28,7 +29,9 @@ export interface ExternalSessionsState {
   transcriptError: string | null
   hasUnseenUpdate: boolean
   settingsResponse: ExternalSessionSettingsResponse | null
-  settingsLoading: boolean
+  settingsScanStatus: 'idle' | 'scanning' | 'failed'
+  pendingAccessPolicy: ExternalSessionAccessPolicy | null
+  settingsSaveFailed: boolean
   toggleSectionExpanded(projectId: string): boolean
   toggleGroupExpanded(projectId: string, group: ExternalSessionGroupKey): void
   loadProjectExternalSessions(
@@ -56,7 +59,7 @@ export interface ExternalSessionsState {
   updateSettings(
     daemon: DaemonRuntimeInfo,
     patch: UpdateExternalSessionSettingsInput
-  ): Promise<void>
+  ): Promise<boolean>
 }
 
 export function readBoolRecord(key: string): Record<string, boolean> {
@@ -124,6 +127,14 @@ export function setExternalSessionWatch(
   ).catch(() => undefined)
 }
 
+let settingsRequest: Promise<unknown> = Promise.resolve()
+
+export function enqueueExternalSessionSettingsRequest<T>(request: () => Promise<T>) {
+  const next = settingsRequest.then(request, request)
+  settingsRequest = next
+  return next
+}
+
 export function fetchExternalSessionSettings(daemon: DaemonRuntimeInfo) {
   return daemonFetch<ExternalSessionSettingsResponse>(daemon, '/api/settings/external-sessions')
 }
@@ -132,7 +143,13 @@ export function patchExternalSessionSettings(
   daemon: DaemonRuntimeInfo,
   patch: UpdateExternalSessionSettingsInput
 ) {
-  return daemonFetch<ExternalSessionSettingsResponse>(daemon, '/api/settings/external-sessions', {
+  const path = patch.enabledGroups
+    ? '/api/settings/external-sessions'
+    : '/api/settings/external-sessions?includeSources=false'
+  return daemonFetch<
+    Pick<ExternalSessionSettingsResponse, 'settings'> &
+      Partial<Pick<ExternalSessionSettingsResponse, 'sources'>>
+  >(daemon, path, {
     method: 'PATCH',
     body: JSON.stringify(patch)
   })

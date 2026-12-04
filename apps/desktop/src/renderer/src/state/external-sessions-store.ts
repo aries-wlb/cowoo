@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useUiShellStore } from './ui-shell-store'
 import {
+  enqueueExternalSessionSettingsRequest,
   fetchExternalSessionSettings,
   fetchExternalTranscript,
   fetchProjectExternalSessions,
@@ -16,6 +17,7 @@ export type { ActiveExternalSession }
 
 const SECTION_STORAGE_KEY = 'cowoo.sidebar.externalSessionsExpanded'
 const GROUP_STORAGE_KEY = 'cowoo.sidebar.externalSessionGroupsExpanded'
+let policyRevision = 0
 
 export const useExternalSessionsStore = create<ExternalSessionsState>((set, get) => ({
   byProject: {},
@@ -29,7 +31,9 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
   transcriptError: null,
   hasUnseenUpdate: false,
   settingsResponse: null,
-  settingsLoading: false,
+  settingsScanStatus: 'idle',
+  pendingAccessPolicy: null,
+  settingsSaveFailed: false,
 
   toggleSectionExpanded(projectId) {
     const nextVal = !(get().sectionExpandedByProject[projectId] ?? false)
@@ -190,16 +194,39 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
     else set({ hasUnseenUpdate: true })
   },
 
-  async loadSettings(daemon) {
-    set({ settingsLoading: true })
-    try {
-      set({ settingsResponse: await fetchExternalSessionSettings(daemon), settingsLoading: false })
-    } catch {
-      set({ settingsLoading: false })
-    }
+  loadSettings(daemon) {
+    set({ settingsScanStatus: 'scanning' })
+    return enqueueExternalSessionSettingsRequest(() =>
+      fetchExternalSessionSettings(daemon).then(
+        (settingsResponse) => set({ settingsResponse, settingsScanStatus: 'idle' }),
+        () => set({ settingsScanStatus: 'failed' })
+      )
+    )
   },
 
-  async updateSettings(daemon, patch) {
-    set({ settingsResponse: await patchExternalSessionSettings(daemon, patch) })
+  updateSettings(daemon, patch) {
+    const revision = patch.accessPolicy ? ++policyRevision : null
+    const request = enqueueExternalSessionSettingsRequest(async () => {
+      try {
+        const updated = await patchExternalSessionSettings(daemon, patch)
+        set((state) => {
+          const sources = updated.sources ?? state.settingsResponse?.sources
+          return {
+            settingsResponse: sources ? { settings: updated.settings, sources } : null,
+            ...(revision === policyRevision && { pendingAccessPolicy: null })
+          }
+        })
+        return true
+      } catch {
+        if (revision !== null && revision !== policyRevision) return false
+        set({ settingsSaveFailed: true, ...(revision !== null && { pendingAccessPolicy: null }) })
+        return false
+      }
+    })
+    set({
+      settingsSaveFailed: false,
+      ...(patch.accessPolicy && { pendingAccessPolicy: patch.accessPolicy })
+    })
+    return request
   }
 }))

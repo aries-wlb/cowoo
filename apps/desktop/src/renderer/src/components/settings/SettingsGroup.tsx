@@ -20,10 +20,21 @@ export function SettingsSection({ title, headerAction, children }: SettingsSecti
   )
 }
 
-export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+export function SettingsGroup({
+  title,
+  status,
+  children
+}: {
+  title: string
+  status?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="space-y-2.5">
-      <h3 className="px-0.5 text-[15px] font-semibold leading-tight text-foreground">{title}</h3>
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <h3 className="text-[15px] font-semibold leading-tight text-foreground">{title}</h3>
+        {status}
+      </div>
       <div className="divide-y divide-border/75 overflow-hidden rounded-xl border border-border bg-card px-4">
         {children}
       </div>
