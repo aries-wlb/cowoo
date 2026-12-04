@@ -39,6 +39,7 @@ export const ComposerActionBar = memo(function ComposerActionBar({
 }: ComposerActionBarProps) {
   const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const firstAgent = pickerAgents[0]
 
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
@@ -74,27 +75,27 @@ export const ComposerActionBar = memo(function ComposerActionBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        <fieldset disabled={savingOptions} className="flex min-w-0 items-center gap-1">
-          {pickerAgents.length === 1 && pickerAgents[0] && (
-            <PermissionMenu agent={pickerAgents[0]} onPermission={onPermission} />
-          )}
-          {pickerAgents.length > 1 ? (
-            <MentionedAgentModelMenu
-              agents={pickerAgents}
-              onPermission={onPermission}
-              draftKey={draftKey}
-              onChange={onChangeModel}
-            />
-          ) : (
-            pickerAgents[0] && (
-              <ComposerModelPicker
-                agent={pickerAgents[0]}
+        {firstAgent && (
+          <fieldset disabled={savingOptions} className="flex min-w-0 items-center gap-1">
+            {pickerAgents.length === 1 ? (
+              <>
+                <PermissionMenu agent={firstAgent} onPermission={onPermission} />
+                <ComposerModelPicker
+                  agent={firstAgent}
+                  draftKey={draftKey}
+                  onChange={onChangeModel}
+                />
+              </>
+            ) : (
+              <MentionedAgentModelMenu
+                agents={pickerAgents}
+                onPermission={onPermission}
                 draftKey={draftKey}
                 onChange={onChangeModel}
               />
-            )
-          )}
-        </fieldset>
+            )}
+          </fieldset>
+        )}
         {isRunning && (
           <Tooltip>
             <TooltipTrigger asChild>

@@ -143,10 +143,6 @@ export const ThreadComposer = memo(function ThreadComposer({
   })
   const handleCaret = useLatestCallback((pos: number, text: string) => syncMentionQuery(text, pos))
 
-  const actionBarAgents = useMemo(
-    () => (pickerAgents.length ? pickerAgents : activeTarget ? [activeTarget] : []),
-    [pickerAgents, activeTarget]
-  )
   const workspace = useMemo(
     () => ({ projectId, threadId: threadId || null }),
     [projectId, threadId]
@@ -209,7 +205,7 @@ export const ThreadComposer = memo(function ThreadComposer({
           </div>
           <ComposerActionBar
             draftKey={draftKey}
-            pickerAgents={actionBarAgents}
+            pickerAgents={pickerAgents}
             savingOptions={savingOptions}
             canSend={canSend}
             isRunning={isRunning}
