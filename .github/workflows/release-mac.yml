@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish build artifacts to GitHub Releases'
+        description: 'Publish tagged builds to GitHub Releases and R2'
         type: boolean
         default: false
 
@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-mac-${{ github.ref }}
-  cancel-in-progress: true
+  group: release-mac
+  cancel-in-progress: false
 
 jobs:
   build-mac:
@@ -93,8 +93,25 @@ jobs:
 
           pnpm exec electron-builder --config electron-builder.yml --mac --publish never
 
+      - name: Check R2 release configuration
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'cowoo-downloads' }}
+        run: |
+          : "${AWS_ACCESS_KEY_ID:?Missing R2_ACCESS_KEY_ID}"
+          : "${AWS_SECRET_ACCESS_KEY:?Missing R2_SECRET_ACCESS_KEY}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID}"
+          if ! command -v aws >/dev/null; then brew install awscli; fi
+          aws --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+            --region auto s3api head-bucket --bucket "$R2_BUCKET"
+          curl --fail --silent --show-error --max-time 30 \
+            https://download.cowoo.dev/mac/latest-mac.yml --output /dev/null
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && (github.ref_type == 'tag' || inputs.publish == 'true')
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
@@ -105,7 +122,7 @@ jobs:
             apps/desktop/dist/*.dmg.blockmap
             apps/desktop/dist/*.zip
             apps/desktop/dist/*.zip.blockmap
-            apps/desktop/dist/latest-mac.yml
+            apps/desktop/dist/github/latest-mac.yml
           )
           NOTES_ARGS=()
           if [[ -f CHANGELOG.md ]]; then
@@ -124,13 +141,26 @@ jobs:
             gh release create "${TAG_NAME}" --title "${TAG_NAME#v}" "${NOTES_ARGS[@]}" "${ASSETS[@]}"
           fi
 
+      - name: Publish downloads and update feed to R2
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'cowoo-downloads' }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: bash scripts/publish-mac-r2.sh "$TAG_NAME"
+
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: cowoo-macos-${{ github.ref_name }}
           path: |
             apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.dmg.blockmap
             apps/desktop/dist/*.zip
+            apps/desktop/dist/*.zip.blockmap
             apps/desktop/dist/latest-mac.yml
+            apps/desktop/dist/github/latest-mac.yml
           if-no-files-found: error
           retention-days: 14

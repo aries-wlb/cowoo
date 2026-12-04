@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { parseEnv } from 'node:util'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 
 function resolveBuildMetadata() {
   const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as {
@@ -41,12 +42,14 @@ function resolveBuildMetadata() {
 }
 
 const buildDefine = resolveBuildMetadata()
+const rootEnvPath = resolve(__dirname, '../../.env')
+const localEnv = existsSync(rootEnvPath) ? parseEnv(readFileSync(rootEnvPath, 'utf8')) : {}
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   main: {
     define: {
       COWOO_APTABASE_APP_KEY: JSON.stringify(
-        loadEnv(mode, __dirname, 'COWOO_').COWOO_APTABASE_APP_KEY ?? ''
+        process.env.COWOO_APTABASE_APP_KEY ?? localEnv.COWOO_APTABASE_APP_KEY ?? ''
       )
     },
     build: {
@@ -81,4 +84,4 @@ export default defineConfig(({ mode }) => ({
     },
     plugins: [react(), tailwindcss()]
   }
-}))
+})

@@ -11,10 +11,12 @@ files:
   - resources/icons/linux/512x512.png
 afterPack: scripts/after-pack.mjs
 publish:
-  provider: github
-  owner: jas0ncn
-  repo: cowoo
-  releaseType: release
+  - provider: generic
+    url: https://download.cowoo.dev/mac
+  - provider: github
+    owner: jas0ncn
+    repo: cowoo
+    releaseType: release
 mac:
   category: public.app-category.developer-tools
   icon: resources/icons/cowoo.icns
