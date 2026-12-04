@@ -7,7 +7,7 @@
     <title>Cowoo — Your AI coding team, in one chat</title>
     <meta
       name="description"
-      content="Give each of your coding agents a name and a job. Ask the right one, and they pass the work along while you stay in charge. Free and open source."
+      content="Build an AI coding team whose agents develop expertise in your project. Give each agent a role, assign related tasks over time, and collaborate in one chat."
     />
     <meta property="og:title" content="Cowoo — Your AI coding team, in one chat" />
     <meta property="og:image" content="cowoo-icon.png" />
@@ -52,12 +52,6 @@
         </symbol>
         <symbol id="i-chat" viewBox="0 0 24 24">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </symbol>
-        <symbol id="i-folders" viewBox="0 0 24 24">
-          <path
-            d="M20 17a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 11.9 4H8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2Z"
-          />
-          <path d="M2 8v11a2 2 0 0 0 2 2h14" />
         </symbol>
         <symbol id="i-stop" viewBox="0 0 24 24">
           <rect x="5" y="5" width="14" height="14" rx="2" />
@@ -108,8 +102,8 @@
       <section class="hero" id="download">
         <h1>Your AI coding team,<br />in one chat.</h1>
         <p class="lede">
-          Give each of your coding agents a name and a job. Ask the right one, and they pass the
-          work along while you stay in charge.
+          Give each coding agent a role and keep sending it related work. Over time, it learns your
+          codebase and carries that knowledge into the next task.
         </p>
         <div class="cta">
           <a class="btn btn-lg" href="https://download.cowoo.dev/latest/Cowoo-arm64.dmg">
@@ -281,11 +275,15 @@
       <section class="story reveal" id="features">
         <div class="copy">
           <p class="eyebrow">Your team</p>
-          <h2>Build a team,<br />not a prompt.</h2>
+          <h2>Develop specialists<br />who know your project.</h2>
           <p>
-            Tell <b class="mention">@Manager</b> what you’re building. It looks at your project and
-            suggests teammates — a frontend dev, a backend dev, a tester. Each one can run on a
-            different AI, and learns your codebase as it works.
+            Keep sending frontend work to <b class="mention">@FE</b>. It learns your component
+            patterns, design decisions, and common pitfalls and applies them in future threads. Use
+            <code>/learn</code> to have it study an area or catch up after a refactor.
+          </p>
+          <p>
+            Your project Lead can review your workspace and suggest who should own each area. Each
+            teammate can use a different coding engine.
           </p>
         </div>
         <div class="scene" aria-hidden="true">
@@ -294,10 +292,8 @@
               ><svg class="ico fill"><use href="#i-sparkles" /></svg
             ></span>
             <div>
-              <div class="who">Manager</div>
-              <p>
-                I looked through <u>shop-web</u> and <u>shop-api</u>. Here’s a team I’d suggest:
-              </p>
+              <div class="who">Lead</div>
+              <p>I looked through <u>shop-web</u> and <u>shop-api</u> and suggest this team.</p>
               <div class="team">
                 <div class="member">
                   <span class="av green">FE</span>
@@ -331,11 +327,10 @@
       <section class="story flip reveal">
         <div class="copy">
           <p class="eyebrow">Teamwork</p>
-          <h2>Ask one.<br />They’ll loop in the rest.</h2>
+          <h2>Hand work to the<br />right teammate.</h2>
           <p>
-            Mention the teammate you need and only they reply. When they’re done, they hand a clear
-            brief to the next one. If two agents go back and forth too long, Cowoo pauses and checks
-            with you.
+            Mention the teammate you need. They can pass a brief and file references to the next
+            agent. If two agents go back and forth too long, Cowoo pauses and checks with you.
           </p>
         </div>
         <div class="scene" aria-hidden="true">
@@ -416,12 +411,18 @@
           <article>
             <svg class="ico"><use href="#i-clock" /></svg>
             <h3>Automations</h3>
-            <p>“Every morning, summarize open PRs.” Set it once, and an agent takes care of it.</p>
+            <p>
+              Assign recurring work to a specific project agent. For example, have your reviewer
+              summarize open pull requests each morning.
+            </p>
           </article>
           <article>
             <svg class="ico"><use href="#i-branch" /></svg>
-            <h3>Safe experiments</h3>
-            <p>Try risky ideas on a separate branch. Your main code stays untouched.</p>
+            <h3>Parallel work with Git worktrees</h3>
+            <p>
+              Group related repositories in one project and give each task separate checkouts to
+              keep your main working copies available.
+            </p>
           </article>
           <article>
             <svg class="ico"><use href="#i-chat" /></svg>
@@ -429,9 +430,12 @@
             <p>Need a quick 1-on-1? Message any teammate directly.</p>
           </article>
           <article>
-            <svg class="ico"><use href="#i-folders" /></svg>
-            <h3>Many repos, one project</h3>
-            <p>Keep your frontend and backend side by side, so the team sees the whole picture.</p>
+            <svg class="ico"><use href="#i-file" /></svg>
+            <h3>Earlier conversations</h3>
+            <p>
+              Browse supported sessions from Codex, Claude Code, Cursor, and Antigravity and
+              reference them in a new task.
+            </p>
           </article>
           <article>
             <svg class="ico"><use href="#i-stop" /></svg>
@@ -450,8 +454,8 @@
         <svg class="ico"><use href="#i-lock" /></svg>
         <h2>Stays on your Mac.</h2>
         <p>
-          No account, no API keys. Cowoo uses the logins your tools already have, and your code
-          never passes through us.
+          Project settings, conversation history, and agent memory stay on your Mac. Your coding
+          tools use their existing sign-ins, and your code never passes through Cowoo servers.
         </p>
       </section>
 

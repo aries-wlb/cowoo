@@ -19,18 +19,19 @@ Cowoo brings coding agents like Claude Code and Codex into a shared workspace on
 
 ## What you can do
 
-- **Build a team for your project.** Ask the project lead to look over your code and suggest roles, or set up your own frontend, backend, and review teammates. Agents can remember project conventions across tasks.
+- **Develop specialists who know your project.** Keep assigning related tasks to the same agent so it builds expertise in that area. A frontend agent can remember your component patterns, design decisions, and common pitfalls and apply them in future threads. Use `/learn` to have it study a specific area or catch up after a refactor.
+- **Build a team for your project.** Ask the project Lead to look over your code and suggest roles, or set up your own frontend, backend, and review teammates.
 - **Hand work from one teammate to the next.** Use `@` to address a teammate in a task thread. They can hand off the next step with a summary and file links. Open a direct chat when you want to work one-on-one.
 - **Review changes beside the conversation.** Open and edit files from a reply, jump to the referenced line, and review Git changes. Preview your app in the built-in browser and point an agent to the element you want changed.
 - **Bring earlier conversations along.** Browse supported sessions from Codex, Claude Code, Cursor, and Antigravity, then reference a conversation in a new Cowoo task.
 - **Keep parallel changes apart.** Group related repositories in one project and give a task its own Git worktree to keep your main checkout available.
-- **Schedule recurring work.** Ask an agent to run a recurring task, such as summarizing open pull requests each morning.
+- **Schedule recurring work.** Assign a recurring task to a specific project agent. For example, have your reviewer summarize open pull requests each morning.
 
 ## Get started
 
 1. Download Cowoo for your Mac from the [official website](https://cowoo.dev/).
 2. Install a supported coding tool and sign in if it requires an account. Cowoo works with Claude Code, Codex, Antigravity, Cursor CLI, OpenCode, and other supported tools. Check what Cowoo detects under **Settings → Agent Engines**.
-3. Create a project, link the folders you want to work in, and start with the project lead or an agent of your choice.
+3. Create a project, link the folders you want to work in, and start with the project Lead or an agent of your choice.
 
 Cowoo keeps project settings, conversation history, and agent memory on your Mac. Your coding tools use their existing sign-ins. Usage statistics are optional and off by default.
 
