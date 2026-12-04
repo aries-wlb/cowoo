@@ -6,7 +6,8 @@ import {
   type EngineKind,
   type Thread
 } from '@cowoo/shared'
-import { useId, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineLabel } from '@/components/agents/EngineLabel'
 import { Button } from '@/components/ui/button'
@@ -26,9 +27,11 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { cn } from '@/lib/class-names'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { ProjectWelcome } from './ProjectWelcome'
 
 export function ProjectLeadSetup({
   created,
@@ -39,6 +42,7 @@ export function ProjectLeadSetup({
 }) {
   const { t, i18n } = useTranslation()
   const nameId = useId()
+  const welcomeTitle = useRef<HTMLHeadingElement>(null)
   const { project, manager, thread, hasContent } = created
   const engines = useEngineSettingsStore((state) => state.engines)
   const settings = useEngineSettingsStore((state) => state.engineSettings)
@@ -99,8 +103,16 @@ export function ProjectLeadSetup({
 
   return (
     <DialogContent
-      className="w-[calc(100%-2rem)] max-w-md"
+      className={cn(
+        'w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto',
+        configuring ? 'max-w-md' : 'max-w-xl p-0'
+      )}
       showClose={!saving}
+      onOpenAutoFocus={(event) => {
+        if (!welcomeTitle.current) return
+        event.preventDefault()
+        welcomeTitle.current.focus({ preventScroll: true })
+      }}
       onEscapeKeyDown={(event) => {
         if (saving) event.preventDefault()
       }}
@@ -115,19 +127,23 @@ export function ProjectLeadSetup({
           else setConfiguring(true)
         }}
       >
-        <DialogHeader>
-          <DialogTitle>
-            {configuring
-              ? t('project.setupLead', 'Set up Lead')
-              : t('project.createdTitle', 'Project created')}
-          </DialogTitle>
-          <DialogDescription>
-            {t(
-              'project.leadSetupHint',
-              'Lead helps plan work, coordinate agents, and suggest a starter team for this project.'
-            )}
-          </DialogDescription>
-        </DialogHeader>
+        {configuring ? (
+          <DialogHeader>
+            <DialogTitle>{t('project.setupLead', 'Set up Lead')}</DialogTitle>
+            <DialogDescription>
+              {t(
+                'project.leadSetupHint',
+                'Lead helps plan work, coordinate agents, and suggest a starter team for this project.'
+              )}
+            </DialogDescription>
+          </DialogHeader>
+        ) : (
+          <ProjectWelcome
+            projectName={project.name}
+            hasContent={hasContent}
+            titleRef={welcomeTitle}
+          />
+        )}
         {configuring && (
           <fieldset disabled={saving} className="space-y-3">
             <FormField label={t('agent.nameLabel', 'Agent Name')} htmlFor={nameId}>
@@ -170,7 +186,7 @@ export function ProjectLeadSetup({
             {error}
           </p>
         )}
-        <DialogFooter>
+        <DialogFooter className={configuring ? undefined : 'flex-wrap px-6 pb-6 sm:px-8'}>
           <Button variant="ghost" disabled={saving} onClick={onClose}>
             {t('project.enterProject', 'Go to project')}
           </Button>
@@ -183,6 +199,7 @@ export function ProjectLeadSetup({
                 ? t('project.startFamiliarization', 'Start project review')
                 : t('project.openLeadChat', 'Open Lead chat')
               : t('project.setupLead', 'Set up Lead')}
+            {!configuring && <ArrowRight aria-hidden="true" className="size-3.5" />}
           </Button>
         </DialogFooter>
       </form>
