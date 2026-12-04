@@ -2,6 +2,39 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.10.0] - 2026-12-04
+
+Changes since `v0.9.5`:
+
+### Features
+
+- **desktop:** introduce the project Lead in a welcome dialog (1d80927)
+- require project agents for automations (dda3f1a)
+- **website:** add Cowoo pronunciation audio (8cae17a)
+- redesign left sidebar with segmented tabs and flat external sessions (049b540)
+
+### Bug Fixes
+
+- **website:** center Intel downloads below the primary button (d9f2111)
+- **desktop:** label the per-message stop button (0092a70)
+- **daemon:** exclude Codex subagents from external sessions (95d43ea)
+- **desktop:** prefetch external sessions and show loading feedback (3d5ce17)
+- **desktop:** refine project sidebar layout and actions (fd3adb5)
+- **desktop:** exclude archived agents from empty thread quick mentions (bbb00f9)
+
+### Documentation
+
+- highlight project agent expertise (53b1ad4)
+- refresh the README and add a contribution guide (014781e)
+
+### Chores
+
+- adopt the Apache-2.0 license (89c742e)
+
+### Other Changes
+
+- Merge remote-tracking branch 'origin/main' (ba63cc7)
+
 ## [v0.9.5] - 2026-12-04
 
 Changes since `v0.9.4`:
