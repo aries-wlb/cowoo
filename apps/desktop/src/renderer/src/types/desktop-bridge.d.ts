@@ -33,6 +33,9 @@ export interface CowooDesktopBridge {
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>
   checkForUpdates(): Promise<AppUpdateState>
+  setAutoUpdate(enabled: boolean): Promise<void>
+  dismissUpdatePrompt(): Promise<void>
+  downloadUpdate(): Promise<void>
   installUpdate(): Promise<void>
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>

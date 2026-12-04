@@ -1,3 +1,5 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { createInitialAppUpdateState, type AppUpdateState } from '@cowoo/shared'
 import { app } from 'electron'
 import electronUpdater, { type UpdateInfo } from 'electron-updater'
@@ -24,6 +26,7 @@ function normalizeReleaseNotes(raw: UpdateInfo['releaseNotes']): string | null {
 }
 
 export interface AppUpdaterOptions {
+  readonly settingsFile: string
   readonly onStateChange: (state: AppUpdateState) => void
   readonly onBeforeInstall: () => void
 }
@@ -34,11 +37,18 @@ export class AppUpdaterController {
   private intervalTimer: ReturnType<typeof setInterval> | null = null
   private lastProgressEmitAt = 0
   private initialized = false
+  private interactiveCheck = false
 
   constructor(private readonly options: AppUpdaterOptions) {
     this.state = {
       ...createInitialAppUpdateState(app.getVersion()),
       phase: app.isPackaged ? 'idle' : 'unsupported'
+    }
+    try {
+      const saved: unknown = JSON.parse(readFileSync(options.settingsFile, 'utf8'))?.autoUpdate
+      if (typeof saved === 'boolean') this.state.autoUpdate = saved
+    } catch {
+      // Use the default when no preference can be read.
     }
   }
 
@@ -57,19 +67,13 @@ export class AppUpdaterController {
     }
     this.initialized = true
 
-    autoUpdater.autoDownload = true
-    autoUpdater.autoInstallOnAppQuit = true
-
-    autoUpdater.on('checking-for-update', () => {
-      this.updateState({
-        phase: 'checking',
-        errorMessage: null
-      })
-    })
+    autoUpdater.autoDownload = false
+    autoUpdater.autoInstallOnAppQuit = false
 
     autoUpdater.on('update-available', (info: UpdateInfo) => {
       this.updateState({
         phase: 'available',
+        showUpdatePrompt: !this.state.autoUpdate && this.interactiveCheck,
         availableVersion: info.version,
         releaseName: info.releaseName ?? null,
         releaseNotes: normalizeReleaseNotes(info.releaseNotes),
@@ -82,6 +86,7 @@ export class AppUpdaterController {
     autoUpdater.on('update-not-available', () => {
       this.updateState({
         phase: 'up_to_date',
+        showUpdatePrompt: false,
         availableVersion: null,
         releaseName: null,
         releaseNotes: null,
@@ -119,6 +124,7 @@ export class AppUpdaterController {
     autoUpdater.on('error', (error: Error) => {
       this.updateState({
         phase: 'error',
+        showUpdatePrompt: false,
         downloadPercent: null,
         errorMessage: error.message || 'Update check failed.',
         lastCheckedAt: Date.now()
@@ -147,7 +153,23 @@ export class AppUpdaterController {
     }
   }
 
-  async checkForUpdates(): Promise<AppUpdateState> {
+  setAutoUpdate(enabled: boolean): void {
+    if (enabled === this.state.autoUpdate) return
+    const { settingsFile } = this.options
+    const temporary = `${settingsFile}.${process.pid}.tmp`
+    mkdirSync(dirname(settingsFile), { recursive: true })
+    writeFileSync(temporary, JSON.stringify({ autoUpdate: enabled }), { mode: 0o600 })
+    renameSync(temporary, settingsFile)
+    if (!enabled && this.state.phase === 'downloading') autoUpdater.autoInstallOnAppQuit = false
+    this.updateState({ autoUpdate: enabled, ...(enabled && { showUpdatePrompt: false }) })
+    if (enabled) void this.downloadUpdate()
+  }
+
+  dismissUpdatePrompt(): void {
+    if (this.state.showUpdatePrompt) this.updateState({ showUpdatePrompt: false })
+  }
+
+  async checkForUpdates(interactive = false): Promise<AppUpdateState> {
     if (!app.isPackaged) {
       this.updateState({
         phase: 'unsupported',
@@ -155,19 +177,52 @@ export class AppUpdaterController {
       })
       return this.state
     }
-    if (this.state.phase === 'checking' || this.state.phase === 'downloading') {
+    if (this.state.phase === 'checking') {
+      this.interactiveCheck ||= interactive
       return this.state
     }
+    if (this.state.phase === 'downloading' || this.state.phase === 'downloaded') return this.state
+    if (this.state.phase === 'available' && interactive && !this.state.autoUpdate) {
+      this.updateState({ showUpdatePrompt: true })
+      return this.state
+    }
+    if (this.state.showUpdatePrompt) return this.state
+
+    this.interactiveCheck = interactive
+    this.updateState({ phase: 'checking', errorMessage: null })
     try {
-      await autoUpdater.checkForUpdates()
+      const result = await autoUpdater.checkForUpdates()
+      if (!result && this.getState().phase === 'checking') this.updateState({ phase: 'idle' })
+      if (this.state.autoUpdate) void this.downloadUpdate()
     } catch (error) {
       this.updateState({
         phase: 'error',
         errorMessage: error instanceof Error ? error.message : String(error),
         lastCheckedAt: Date.now()
       })
+    } finally {
+      this.interactiveCheck = false
     }
     return this.state
+  }
+
+  async downloadUpdate(): Promise<void> {
+    if (
+      this.state.phase !== 'available' ||
+      (!this.state.autoUpdate && !this.state.showUpdatePrompt)
+    )
+      return
+    autoUpdater.autoInstallOnAppQuit = this.state.autoUpdate
+    this.updateState({ phase: 'downloading', showUpdatePrompt: false })
+    try {
+      await autoUpdater.downloadUpdate()
+    } catch (error) {
+      this.updateState({
+        phase: 'error',
+        downloadPercent: null,
+        errorMessage: error instanceof Error ? error.message : String(error)
+      })
+    }
   }
 
   quitAndInstall(): void {

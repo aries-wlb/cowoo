@@ -34,6 +34,9 @@ export interface CowooDesktopBridge {
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>
   checkForUpdates(): Promise<AppUpdateState>
+  setAutoUpdate(enabled: boolean): Promise<void>
+  dismissUpdatePrompt(): Promise<void>
+  downloadUpdate(): Promise<void>
   installUpdate(): Promise<void>
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
@@ -99,6 +102,9 @@ const bridge: CowooDesktopBridge = {
   setLanguage: (language) => ipcRenderer.invoke('cowoo:set-language', language),
   getUpdateState: () => ipcRenderer.invoke('cowoo:get-update-state'),
   checkForUpdates: () => ipcRenderer.invoke('cowoo:check-for-updates'),
+  setAutoUpdate: (enabled) => ipcRenderer.invoke('cowoo:set-auto-update', enabled),
+  dismissUpdatePrompt: () => ipcRenderer.invoke('cowoo:dismiss-update-prompt'),
+  downloadUpdate: () => ipcRenderer.invoke('cowoo:download-update'),
   installUpdate: () => ipcRenderer.invoke('cowoo:install-update'),
   downloadImage: (url) => ipcRenderer.invoke('cowoo:download-image', url),
   openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),

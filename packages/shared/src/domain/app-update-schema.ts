@@ -16,6 +16,8 @@ export type AppUpdatePhase = z.infer<typeof AppUpdatePhaseSchema>
 
 export const AppUpdateStateSchema = z.object({
   phase: AppUpdatePhaseSchema,
+  autoUpdate: z.boolean(),
+  showUpdatePrompt: z.boolean(),
   currentVersion: z.string().min(1),
   availableVersion: z.string().nullable(),
   releaseName: z.string().nullable(),
@@ -30,6 +32,8 @@ export type AppUpdateState = z.infer<typeof AppUpdateStateSchema>
 export function createInitialAppUpdateState(currentVersion: string): AppUpdateState {
   return {
     phase: 'idle',
+    autoUpdate: true,
+    showUpdatePrompt: false,
     currentVersion,
     availableVersion: null,
     releaseName: null,

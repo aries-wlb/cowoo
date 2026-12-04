@@ -1,7 +1,18 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
+import { extractChangelogSection } from '../../../scripts/release-changelog.mjs'
+
+const packageFile = new URL('../package.json', import.meta.url)
+const { version } = JSON.parse(readFileSync(packageFile, 'utf8'))
+const changelog = readFileSync(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8')
+const notesFolder = new URL('../build/', import.meta.url)
+mkdirSync(notesFolder, { recursive: true })
+writeFileSync(
+  new URL('update-release-notes.md', notesFolder),
+  extractChangelogSection(changelog, `v${version}`) ?? ''
+)
 
 const envPath = new URL('../../../.env', import.meta.url)
 const localEnv = existsSync(envPath) ? parseEnv(readFileSync(envPath, 'utf8')) : {}

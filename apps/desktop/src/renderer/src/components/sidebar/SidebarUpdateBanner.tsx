@@ -1,5 +1,6 @@
 import { Download, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { useAppUpdateStore } from '@/state/app-update-store'
 
 export function SidebarUpdateBanner() {
@@ -7,7 +8,7 @@ export function SidebarUpdateBanner() {
   const update = useAppUpdateStore((s) => s.update)
   const installUpdate = useAppUpdateStore((s) => s.installUpdate)
 
-  if (update.phase === 'downloading') {
+  if (!update.autoUpdate && update.phase === 'downloading') {
     const percent = update.downloadPercent ?? 0
     return (
       <div className="mb-1.5 space-y-1.5 rounded-lg border border-border bg-card px-2.5 py-2 text-xs">
@@ -35,21 +36,17 @@ export function SidebarUpdateBanner() {
 
   if (update.phase === 'downloaded') {
     return (
-      <button
-        type="button"
+      <Button
+        variant={update.autoUpdate ? 'default' : 'outline'}
+        size="sm"
         onClick={() => void installUpdate()}
-        className="mb-1.5 flex w-full items-center justify-between gap-2 rounded-lg border border-primary/30 bg-brand-soft px-2.5 py-2 text-left text-xs font-medium text-brand-text transition hover:bg-brand-soft/80"
+        className="mb-1.5 w-full justify-start gap-2"
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <RotateCw className="size-3.5 shrink-0" />
-          <span className="truncate">
-            {t('updates.readyBanner', {
-              version: update.availableVersion ?? '',
-              defaultValue: 'Restart to install v{{version}}'
-            })}
-          </span>
+        <RotateCw className="size-4" />
+        <span className="relative top-px truncate">
+          {t('updates.restartAndInstall', 'Restart & Update')}
         </span>
-      </button>
+      </Button>
     )
   }
 

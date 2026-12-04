@@ -10,6 +10,9 @@ interface AppUpdateStoreState {
   setUpdateState(next: AppUpdateState): void
   hydrate(): Promise<void>
   checkForUpdates(): Promise<void>
+  setAutoUpdate(enabled: boolean): Promise<void>
+  dismissUpdatePrompt(): Promise<void>
+  downloadUpdate(): Promise<void>
   installUpdate(): Promise<void>
   openDownloadsPage(): Promise<void>
 }
@@ -33,8 +36,19 @@ export const useAppUpdateStore = create<AppUpdateStoreState>((set, get) => ({
   async checkForUpdates() {
     const bridge = window.cowooDesktop
     if (!bridge) return
-    const state = await bridge.checkForUpdates()
-    set({ update: state })
+    await bridge.checkForUpdates()
+  },
+
+  async setAutoUpdate(enabled) {
+    await window.cowooDesktop?.setAutoUpdate(enabled)
+  },
+
+  async dismissUpdatePrompt() {
+    await window.cowooDesktop?.dismissUpdatePrompt()
+  },
+
+  async downloadUpdate() {
+    await window.cowooDesktop?.downloadUpdate()
   },
 
   async installUpdate() {

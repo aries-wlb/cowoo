@@ -58,6 +58,7 @@ function broadcastUpdateState(state: AppUpdateState): void {
 }
 
 const updater = new AppUpdaterController({
+  settingsFile: join(app.getPath('userData'), 'update-settings.json'),
   onStateChange: broadcastUpdateState,
   onBeforeInstall: () => supervisor.stopOwnedDaemon()
 })
@@ -69,7 +70,7 @@ function applyAppMenu(): void {
     onToggleSidebar: () => sendToMainWindow('cowoo:toggle-sidebar'),
     onCheckForUpdates: () => {
       sendToMainWindow('cowoo:open-settings', 'about')
-      void updater.checkForUpdates()
+      void updater.checkForUpdates(true)
     }
   })
 }
@@ -188,7 +189,12 @@ ipcMain.handle('cowoo:set-language', async (_event, rawLanguage: unknown) => {
 
 ipcMain.handle('cowoo:get-update-state', () => updater.getState())
 
-ipcMain.handle('cowoo:check-for-updates', () => updater.checkForUpdates())
+ipcMain.handle('cowoo:check-for-updates', () => updater.checkForUpdates(true))
+ipcMain.handle('cowoo:set-auto-update', (_event, enabled: unknown) => {
+  if (typeof enabled === 'boolean') updater.setAutoUpdate(enabled)
+})
+ipcMain.handle('cowoo:dismiss-update-prompt', () => updater.dismissUpdatePrompt())
+ipcMain.handle('cowoo:download-update', () => updater.downloadUpdate())
 
 ipcMain.handle('cowoo:install-update', () => {
   updater.quitAndInstall()
