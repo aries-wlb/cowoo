@@ -70,15 +70,16 @@ export function MessageTurnStatus({
         )}
         <Button
           variant="ghost"
-          size="icon-xs"
+          size="xs"
           disabled={!daemon || stopping}
           onClick={() => void stop()}
           title={t('workspace.stopTurn', { name: agentName })}
           aria-label={t('workspace.stopTurn', { name: agentName })}
         >
           <Square aria-hidden="true" className="size-2.5 fill-current" />
+          {t('workspace.stop', 'Stop')}
         </Button>
-        <span aria-hidden="true" className="flex gap-0.5">
+        <span aria-hidden="true" className="ml-1.5 flex gap-0.5">
           {DOT_DELAYS.map((delay) => (
             <span
               key={delay}
