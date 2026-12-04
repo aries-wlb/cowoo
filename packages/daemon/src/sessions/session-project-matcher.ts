@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Project } from '@cowoo/shared'
 
 interface RepoMatchTarget {
@@ -20,10 +20,16 @@ function normalizePath(raw: string): string | null {
     }
   }
   const abs = resolve(value)
-  try {
-    return realpathSync(abs)
-  } catch {
-    return abs
+  let ancestor = abs
+  while (true) {
+    try {
+      return resolve(realpathSync(ancestor), relative(ancestor, abs))
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      const parent = dirname(ancestor)
+      if ((code !== 'ENOENT' && code !== 'ENOTDIR') || parent === ancestor) return abs
+      ancestor = parent
+    }
   }
 }
 

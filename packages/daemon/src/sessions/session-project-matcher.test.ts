@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Project } from '@cowoo/shared'
@@ -44,10 +44,10 @@ describe('SessionProjectMatcher', () => {
       makeProject('proj-nested', 'Nested Web', [nestedRepo])
     ])
 
+    const alias = join(root, 'workspace')
+    symlinkSync(parentRepo, alias, 'junction')
     expect(matcher.matchProject([nestedSubdir]).projectId).toBe('proj-nested')
-    expect(matcher.matchProject([join(parentRepo, 'packages', 'api')]).projectId).toBe(
-      'proj-parent'
-    )
+    expect(matcher.matchProject([join(alias, 'packages', 'api')]).projectId).toBe('proj-parent')
     expect(matcher.matchProject([join(root, 'unrelated')]).projectId).toBeNull()
   })
 
