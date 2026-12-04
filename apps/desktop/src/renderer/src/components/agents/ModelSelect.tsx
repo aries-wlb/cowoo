@@ -61,10 +61,12 @@ export const ModelSelect = memo(function ModelSelect({
             triggerClassName
           )}
         >
-          <span className="min-w-0 truncate">{selectedLabel}</span>
-          {levelLabel && (
-            <span className="shrink-0 text-xs text-muted-foreground">{levelLabel}</span>
-          )}
+          <span className="flex min-w-0 items-baseline gap-1">
+            <span className="truncate">{selectedLabel}</span>
+            {levelLabel && (
+              <span className="shrink-0 text-xs text-muted-foreground">({levelLabel})</span>
+            )}
+          </span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
