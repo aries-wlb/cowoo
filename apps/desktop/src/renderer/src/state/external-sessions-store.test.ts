@@ -6,17 +6,20 @@ import type {
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
   mergeExternalSessionsPage,
+  type fetchExternalSessions,
   type patchExternalSessionSettings
 } from './external-sessions-client'
 import { useExternalSessionsStore } from './external-sessions-store'
 
-const { patchSettings } = vi.hoisted(() => ({
-  patchSettings: vi.fn<typeof patchExternalSessionSettings>()
+const { patchSettings, fetchSessions } = vi.hoisted(() => ({
+  patchSettings: vi.fn<typeof patchExternalSessionSettings>(),
+  fetchSessions: vi.fn<typeof fetchExternalSessions>()
 }))
 vi.mock('./external-sessions-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./external-sessions-client')>()),
   readBoolFlag: () => false,
   readBoolRecord: () => ({}),
+  fetchExternalSessions: fetchSessions,
   patchExternalSessionSettings: patchSettings
 }))
 vi.mock('@/lib/daemon-client', () => ({ daemonFetch: vi.fn() }))
@@ -99,6 +102,27 @@ function makeSessionSummary(id: string, updatedAt: number) {
     available: true
   }
 }
+
+it('reuses a pending or recently prefetched list and still loads a different filter', async () => {
+  const pending = Promise.withResolvers<ExternalSessionsListResponse>()
+  const page = { sessions: [makeSessionSummary('s1', 300)], groups: [], total: 1, hasMore: false }
+  fetchSessions.mockReturnValueOnce(pending.promise).mockResolvedValue(page)
+  const { loadExternalSessions } = getState()
+  const prefetch = loadExternalSessions(daemon, { refresh: true, reuse: true })
+  await loadExternalSessions(daemon, { refresh: true, reuse: true })
+  expect(fetchSessions).toHaveBeenCalledTimes(1)
+  pending.resolve(page)
+  await prefetch
+  await loadExternalSessions(daemon, { refresh: true, reuse: true })
+  expect(fetchSessions).toHaveBeenCalledTimes(1)
+  expect(getState().externalSessions).toEqual(page)
+  await loadExternalSessions(daemon, { group: 'codex', reuse: true })
+  expect(fetchSessions).toHaveBeenCalledTimes(2)
+  expect(fetchSessions).toHaveBeenLastCalledWith(
+    daemon,
+    expect.objectContaining({ group: 'codex' })
+  )
+})
 
 it('deduplicates flat external session pages and updates pagination metadata', () => {
   const page1: ExternalSessionsListResponse = {

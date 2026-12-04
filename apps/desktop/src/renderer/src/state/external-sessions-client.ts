@@ -42,6 +42,7 @@ export interface ExternalSessionsState {
       readonly group?: ExternalSessionFilter
       readonly query?: string
       readonly refresh?: boolean
+      readonly reuse?: boolean
     }
   ): Promise<void>
   loadMoreExternalSessions(daemon: DaemonRuntimeInfo): Promise<void>

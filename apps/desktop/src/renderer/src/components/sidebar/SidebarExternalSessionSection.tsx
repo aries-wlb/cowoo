@@ -1,5 +1,5 @@
 import type { ExternalSessionGroupKey } from '@cowoo/shared'
-import { Search, X } from 'lucide-react'
+import { LoaderCircle, Search, X } from 'lucide-react'
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SessionSourceIcon, sessionGroupLabel } from '@/components/thread/SessionSourceIcon'
@@ -42,7 +42,7 @@ export const SidebarExternalSessionSection = memo(function SidebarExternalSessio
     if (!mountedRef.current) {
       mountedRef.current = true
       prevQueryRef.current = query
-      void loadSessions(daemon, { group: selectedGroup, query, refresh: true })
+      void loadSessions(daemon, { group: selectedGroup, query, refresh: true, reuse: true })
       return
     }
     if (query !== prevQueryRef.current) {
@@ -119,8 +119,14 @@ export const SidebarExternalSessionSection = memo(function SidebarExternalSessio
         </div>
       )}
 
-      {loading && sessions.length === 0 ? (
-        <p className="px-2 py-2 text-xs text-muted-foreground">{t('common.loading', 'Loading…')}</p>
+      {loading ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground"
+        >
+          <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 motion-safe:animate-spin" />
+          {t('common.loading', 'Loading…')}
+        </p>
       ) : sessions.length === 0 ? (
         <p className="px-2 py-2 text-xs text-muted-foreground">
           {t('externalSessions.emptyGlobal', 'No external sessions found.')}

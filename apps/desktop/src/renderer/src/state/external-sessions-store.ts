@@ -15,8 +15,10 @@ import {
 export type { ActiveExternalSession }
 
 const PAGE_SIZE = 30
+const LIST_FRESH_MS = 10_000
 let policyRevision = 0
 let listRequestSeq = 0
+let listRequest = { key: '', freshUntil: 0 }
 
 export const useExternalSessionsStore = create<ExternalSessionsState>((set, get) => ({
   externalSessions: null,
@@ -40,9 +42,17 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
   setExternalQuery: (externalQuery) => set({ externalQuery }),
 
   async loadExternalSessions(daemon, options = {}) {
-    const seq = ++listRequestSeq
     const filter = options.group ?? get().selectedGroup
     const query = options.query ?? get().externalQuery
+    const key = JSON.stringify([daemon.pid, daemon.startedAt, daemon.port, filter, query])
+    if (
+      options.reuse &&
+      key === listRequest.key &&
+      (get().externalLoading || listRequest.freshUntil > Date.now())
+    )
+      return
+    const seq = ++listRequestSeq
+    listRequest = { key, freshUntil: 0 }
     set({ externalLoading: true })
     try {
       const data = await fetchExternalSessions(daemon, {
@@ -52,6 +62,7 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
         refresh: options.refresh
       })
       if (seq !== listRequestSeq) return
+      if (data.sessions.length) listRequest.freshUntil = Date.now() + LIST_FRESH_MS
       const responseGroups = data.groups.map((group) => group.group)
       const prevGroups = get().availableGroups
       const shouldUpdateGroups =

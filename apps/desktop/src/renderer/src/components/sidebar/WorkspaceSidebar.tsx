@@ -1,11 +1,12 @@
 import { Clock } from 'lucide-react'
-import { useEffect } from 'react'
+import { useDeferredValue, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/class-names'
 import { useAutomationsStore } from '@/state/automations-store'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { SidebarExternalSessionSection } from './SidebarExternalSessionSection'
@@ -25,14 +26,30 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
   const workspaceView = useUiShellStore((s) => s.workspaceView)
   const setWorkspaceView = useUiShellStore((s) => s.setWorkspaceView)
   const sidebarTab = useUiShellStore((s) => s.sidebarTab)
+  const contentTab = useDeferredValue(sidebarTab)
   const setSidebarTab = useUiShellStore((s) => s.setSidebarTab)
   const daemon = useWorkspaceStore((s) => s.daemon)
+  const bootstrapped = useWorkspaceStore((s) => s.bootstrapped && !s.connectionError)
   const automations = useAutomationsStore((s) => s.automations)
   const loadAutomations = useAutomationsStore((s) => s.loadAutomations)
 
   useEffect(() => {
     if (daemon) void loadAutomations()
   }, [daemon, loadAutomations])
+
+  useEffect(() => {
+    if (!daemon || !bootstrapped || !open || sidebarTab !== 'projects') return
+    const idle = window.requestIdleCallback(
+      () => {
+        const sessions = useExternalSessionsStore.getState()
+        if (!sessions.externalSessions && !sessions.externalLoading) {
+          void sessions.loadExternalSessions(daemon, { refresh: true, reuse: true })
+        }
+      },
+      { timeout: 1500 }
+    )
+    return () => window.cancelIdleCallback(idle)
+  }, [daemon, bootstrapped, open, sidebarTab])
 
   const activeCount = automations.filter((item) => item.enabled).length
 
@@ -109,7 +126,15 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 py-1.5">
-          {sidebarTab === 'projects' ? <SidebarProjectTree /> : <SidebarExternalSessionSection />}
+          {contentTab !== sidebarTab ? (
+            <p role="status" className="px-2 py-2 text-xs text-muted-foreground">
+              {t('common.loading', 'Loading…')}
+            </p>
+          ) : contentTab === 'projects' ? (
+            <SidebarProjectTree />
+          ) : (
+            <SidebarExternalSessionSection />
+          )}
         </div>
 
         <SidebarFooter />
