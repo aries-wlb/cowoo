@@ -2,6 +2,24 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.10.1] - 2026-12-04
+
+Changes since `v0.10.0`:
+
+### Features
+
+- **desktop:** log lifecycle and connection diagnostics (8a3a5c4)
+- **daemon:** log operational failures and lifecycle events (d7b81e4)
+- **daemon:** log engine and turn activity as pipe-delimited text (0560a6a)
+- **desktop:** add update preferences and a restart button (22514e7)
+
+### Bug Fixes
+
+- **daemon:** roll back partial worktree setup (e221490)
+- **daemon:** start a new reply after steering (34665e1)
+- **desktop:** inherit the Claude profile from the login shell (3b8c534)
+- **desktop:** improve dark editor colors and keep automation dialogs open (bbf9498)
+
 ## [v0.10.0] - 2026-12-04
 
 Changes since `v0.9.5`:
