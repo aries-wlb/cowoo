@@ -711,6 +711,8 @@
     "maxMentionsLimit": "You can reference up to {{count}} sessions per message.",
     "cannotReferenceSelf": "Cannot reference the active thread itself.",
     "dropToMention": "Drop to @-mention this session",
-    "mentionGroupTitle": "Sesiones"
+    "mentionGroupTitle": "Sesiones",
+    "searchPlaceholder": "Buscar sesiones externas…",
+    "emptyGlobal": "No se encontraron sesiones externas."
   }
 }

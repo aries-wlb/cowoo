@@ -121,10 +121,14 @@ export const ExternalSessionGroupSummarySchema = z.object({
 })
 export type ExternalSessionGroupSummary = z.infer<typeof ExternalSessionGroupSummarySchema>
 
-export const ProjectExternalSessionsResponseSchema = z.object({
-  projectId: z.string().min(1),
+export const ExternalSessionsListResponseSchema = z.object({
   total: z.number().int().nonnegative(),
   groups: z.array(ExternalSessionGroupSummarySchema)
+})
+export type ExternalSessionsListResponse = z.infer<typeof ExternalSessionsListResponseSchema>
+
+export const ProjectExternalSessionsResponseSchema = ExternalSessionsListResponseSchema.extend({
+  projectId: z.string().min(1)
 })
 export type ProjectExternalSessionsResponse = z.infer<typeof ProjectExternalSessionsResponseSchema>
 

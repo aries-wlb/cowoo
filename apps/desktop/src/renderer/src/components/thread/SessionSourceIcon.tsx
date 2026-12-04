@@ -5,6 +5,7 @@ import {
   type SessionSourceKind
 } from '@cowoo/shared'
 import { MessageSquare } from 'lucide-react'
+import { EngineIcon } from '@/components/agents/EngineLabel'
 import { cn } from '@/lib/class-names'
 
 /** Dashed speech-bubble icon matching Lucide MessageSquare for read-only external sidebar rows. */
@@ -30,7 +31,7 @@ export function DashedSessionIcon({ className }: { readonly className?: string }
   )
 }
 
-/** Monochrome brand marks (currentColor, zero decorative color fills) per Option A icon spec. */
+/** Renders the official AI agent logo via @lobehub/icons-static-svg (EngineIcon) or Cowoo bubble. */
 export function SessionSourceIcon({
   source,
   className
@@ -45,71 +46,7 @@ export function SessionSourceIcon({
   if (group === 'cowoo') {
     return <MessageSquare aria-hidden="true" className={cls} />
   }
-  if (group === 'codex') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={cls}
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
-      </svg>
-    )
-  }
-  if (group === 'cursor') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={cls}
-      >
-        <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-        <path d="M12 22V12" />
-        <path d="M21 7l-9 5L3 7" />
-      </svg>
-    )
-  }
-  if (group === 'antigravity') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={cls}
-      >
-        <path d="M12 3l8 16-8-4-8 4 8-16z" />
-      </svg>
-    )
-  }
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cls}
-    >
-      <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
-    </svg>
-  )
+  return <EngineIcon engine={group} className={cls} />
 }
 
 export function sessionGroupLabel(group: SessionGroupKey | ExternalSessionGroupKey): string {

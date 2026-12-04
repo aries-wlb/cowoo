@@ -45,6 +45,10 @@ it('skips scanning for policy-only saves that request a compact response', async
     const rescan = await app.request(path)
     expect(await rescan.json()).toEqual({ settings: settingsStore.get(), sources: [] })
     expect(scan).toHaveBeenCalledTimes(2)
+
+    const globalList = await app.request('/api/sessions/external?q=test')
+    expect(globalList.status).toBe(200)
+    expect(await globalList.json()).toEqual({ total: 0, groups: [] })
   } finally {
     database.db.close()
     rmSync(root, { recursive: true, force: true })

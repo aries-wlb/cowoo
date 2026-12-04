@@ -1,11 +1,60 @@
 import { basename } from 'node:path'
 import type {
+  ExternalSessionGroupKey,
+  ExternalSessionGroupSummary,
+  ExternalSessionsListResponse,
   Project,
   SessionMentionItem,
   SessionMentionsResponse,
   SessionSourceKind,
   SessionSummary
 } from '@cowoo/shared'
+
+const DEFAULT_SIDEBAR_PAGE_SIZE = 20
+const EXTERNAL_GROUP_ORDER: readonly ExternalSessionGroupKey[] = [
+  'codex',
+  'cursor',
+  'antigravity',
+  'claude'
+]
+
+export function groupExternalSessions(
+  sessions: readonly SessionSummary[],
+  options: {
+    readonly group?: ExternalSessionGroupKey
+    readonly query?: string
+    readonly limit?: number
+    readonly offset?: number
+  } = {}
+): ExternalSessionsListResponse {
+  const q = (options.query ?? '').trim().toLowerCase()
+  const filtered = q
+    ? sessions.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.preview.toLowerCase().includes(q) ||
+          (item.cwd?.toLowerCase().includes(q) ?? false) ||
+          item.group.includes(q) ||
+          item.sessionId.toLowerCase().startsWith(q)
+      )
+    : sessions
+  const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_SIDEBAR_PAGE_SIZE, 100))
+  const offset = Math.max(0, options.offset ?? 0)
+  const groups: ExternalSessionGroupSummary[] = []
+  for (const groupKey of EXTERNAL_GROUP_ORDER) {
+    if (options.group && options.group !== groupKey) continue
+    const items = filtered.filter((item) => item.group === groupKey)
+    if (items.length === 0) continue
+    const slice = items.slice(offset, offset + limit)
+    groups.push({
+      group: groupKey,
+      total: items.length,
+      hasMore: offset + slice.length < items.length,
+      sessions: slice
+    })
+  }
+  return { total: filtered.length, groups }
+}
 
 const EMPTY_QUERY_MENTION_LIMIT = 5
 const FILTERED_MENTION_LIMIT = 10
@@ -31,24 +80,41 @@ export function rankSessionMentions(params: {
   const { combined, projectId, projects, rawQuery, referencedMap, ftsMatches } = params
   const projectSessions = combined.filter((item) => item.projectId === projectId)
 
-  if (!rawQuery) {
-    const sorted = projectSessions.toSorted((a, b) => {
+  const sortEmpty = (list: readonly SessionSummary[]) =>
+    list.toSorted((a, b) => {
       const refA = referencedMap.get(a.sessionKey) ?? 0
       const refB = referencedMap.get(b.sessionKey) ?? 0
       if (refA > 0 && refB === 0) return -1
       if (refB > 0 && refA === 0) return 1
-      if (refA > 0 && refB > 0) {
-        return b.updatedAt - a.updatedAt || refB - refA
-      }
+      if (refA > 0 && refB > 0) return b.updatedAt - a.updatedAt || refB - refA
       return b.updatedAt - a.updatedAt
     })
-    const items: SessionMentionItem[] = sorted.slice(0, EMPTY_QUERY_MENTION_LIMIT).map((item) => ({
-      ...item,
-      referencedInThread: referencedMap.has(item.sessionKey),
-      crossProject: false,
-      workspaceLabel: null
-    }))
-    return { items, totalInProject: projectSessions.length }
+
+  if (!rawQuery) {
+    const localSorted = sortEmpty(projectSessions)
+    const localItems: SessionMentionItem[] = localSorted
+      .slice(0, EMPTY_QUERY_MENTION_LIMIT)
+      .map((item) => ({
+        ...item,
+        referencedInThread: referencedMap.has(item.sessionKey),
+        crossProject: false,
+        workspaceLabel: item.source !== 'cowoo' && item.cwd ? basename(item.cwd) : null
+      }))
+    if (localItems.length >= EMPTY_QUERY_MENTION_LIMIT) {
+      return { items: localItems, totalInProject: combined.length }
+    }
+    const localKeys = new Set(localItems.map((i) => i.sessionKey))
+    const externalFill = sortEmpty(
+      combined.filter((item) => item.source !== 'cowoo' && !localKeys.has(item.sessionKey))
+    )
+      .slice(0, EMPTY_QUERY_MENTION_LIMIT - localItems.length)
+      .map((item) => ({
+        ...item,
+        referencedInThread: referencedMap.has(item.sessionKey),
+        crossProject: true,
+        workspaceLabel: item.cwd ? basename(item.cwd) : null
+      }))
+    return { items: [...localItems, ...externalFill], totalInProject: combined.length }
   }
 
   const aliasSources = new Set<SessionSourceKind>()
@@ -61,10 +127,12 @@ export function rankSessionMentions(params: {
   const scoreCandidate = (item: SessionSummary): number => {
     const titleLower = item.title.toLowerCase()
     const previewLower = item.preview.toLowerCase()
+    const cwdLower = item.cwd?.toLowerCase() ?? ''
     const idLower = item.sessionId.toLowerCase()
     if (titleLower.startsWith(rawQuery)) return 100
     if (titleLower.includes(rawQuery)) return 80
     if (aliasSources.has(item.source)) return 75
+    if (cwdLower.includes(rawQuery)) return 60
     if (previewLower.includes(rawQuery) || ftsMatches.has(item.sessionKey)) return 50
     if (idLower.startsWith(rawQuery)) return 40
     return 0

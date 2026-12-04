@@ -8,6 +8,7 @@ const { patchSettings } = vi.hoisted(() => ({
 }))
 vi.mock('./external-sessions-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./external-sessions-client')>()),
+  readBoolFlag: () => false,
   readBoolRecord: () => ({}),
   patchExternalSessionSettings: patchSettings
 }))

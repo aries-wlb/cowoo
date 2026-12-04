@@ -707,6 +707,8 @@
     "maxMentionsLimit": "You can reference up to {{count}} sessions per message.",
     "cannotReferenceSelf": "Cannot reference the active thread itself.",
     "dropToMention": "Drop to @-mention this session",
-    "mentionGroupTitle": "เซสชัน"
+    "mentionGroupTitle": "เซสชัน",
+    "searchPlaceholder": "ค้นหาเซสชันภายนอก…",
+    "emptyGlobal": "ไม่พบเซสชันภายนอก"
   }
 }

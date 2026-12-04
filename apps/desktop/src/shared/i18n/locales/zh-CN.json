@@ -707,6 +707,8 @@
     "maxMentionsLimit": "单条消息最多引用 {{count}} 个会话。",
     "cannotReferenceSelf": "不支持引用当前正在进行的会话自身。",
     "dropToMention": "松开以 @ 引用该会话",
-    "mentionGroupTitle": "会话"
+    "mentionGroupTitle": "会话",
+    "searchPlaceholder": "搜索外部会话…",
+    "emptyGlobal": "未找到外部会话。"
   }
 }

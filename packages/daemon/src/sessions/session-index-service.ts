@@ -4,7 +4,7 @@ import {
   formatSessionRefKey,
   sessionSourceToGroup,
   type ExternalSessionGroupKey,
-  type ExternalSessionGroupSummary,
+  type ExternalSessionsListResponse,
   type ExternalSessionSourceKind,
   type ExternalSessionSourceStatus,
   type ProjectExternalSessionsResponse,
@@ -23,7 +23,7 @@ import { CowooInternalSessionProvider } from './cowoo-internal-session-provider.
 import { CowooOriginFilter } from './cowoo-origin-filter.js'
 import { CursorSessionProvider } from './cursor-session-provider.js'
 import { readFilePrefixUtf8 } from './safe-jsonl-reader.js'
-import { rankSessionMentions } from './session-mention-ranker.js'
+import { groupExternalSessions, rankSessionMentions } from './session-mention-ranker.js'
 import { SessionProjectMatcher } from './session-project-matcher.js'
 import {
   withTimeout,
@@ -36,7 +36,6 @@ import {
 
 const PROVIDER_CACHE_TTL_MS = 10_000
 const PROVIDER_QUERY_TIMEOUT_MS = 300
-const DEFAULT_SIDEBAR_PAGE_SIZE = 20
 
 interface IndexedSessionSummary {
   readonly summary: SessionSummary
@@ -191,6 +190,22 @@ export class SessionIndexService implements UnifiedSessionReader {
     return summaries.toSorted((a, b) => b.summary.updatedAt - a.summary.updatedAt)
   }
 
+  async listExternalSessions(
+    options: {
+      readonly group?: ExternalSessionGroupKey
+      readonly query?: string
+      readonly limit?: number
+      readonly offset?: number
+      readonly refresh?: boolean
+    } = {}
+  ): Promise<ExternalSessionsListResponse> {
+    const all = await this.loadFilteredExternalSummaries(Boolean(options.refresh))
+    return groupExternalSessions(
+      all.map((entry) => entry.summary),
+      options
+    )
+  }
+
   async listProjectExternalSessions(
     projectId: string,
     options: {
@@ -204,29 +219,7 @@ export class SessionIndexService implements UnifiedSessionReader {
     const projectSessions = all
       .filter((entry) => entry.matchedProjectIds.includes(projectId))
       .map((entry) => ({ ...entry.summary, projectId }))
-    const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_SIDEBAR_PAGE_SIZE, 100))
-    const offset = Math.max(0, options.offset ?? 0)
-    const groupOrder: readonly ExternalSessionGroupKey[] = [
-      'codex',
-      'cursor',
-      'antigravity',
-      'claude'
-    ]
-    const groups: ExternalSessionGroupSummary[] = []
-
-    for (const groupKey of groupOrder) {
-      if (options.group && options.group !== groupKey) continue
-      const items = projectSessions.filter((item) => item.group === groupKey)
-      if (items.length === 0) continue
-      const slice = items.slice(offset, offset + limit)
-      groups.push({
-        group: groupKey,
-        total: items.length,
-        hasMore: offset + slice.length < items.length,
-        sessions: slice
-      })
-    }
-    return { projectId, total: projectSessions.length, groups }
+    return { projectId, ...groupExternalSessions(projectSessions, options) }
   }
 
   private listReferencedSessionOrder(threadId: string | null | undefined): Map<string, number> {

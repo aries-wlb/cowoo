@@ -707,6 +707,8 @@
     "maxMentionsLimit": "You can reference up to {{count}} sessions per message.",
     "cannotReferenceSelf": "Cannot reference the active thread itself.",
     "dropToMention": "Drop to @-mention this session",
-    "mentionGroupTitle": "세션"
+    "mentionGroupTitle": "세션",
+    "searchPlaceholder": "외부 세션 검색…",
+    "emptyGlobal": "외부 세션을 찾을 수 없습니다."
   }
 }

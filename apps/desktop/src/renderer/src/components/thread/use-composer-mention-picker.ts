@@ -69,15 +69,20 @@ export function useComposerMentionPicker({
   const clampedIndex = Math.max(0, Math.min(mentionUi.activeIndex, options.length - 1))
 
   const handleSelectMention = useLatestCallback((option: MentionOption) => {
+    const view = editor.current
+    const liveDoc = view ? view.state.doc.toString() : draft
+    const liveHead = view ? view.state.selection.main.head : caretRef.current
+    const liveRange = detectActiveMentionQuery(liveDoc, liveHead, agents) ??
+      activeMentionRange ?? { start: liveHead, end: liveHead }
     const pickedAgentId = dispatchMentionSelection({
-      view: editor.current,
+      view,
       option,
-      draft,
-      range: activeMentionRange ?? { start: caretRef.current, end: caretRef.current },
+      draft: liveDoc,
+      range: liveRange,
       agents
     })
     if (pickedAgentId) onSelectAgent(pickedAgentId)
-    setMentionUi((prev) => ({ ...prev, dismissedAtStart: null, activeIndex: 0 }))
+    setMentionUi(INITIAL_MENTION_UI)
   })
 
   const setActiveMentionIndex = useLatestCallback((updater: number | ((prev: number) => number)) =>

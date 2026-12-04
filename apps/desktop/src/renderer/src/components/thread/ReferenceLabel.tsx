@@ -69,7 +69,6 @@ export function ReferenceLabel({
       }
       if (!wsStore.daemon) return
       void useExternalSessionsStore.getState().openExternalSession(wsStore.daemon, {
-        projectId: workspace.projectId,
         source: parsed.source as ExternalSessionSourceKind,
         sessionId: parsed.sessionId,
         title: label

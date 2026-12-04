@@ -8,7 +8,6 @@ import { cn } from '@/lib/class-names'
 import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
-import { SidebarExternalSessionSection } from './SidebarExternalSessionSection'
 import { SidebarThreadItem } from './SidebarThreadItem'
 import { ProjectContextMenu } from './ProjectContextMenu'
 import { ProjectAgentList } from './ProjectAgentList'
@@ -157,7 +156,6 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                 ))}
               </ul>
             )}
-            <SidebarExternalSessionSection projectId={project.id} />
           </div>
         </div>
       </div>

@@ -57,7 +57,6 @@ export const ThreadComposer = memo(function ThreadComposer({
   } = useComposerImages(draftKey, setSendError)
   const mentionAgents = directAgent ? EMPTY_AGENTS : agents
   const {
-    caretRef,
     activeMentionRange,
     pickerOpen,
     options,
@@ -138,11 +137,11 @@ export const ThreadComposer = memo(function ThreadComposer({
     if (event.defaultPrevented) event.stopPropagation()
   })
   const handleHoverMention = useLatestCallback((index: number) => setActiveMentionIndex(index))
-  const handleDraftChange = useLatestCallback((text: string) => {
+  const handleDraftChange = useLatestCallback((text: string, pos: number) => {
     writeComposerDraft(draftKey, text)
-    syncMentionQuery(text, caretRef.current, true)
+    syncMentionQuery(text, pos, true)
   })
-  const handleCaret = useLatestCallback((pos: number) => syncMentionQuery(draft, pos))
+  const handleCaret = useLatestCallback((pos: number, text: string) => syncMentionQuery(text, pos))
 
   const actionBarAgents = useMemo(
     () => (pickerAgents.length ? pickerAgents : activeTarget ? [activeTarget] : []),

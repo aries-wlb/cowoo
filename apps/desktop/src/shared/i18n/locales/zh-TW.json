@@ -707,6 +707,8 @@
     "maxMentionsLimit": "單則訊息最多引用 {{count}} 個工作階段。",
     "cannotReferenceSelf": "無法引用目前正在進行的工作階段本身。",
     "dropToMention": "放開以 @ 引用此工作階段",
-    "mentionGroupTitle": "工作階段"
+    "mentionGroupTitle": "工作階段",
+    "searchPlaceholder": "搜尋外部工作階段…",
+    "emptyGlobal": "找不到外部工作階段。"
   }
 }
