@@ -81,6 +81,7 @@
     "copyPath": "Copy file path",
     "discard": "Close this file and discard unsaved edits?",
     "conflict": "The file changed on disk. Your edits are still open. Copy them before reopening the file.",
+    "workspaceChanged": "The workspace changed. Switch back before saving this draft.",
     "saveFailed": "Could not save file.",
     "tree": "Workspace files",
     "homeEntry": "Files",

@@ -102,6 +102,9 @@ export function registerThreadRoutes(
     if (!thread) return c.json({ error: 'Thread not found' }, 404)
     const project = repository.getProjectById(thread.projectId)
     if (!project) return c.json({ error: 'Project not found' }, 404)
+    if (thread.workspaceMode !== 'worktree' && turnRunner.hasActiveTurnsInThread(thread.id)) {
+      return c.json({ error: 'A turn is still running in this thread.' }, 409)
+    }
     try {
       const worktrees = provisionThreadWorktrees(paths, project, thread, parsed.data)
       const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
@@ -118,6 +121,9 @@ export function registerThreadRoutes(
     if (!thread) return c.json({ error: 'Thread not found' }, 404)
     const project = repository.getProjectById(thread.projectId)
     if (!project) return c.json({ error: 'Project not found' }, 404)
+    if (thread.workspaceMode === 'worktree' && turnRunner.hasActiveTurnsInThread(thread.id)) {
+      return c.json({ error: 'A turn is still running in this thread.' }, 409)
+    }
     try {
       removeThreadWorktrees(paths, project, thread)
       const updated = repository.updateThreadWorktrees(thread.id, 'local', [])

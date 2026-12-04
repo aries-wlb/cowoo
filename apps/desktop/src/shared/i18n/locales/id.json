@@ -81,6 +81,7 @@
     "copyPath": "Salin jalur file",
     "discard": "Tutup file ini dan buang perubahan yang belum disimpan?",
     "conflict": "File di disk telah berubah. Perubahan Anda masih terbuka. Salin perubahan tersebut sebelum membuka ulang file.",
+    "workspaceChanged": "Ruang kerja telah berubah. Kembali ke ruang kerja sebelumnya untuk menyimpan draf ini.",
     "saveFailed": "Tidak dapat menyimpan file.",
     "tree": "File ruang kerja",
     "homeEntry": "File",

@@ -81,6 +81,7 @@
     "copyPath": "複製檔案路徑",
     "discard": "關閉檔案並捨棄未儲存的修改？",
     "conflict": "磁碟上的檔案已變更。請先複製目前的修改，再重新開啟檔案。",
+    "workspaceChanged": "工作區已切換。請切回原本的工作區再儲存這份草稿。",
     "saveFailed": "無法儲存檔案。",
     "tree": "工作區檔案",
     "homeEntry": "檔案",

@@ -21,12 +21,22 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
   tab: WorkspaceFileTab
 }) {
   const { t } = useTranslation()
-  const result = useWorkspaceFileRequest<FileBrowserPreview>(tab, 'preview', tab.path)
+  const result = useWorkspaceFileRequest<FileBrowserPreview>(
+    tab,
+    'preview',
+    tab.path,
+    true,
+    tab.dirty
+  )
   const file = result?.data
+  const stale = result?.stale ?? false
   const id = toolTabId(tab)
   useEffect(() => {
-    if (file) useUiShellStore.getState().updateFileTab(id, { workspacePath: file.workspacePath })
-  }, [file, id])
+    if (file)
+      useUiShellStore
+        .getState()
+        .updateFileTab(id, { workspacePath: stale ? null : file.workspacePath })
+  }, [file, id, stale])
   if (!file || 'kind' in file)
     return (
       <section className="flex h-full flex-col">
@@ -45,10 +55,18 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
         )}
       </section>
     )
-  return <FileDocument key={`${file.path}:${file.revision}`} file={file} tab={tab} />
+  return <FileDocument key={`${file.path}:${file.revision}`} file={file} tab={tab} stale={stale} />
 })
 
-function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview }) {
+function FileDocument({
+  tab,
+  file,
+  stale
+}: {
+  tab: WorkspaceFileTab
+  file: FilePreview
+  stale: boolean
+}) {
   const { t } = useTranslation()
   const markdown = /\.(?:md|markdown|mdown)$/i.test(file.path)
   const [preview, setPreview] = useState(markdown)
@@ -72,7 +90,7 @@ function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview 
   }
   async function save() {
     const daemon = useWorkspaceStore.getState().daemon
-    if (!daemon || !dirty.current || busy.current) return
+    if (!daemon || !dirty.current || busy.current || stale) return
     busy.current = true
     setSaving(true)
     setError('')
@@ -103,7 +121,7 @@ function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview 
   const action = t(preview ? 'files.source' : 'files.preview')
   return (
     <section className="flex h-full min-w-0 flex-col">
-      <FileAddressBar workspace={tab} file={file}>
+      <FileAddressBar workspace={tab} file={stale ? { ...file, workspacePath: null } : file}>
         {markdown && (
           <Button
             variant="ghost"
@@ -124,13 +142,21 @@ function FileDocument({ tab, file }: { tab: WorkspaceFileTab; file: FilePreview 
             size="icon-sm"
             title={t('common.save')}
             aria-label={t('common.save')}
-            disabled={!tab.dirty || saving}
+            disabled={!tab.dirty || saving || stale}
             onClick={() => void save()}
           >
             <Save />
           </Button>
         )}
       </FileAddressBar>
+      {stale && (
+        <p role="status" className="p-2 text-xs text-muted-foreground">
+          {t(
+            'files.workspaceChanged',
+            'The workspace changed. Switch back before saving this draft.'
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" className="select-text p-2 text-xs text-destructive">
           {error}

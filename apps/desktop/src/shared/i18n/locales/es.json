@@ -81,6 +81,7 @@
     "copyPath": "Copiar ruta del archivo",
     "discard": "¿Cerrar el archivo y descartar los cambios sin guardar?",
     "conflict": "El archivo cambió en el disco. Tus cambios siguen abiertos. Cópialos antes de volver a abrir el archivo.",
+    "workspaceChanged": "El espacio de trabajo cambió. Vuelve al anterior para guardar este borrador.",
     "saveFailed": "No se pudo guardar el archivo.",
     "tree": "Archivos del espacio de trabajo",
     "homeEntry": "Archivos",

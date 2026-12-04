@@ -130,6 +130,9 @@ export function registerMcpRoutes(
           if (!project || !thread) {
             throw new Error('Project or thread not found for worktree provisioning.')
           }
+          if (thread.workspaceMode !== 'worktree') {
+            throw new Error('Switch the thread to Worktree mode before starting a turn.')
+          }
           const worktrees = provisionThreadWorktrees(paths, project, thread, { repos, branchName })
           const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
           if (updated) {

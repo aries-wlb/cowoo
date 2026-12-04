@@ -172,7 +172,7 @@ export class ThreadTurnRunner {
     return null
   }
 
-  private hasActiveTurnsInThread(threadId: string): boolean {
+  hasActiveTurnsInThread(threadId: string): boolean {
     return [...this.activeTurns.values()].some((entry) => entry.threadId === threadId)
   }
 
