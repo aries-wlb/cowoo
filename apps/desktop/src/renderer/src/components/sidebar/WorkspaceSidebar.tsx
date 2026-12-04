@@ -24,6 +24,8 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
   const setSidebarOpen = useUiShellStore((s) => s.setSidebarOpen)
   const workspaceView = useUiShellStore((s) => s.workspaceView)
   const setWorkspaceView = useUiShellStore((s) => s.setWorkspaceView)
+  const sidebarTab = useUiShellStore((s) => s.sidebarTab)
+  const setSidebarTab = useUiShellStore((s) => s.setSidebarTab)
   const daemon = useWorkspaceStore((s) => s.daemon)
   const automations = useAutomationsStore((s) => s.automations)
   const loadAutomations = useAutomationsStore((s) => s.loadAutomations)
@@ -47,7 +49,7 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
       <div style={{ width }} className="flex h-full shrink-0 flex-col">
         <SidebarHeader onCollapse={() => setSidebarOpen(false)} />
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-2 py-2">
+        <div className="shrink-0 space-y-2 px-2 pt-2 pb-1.5">
           <button
             type="button"
             onClick={() => setWorkspaceView('automations')}
@@ -69,10 +71,45 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
             )}
           </button>
 
+          <div
+            role="tablist"
+            aria-label={t('sidebar.projects', 'Projects')}
+            className="grid grid-cols-2 rounded-lg bg-muted/70 p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'projects'}
+              onClick={() => setSidebarTab('projects')}
+              className={cn(
+                'truncate rounded-md px-2 py-1 text-xs font-medium transition',
+                sidebarTab === 'projects'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {t('sidebar.projects', 'Projects')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'external'}
+              onClick={() => setSidebarTab('external')}
+              className={cn(
+                'truncate rounded-md px-2 py-1 text-xs font-medium transition',
+                sidebarTab === 'external'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {t('externalSessions.sidebarTitle', 'External Sessions')}
+            </button>
+          </div>
           <Separator />
-          <SidebarProjectTree />
-          <Separator />
-          <SidebarExternalSessionSection />
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-2 py-1.5">
+          {sidebarTab === 'projects' ? <SidebarProjectTree /> : <SidebarExternalSessionSection />}
         </div>
 
         <SidebarFooter />

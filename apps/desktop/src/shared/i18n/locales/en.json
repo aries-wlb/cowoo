@@ -709,6 +709,7 @@
     "dropToMention": "Drop to @-mention this session",
     "mentionGroupTitle": "Sessions",
     "searchPlaceholder": "Search external sessions…",
-    "emptyGlobal": "No external sessions found."
+    "emptyGlobal": "No external sessions found.",
+    "filterAll": "All"
   }
 }

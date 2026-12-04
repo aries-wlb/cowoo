@@ -34,10 +34,13 @@ export interface AgentEditorTarget {
 }
 
 export type WorkspaceView = 'chat' | 'automations'
+export type SidebarTab = 'projects' | 'external'
 
 interface UiShellState extends WorkspaceTabs {
   workspaceView: WorkspaceView
   setWorkspaceView(view: WorkspaceView): void
+  sidebarTab: SidebarTab
+  setSidebarTab(tab: SidebarTab): void
   sidebarOpen: boolean
   updateFileTab(
     id: string,
@@ -81,6 +84,8 @@ const LANGUAGE_STORAGE_KEY = 'cowoo.ui.language'
 export const useUiShellStore = create<UiShellState>((set) => ({
   workspaceView: 'chat',
   setWorkspaceView: (workspaceView) => set({ workspaceView }),
+  sidebarTab: 'projects',
+  setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   sidebarOpen: true,
   updateFileTab: (id, patch) =>
     set((s) => {

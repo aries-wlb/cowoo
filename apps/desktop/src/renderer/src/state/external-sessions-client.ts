@@ -16,12 +16,14 @@ export interface ActiveExternalSession {
   readonly title: string
 }
 
+export type ExternalSessionFilter = 'all' | ExternalSessionGroupKey
+
 export interface ExternalSessionsState {
   externalSessions: ExternalSessionsListResponse | null
   externalLoading: boolean
   externalQuery: string
-  sectionExpanded: boolean
-  groupExpandedByKey: Record<string, boolean>
+  selectedGroup: ExternalSessionFilter
+  availableGroups: readonly ExternalSessionGroupKey[]
   activeExternalSession: ActiveExternalSession | null
   transcript: SessionTranscriptPage | null
   transcriptLoading: boolean
@@ -32,14 +34,17 @@ export interface ExternalSessionsState {
   settingsScanStatus: 'idle' | 'scanning' | 'failed'
   pendingAccessPolicy: ExternalSessionAccessPolicy | null
   settingsSaveFailed: boolean
-  toggleSectionExpanded(): boolean
-  toggleGroupExpanded(group: ExternalSessionGroupKey): void
+  setSelectedGroup(group: ExternalSessionFilter): void
   setExternalQuery(query: string): void
   loadExternalSessions(
     daemon: DaemonRuntimeInfo,
-    options?: { readonly query?: string; readonly refresh?: boolean }
+    options?: {
+      readonly group?: ExternalSessionFilter
+      readonly query?: string
+      readonly refresh?: boolean
+    }
   ): Promise<void>
-  loadMoreGroupSessions(daemon: DaemonRuntimeInfo, group: ExternalSessionGroupKey): Promise<void>
+  loadMoreExternalSessions(daemon: DaemonRuntimeInfo): Promise<void>
   openExternalSession(daemon: DaemonRuntimeInfo, target: ActiveExternalSession): Promise<void>
   closeExternalSession(daemon: DaemonRuntimeInfo | null): void
   refreshActiveTranscript(daemon: DaemonRuntimeInfo, silent?: boolean): Promise<void>
@@ -100,24 +105,20 @@ export function writeBoolRecord(key: string, value: Record<string, boolean>): vo
   }
 }
 
-export function mergeExternalGroupPage(
+export function mergeExternalSessionsPage(
   current: ExternalSessionsListResponse,
-  group: ExternalSessionGroupKey,
   incoming: ExternalSessionsListResponse
-): ExternalSessionsListResponse | null {
-  const existingGroup = current.groups.find((g) => g.group === group)
-  const nextGroup = incoming.groups.find((g) => g.group === group)
-  if (!existingGroup || !nextGroup) return null
-  const seen = new Set(existingGroup.sessions.map((item) => item.sessionKey))
+): ExternalSessionsListResponse {
+  const seen = new Set(current.sessions.map((item) => item.sessionKey))
   const sessions = [
-    ...existingGroup.sessions,
-    ...nextGroup.sessions.filter((item) => !seen.has(item.sessionKey))
+    ...current.sessions,
+    ...incoming.sessions.filter((item) => !seen.has(item.sessionKey))
   ]
   return {
     ...current,
-    groups: current.groups.map((g) =>
-      g.group === group ? { ...g, total: nextGroup.total, hasMore: nextGroup.hasMore, sessions } : g
-    )
+    total: incoming.total,
+    hasMore: incoming.hasMore,
+    sessions
   }
 }
 

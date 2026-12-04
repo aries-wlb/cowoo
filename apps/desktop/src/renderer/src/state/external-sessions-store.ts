@@ -5,21 +5,16 @@ import {
   fetchExternalSessions,
   fetchExternalSessionSettings,
   fetchExternalTranscript,
-  mergeExternalGroupPage,
+  mergeExternalSessionsPage,
   patchExternalSessionSettings,
-  readBoolFlag,
-  readBoolRecord,
   setExternalSessionWatch,
-  writeBoolFlag,
-  writeBoolRecord,
   type ActiveExternalSession,
   type ExternalSessionsState
 } from './external-sessions-client'
 
 export type { ActiveExternalSession }
 
-const SECTION_STORAGE_KEY = 'cowoo.sidebar.externalSessionsTopExpanded'
-const GROUP_STORAGE_KEY = 'cowoo.sidebar.externalSessionGroupsTopExpanded'
+const PAGE_SIZE = 30
 let policyRevision = 0
 let listRequestSeq = 0
 
@@ -27,8 +22,8 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
   externalSessions: null,
   externalLoading: false,
   externalQuery: '',
-  sectionExpanded: readBoolFlag(SECTION_STORAGE_KEY, false),
-  groupExpandedByKey: readBoolRecord(GROUP_STORAGE_KEY),
+  selectedGroup: 'all',
+  availableGroups: [],
   activeExternalSession: null,
   transcript: null,
   transcriptLoading: false,
@@ -40,53 +35,55 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
   pendingAccessPolicy: null,
   settingsSaveFailed: false,
 
-  toggleSectionExpanded() {
-    const nextVal = !get().sectionExpanded
-    writeBoolFlag(SECTION_STORAGE_KEY, nextVal)
-    set({ sectionExpanded: nextVal })
-    return nextVal
-  },
-
-  toggleGroupExpanded(group) {
-    const next = {
-      ...get().groupExpandedByKey,
-      [group]: !(get().groupExpandedByKey[group] ?? false)
-    }
-    writeBoolRecord(GROUP_STORAGE_KEY, next)
-    set({ groupExpandedByKey: next })
-  },
+  setSelectedGroup: (selectedGroup) => set({ selectedGroup }),
 
   setExternalQuery: (externalQuery) => set({ externalQuery }),
 
   async loadExternalSessions(daemon, options = {}) {
     const seq = ++listRequestSeq
+    const filter = options.group ?? get().selectedGroup
     const query = options.query ?? get().externalQuery
     set({ externalLoading: true })
     try {
       const data = await fetchExternalSessions(daemon, {
+        group: filter === 'all' ? undefined : filter,
         query,
-        limit: 20,
+        limit: PAGE_SIZE,
         refresh: options.refresh
       })
-      if (seq === listRequestSeq) set({ externalSessions: data, externalLoading: false })
+      if (seq !== listRequestSeq) return
+      const responseGroups = data.groups.map((group) => group.group)
+      const prevGroups = get().availableGroups
+      const shouldUpdateGroups =
+        (filter === 'all' && !query.trim()) ||
+        (prevGroups.length === 0 && responseGroups.length > 0)
+      set({
+        externalSessions: data,
+        externalLoading: false,
+        ...(shouldUpdateGroups && { availableGroups: responseGroups })
+      })
     } catch {
       if (seq === listRequestSeq) set({ externalLoading: false })
     }
   },
 
-  async loadMoreGroupSessions(daemon, group) {
+  async loadMoreExternalSessions(daemon) {
     const current = get().externalSessions
-    const existingGroup = current?.groups.find((g) => g.group === group)
-    if (!current || !existingGroup) return
+    if (!current || !current.hasMore) return
+    const filter = get().selectedGroup
+    const query = get().externalQuery
+    const seq = listRequestSeq
     try {
       const data = await fetchExternalSessions(daemon, {
-        group,
-        query: get().externalQuery,
-        limit: 20,
-        offset: existingGroup.sessions.length
+        group: filter === 'all' ? undefined : filter,
+        query,
+        limit: PAGE_SIZE,
+        offset: current.sessions.length
       })
-      const merged = mergeExternalGroupPage(current, group, data)
-      if (merged) set({ externalSessions: merged })
+      if (seq !== listRequestSeq) return
+      const latest = get().externalSessions
+      if (!latest) return
+      set({ externalSessions: mergeExternalSessionsPage(latest, data) })
     } catch {
       // Ignore pagination errors.
     }

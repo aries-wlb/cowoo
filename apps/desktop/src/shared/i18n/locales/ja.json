@@ -709,6 +709,7 @@
     "dropToMention": "Drop to @-mention this session",
     "mentionGroupTitle": "セッション",
     "searchPlaceholder": "外部セッションを検索…",
-    "emptyGlobal": "外部セッションが見つかりません。"
+    "emptyGlobal": "外部セッションが見つかりません。",
+    "filterAll": "すべて"
   }
 }

@@ -709,6 +709,7 @@
     "dropToMention": "放開以 @ 引用此工作階段",
     "mentionGroupTitle": "工作階段",
     "searchPlaceholder": "搜尋外部工作階段…",
-    "emptyGlobal": "找不到外部工作階段。"
+    "emptyGlobal": "找不到外部工作階段。",
+    "filterAll": "全部"
   }
 }

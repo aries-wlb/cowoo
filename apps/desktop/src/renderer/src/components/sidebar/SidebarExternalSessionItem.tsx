@@ -1,6 +1,10 @@
 import type { ExternalSessionSourceKind, SessionSummary } from '@cowoo/shared'
 import { memo, useRef } from 'react'
-import { DashedSessionIcon, sessionGroupLabel } from '@/components/thread/SessionSourceIcon'
+import {
+  formatRelativeSessionTime,
+  sessionGroupLabel,
+  SessionSourceIcon
+} from '@/components/thread/SessionSourceIcon'
 import { cn } from '@/lib/class-names'
 import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { beginSessionPointerDrag } from '@/state/session-drag-data'
@@ -18,6 +22,7 @@ export const SidebarExternalSessionItem = memo(function SidebarExternalSessionIt
   const draggingRef = useRef(false)
   const source = session.source as ExternalSessionSourceKind
   const updatedLabel = session.updatedAt ? new Date(session.updatedAt).toLocaleString() : ''
+  const relativeTime = formatRelativeSessionTime(session.updatedAt)
   const tooltip = [
     session.title,
     `${sessionGroupLabel(session.group)} · ${session.sessionId}`,
@@ -52,14 +57,19 @@ export const SidebarExternalSessionItem = memo(function SidebarExternalSessionIt
           })
         }}
         className={cn(
-          'flex min-h-8 w-full items-center gap-2 rounded-lg py-1.5 pr-2 pl-5 text-left text-[13px] transition',
+          'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition',
           active
             ? 'bg-brand-soft font-semibold text-brand-text'
-            : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground'
         )}
       >
-        <DashedSessionIcon className="opacity-75" />
-        <span className="truncate">{session.title}</span>
+        <SessionSourceIcon source={source} className="size-3.5 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{session.title}</span>
+        {relativeTime && (
+          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/80">
+            {relativeTime}
+          </span>
+        )}
       </button>
     </li>
   )
