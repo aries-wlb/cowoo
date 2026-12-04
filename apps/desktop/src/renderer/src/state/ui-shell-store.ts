@@ -148,11 +148,7 @@ export const useUiShellStore = create<UiShellState>((set) => ({
 
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  openSettings: (section) =>
-    set((state) => ({
-      settingsOpen: true,
-      settingsSection: typeof section === 'string' ? section : state.settingsSection
-    })),
+  openSettings: (settingsSection = 'appearance') => set({ settingsOpen: true, settingsSection }),
   closeSettings: () => set({ settingsOpen: false }),
   async setLanguage(next) {
     set({ language: next })

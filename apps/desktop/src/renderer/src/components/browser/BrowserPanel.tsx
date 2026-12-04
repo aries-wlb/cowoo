@@ -180,11 +180,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
             onOpenDownloads={() => setActiveDialog('downloads')}
             onOpenHistory={() => setActiveDialog('history')}
             onOpenClearData={() => setActiveDialog('clearData')}
-            onOpenSettings={() => {
-              const shell = useUiShellStore.getState()
-              shell.selectSettingsSection('browser')
-              shell.openSettings()
-            }}
+            onOpenSettings={() => useUiShellStore.getState().openSettings('browser')}
           />
         }
       />

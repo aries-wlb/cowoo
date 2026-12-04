@@ -35,8 +35,7 @@ function GuidePages() {
     const shell = useUiShellStore.getState()
     dismiss()
     if (action === 'configure') {
-      shell.selectSettingsSection('engines')
-      shell.openSettings()
+      shell.openSettings('engines')
     } else {
       shell.closeSettings()
       if (action === 'create') shell.openCreateProject()
