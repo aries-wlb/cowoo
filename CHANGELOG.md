@@ -2,6 +2,21 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.5] - 2026-12-04
+
+Changes since `v0.9.4`:
+
+### Features
+
+- **website:** offer Apple Silicon and Intel downloads from R2 (2ea3be7)
+- **release:** support signed local builds and publish macOS assets to R2 (791189a)
+
+### Bug Fixes
+
+- **desktop:** direct manual updates to the public download page (6e8a035)
+- **desktop:** align model selector heights with adjacent controls (f28d607)
+- **desktop:** hide composer agent controls without mentions (a8ee86f)
+
 ## [v0.9.4] - 2026-12-04
 
 Changes since `v0.9.3`:
