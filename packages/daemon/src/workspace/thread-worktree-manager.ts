@@ -4,22 +4,21 @@ import { join, relative, resolve } from 'node:path'
 import type { Project, Thread, WorktreeRef } from '@cowoo/shared'
 import { threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
 
-export function buildWorktreeBranchName(
-  thread: Pick<Thread, 'id' | 'title'>,
-  custom?: string
-): string {
-  const raw = (custom?.trim() || thread.title || 'thread')
+export function buildWorktreeBranchName(name: string): string {
+  const slug = name
+    .trim()
     .toLowerCase()
     .replace(/^cowoo\//, '')
     .replace(/[^a-z0-9/_-]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^[/-]+|[/-]+$/g, '')
-  const slug = raw || `thread-${thread.id.slice(0, 8)}`
-  const full = `cowoo/${slug}`
-  if (full.includes('..')) {
-    return `cowoo/thread-${thread.id.slice(0, 8)}`
+  const branch = `cowoo/${slug}`
+  try {
+    execFileSync('git', ['check-ref-format', '--branch', branch], { stdio: 'pipe' })
+  } catch {
+    throw new Error('Provide a valid Git branch name that describes the work.')
   }
-  return full
+  return branch
 }
 
 function branchExists(repoPath: string, branch: string): boolean {
@@ -41,12 +40,11 @@ export function provisionThreadWorktrees(
   paths: CowooPaths,
   project: Project,
   thread: Thread,
-  input: { readonly repos: readonly string[]; readonly branchName?: string }
+  input: { readonly repos: readonly string[]; readonly branchName: string }
 ): WorktreeRef[] {
+  const branch = buildWorktreeBranchName(input.branchName)
   const workspaceRoot = threadWorkspaceDir(paths, thread.id)
   mkdirSync(workspaceRoot, { recursive: true })
-
-  const branch = buildWorktreeBranchName(thread, input.branchName)
   const existingByRepo = new Map(thread.worktrees.map((wt) => [wt.repoName, wt]))
   const reposByName = new Map(project.repos.map((r) => [r.name, r]))
 

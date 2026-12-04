@@ -66,7 +66,7 @@ export interface CowooMcpExecutorDeps {
     readonly projectId: string
     readonly threadId: string
     readonly repos: readonly string[]
-    readonly branchName?: string
+    readonly branchName: string
   }) => WorktreeRef[]
 }
 

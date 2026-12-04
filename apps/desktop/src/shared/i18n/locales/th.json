@@ -197,7 +197,7 @@
     "noGitRepos": "โปรเจกต์นี้ไม่มีที่เก็บ Git ให้แยก",
     "mounted": "เมานต์แล้ว",
     "folderOnly": "โฟลเดอร์",
-    "branchLabel": "ชื่อสาขา (ไม่บังคับ)",
+    "branchLabel": "ชื่อสาขา",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "สร้างเวิร์กทรี",
     "updateButton": "อัปเดตเวิร์กทรี",

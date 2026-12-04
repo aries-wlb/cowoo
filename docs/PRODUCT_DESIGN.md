@@ -75,8 +75,8 @@ Each Thread supports two workspace modes. The Agent working directory and right 
    * Operates directly against the Project's symlinked local directories.
    * Best for fast single-stream iteration with zero dependency reinstalls, `.env` duplication, or dev-server port conflicts.
 2. **Worktree Mode (Isolated Branches)**
-   * Provisions a Thread-specific workspace containing real `git worktree` checkouts (sharing a consistent feature branch name and preserving identical subdirectory names).
-   * Can be triggered via a lightweight UI toggle or conversationally by asking `@Manager` to initialize the Thread workspace.
+   * Provisions real `git worktree` checkouts on demand inside the Thread workspace, using the repository name for each subdirectory. The agent names each branch for the current work. Repositories added later can use different branch names, and existing checkouts keep their branches.
+   * In a Worktree-mode Thread, the assigned agent or `@Manager` can provision the repositories needed for the task. Manual provisioning from the workspace control takes an explicit branch name.
    * **Safety Rule**: Repositories without a provisioned worktree are never exposed as writable symlinks inside a Worktree-mode Thread, preventing accidental edits to the user's primary branch.
 
 ---

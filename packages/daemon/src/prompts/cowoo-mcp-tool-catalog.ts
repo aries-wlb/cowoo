@@ -213,9 +213,10 @@ export const WORKTREE_COWOO_MCP_TOOL: CowooMcpToolDefinition = {
       },
       branch_name: {
         type: 'string',
-        description: 'Optional Git branch name to create across selected worktrees.'
+        description:
+          'Short Git branch name describing the current work (e.g. fix-login-redirect). Call separately for repositories that need different branch names. Existing worktrees keep their branches.'
       }
     },
-    required: ['repos']
+    required: ['repos', 'branch_name']
   }
 }

@@ -197,7 +197,7 @@
     "noGitRepos": "This project has no Git repositories to isolate.",
     "mounted": "Mounted",
     "folderOnly": "Folder",
-    "branchLabel": "Branch Name (Optional)",
+    "branchLabel": "Branch Name",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "Provision Worktrees",
     "updateButton": "Update Worktrees",

@@ -43,7 +43,7 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
         ? thread.worktrees.map((wt) => wt.repoName)
         : project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
     setSelectedRepos(defaults)
-    setBranchName(thread.worktrees[0]?.branch ?? '')
+    setBranchName('')
     setRequest((prev) => (prev.error ? { ...prev, error: null } : prev))
   }, [open, project, thread.id, thread.worktrees])
 
@@ -54,15 +54,13 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
   }
 
   const handleProvision = async () => {
-    if (!daemon || selectedRepos.length === 0) {
+    const branch = branchName.trim()
+    if (!daemon || selectedRepos.length === 0 || !branch) {
       return
     }
     setRequest({ busy: true, error: null })
     try {
-      const payload: { repos: string[]; branchName?: string } = { repos: selectedRepos }
-      if (branchName.trim()) {
-        payload.branchName = branchName.trim()
-      }
+      const payload = { repos: selectedRepos, branchName: branch }
       const { thread: updated } = await daemonFetch<{ thread: Thread }>(
         daemon,
         `/api/threads/${thread.id}/worktrees`,
@@ -148,12 +146,13 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
         {hasGitRepos && (
           <FormField
             htmlFor="worktree-branch-slug"
-            label={t('worktree.branchLabel', 'Branch Name (Optional)')}
+            label={t('worktree.branchLabel', 'Branch Name')}
           >
             <Input
               id="worktree-branch-slug"
               value={branchName}
               onChange={(event) => setBranchName(event.target.value)}
+              maxLength={120}
               placeholder={t('worktree.branchPlaceholder', 'cowoo/feature-slug')}
               disabled={busy}
             />
@@ -171,7 +170,7 @@ export function WorktreeControlPopover({ project, thread }: WorktreeControlPopov
             <Button
               size="sm"
               onClick={() => void handleProvision()}
-              disabled={busy || selectedRepos.length === 0}
+              disabled={busy || selectedRepos.length === 0 || !branchName.trim()}
               className="w-full"
             >
               {busy && <Loader2 className="size-3.5 animate-spin" />}

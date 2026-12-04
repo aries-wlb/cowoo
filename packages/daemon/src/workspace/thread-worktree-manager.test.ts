@@ -69,15 +69,20 @@ describe('thread-worktree-manager', () => {
       updatedAt: 1
     }
 
-    expect(buildWorktreeBranchName(thread)).toBe('cowoo/fix-login-bug')
+    expect(buildWorktreeBranchName(' Fix Login Bug ')).toBe('cowoo/fix-login-bug')
+    expect(() => buildWorktreeBranchName('修复')).toThrow(/valid Git branch name/i)
 
-    // Non-Git folder must be rejected.
-    expect(() => provisionThreadWorktrees(paths, project, thread, { repos: ['notes'] })).toThrow(
-      /not a Git repository/i
-    )
+    expect(() =>
+      provisionThreadWorktrees(paths, project, thread, {
+        repos: ['notes'],
+        branchName: 'fix-login-bug'
+      })
+    ).toThrow(/not a Git repository/i)
 
-    // Provision only repo-a; repo-b and notes must NOT be mounted in thread workspace.
-    const worktrees = provisionThreadWorktrees(paths, project, thread, { repos: ['repo-a'] })
+    const worktrees = provisionThreadWorktrees(paths, project, thread, {
+      repos: ['repo-a'],
+      branchName: 'fix-login-bug'
+    })
     expect(worktrees).toHaveLength(1)
     expect(worktrees[0]?.repoName).toBe('repo-a')
     expect(worktrees[0]?.branch).toBe('cowoo/fix-login-bug')
@@ -86,8 +91,29 @@ describe('thread-worktree-manager', () => {
     const mounted = readdirSync(join(paths.threadsDir, 'thread-1', 'workspace'))
     expect(mounted).toEqual(['repo-a'])
 
-    // Cleanup removes the worktree cleanly.
-    removeThreadWorktrees(paths, project, { ...thread, workspaceMode: 'worktree', worktrees })
+    const isolated = { ...thread, workspaceMode: 'worktree' as const, worktrees }
+    const expanded = provisionThreadWorktrees(paths, project, isolated, {
+      repos: ['repo-a', 'repo-b'],
+      branchName: 'update-session-schema'
+    })
+    expect(expanded).toEqual([
+      {
+        repoName: 'repo-a',
+        branch: 'cowoo/fix-login-bug',
+        path: join(paths.threadsDir, thread.id, 'workspace', 'repo-a')
+      },
+      {
+        repoName: 'repo-b',
+        branch: 'cowoo/update-session-schema',
+        path: join(paths.threadsDir, thread.id, 'workspace', 'repo-b')
+      }
+    ])
+    for (const { path, branch } of expanded) {
+      expect(
+        execFileSync('git', ['-C', path, 'branch', '--show-current'], { encoding: 'utf8' }).trim()
+      ).toBe(branch)
+    }
+    removeThreadWorktrees(paths, project, { ...isolated, worktrees: expanded })
     expect(existsSync(join(paths.threadsDir, 'thread-1', 'workspace'))).toBe(false)
   })
 })

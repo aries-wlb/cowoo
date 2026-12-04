@@ -201,7 +201,7 @@
     "noGitRepos": "Este proyecto no tiene repositorios Git que se puedan aislar.",
     "mounted": "Montado",
     "folderOnly": "Carpeta",
-    "branchLabel": "Nombre de la rama (opcional)",
+    "branchLabel": "Nombre de la rama",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "Crear árboles de trabajo",
     "updateButton": "Actualizar árboles de trabajo",

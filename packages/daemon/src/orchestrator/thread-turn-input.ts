@@ -131,7 +131,7 @@ export function buildThreadTurnInput(
     project,
     agent,
     teammates,
-    { cwd, mounts },
+    { cwd, mounts, mode: thread.workspaceMode },
     Boolean(thread.directAgentId)
   )
   const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent)

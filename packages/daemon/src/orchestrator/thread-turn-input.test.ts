@@ -385,14 +385,16 @@ it('retries a persisted Codex resume failure on the original reply and session e
   }
 })
 
-it('injects on-demand worktree guidance for lead and unprovisioned task workers, and runs worktree direct chats in workspace-0', () => {
+it('guides agents to name worktrees on demand for unmounted repositories in the current thread', () => {
   const { db, repository, project, agentA, deps } = setupHarness()
   try {
     const repoGit = join(deps.paths.rootDir, 'backend')
+    const frontend = join(deps.paths.rootDir, 'frontend')
     mkdirSync(join(repoGit, '.git'), { recursive: true })
+    mkdirSync(join(frontend, '.git'), { recursive: true })
     const manager = repository.listProjectAgents(project.id).find((a) => a.scope === 'builtin')!
     const updated = repository.updateProject(project.id, {
-      repoPaths: [repoGit],
+      repoPaths: [repoGit, frontend],
       defaultWorkspaceMode: 'worktree'
     })!
     const taskThread = repository.createThread({ projectId: project.id })
@@ -414,24 +416,26 @@ it('injects on-demand worktree guidance for lead and unprovisioned task workers,
 
     const leadTask = build(manager, taskThread).systemContext
     expect(leadTask).toContain('Workspace Isolation (Worktree Mode)')
-    expect(leadTask).toContain('Available Git repositories: backend.')
-    expect(leadTask).toContain('setup_thread_worktree')
+    expect(leadTask).toContain('Git repositories available to mount: backend, frontend.')
+    expect(leadTask).toContain('Choose a short branch_name describing the actual work.')
 
     // Worker directly @-mentioned in an unprovisioned worktree task thread also receives worktree guidance.
     const workerTask = build(agentA, taskThread).systemContext
     expect(workerTask).toContain('Workspace Isolation (Worktree Mode)')
     expect(workerTask).toContain('setup_thread_worktree')
 
-    // Once a worktree is provisioned, worker does not need the unprovisioned warning.
-    const provisioned = build(agentA, {
+    const partiallyProvisioned = build(agentA, {
       ...taskThread,
       worktrees: [
         { repoName: 'backend', branch: 'cowoo/test', path: join(deps.paths.rootDir, 'wt') }
       ]
     }).systemContext
-    expect(provisioned).not.toContain('no repository worktrees have been provisioned')
+    expect(partiallyProvisioned).toContain('Git repositories available to mount: frontend.')
+    expect(partiallyProvisioned).toContain(
+      'Use separate calls when repositories need different names.'
+    )
 
-    // Worktree-mode direct chats run in workspace-0 (even with 1 repo), not in the original repo path.
+    // Direct chats use the local project workspace even when the project defaults to Worktree.
     const leadDirectTurn = build(manager, directThread)
     const workerDirectTurn = build(agentA, workerDirect)
     const expectedWorkspace0 = join(deps.paths.projectsDir, project.id, 'workspace-0')
@@ -440,8 +444,14 @@ it('injects on-demand worktree guidance for lead and unprovisioned task workers,
     expect(leadDirectTurn.systemContext).not.toContain('Workspace Isolation (Worktree Mode)')
     expect(leadDirectTurn.systemContext).toContain('./backend/ ->')
 
-    const localProj = repository.updateProject(project.id, { defaultWorkspaceMode: 'local' })!
-    expect(build(manager, taskThread, localProj).systemContext).not.toContain(
+    const localProj = repository.updateProject(project.id, {
+      repoPaths: [repoGit],
+      defaultWorkspaceMode: 'local'
+    })!
+    expect(build(manager, taskThread, localProj).systemContext).toContain(
+      'Workspace Isolation (Worktree Mode)'
+    )
+    expect(build(manager, { ...taskThread, workspaceMode: 'local' }).systemContext).not.toContain(
       'Workspace Isolation (Worktree Mode)'
     )
   } finally {

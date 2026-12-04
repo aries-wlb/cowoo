@@ -21,7 +21,7 @@ export const DeleteMemoryToolInputSchema = z.object({
 
 export const SetupThreadWorktreeToolInputSchema = z.object({
   repos: z.array(z.string().trim().min(1)).min(1),
-  branch_name: z.string().trim().min(1).max(120).optional()
+  branch_name: z.string().trim().min(1).max(120)
 })
 
 export const HandoffToAgentToolInputSchema = CreateHandoffInputSchema

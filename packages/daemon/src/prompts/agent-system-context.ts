@@ -1,4 +1,4 @@
-import type { Agent, Project } from '@cowoo/shared'
+import type { Agent, Project, Thread } from '@cowoo/shared'
 import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
 
 import { MANAGER_ROUTING_GUIDANCE } from './project-manager.js'
@@ -17,7 +17,11 @@ export function buildAgentSystemContext(
   project: Project,
   agent: Agent,
   teammates: readonly Agent[],
-  workspace: { cwd: string; mounts: readonly { name: string; path: string }[] },
+  workspace: {
+    cwd: string
+    mounts: readonly { name: string; path: string }[]
+    mode: Thread['workspaceMode']
+  },
   directChat: boolean
 ): string {
   const identity = memoryStore.readIdentity(agent).trim()
@@ -38,34 +42,27 @@ export function buildAgentSystemContext(
       : `Project Roster (use handoff_to_agent to work with a teammate):\n${roster}\n\nIf the user's message addresses multiple agents, reply only to the part relevant to you—other mentioned agents are already responding independently. Do not speak on their behalf, add disclaimers about what they will answer, or hand off to them unless collaboration with another agent is actually needed.\n\nYour teammate cannot see your conversation history or tool results. Write each handoff so they can start from the handoff alone: explain what the user wants, the part you are asking this teammate to do, and what result would meet the request. Include the facts, decisions, and constraints they need.`
   ]
 
-  const gitRepos = project.repos.filter((repo) => repo.isGit).map((repo) => repo.name)
-  const needsWorktreeGuidance =
-    !directChat && project.defaultWorkspaceMode === 'worktree' && gitRepos.length > 0
+  if (!directChat && workspace.mode === 'worktree') {
+    const unmountedRepos = project.repos
+      .filter((repo) => repo.isGit && !mounts.some((mount) => mount.name === repo.name))
+      .map((repo) => repo.name)
+    if (unmountedRepos.length > 0) {
+      sections.push(
+        `Workspace Isolation (Worktree Mode): Git repositories available to mount: ${unmountedRepos.join(', ')}. ` +
+          'When the current task needs an unmounted repository, call setup_thread_worktree on demand for only the repositories needed, before editing or handing off implementation. ' +
+          'Choose a short branch_name describing the actual work. Use separate calls when repositories need different names. Existing worktrees keep their branches.'
+      )
+    }
+  }
 
   if (agent.id === project.managerAgentId) {
     sections.push(
       'As the project coordinator, focus on planning, staffing, and routing work. Leave implementation and testing to specialist agents. ' +
         MANAGER_ROUTING_GUIDANCE
     )
-    if (needsWorktreeGuidance) {
-      sections.push(
-        `Workspace Isolation (Worktree Mode): This project uses worktree mode by default. Available Git repositories: ${gitRepos.join(', ')}. ` +
-          'When a user request requires code changes, call setup_thread_worktree on demand before handing off implementation work to specialist agents. ' +
-          'In multi-repo projects, provision worktrees only for the repositories that need changes—do not provision unrelated repositories. ' +
-          'Do not create worktrees for tasks that do not need isolated repository edits.'
-      )
-    }
     if (directChat) sections.push(`Project Roster:\n${roster}`)
-  } else {
-    if (needsWorktreeGuidance && mounts.length === 0) {
-      sections.push(
-        `Workspace Isolation (Worktree Mode): This project uses worktree mode by default, and no repository worktrees have been provisioned in this thread yet. Available Git repositories: ${gitRepos.join(', ')}. ` +
-          'If this task requires reading or modifying repository code, call setup_thread_worktree on demand for only the repositories you need before starting work.'
-      )
-    }
-    if (directChat) {
-      sections.push('Work on the user’s request yourself in this direct conversation.')
-    }
+  } else if (directChat) {
+    sections.push('Work on the user’s request yourself in this direct conversation.')
   }
 
   if (identity) {

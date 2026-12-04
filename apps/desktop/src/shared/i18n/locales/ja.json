@@ -197,7 +197,7 @@
     "noGitRepos": "このプロジェクトには分離できる Git リポジトリがありません。",
     "mounted": "マウント済み",
     "folderOnly": "フォルダー",
-    "branchLabel": "ブランチ名（任意）",
+    "branchLabel": "ブランチ名",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "ワークツリーを作成",
     "updateButton": "ワークツリーを更新",

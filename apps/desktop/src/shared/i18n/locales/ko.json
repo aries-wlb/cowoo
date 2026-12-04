@@ -197,7 +197,7 @@
     "noGitRepos": "이 프로젝트에는 격리할 Git 저장소가 없습니다.",
     "mounted": "마운트됨",
     "folderOnly": "폴더",
-    "branchLabel": "브랜치 이름(선택 사항)",
+    "branchLabel": "브랜치 이름",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "워크트리 생성",
     "updateButton": "워크트리 업데이트",

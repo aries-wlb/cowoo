@@ -197,7 +197,7 @@
     "noGitRepos": "当前项目没有可隔离的 Git 仓库。",
     "mounted": "已挂载",
     "folderOnly": "普通目录",
-    "branchLabel": "分支名称（可选）",
+    "branchLabel": "分支名称",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "创建工作树",
     "updateButton": "更新工作树",

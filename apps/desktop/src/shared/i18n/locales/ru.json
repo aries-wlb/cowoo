@@ -205,7 +205,7 @@
     "noGitRepos": "В этом проекте нет репозиториев Git для изоляции.",
     "mounted": "Подключён",
     "folderOnly": "Папка",
-    "branchLabel": "Имя ветки Git (необязательно)",
+    "branchLabel": "Имя ветки Git",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "Создать рабочие деревья",
     "updateButton": "Обновить рабочие деревья",

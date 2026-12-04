@@ -192,13 +192,23 @@ describe('Cowoo MCP tool executor', () => {
           (t) => t.name === COWOO_MCP_TOOL_NAMES.setupThreadWorktree
         )
       ).toBe(true)
-      const allowed = executeCowooMcpTool(
-        { db: cowooDb.db, memoryStore },
-        feCaller,
-        COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
-        { repos: ['demo'] }
-      )
+      const setupWorktree = (args: object) =>
+        executeCowooMcpTool(
+          {
+            db: cowooDb.db,
+            memoryStore,
+            onSetupThreadWorktree: ({ repos, branchName }) => [
+              { repoName: repos[0]!, path: '/workspace/demo', branch: `cowoo/${branchName}` }
+            ]
+          },
+          feCaller,
+          COWOO_MCP_TOOL_NAMES.setupThreadWorktree,
+          args
+        )
+      expect(setupWorktree({ repos: ['demo'] }).isError).toBe(true)
+      const allowed = setupWorktree({ repos: ['demo'], branch_name: 'add-points-endpoint' })
       expect(allowed.isError).not.toBe(true)
+      expect(JSON.stringify(allowed.content)).toContain('cowoo/add-points-endpoint')
     } finally {
       cowooDb.close()
     }

@@ -197,7 +197,7 @@
     "noGitRepos": "Tidak ada repositori Git yang dapat diisolasi di proyek ini.",
     "mounted": "Terpasang",
     "folderOnly": "Folder",
-    "branchLabel": "Nama cabang (opsional)",
+    "branchLabel": "Nama cabang",
     "branchPlaceholder": "cowoo/feature-slug",
     "provisionButton": "Buat worktree",
     "updateButton": "Perbarui worktree",
