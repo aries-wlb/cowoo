@@ -76,28 +76,23 @@ export function PermissionMenu({
     (s) => s.engineSettings[agent.engine]?.autoApprove ?? true
   )
   const fallback = defaultAgentPermission(agent.engine, autoApprove)
+  const selected = agent.permissionMode ?? fallback
+  const modes = agentPermissionModes(agent.engine)
   const choices = (
     <DropdownMenu.RadioGroup
-      value={agent.permissionMode ?? ''}
-      onValueChange={(value) =>
-        onPermission(
-          agent,
-          agentPermissionModes(agent.engine).find((mode) => mode === value) ?? null
-        )
-      }
+      value={selected}
+      onValueChange={(value) => {
+        const mode = modes.find((candidate) => candidate === value)
+        if (mode) onPermission(agent, mode === fallback ? null : mode)
+      }}
     >
-      {(['', ...agentPermissionModes(agent.engine)] as const).map((mode) => {
-        const label = mode
-          ? t(`permissions.${mode}`)
-          : `${t('reasoning.default')} · ${t(`permissions.${fallback}`)}`
-        return (
-          <MenuChoice
-            key={mode}
-            value={mode}
-            label={<PermissionOptionLabel mode={mode} label={label} />}
-          />
-        )
-      })}
+      {modes.map((mode) => (
+        <MenuChoice
+          key={mode}
+          value={mode}
+          label={<PermissionOptionLabel mode={mode} label={t(`permissions.${mode}`)} />}
+        />
+      ))}
     </DropdownMenu.RadioGroup>
   )
   if (nested) return <MenuSubmenu label={t('permissions.title')}>{choices}</MenuSubmenu>
@@ -107,10 +102,10 @@ export function PermissionMenu({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`${agent.name} · ${t('permissions.title')} · ${t(`permissions.${agent.permissionMode ?? fallback}`)}`}
+          aria-label={`${agent.name} · ${t('permissions.title')} · ${t(`permissions.${selected}`)}`}
           className="gap-1 text-muted-foreground"
         >
-          {t(`permissions.${agent.permissionMode ?? fallback}`)}
+          {t(`permissions.${selected}`)}
           <ChevronDown className="size-3" />
         </Button>
       </DropdownMenu.Trigger>

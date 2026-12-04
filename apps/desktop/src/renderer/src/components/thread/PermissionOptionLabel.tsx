@@ -1,9 +1,8 @@
 import type { AgentPermissionMode } from '@cowoo/shared'
-import { Hand, Settings, ShieldAlert, SquarePen, SquareTerminal } from 'lucide-react'
+import { Hand, ShieldAlert, SquarePen, SquareTerminal } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 
 const icons = {
-  '': Settings,
   ask: Hand,
   'accept-edits': SquarePen,
   auto: SquareTerminal,
@@ -14,7 +13,7 @@ export function PermissionOptionLabel({
   mode,
   label
 }: {
-  mode: AgentPermissionMode | ''
+  mode: AgentPermissionMode
   label: string
 }) {
   const Icon = icons[mode]
