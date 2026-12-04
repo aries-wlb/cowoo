@@ -44,11 +44,7 @@ import {
   listThreadMessagesFromDb,
   reconcileOrphanedStreamingMessages
 } from './thread-message-store.js'
-import {
-  matchesActiveTurnSettings,
-  resolveMessageReasoning,
-  type ThreadTurnRequest
-} from './thread-turn-input.js'
+import { resolveMessageReasoning, type ThreadTurnRequest } from './thread-turn-input.js'
 import { ThreadTurnQueue, type InternalQueuedTurn } from './thread-turn-queue.js'
 
 export class ThreadTurnRunner {
@@ -100,25 +96,7 @@ export class ThreadTurnRunner {
       return { steered: true }
     }
 
-    const adapter = this.adapters[active.transport]
-    const agent = this.deps.repository.getAgentById(item.targetAgentId)
-    if (
-      adapter.steerTurn &&
-      agent &&
-      matchesActiveTurnSettings(this.deps, active, agent, item.reasoning)
-    ) {
-      const images = resolveTurnImageAttachments(this.deps.paths, threadId, item.attachments ?? [])
-      const ok = await adapter.steerTurn(active.turnKey, item.content, active.cwd, images)
-      if (ok) {
-        this.removeQueuedTurn(threadId, queueId)
-        if (!item.alreadyRecordedUserMessage) {
-          this.recordUserMessage(threadId, item.targetAgentId, item.content, item.attachments ?? [])
-        }
-        return { steered: true }
-      }
-    }
-
-    // Fallback for engines without native mid-turn steer: soft-interrupt and immediately resume.
+    // Resume in a new turn so replies to the queued message have their own message row.
     this.turnQueue.promoteToFrontForAgent(threadId, queueId)
     active.steered = true
     active.controller.abort(new Error('Steered by user'))

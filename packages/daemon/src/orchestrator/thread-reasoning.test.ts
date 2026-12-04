@@ -147,6 +147,54 @@ it('passes per-recipient reasoning to idle and queued adapters and preserves the
   }
 })
 
+it('keeps a Codex reply intact and resumes in a new message after steering', async () => {
+  const { runner, thread, a } = setup()
+  vi.spyOn(CodexAppServerAdapter.prototype, 'steerTurn').mockResolvedValue(true)
+  const adapter = vi
+    .spyOn(CodexAppServerAdapter.prototype, 'runTurn')
+    .mockImplementationOnce(async function* ({ signal }) {
+      yield { type: 'session_init', nativeSessionId: 'original-session' }
+      yield { type: 'message_delta', text: 'Before steering' }
+      if (!signal.aborted) {
+        await new Promise<void>((resolve) =>
+          signal.addEventListener('abort', () => resolve(), { once: true })
+        )
+      }
+    })
+    .mockImplementationOnce(async function* () {
+      yield { type: 'message_delta', text: 'After steering' }
+      yield { type: 'turn_complete' }
+    })
+  const send = (content: string) =>
+    runner.sendUserMessage({ threadId: thread.id, targetAgentId: a.id, content })
+
+  try {
+    const firstReply = send('Start').agentMessage!
+    const { queuedItems } = send('Guide')
+    await runner.steerQueuedTurn(thread.id, queuedItems[0]!.id)
+
+    await vi.waitFor(() => {
+      const messages = runner.listThreadMessages(thread.id)
+      expect(messages).toMatchObject([
+        { senderType: 'user', content: 'Start' },
+        { id: firstReply.id, content: 'Before steering', status: 'aborted' },
+        { senderType: 'user', content: 'Guide' },
+        { senderType: 'agent', content: 'After steering', status: 'done' }
+      ])
+      expect(messages[3]?.id).not.toBe(firstReply.id)
+    })
+    expect(adapter.mock.calls[1]?.[0]).toMatchObject({
+      prompt: 'Guide',
+      resumeHandle: { nativeSessionId: 'original-session' }
+    })
+  } finally {
+    runner.abortThread(thread.id)
+    await vi.waitFor(() =>
+      expect(runner.listThreadMessages(thread.id).some((m) => m.status === 'streaming')).toBe(false)
+    )
+  }
+})
+
 it('revalidates queued preferences against a changed model and inherits the matching engine setting', async () => {
   const { runner, thread, a, repository, engineSettingsStore } = setup()
   let finish: (() => void) | undefined

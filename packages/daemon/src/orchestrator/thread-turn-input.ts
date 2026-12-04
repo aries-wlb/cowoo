@@ -19,7 +19,6 @@ import { mkdirSync } from 'node:fs'
 import { fileWorkspace } from '../workspace/thread-workspace.js'
 import { ensureProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
-import type { ActiveTurnRecord } from './agent-turn-executor.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
 import type { ThreadTurnRunnerDeps } from './thread-turn-runner.js'
 export interface ThreadTurnRequest {
@@ -60,22 +59,6 @@ export function currentAgentTurnModel(
     agent.reasoning,
     settings?.defaultReasoning
   )
-}
-
-export function matchesActiveTurnSettings(
-  deps: ThreadTurnRunnerDeps,
-  active: ActiveTurnRecord,
-  agent: Agent,
-  reasoning?: TurnReasoning
-): boolean {
-  if (
-    agent.engine !== active.engine ||
-    currentAgentPermission(deps, agent) !== active.permissionMode
-  ) {
-    return false
-  }
-  const selection = currentAgentTurnModel(deps, agent, reasoning)
-  return selection.model === active.model && selection.effort === active.effort
 }
 
 export function resolveMessageReasoning(
