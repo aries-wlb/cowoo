@@ -71,9 +71,11 @@ it('reports HTTP acceptance and rejection in development without logging payload
   app.markReady(250)
   app.record({ name: 'project_created', workspace_mode: 'local', repository_count: 'one' })
   await vi.waitFor(() => {
-    expect(info).toHaveBeenCalledExactlyOnceWith('[cowoo-usage] Accepted app_started (HTTP 200)')
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(' | usage | accepted | name=app_started | status=200')
+    )
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      '[cowoo-usage] Rejected project_created (HTTP 400)'
+      expect.stringContaining(' | usage | rejected | name=project_created | status=400')
     )
   })
 })

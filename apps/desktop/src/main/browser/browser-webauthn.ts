@@ -1,3 +1,4 @@
+import { diagnosticErrorCode, writeDiagnosticLog } from '@cowoo/shared'
 import { app, type BrowserWindow, dialog, type Session } from 'electron'
 
 /**
@@ -15,7 +16,9 @@ export function configureBrowserWebAuthn(): void {
       touchID: { keychainAccessGroup }
     })
   } catch (error) {
-    console.warn('[cowoo-browser] WebAuthn Touch ID configuration skipped:', error)
+    writeDiagnosticLog(console.warn, 'browser', 'webauthn_configuration_skipped', {
+      code: diagnosticErrorCode(error)
+    })
   }
 }
 

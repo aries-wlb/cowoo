@@ -2,7 +2,12 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { DaemonRuntimeInfoSchema, type DaemonRuntimeInfo } from '@cowoo/shared'
+import {
+  writeDiagnosticLog,
+  DaemonRuntimeInfoSchema,
+  diagnosticErrorCode,
+  type DaemonRuntimeInfo
+} from '@cowoo/shared'
 import { app } from 'electron'
 import { resolveMacDaemonEnvironment } from './mac-daemon-environment'
 
@@ -59,8 +64,13 @@ export class DaemonSupervisor {
     const existing = readRuntimeInfo(runtimeFile)
     if (existing && (await isDaemonHealthy(existing))) {
       this.currentInfo = existing
+      writeDiagnosticLog(console.info, 'desktop', 'daemon_attached', { pid: existing.pid })
       return existing
     }
+    if (existing)
+      writeDiagnosticLog(console.warn, 'desktop', 'daemon_health_check_failed', {
+        pid: existing.pid
+      })
 
     const entryScript = resolveDaemonEntryScript()
     if (!existsSync(entryScript)) {
@@ -81,27 +91,47 @@ export class DaemonSupervisor {
       stdio: ['ignore', 'pipe', 'pipe']
     })
     this.spawnedChild = child
+    let spawnError: Error | undefined
+    child.once('spawn', () =>
+      writeDiagnosticLog(console.info, 'desktop', 'daemon_spawned', { pid: child.pid })
+    )
+    child.once('error', (error) => {
+      spawnError = error
+      writeDiagnosticLog(console.error, 'desktop', 'daemon_process_error', {
+        code: diagnosticErrorCode(error)
+      })
+    })
+    child.once('exit', (code, signal) => {
+      if (this.spawnedChild === child) {
+        writeDiagnosticLog(console.warn, 'desktop', 'daemon_exited_unexpectedly', { code, signal })
+      }
+    })
 
     child.stdout?.on('data', (chunk: Buffer) => {
-      process.stdout.write(`[daemon] ${chunk.toString()}`)
+      process.stdout.write(chunk)
     })
     child.stderr?.on('data', (chunk: Buffer) => {
-      process.stderr.write(`[daemon] ${chunk.toString()}`)
+      process.stderr.write(chunk)
     })
 
     const deadline = Date.now() + DAEMON_START_TIMEOUT_MS
     while (Date.now() < deadline) {
-      if (child.exitCode !== null) {
-        throw new Error(`cowoo-daemon exited prematurely with code ${child.exitCode}`)
+      if (spawnError) throw spawnError
+      if (child.exitCode !== null || child.signalCode !== null) {
+        throw new Error('cowoo-daemon exited before becoming healthy')
       }
       const candidate = readRuntimeInfo(runtimeFile)
       if (candidate && candidate.pid === child.pid && (await isDaemonHealthy(candidate))) {
         this.currentInfo = candidate
+        writeDiagnosticLog(console.info, 'desktop', 'daemon_ready', { pid: candidate.pid })
         return candidate
       }
       await new Promise((r) => setTimeout(r, 150))
     }
 
+    writeDiagnosticLog(console.warn, 'desktop', 'daemon_readiness_timeout', {
+      timeoutMs: DAEMON_START_TIMEOUT_MS
+    })
     throw new Error('Timed out waiting for cowoo-daemon to become healthy')
   }
 

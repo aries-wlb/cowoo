@@ -1,6 +1,11 @@
 import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import { UiLanguageSchema, type AppUpdateState } from '@cowoo/shared'
+import {
+  writeDiagnosticLog,
+  diagnosticErrorCode,
+  UiLanguageSchema,
+  type AppUpdateState
+} from '@cowoo/shared'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, shell } from 'electron'
 import { BrowserPolicyController } from './browser/browser-policy-controller.js'
 import { BrowserViewManager } from './browser/browser-view-manager.js'
@@ -134,11 +139,19 @@ function createMainWindow(): BrowserWindow {
     }
   })
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  win.webContents.on('render-process-gone', (_event, { reason, exitCode }) => {
+    writeDiagnosticLog(console.error, 'desktop', 'workspace_renderer_exited', { reason, exitCode })
+  })
+  const loadWorkspace = process.env['ELECTRON_RENDERER_URL']
+    ? win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    : win.loadFile(join(__dirname, '../renderer/index.html'))
+  void loadWorkspace.catch((error: unknown) => {
+    if (!win.isDestroyed()) {
+      writeDiagnosticLog(console.error, 'desktop', 'workspace_load_failed', {
+        code: diagnosticErrorCode(error)
+      })
+    }
+  })
 
   mainWindow = win
   return win
@@ -233,7 +246,9 @@ void app.whenReady().then(async () => {
   try {
     await supervisor.ensureRunning()
   } catch (error) {
-    console.error('[cowoo-desktop] failed to boot cowoo-daemon:', error)
+    writeDiagnosticLog(console.error, 'desktop', 'daemon_boot_failed', {
+      code: diagnosticErrorCode(error)
+    })
   }
 
   createMainWindow()

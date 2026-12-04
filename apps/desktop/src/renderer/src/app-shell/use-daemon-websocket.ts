@@ -1,3 +1,4 @@
+import { writeDiagnosticLog } from '@cowoo/shared'
 import type { DaemonRuntimeInfo, DaemonWsEvent } from '@cowoo/shared'
 import { useEffect } from 'react'
 
@@ -9,6 +10,7 @@ export function useDaemonWebSocket(
     if (!daemon) {
       return
     }
+    let disconnected = false
     let disposed = false
     let socket: WebSocket | null = null
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -41,18 +43,32 @@ export function useDaemonWebSocket(
         `ws://${daemon.host}:${daemon.port}/ws?token=${encodeURIComponent(daemon.token)}`
       )
       socket = ws
+      let malformedFrameReported = false
+
+      ws.addEventListener('open', () => {
+        if (disconnected) writeDiagnosticLog(console.info, 'renderer', 'daemon_connection_restored')
+        disconnected = false
+      })
 
       ws.addEventListener('message', (event) => {
         try {
           const parsed = JSON.parse(String(event.data)) as DaemonWsEvent
           enqueue(parsed)
         } catch {
-          // Ignore malformed frame.
+          if (!malformedFrameReported)
+            writeDiagnosticLog(console.warn, 'renderer', 'malformed_daemon_event')
+          malformedFrameReported = true
         }
       })
 
-      ws.addEventListener('close', () => {
+      ws.addEventListener('close', ({ code, wasClean }) => {
         if (!disposed) {
+          if (!disconnected)
+            writeDiagnosticLog(console.warn, 'renderer', 'daemon_connection_closed', {
+              code,
+              wasClean
+            })
+          disconnected = true
           reconnectTimer = setTimeout(connect, 1_500)
         }
       })

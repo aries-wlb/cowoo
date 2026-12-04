@@ -1,6 +1,11 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { createInitialAppUpdateState, type AppUpdateState } from '@cowoo/shared'
+import {
+  writeDiagnosticLog,
+  createInitialAppUpdateState,
+  diagnosticErrorCode,
+  type AppUpdateState
+} from '@cowoo/shared'
 import { app } from 'electron'
 import electronUpdater, { type UpdateInfo } from 'electron-updater'
 
@@ -61,6 +66,22 @@ export class AppUpdaterController {
     this.options.onStateChange(this.state)
   }
 
+  private reportFailure(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error)
+    if (this.state.phase === 'error' && this.state.errorMessage === message) return
+    writeDiagnosticLog(console.warn, 'updater', 'update_failed', {
+      phase: this.state.phase,
+      code: diagnosticErrorCode(error)
+    })
+    this.updateState({
+      phase: 'error',
+      showUpdatePrompt: false,
+      downloadPercent: null,
+      errorMessage: message || 'Update check failed.',
+      lastCheckedAt: Date.now()
+    })
+  }
+
   start(): void {
     if (!app.isPackaged || this.initialized) {
       return
@@ -71,6 +92,9 @@ export class AppUpdaterController {
     autoUpdater.autoInstallOnAppQuit = false
 
     autoUpdater.on('update-available', (info: UpdateInfo) => {
+      writeDiagnosticLog(console.info, 'updater', 'update_available', {
+        automatic: this.state.autoUpdate
+      })
       this.updateState({
         phase: 'available',
         showUpdatePrompt: !this.state.autoUpdate && this.interactiveCheck,
@@ -110,6 +134,9 @@ export class AppUpdaterController {
     })
 
     autoUpdater.on('update-downloaded', (info: UpdateInfo) => {
+      writeDiagnosticLog(console.info, 'updater', 'download_ready', {
+        installOnQuit: autoUpdater.autoInstallOnAppQuit
+      })
       this.updateState({
         phase: 'downloaded',
         availableVersion: info.version,
@@ -121,15 +148,7 @@ export class AppUpdaterController {
       })
     })
 
-    autoUpdater.on('error', (error: Error) => {
-      this.updateState({
-        phase: 'error',
-        showUpdatePrompt: false,
-        downloadPercent: null,
-        errorMessage: error.message || 'Update check failed.',
-        lastCheckedAt: Date.now()
-      })
-    })
+    autoUpdater.on('error', (error: Error) => this.reportFailure(error))
 
     this.initialTimer = setTimeout(() => {
       void this.checkForUpdates()
@@ -195,11 +214,7 @@ export class AppUpdaterController {
       if (!result && this.getState().phase === 'checking') this.updateState({ phase: 'idle' })
       if (this.state.autoUpdate) void this.downloadUpdate()
     } catch (error) {
-      this.updateState({
-        phase: 'error',
-        errorMessage: error instanceof Error ? error.message : String(error),
-        lastCheckedAt: Date.now()
-      })
+      this.reportFailure(error)
     } finally {
       this.interactiveCheck = false
     }
@@ -217,11 +232,7 @@ export class AppUpdaterController {
     try {
       await autoUpdater.downloadUpdate()
     } catch (error) {
-      this.updateState({
-        phase: 'error',
-        downloadPercent: null,
-        errorMessage: error instanceof Error ? error.message : String(error)
-      })
+      this.reportFailure(error)
     }
   }
 
@@ -230,6 +241,7 @@ export class AppUpdaterController {
       return
     }
     // Stop owned cowoo-daemon before replacing the app bundle so SQLite locks close cleanly.
+    writeDiagnosticLog(console.info, 'updater', 'restart_to_install')
     this.options.onBeforeInstall()
     autoUpdater.quitAndInstall(false, true)
   }

@@ -1,3 +1,4 @@
+import { writeDiagnosticLog } from '@cowoo/shared'
 import type { Automation } from '@cowoo/shared'
 import { Clock, PanelLeft, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -31,7 +32,9 @@ export function AutomationsWorkspace() {
     const projectIds = new Set(automations.map((automation) => automation.projectId))
     for (const id of projectIds) {
       if (id && projectsById.has(id) && !agentsByProject[id]) {
-        void loadProjectChildren(id).catch(console.error)
+        void loadProjectChildren(id).catch(() =>
+          writeDiagnosticLog(console.warn, 'renderer', 'automation_project_load_failed')
+        )
       }
     }
   }, [automations, projectsById])

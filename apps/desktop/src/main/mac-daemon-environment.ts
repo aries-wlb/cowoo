@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { homedir, userInfo } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
+import { writeDiagnosticLog, diagnosticErrorCode } from '@cowoo/shared'
 
 const execFileAsync = promisify(execFile)
 
@@ -30,8 +31,10 @@ export async function resolveMacDaemonEnvironment(): Promise<NodeJS.ProcessEnv> 
       // Explicitly setting ~/.claude can change the Keychain identity of the default profile.
       claudeConfigDir = settings[2] || undefined
     }
-  } catch {
-    // Finder can start the app with a minimal PATH even when shell initialization fails.
+  } catch (error) {
+    writeDiagnosticLog(console.warn, 'desktop', 'login_shell_environment_failed', {
+      code: diagnosticErrorCode(error)
+    })
   }
 
   const paths = [

@@ -1,4 +1,5 @@
 import {
+  writeDiagnosticLog,
   formatBrowserDisplayHost,
   normalizeBrowserUrl,
   type BrowserDevicePreset,
@@ -356,7 +357,12 @@ export class BrowserViewManager {
 
     webContents.on('did-fail-load', (_event, errorCode, _desc, _url, isMainFrame) => {
       if (!isMainFrame || errorCode === -3) return
+      writeDiagnosticLog(console.warn, 'browser', 'main_frame_load_failed', { errorCode })
       syncNavigationState({ isLoading: false })
+    })
+
+    webContents.on('render-process-gone', (_event, { reason, exitCode }) => {
+      writeDiagnosticLog(console.error, 'browser', 'tab_renderer_exited', { reason, exitCode })
     })
 
     webContents.on('found-in-page', (_event, result) => {

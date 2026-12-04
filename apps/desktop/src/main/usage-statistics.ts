@@ -1,7 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { UsageEventSchema, usageDuration, type UsageSettings } from '@cowoo/shared'
+import {
+  writeDiagnosticLog,
+  UsageEventSchema,
+  usageDuration,
+  type UsageSettings
+} from '@cowoo/shared'
 
 export class UsageStatistics {
   private readonly endpoint: string | undefined
@@ -109,14 +114,21 @@ export class UsageStatistics {
       .then((response) => {
         if (this.systemProps.isDebug && !request.signal.aborted) {
           if (response.ok)
-            console.info(`[cowoo-usage] Accepted ${eventName} (HTTP ${response.status})`)
-          else console.warn(`[cowoo-usage] Rejected ${eventName} (HTTP ${response.status})`)
+            writeDiagnosticLog(console.info, 'usage', 'accepted', {
+              name: eventName,
+              status: response.status
+            })
+          else
+            writeDiagnosticLog(console.warn, 'usage', 'rejected', {
+              name: eventName,
+              status: response.status
+            })
         }
         void response.body?.cancel().catch(() => {})
       })
       .catch(() => {
         if (this.systemProps.isDebug && !request.signal.aborted) {
-          console.warn(`[cowoo-usage] Could not send ${eventName}`)
+          writeDiagnosticLog(console.warn, 'usage', 'send_failed', { name: eventName })
         }
       })
       .finally(() => {

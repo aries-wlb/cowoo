@@ -1,4 +1,4 @@
-import { usageRepositoryCount } from '@cowoo/shared'
+import { writeDiagnosticLog, usageRepositoryCount } from '@cowoo/shared'
 import type {
   Agent,
   CreateProjectResult,
@@ -9,7 +9,7 @@ import type {
 import type { WorkspaceState } from './workspace-state'
 import { create } from 'zustand'
 import { createThreadActions } from './workspace-thread-actions'
-import { daemonFetch } from '@/lib/daemon-client'
+import { daemonFetch, DaemonRequestError } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from './engine-settings-store'
 import { useExternalSessionsStore } from './external-sessions-store'
 import { useUiShellStore } from './ui-shell-store'
@@ -62,6 +62,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
       }
       set({ bootstrapped: true })
     } catch (error) {
+      writeDiagnosticLog(console.warn, 'renderer', 'workspace_bootstrap_failed', {
+        status: error instanceof DaemonRequestError ? error.status : undefined
+      })
       set({
         bootstrapped: true,
         connectionError: error instanceof Error ? error.message : String(error)
