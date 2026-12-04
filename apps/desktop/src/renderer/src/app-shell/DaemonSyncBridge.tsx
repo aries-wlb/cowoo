@@ -5,6 +5,7 @@ import { useDaemonWebSocket } from '@/app-shell/use-daemon-websocket'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useAppUpdateStore } from '@/state/app-update-store'
 import { useAutomationsStore } from '@/state/automations-store'
+import { useEngineQuotaStore } from '@/state/engine-quota-store'
 import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { recordThreadMessageActivity } from '@/state/thread-activity-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
@@ -59,6 +60,8 @@ export function DaemonSyncBridge() {
           }
         } else if (event.kind === 'agent_updated') {
           upsertAgent(event.agent)
+        } else if (event.kind === 'engine_quota_updated') {
+          useEngineQuotaStore.getState().setQuotas(event.quotas)
         } else if (event.kind === 'thread_updated') {
           upsertThread(event.thread)
         } else if (event.kind === 'thread_deleted') {

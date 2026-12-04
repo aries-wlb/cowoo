@@ -364,7 +364,15 @@
     "policyReferencedOnly": "僅限明確 @ 引用的工作階段",
     "policyReferencedOnlyDesc": "代理僅能讀取你在目前工作階段明確 @ 提及的上下文。",
     "policyProjectSearch": "允許檢索目前專案歷史",
-    "policyProjectSearchDesc": "允許代理按需讀取已啟用的目前專案關聯外部工作階段。"
+    "policyProjectSearchDesc": "允許代理按需讀取已啟用的目前專案關聯外部工作階段。",
+    "agentAccountsNav": "Agent 帳號",
+    "quotaDisplayGroup": "顯示設定",
+    "quotaDisplayLabel": "額度顯示方式",
+    "quotaDisplayDescription": "選擇在底部狀態列與用量詳情中顯示可用額度或已用額度。",
+    "quotaDisplayRemaining": "可用額度",
+    "quotaDisplayUsed": "已用額度",
+    "detectedEngineAccounts": "已偵測到的 Agent 帳號與用量",
+    "noDetectedEngineAccounts": "尚未偵測到支援額度查詢的 Agent 引擎。"
   },
   "updates": {
     "groupTitle": "更新",
@@ -721,5 +729,26 @@
     "searchPlaceholder": "搜尋外部工作階段…",
     "emptyGlobal": "找不到外部工作階段。",
     "filterAll": "全部"
+  },
+  "statusBar": {
+    "usageTitle": "用量",
+    "refreshUsage": "重新整理用量",
+    "updatedJustNow": "剛剛更新",
+    "updatedMinutesAgo": "{{count}} 分鐘前更新",
+    "window5h": "5 小時",
+    "windowWeekly": "週限額",
+    "window5hLabel": "5 小時限額",
+    "windowWeeklyLabel": "週限額",
+    "percentUsed": "已用 {{percent}}%",
+    "percentRemaining": "可用 {{percent}}%",
+    "resetsIn": "{{duration}} 後重設",
+    "modelPools": "模型配額池",
+    "error_missing_credentials": "未偵測到訂閱憑證（可能為 API Key 計費或尚未登入）。",
+    "error_token_expired": "登入憑證已過期，請透過對應 CLI 重新登入後再重新整理。",
+    "error_rate_limited": "用量介面請求受限，稍後將自動重試。",
+    "error_cli_unavailable": "找不到此 Engine 的 CLI 執行檔。",
+    "error_unsupported_cli_version": "CLI 版本過低，無法安全查詢用量，請先升級。",
+    "error_network": "無法連線至用量查詢介面。",
+    "error_unknown": "暫時無法取得用量資訊。"
   }
 }

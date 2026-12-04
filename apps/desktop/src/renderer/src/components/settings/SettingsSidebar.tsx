@@ -9,7 +9,8 @@ import {
   Info,
   Palette,
   Shield,
-  Sparkles
+  Sparkles,
+  UserCheck
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,11 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
       label: t('settings.agentsClisNav', 'Agent Engines'),
       icon: Cpu,
       badge: installedCount > 0 ? String(installedCount) : undefined
+    },
+    {
+      id: 'agentAccounts',
+      label: t('settings.agentAccountsNav', 'Agent Accounts'),
+      icon: UserCheck
     },
     {
       id: 'skills',

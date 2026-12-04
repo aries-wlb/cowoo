@@ -4,6 +4,7 @@ import { useUiShellStore } from '@/state/ui-shell-store'
 import { ArchivedProjectsSection } from './ArchivedProjectsSection'
 import { ArchivedAgentsSettingsSection } from './ArchivedAgentsSettingsSection'
 import { AboutSettingsSection } from './AboutSettingsSection'
+import { AgentAccountsSettingsSection } from './AgentAccountsSettingsSection'
 import { BrowserSettingsSection } from './BrowserSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { ExternalSessionsSettingsSection } from './ExternalSessionsSettingsSection'
@@ -34,7 +35,7 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
   }, [closeSettings])
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden text-foreground">
+    <div className="flex h-full w-full overflow-hidden text-foreground">
       <SettingsSidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
@@ -56,6 +57,8 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
               <PrivacySettingsSection />
             ) : activeSection === 'engines' ? (
               <EnginesSettingsSection />
+            ) : activeSection === 'agentAccounts' ? (
+              <AgentAccountsSettingsSection />
             ) : activeSection === 'skills' ? (
               <SkillsSettingsSection />
             ) : activeSection === 'externalSessions' ? (

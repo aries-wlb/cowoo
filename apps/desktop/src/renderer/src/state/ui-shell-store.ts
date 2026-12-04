@@ -17,6 +17,7 @@ export type SettingsSectionId =
   | 'appearance'
   | 'privacy'
   | 'engines'
+  | 'agentAccounts'
   | 'skills'
   | 'externalSessions'
   | 'archivedProjects'

@@ -364,7 +364,15 @@
     "policyReferencedOnly": "仅限显式 @ 引用的会话",
     "policyReferencedOnlyDesc": "智能体只能读取你在当前会话中显式 @ 提及过的会话上下文。",
     "policyProjectSearch": "允许检索当前项目历史",
-    "policyProjectSearchDesc": "允许智能体按需读取已启用的当前项目关联外部会话。"
+    "policyProjectSearchDesc": "允许智能体按需读取已启用的当前项目关联外部会话。",
+    "agentAccountsNav": "Agent 账号",
+    "quotaDisplayGroup": "显示设置",
+    "quotaDisplayLabel": "额度展示方式",
+    "quotaDisplayDescription": "选择在底部状态栏与用量详情中展示可用额度还是已用额度。",
+    "quotaDisplayRemaining": "可用额度",
+    "quotaDisplayUsed": "已用额度",
+    "detectedEngineAccounts": "已检测到的 Agent 账号与用量",
+    "noDetectedEngineAccounts": "暂未检测到支持额度查询的 Agent 引擎。"
   },
   "updates": {
     "groupTitle": "更新",
@@ -721,5 +729,26 @@
     "searchPlaceholder": "搜索外部会话…",
     "emptyGlobal": "未找到外部会话。",
     "filterAll": "全部"
+  },
+  "statusBar": {
+    "usageTitle": "用量",
+    "refreshUsage": "刷新用量",
+    "updatedJustNow": "刚刚更新",
+    "updatedMinutesAgo": "{{count}} 分钟前更新",
+    "window5h": "5 小时",
+    "windowWeekly": "周限额",
+    "window5hLabel": "5 小时限额",
+    "windowWeeklyLabel": "周限额",
+    "percentUsed": "已用 {{percent}}%",
+    "percentRemaining": "可用 {{percent}}%",
+    "resetsIn": "{{duration}} 后重置",
+    "modelPools": "模型配额池",
+    "error_missing_credentials": "未检测到订阅凭据（可能为 API Key 计费或未登录）。",
+    "error_token_expired": "登录凭据已过期，请通过对应 CLI 重新登录后刷新。",
+    "error_rate_limited": "用量接口请求受限，稍后将自动重试。",
+    "error_cli_unavailable": "未找到该 Engine 的 CLI 可执行文件。",
+    "error_unsupported_cli_version": "CLI 版本过低，无法安全查询用量，请先升级。",
+    "error_network": "无法连接用量查询接口。",
+    "error_unknown": "暂无法获取用量信息。"
   }
 }

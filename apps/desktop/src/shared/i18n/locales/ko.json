@@ -364,7 +364,15 @@
     "policyReferencedOnly": "Referenced sessions only",
     "policyReferencedOnlyDesc": "Agents can only read sessions you explicitly @-mention in the active thread.",
     "policyProjectSearch": "Project external history",
-    "policyProjectSearchDesc": "Allow agents to inspect enabled external sessions matched to the current project."
+    "policyProjectSearchDesc": "Allow agents to inspect enabled external sessions matched to the current project.",
+    "agentAccountsNav": "Agent Accounts",
+    "quotaDisplayGroup": "Display",
+    "quotaDisplayLabel": "Quota display",
+    "quotaDisplayDescription": "Choose whether the status bar and usage cards show remaining or used quota.",
+    "quotaDisplayRemaining": "Remaining",
+    "quotaDisplayUsed": "Used",
+    "detectedEngineAccounts": "Detected Engine Accounts",
+    "noDetectedEngineAccounts": "No quota-capable Agent engines detected."
   },
   "updates": {
     "groupTitle": "업데이트",
@@ -721,5 +729,26 @@
     "searchPlaceholder": "외부 세션 검색…",
     "emptyGlobal": "외부 세션을 찾을 수 없습니다.",
     "filterAll": "전체"
+  },
+  "statusBar": {
+    "usageTitle": "Usage",
+    "refreshUsage": "Refresh usage",
+    "updatedJustNow": "Updated just now",
+    "updatedMinutesAgo": "Updated {{count}}m ago",
+    "window5h": "5h",
+    "windowWeekly": "Weekly",
+    "window5hLabel": "5-hour limit",
+    "windowWeeklyLabel": "Weekly limit",
+    "percentUsed": "{{percent}}% used",
+    "percentRemaining": "{{percent}}% left",
+    "resetsIn": "Resets in {{duration}}",
+    "modelPools": "Model quota pools",
+    "error_missing_credentials": "No subscription credentials found (API key billing or signed out).",
+    "error_token_expired": "Session token expired. Re-authenticate via CLI, then refresh.",
+    "error_rate_limited": "Usage API is rate-limited right now. Retrying later.",
+    "error_cli_unavailable": "Engine CLI executable was not found.",
+    "error_unsupported_cli_version": "CLI version is too old to query usage safely. Please upgrade.",
+    "error_network": "Unable to reach usage endpoint.",
+    "error_unknown": "Unable to read engine usage."
   }
 }

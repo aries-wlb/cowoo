@@ -18,7 +18,7 @@ export function WorkspacePage() {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden text-foreground">
+    <div className="flex h-full w-full overflow-hidden text-foreground">
       <WorkspaceSidebar open={sidebarOpen} />
       {workspaceView === 'automations' ? <AutomationsWorkspace /> : <ThreadWorkspace />}
       <WorkspaceRightSidebar />
