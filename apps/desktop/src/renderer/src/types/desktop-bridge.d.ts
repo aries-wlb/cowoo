@@ -12,6 +12,7 @@ import type {
   ChromeCookieImportResult,
   ChromeProfilesDiscoveryResult,
   ClearBrowserDataInput,
+  DaemonLogExportResult,
   DaemonRuntimeInfo,
   PickedBrowserElement,
   RecordBrowserHistoryInput,
@@ -24,6 +25,7 @@ import type {
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
+  exportDaemonLog(): Promise<DaemonLogExportResult>
   getUsageSettings(): Promise<UsageSettings>
   setUsageEnabled(enabled: boolean): Promise<UsageSettings>
   recordUsage(event: UsageEvent): void

@@ -10,6 +10,7 @@ import {
 } from './browser/browser-webauthn.js'
 import { registerBrowserIpc } from './browser/register-browser-ipc.js'
 import { DaemonSupervisor } from './daemon-lifecycle.js'
+import { registerDaemonLogExport } from './daemon-log-export.js'
 import { setMainUiLanguage } from './i18n/main-i18n.js'
 import { registerAppMenu } from './menu/register-app-menu.js'
 import { AppUpdaterController } from './updater/app-updater.js'
@@ -37,6 +38,7 @@ const usageStatistics = new UsageStatistics(
   }
 )
 let mainWindow: BrowserWindow | null = null
+registerDaemonLogExport(() => mainWindow)
 const browserViewManager = new BrowserViewManager(() => mainWindow)
 const browserPolicyController = new BrowserPolicyController(() => mainWindow)
 

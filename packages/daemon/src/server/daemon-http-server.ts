@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server'
 import type { DaemonWsEvent } from '@cowoo/shared'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { routePath } from 'hono/route'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { AutomationScheduler } from '../automations/automation-scheduler.js'
@@ -22,6 +23,7 @@ import { registerBrowserRoutes } from './daemon-browser-routes.js'
 import { SessionContextService } from '../sessions/session-context-loader.js'
 import { SessionIndexService } from '../sessions/session-index-service.js'
 import { SessionLiveWatcher } from '../sessions/session-live-watcher.js'
+import type { DaemonLogEvent } from './daemon-log.js'
 import { registerMcpRoutes } from './daemon-mcp-routes.js'
 import {
   generateDaemonToken,
@@ -39,6 +41,7 @@ export interface DaemonServerOptions {
   readonly cowooHome?: string
   readonly port?: number
   readonly token?: string
+  readonly log?: (event: DaemonLogEvent) => void
 }
 
 export interface RunningDaemon {
@@ -72,6 +75,9 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   let boundPort = options.port ?? 0
 
   const broadcast = (event: DaemonWsEvent): void => {
+    if (event.kind === 'message_updated' && event.message.status === 'error') {
+      options.log?.({ event: 'turn_failed' })
+    }
     const payload = JSON.stringify(event)
     for (const client of clients) {
       if (client.readyState === client.OPEN) {
@@ -145,6 +151,9 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
       return c.json({ error: 'Unauthorized' }, 401)
     }
     await next()
+    if (c.res.status >= 500) {
+      options.log?.({ event: 'request_failed', status: c.res.status, route: routePath(c) })
+    }
   })
 
   app.get('/health', (c) => {

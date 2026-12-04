@@ -8,9 +8,12 @@ import { resolveMacDaemonPath } from './mac-daemon-path'
 
 const DAEMON_START_TIMEOUT_MS = 10_000
 
+export function resolveCowooHome(): string {
+  return resolve(process.env['COWOO_HOME'] ?? join(homedir(), '.cowoo'))
+}
+
 function resolveRuntimeFilePath(): string {
-  const root = resolve(process.env['COWOO_HOME'] ?? join(homedir(), '.cowoo'))
-  return join(root, 'daemon.json')
+  return join(resolveCowooHome(), 'daemon.json')
 }
 
 function readRuntimeInfo(filePath: string): DaemonRuntimeInfo | null {

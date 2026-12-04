@@ -12,6 +12,7 @@ import type {
   ChromeCookieImportResult,
   ChromeProfilesDiscoveryResult,
   ClearBrowserDataInput,
+  DaemonLogExportResult,
   DaemonRuntimeInfo,
   PickedBrowserElement,
   RecordBrowserHistoryInput,
@@ -25,6 +26,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
+  exportDaemonLog(): Promise<DaemonLogExportResult>
   getUsageSettings(): Promise<UsageSettings>
   setUsageEnabled(enabled: boolean): Promise<UsageSettings>
   recordUsage(event: UsageEvent): void
@@ -89,6 +91,7 @@ export interface CowooDesktopBridge {
 const bridge: CowooDesktopBridge = {
   platform: process.platform,
   getDaemonConnection: () => ipcRenderer.invoke('cowoo:get-daemon-connection'),
+  exportDaemonLog: () => ipcRenderer.invoke('cowoo:export-daemon-log'),
   getUsageSettings: () => ipcRenderer.invoke('cowoo:get-usage-settings'),
   setUsageEnabled: (enabled) => ipcRenderer.invoke('cowoo:set-usage-enabled', enabled),
   recordUsage: (event) => ipcRenderer.send('cowoo:record-usage', event),
