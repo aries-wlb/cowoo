@@ -161,7 +161,7 @@ export const EngineCliRow = memo(function EngineCliRow({
                   onChange={(model) =>
                     void onUpdate({ defaultModel: model, defaultReasoning: null })
                   }
-                  triggerClassName="h-8 text-xs"
+                  triggerClassName="text-xs"
                 />
               </FormField>
             </div>

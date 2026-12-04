@@ -47,7 +47,7 @@ export function ComposerModelPicker({
       align="end"
       side="top"
       onChange={(nextModel) => onChange(agent, nextModel)}
-      triggerClassName="h-8 w-auto max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
+      triggerClassName="h-7 w-auto max-w-[260px] border-none bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
     />
   )
 }

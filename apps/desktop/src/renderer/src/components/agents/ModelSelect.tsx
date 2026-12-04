@@ -57,7 +57,7 @@ export const ModelSelect = memo(function ModelSelect({
           disabled={disabled}
           aria-label={`${t('agent.modelLabel', 'Model')} · ${selectedLabel}${levelLabel ? ` · ${levelLabel}` : ''}`}
           className={cn(
-            'h-9 w-full min-w-0 justify-between gap-2 px-2 text-left font-normal',
+            'h-7.5 w-full min-w-0 justify-between gap-2 px-2 text-left font-normal',
             triggerClassName
           )}
         >
