@@ -6,12 +6,14 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
-import { WelcomeMacPermissionsScene } from './WelcomeMacPermissionsScene'
+import { cn } from '@/lib/class-names'
+import { WelcomePermissions } from './WelcomePermissions'
+import { useUsageStatistics } from '@/components/settings/UsageStatisticsRow'
 import { WelcomeScene } from './WelcomeScene'
 
 const basePages = ['workspace', 'team', 'relay', 'files'] as const
+const permissionPages = [...basePages, 'permissions'] as const
 export type WelcomePage = (typeof basePages)[number]
-type GuidePage = WelcomePage | 'permissions'
 
 export function WelcomeGuide() {
   const open = useUiShellStore((s) => s.welcomeOpen)
@@ -21,8 +23,9 @@ export function WelcomeGuide() {
 
 function GuidePages() {
   const { t } = useTranslation()
-  const guidePages: readonly GuidePage[] =
-    window.cowooDesktop?.platform === 'darwin' ? [...basePages, 'permissions'] : basePages
+  const usage = useUsageStatistics()
+  const isMac = window.cowooDesktop?.platform === 'darwin'
+  const guidePages = isMac || usage.settings?.available ? permissionPages : basePages
   const [index, setIndex] = useState(0)
   const page = guidePages[index]!
   const hasProject = useWorkspaceStore((s) => s.projects.length > 0)
@@ -50,7 +53,12 @@ function GuidePages() {
     >
       <DialogContent
         showClose={false}
-        className="grid h-[min(33rem,calc(100dvh-2rem))] w-[min(47rem,calc(100vw-2rem))] max-w-none grid-rows-[auto_minmax(0,1fr)_7rem_auto] overflow-hidden p-0 motion-reduce:animate-none"
+        className={cn(
+          'grid w-[min(47rem,calc(100vw-2rem))] max-w-none overflow-hidden p-0 motion-reduce:animate-none',
+          page === 'permissions'
+            ? 'max-h-[min(33rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto]'
+            : 'h-[min(33rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_7rem_auto]'
+        )}
       >
         <div className="flex items-center justify-between px-7 pt-4 pb-3">
           <span className="text-xs font-medium text-muted-foreground">{t('welcome.name')}</span>
@@ -58,19 +66,23 @@ function GuidePages() {
             {t('welcome.skip')}
           </Button>
         </div>
-        <div className="min-h-0 px-7">
-          {page === 'permissions' ? (
-            <WelcomeMacPermissionsScene />
-          ) : (
-            <WelcomeScene key={page} page={page} />
-          )}
-        </div>
-        <div aria-live="polite" aria-atomic="true" className="overflow-y-auto px-7 pt-5">
-          <DialogTitle className="text-xl tracking-tight">{t(`welcome.${page}Title`)}</DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-relaxed">
-            {t(`welcome.${page}Body`)}
-          </DialogDescription>
-        </div>
+        {page === 'permissions' ? (
+          <WelcomePermissions isMac={isMac} usage={usage} />
+        ) : (
+          <>
+            <div className="min-h-0 px-7">
+              <WelcomeScene key={page} page={page} />
+            </div>
+            <div aria-live="polite" aria-atomic="true" className="overflow-y-auto px-7 pt-5">
+              <DialogTitle className="text-xl tracking-tight">
+                {t(`welcome.${page}Title`)}
+              </DialogTitle>
+              <DialogDescription className="mt-2 text-sm leading-relaxed">
+                {t(`welcome.${page}Body`)}
+              </DialogDescription>
+            </div>
+          </>
+        )}
         <div className="flex items-center justify-between gap-3 px-7 pb-5 pt-3">
           <span className="text-xs tabular-nums text-muted-foreground">
             {index + 1} / {guidePages.length}
