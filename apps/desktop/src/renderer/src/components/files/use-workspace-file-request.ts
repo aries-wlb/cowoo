@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
@@ -24,8 +24,12 @@ export function useWorkspaceFileRequest<T>(
   operation: 'tree' | 'preview' | 'mentions',
   path: string,
   enabled = true,
-  keepPrevious = false
+  keepPrevious = false,
+  onResult?: (result: { data: T } | { error: string }, elapsedMs: number) => void
 ) {
+  const reportResult = useEffectEvent(
+    (result: { data: T } | { error: string }, elapsedMs: number) => onResult?.(result, elapsedMs)
+  )
   const daemon = useWorkspaceStore((s) => s.daemon)
   const worktrees = useWorkspaceStore((s) => {
     const thread = s.threadsByProject[workspace.projectId]?.find(
@@ -48,15 +52,18 @@ export function useWorkspaceFileRequest<T>(
   useEffect(() => {
     if (!daemon || !enabled) return
     const abort = new AbortController()
-    const fetchResult = () =>
+    const fetchResult = () => {
+      const startedAt = performance.now()
+      const settle = (settled: { data: T } | { error: string }) => {
+        if (abort.signal.aborted) return
+        setResult({ url, scope: requestScope, ...settled })
+        reportResult(settled, performance.now() - startedAt)
+      }
       void daemonFetch<T>(daemon, url, { signal: abort.signal }).then(
-        (data) => {
-          if (!abort.signal.aborted) setResult({ url, scope: requestScope, data })
-        },
-        (error: unknown) => {
-          if (!abort.signal.aborted) setResult({ url, scope: requestScope, error: String(error) })
-        }
+        (data) => settle({ data }),
+        (error: unknown) => settle({ error: String(error) })
       )
+    }
     const timer = operation === 'mentions' ? setTimeout(fetchResult, 90) : undefined
     if (timer === undefined) fetchResult()
     return () => {

@@ -5,6 +5,7 @@ import {
   SendMessageInputSchema,
   SetupThreadWorktreeInputSchema,
   UpdateThreadInputSchema,
+  usageRepositoryCount,
   type DaemonWsEvent
 } from '@cowoo/shared'
 import type { Hono } from 'hono'
@@ -102,7 +103,16 @@ export function registerThreadRoutes(
     if (!thread) return c.json({ error: 'Thread not found' }, 404)
     const project = repository.getProjectById(thread.projectId)
     if (!project) return c.json({ error: 'Project not found' }, 404)
+    const usage = {
+      name: 'worktree_setup_finished',
+      source: 'manual',
+      repository_count: usageRepositoryCount(parsed.data.repos.length)
+    } as const
     if (thread.workspaceMode !== 'worktree' && turnRunner.hasActiveTurnsInThread(thread.id)) {
+      broadcast({
+        kind: 'usage_event',
+        event: { ...usage, outcome: 'failure', failure_kind: 'mode_conflict' }
+      })
       return c.json({ error: 'A turn is still running in this thread.' }, 409)
     }
     try {
@@ -110,8 +120,13 @@ export function registerThreadRoutes(
       const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
       if (!updated) return c.json({ error: 'Thread not found' }, 404)
       broadcast({ kind: 'thread_updated', thread: updated })
+      broadcast({ kind: 'usage_event', event: { ...usage, outcome: 'success' } })
       return c.json({ thread: updated })
     } catch (error) {
+      broadcast({
+        kind: 'usage_event',
+        event: { ...usage, outcome: 'failure', failure_kind: 'setup_failed' }
+      })
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
   })

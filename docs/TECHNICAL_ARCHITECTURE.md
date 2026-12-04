@@ -369,6 +369,14 @@ For any unordered pair `pair_key = min(A, B) + ':' + max(A, B)` within a Thread:
 
 ---
 
+### Usage statistics
+
+Privacy & Diagnostics has an opt-in switch for usage statistics. Production builds get the Aptabase App Key from the `COWOO_APTABASE_APP_KEY` GitHub Actions variable. Local desktop builds can read the same variable from `apps/desktop/.env.local`. Builds without a configured US or EU App Key leave the switch disabled.
+
+The Electron main process validates typed events and sends the startup, project creation, agent turn, worktree setup, file preview, and external session events directly to Aptabase. Only the main process has access to the locally persisted random installation ID. When enabled, `app_started` carries `anonymous_user_id` and a startup time range on normal launches. A mid-session opt-in records the active installation without a startup duration. To calculate unique active installations over a period, export the startup events and count distinct values of this custom property. Aptabase's built-in user metric uses its own counting method.
+
+The other events carry allowlisted categories and timing ranges. Disabling the switch deletes the local installation ID and cancels pending requests. There is no offline telemetry queue. Events already received by Aptabase follow the service's retention settings.
+
 ## 7. Internationalization (i18n) Architecture
 
 Modeled after Orca's dual-process `i18next` pattern so both Electron Main (native app menus and dialogs) and Renderer (React UI) stay synchronized without slowing startup:

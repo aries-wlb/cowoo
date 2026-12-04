@@ -248,6 +248,12 @@
     "acp_custom": "Agente personalizado"
   },
   "settings": {
+    "privacyDiagnostics": "Privacidad y diagnóstico",
+    "usageStatistics": "Estadísticas de uso",
+    "sendUsageStatistics": "Enviar estadísticas de uso",
+    "usageStatisticsHint": "Comparte cómo usas Cowoo para ayudarnos a mejorarlo. Las estadísticas de uso excluyen tus chats, tu código y las rutas de tus archivos.",
+    "usageUnavailable": "Las estadísticas de uso no están disponibles en esta compilación.",
+    "usageSettingsError": "No se pudo cargar o guardar tu configuración de estadísticas de uso.",
     "archivedAgents": "Agentes archivados",
     "archivedAgentScopes": "Ámbito de los agentes archivados",
     "archivedAgentsLoadError": "No se pudieron cargar los agentes archivados.",

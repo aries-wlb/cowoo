@@ -244,6 +244,12 @@
     "acp_custom": "Agen kustom"
   },
   "settings": {
+    "privacyDiagnostics": "Privasi & Diagnostik",
+    "usageStatistics": "Statistik Penggunaan",
+    "sendUsageStatistics": "Kirim Statistik Penggunaan",
+    "usageStatisticsHint": "Bagikan cara Anda menggunakan Cowoo untuk membantu kami memperbaikinya. Statistik penggunaan tidak mencakup percakapan, kode, atau jalur berkas Anda.",
+    "usageUnavailable": "Statistik penggunaan tidak tersedia pada versi ini.",
+    "usageSettingsError": "Setelan statistik penggunaan tidak dapat dimuat atau disimpan.",
     "archivedAgents": "Agen yang diarsipkan",
     "archivedAgentScopes": "Cakupan arsip agen",
     "archivedAgentsLoadError": "Tidak dapat memuat agen yang diarsipkan.",

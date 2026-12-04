@@ -8,6 +8,7 @@ import { MessageSchema, QueuedTurnItemSchema } from '../domain/message-schema.js
 import { ExternalSessionSourceKindSchema } from '../domain/session-reference-schema.js'
 import { ThreadSchema, ThreadStatusSchema } from '../domain/thread-schema.js'
 import { UnifiedAgentEventSchema } from './unified-agent-event.js'
+import { UsageEventSchema } from './usage-events.js'
 
 export const DaemonRuntimeInfoSchema = z.object({
   pid: z.number().int().positive(),
@@ -19,6 +20,7 @@ export const DaemonRuntimeInfoSchema = z.object({
 export type DaemonRuntimeInfo = z.infer<typeof DaemonRuntimeInfoSchema>
 
 export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('usage_event'), event: UsageEventSchema }),
   z.object({
     kind: z.literal('daemon_ready'),
     version: z.string()

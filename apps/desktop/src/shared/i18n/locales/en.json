@@ -244,6 +244,12 @@
     "acp_custom": "Custom Agent"
   },
   "settings": {
+    "privacyDiagnostics": "Privacy & Diagnostics",
+    "usageStatistics": "Usage Statistics",
+    "sendUsageStatistics": "Send Usage Statistics",
+    "usageStatisticsHint": "Share how you use Cowoo to help us improve it. Usage statistics exclude your chats, code, and file paths.",
+    "usageUnavailable": "Usage statistics are unavailable in this build.",
+    "usageSettingsError": "Could not load or save your usage statistics setting.",
     "archivedAgents": "Archived Agents",
     "archivedAgentScopes": "Archived agent scope",
     "archivedAgentsLoadError": "Could not load archived agents.",

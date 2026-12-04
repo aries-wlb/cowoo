@@ -1,4 +1,11 @@
-import { applyUnifiedAgentEventToMessage, type Message, type TransportKind } from '@cowoo/shared'
+import {
+  applyUnifiedAgentEventToMessage,
+  BuiltinEngineKindSchema,
+  usageDuration,
+  type Message,
+  type TransportKind,
+  type UsageEvent
+} from '@cowoo/shared'
 import type { AgentTurnInput, AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import {
   eventToPendingInteraction,
@@ -53,6 +60,10 @@ export async function runStreamingAgentTurn(context: {
   let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
   const abortController = new AbortController()
   let record: ActiveTurnRecord | undefined
+  const startedAt = performance.now()
+  let firstReplyTime: ReturnType<typeof usageDuration> | undefined
+  let failureKind: Extract<UsageEvent, { name: 'agent_turn_finished' }>['failure_kind'] =
+    'turn_setup_failed'
 
   try {
     const baseInput = buildThreadTurnInput(deps, params, abortController.signal)
@@ -84,8 +95,13 @@ export async function runStreamingAgentTurn(context: {
 
     let sessionId = turnInput.resumeHandle?.nativeSessionId
     const adapter = adapters[agent.transport]
+    failureKind = 'engine_error'
     for await (const event of adapter.runTurn(turnInput)) {
       if (abortController.signal.aborted && event.type === 'error') break
+      if (event.type === 'message_delta' && event.text.trim() && !firstReplyTime) {
+        firstReplyTime = usageDuration(performance.now() - startedAt)
+      }
+      if (event.type === 'error' && event.resumeFailure) failureKind = 'resume_failed'
       deps.broadcast({
         kind: 'agent_event',
         threadId: thread.id,
@@ -155,6 +171,22 @@ export async function runStreamingAgentTurn(context: {
     }
     updateMessageRow(deps.db, message)
     deps.broadcast({ kind: 'message_updated', message })
+    const engine = BuiltinEngineKindSchema.safeParse(agent.engine)
+    deps.broadcast({
+      kind: 'usage_event',
+      event: {
+        name: 'agent_turn_finished',
+        engine: engine.success ? engine.data : 'custom',
+        outcome:
+          message.status === 'error'
+            ? 'failure'
+            : message.status === 'aborted'
+              ? 'cancelled'
+              : 'success',
+        ...(firstReplyTime && { first_reply_time: firstReplyTime }),
+        ...(message.status === 'error' && { failure_kind: failureKind })
+      }
+    })
     onFinished(thread.id, agent.id, message.status, record?.steered ?? false)
   }
 }

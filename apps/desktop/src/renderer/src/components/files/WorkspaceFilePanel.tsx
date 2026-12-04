@@ -1,4 +1,4 @@
-import type { FileBrowserPreview, FilePreview } from '@cowoo/shared'
+import { usageDuration, type FileBrowserPreview, type FilePreview } from '@cowoo/shared'
 import { Code, Eye, Save } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { FileAddressBar } from './FileAddressBar'
 import { useWorkspaceFileRequest } from './use-workspace-file-request'
 
 const FileCodePreview = lazy(() => import('./FileCodePreview'))
+const markdownPath = /\.(?:md|markdown|mdown)$/i
 
 export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
   tab
@@ -26,7 +27,31 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
     'preview',
     tab.path,
     true,
-    tab.dirty
+    tab.dirty,
+    (settled, elapsedMs) => {
+      const common = {
+        name: 'file_preview_finished',
+        has_line: tab.line != null,
+        load_time: usageDuration(elapsedMs)
+      } as const
+      if ('error' in settled) {
+        window.cowooDesktop?.recordUsage({
+          ...common,
+          file_type: 'unknown',
+          outcome: 'failure',
+          failure_kind: settled.error.includes('Daemon 404') ? 'not_found' : 'request_failed'
+        })
+        return
+      }
+      const file = settled.data
+      const fileType =
+        'kind' in file ? file.kind : markdownPath.test(file.path) ? 'markdown' : 'text'
+      window.cowooDesktop?.recordUsage({
+        ...common,
+        file_type: fileType,
+        outcome: fileType === 'unsupported' ? 'failure' : 'success'
+      })
+    }
   )
   const file = result?.data
   const stale = result?.stale ?? false
@@ -68,7 +93,7 @@ function FileDocument({
   stale: boolean
 }) {
   const { t } = useTranslation()
-  const markdown = /\.(?:md|markdown|mdown)$/i.test(file.path)
+  const markdown = markdownPath.test(file.path)
   const [preview, setPreview] = useState(markdown && tab.line == null)
   useEffect(() => {
     if (tab.line != null) setPreview(false)

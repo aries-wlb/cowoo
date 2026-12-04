@@ -244,6 +244,12 @@
     "acp_custom": "เอเจนต์แบบกำหนดเอง"
   },
   "settings": {
+    "privacyDiagnostics": "ความเป็นส่วนตัวและการวินิจฉัย",
+    "usageStatistics": "สถิติการใช้งาน",
+    "sendUsageStatistics": "ส่งสถิติการใช้งาน",
+    "usageStatisticsHint": "แชร์ข้อมูลการใช้งานเพื่อช่วยเราปรับปรุง Cowoo สถิติการใช้งานไม่รวมแชต โค้ด หรือพาธไฟล์ของคุณ",
+    "usageUnavailable": "สถิติการใช้งานไม่พร้อมใช้งานในบิลด์นี้",
+    "usageSettingsError": "ไม่สามารถโหลดหรือบันทึกการตั้งค่าสถิติการใช้งานได้",
     "archivedAgents": "เอเจนต์ที่เก็บถาวร",
     "archivedAgentScopes": "ขอบเขตของเอเจนต์ที่เก็บถาวร",
     "archivedAgentsLoadError": "โหลดเอเจนต์ที่เก็บถาวรไม่ได้",

@@ -244,6 +244,12 @@
     "acp_custom": "カスタムエージェント"
   },
   "settings": {
+    "privacyDiagnostics": "プライバシーと診断",
+    "usageStatistics": "使用状況の統計",
+    "sendUsageStatistics": "使用状況の統計を送信",
+    "usageStatisticsHint": "Cowoo の利用状況を共有して、改善にご協力ください。使用状況の統計にはチャット、コード、ファイルパスは含まれません。",
+    "usageUnavailable": "このビルドでは使用状況の統計を利用できません。",
+    "usageSettingsError": "使用状況の統計設定を読み込み、または保存できませんでした。",
     "archivedAgents": "アーカイブ済みエージェント",
     "archivedAgentScopes": "アーカイブ済みエージェントの範囲",
     "archivedAgentsLoadError": "アーカイブ済みエージェントを読み込めませんでした。",

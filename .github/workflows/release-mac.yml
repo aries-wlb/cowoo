@@ -61,6 +61,7 @@ jobs:
       - name: Build packages and desktop app
         env:
           COWOO_COMMIT_HASH: ${{ github.sha }}
+          COWOO_APTABASE_APP_KEY: ${{ vars.COWOO_APTABASE_APP_KEY }}
         run: |
           export COWOO_COMMIT_HASH="${COWOO_COMMIT_HASH:0:7}"
           export COWOO_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

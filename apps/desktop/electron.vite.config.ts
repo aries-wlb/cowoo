@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'electron-vite'
+import { defineConfig, loadEnv } from 'electron-vite'
 
 function resolveBuildMetadata() {
   const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as {
@@ -42,8 +42,13 @@ function resolveBuildMetadata() {
 
 const buildDefine = resolveBuildMetadata()
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   main: {
+    define: {
+      COWOO_APTABASE_APP_KEY: JSON.stringify(
+        loadEnv(mode, __dirname, 'COWOO_').COWOO_APTABASE_APP_KEY ?? ''
+      )
+    },
     build: {
       rollupOptions: {
         input: resolve(__dirname, 'src/main/index.ts')
@@ -76,4 +81,4 @@ export default defineConfig({
     },
     plugins: [react(), tailwindcss()]
   }
-})
+}))

@@ -16,13 +16,18 @@ import type {
   PickedBrowserElement,
   RecordBrowserHistoryInput,
   SupportedUiLocale,
-  UiLanguage
+  UiLanguage,
+  UsageEvent,
+  UsageSettings
 } from '@cowoo/shared'
 import { contextBridge, ipcRenderer } from 'electron'
 
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
+  getUsageSettings(): Promise<UsageSettings>
+  setUsageEnabled(enabled: boolean): Promise<UsageSettings>
+  recordUsage(event: UsageEvent): void
   pickFolders(options?: { multiple?: boolean }): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>
@@ -84,6 +89,9 @@ export interface CowooDesktopBridge {
 const bridge: CowooDesktopBridge = {
   platform: process.platform,
   getDaemonConnection: () => ipcRenderer.invoke('cowoo:get-daemon-connection'),
+  getUsageSettings: () => ipcRenderer.invoke('cowoo:get-usage-settings'),
+  setUsageEnabled: (enabled) => ipcRenderer.invoke('cowoo:set-usage-enabled', enabled),
+  recordUsage: (event) => ipcRenderer.send('cowoo:record-usage', event),
   pickFolders: (options) => ipcRenderer.invoke('cowoo:pick-folders', options),
   setLanguage: (language) => ipcRenderer.invoke('cowoo:set-language', language),
   getUpdateState: () => ipcRenderer.invoke('cowoo:get-update-state'),

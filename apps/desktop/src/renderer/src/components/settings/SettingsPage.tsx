@@ -8,6 +8,7 @@ import { BrowserSettingsSection } from './BrowserSettingsSection'
 import { EnginesSettingsSection } from './EnginesSettingsSection'
 import { ExternalSessionsSettingsSection } from './ExternalSessionsSettingsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
+import { PrivacySettingsSection } from './PrivacySettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
 import { SkillsSettingsSection } from './SkillsSettingsSection'
 
@@ -51,6 +52,8 @@ export function SettingsPage({ appearance }: { appearance: DocumentAppearance })
                 language={language}
                 onChangeLanguage={(next) => void setLanguage(next)}
               />
+            ) : activeSection === 'privacy' ? (
+              <PrivacySettingsSection />
             ) : activeSection === 'engines' ? (
               <EnginesSettingsSection />
             ) : activeSection === 'skills' ? (

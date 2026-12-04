@@ -1,3 +1,4 @@
+import { usageRepositoryCount } from '@cowoo/shared'
 import type {
   Agent,
   CreateProjectResult,
@@ -99,6 +100,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
       body: JSON.stringify(input)
     })
     const { project, manager, thread } = result
+    window.cowooDesktop?.recordUsage({
+      name: 'project_created',
+      workspace_mode: project.defaultWorkspaceMode,
+      repository_count: usageRepositoryCount(project.repos.length)
+    })
     useUiShellStore.getState().setWorkspaceView('chat')
     useExternalSessionsStore.getState().closeExternalSession(daemon)
     set((state) => ({

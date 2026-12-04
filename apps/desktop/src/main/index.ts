@@ -13,6 +13,9 @@ import { DaemonSupervisor } from './daemon-lifecycle.js'
 import { setMainUiLanguage } from './i18n/main-i18n.js'
 import { registerAppMenu } from './menu/register-app-menu.js'
 import { AppUpdaterController } from './updater/app-updater.js'
+import { UsageStatistics } from './usage-statistics.js'
+
+declare const COWOO_APTABASE_APP_KEY: string
 
 const TITLEBAR_HEIGHT = 38
 const TRAFFIC_LIGHT_X = 14
@@ -22,6 +25,17 @@ app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
 configureBrowserWebAuthn()
 
 const supervisor = new DaemonSupervisor()
+const startupAt = performance.now()
+const usageStatistics = new UsageStatistics(
+  COWOO_APTABASE_APP_KEY,
+  join(app.getPath('userData'), 'usage-statistics.json'),
+  {
+    appVersion: app.getVersion(),
+    osName: process.platform,
+    osVersion: process.getSystemVersion().split('.')[0]!,
+    isDebug: !app.isPackaged
+  }
+)
 let mainWindow: BrowserWindow | null = null
 const browserViewManager = new BrowserViewManager(() => mainWindow)
 const browserPolicyController = new BrowserPolicyController(() => mainWindow)
@@ -107,6 +121,7 @@ function createMainWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => {
     win.show()
+    usageStatistics.markReady(performance.now() - startupAt)
   })
 
   win.on('closed', () => {
@@ -125,6 +140,28 @@ function createMainWindow(): BrowserWindow {
   mainWindow = win
   return win
 }
+
+ipcMain.handle('cowoo:get-usage-settings', (event) => {
+  if (mainWindow && event.senderFrame === mainWindow.webContents.mainFrame)
+    return usageStatistics.getSettings()
+  return { available: false, enabled: false }
+})
+
+ipcMain.handle('cowoo:set-usage-enabled', (event, enabled: unknown) => {
+  if (
+    !mainWindow ||
+    event.senderFrame !== mainWindow.webContents.mainFrame ||
+    typeof enabled !== 'boolean'
+  ) {
+    throw new Error('Invalid usage settings request')
+  }
+  return usageStatistics.setEnabled(enabled)
+})
+
+ipcMain.on('cowoo:record-usage', (event, input: unknown) => {
+  if (mainWindow && event.senderFrame === mainWindow.webContents.mainFrame)
+    usageStatistics.record(input)
+})
 
 ipcMain.handle('cowoo:get-daemon-connection', async () => {
   return supervisor.ensureRunning()
@@ -202,6 +239,7 @@ void app.whenReady().then(async () => {
 })
 
 app.on('before-quit', () => {
+  usageStatistics.cancelPending()
   browserViewManager.dispose()
   updater.stop()
   supervisor.stopOwnedDaemon()

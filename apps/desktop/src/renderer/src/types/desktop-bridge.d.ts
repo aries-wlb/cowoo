@@ -16,12 +16,17 @@ import type {
   PickedBrowserElement,
   RecordBrowserHistoryInput,
   SupportedUiLocale,
-  UiLanguage
+  UiLanguage,
+  UsageEvent,
+  UsageSettings
 } from '@cowoo/shared'
 
 export interface CowooDesktopBridge {
   platform: NodeJS.Platform
   getDaemonConnection(): Promise<DaemonRuntimeInfo>
+  getUsageSettings(): Promise<UsageSettings>
+  setUsageEnabled(enabled: boolean): Promise<UsageSettings>
+  recordUsage(event: UsageEvent): void
   pickFolders(options?: { multiple?: boolean }): Promise<string[]>
   setLanguage(language: UiLanguage): Promise<SupportedUiLocale>
   getUpdateState(): Promise<AppUpdateState>

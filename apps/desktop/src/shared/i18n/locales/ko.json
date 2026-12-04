@@ -244,6 +244,12 @@
     "acp_custom": "사용자 지정 에이전트"
   },
   "settings": {
+    "privacyDiagnostics": "개인정보 보호 및 진단",
+    "usageStatistics": "사용 통계",
+    "sendUsageStatistics": "사용 통계 보내기",
+    "usageStatisticsHint": "Cowoo 사용 정보를 공유해 개선에 도움을 주세요. 사용 통계에는 채팅, 코드, 파일 경로가 포함되지 않습니다.",
+    "usageUnavailable": "이 빌드에서는 사용 통계를 이용할 수 없습니다.",
+    "usageSettingsError": "사용 통계 설정을 불러오거나 저장하지 못했습니다.",
     "archivedAgents": "보관된 에이전트",
     "archivedAgentScopes": "보관된 에이전트 범위",
     "archivedAgentsLoadError": "보관된 에이전트를 불러오지 못했습니다.",

@@ -120,6 +120,8 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
           activeExternalSession: { ...target, title: page.summary.title }
         })
         setExternalSessionWatch(daemon, target.source, target.sessionId, true)
+        const usage = { name: 'external_session_opened', source: target.source } as const
+        globalThis.window?.cowooDesktop?.recordUsage(usage)
       }
     } catch (error) {
       set({

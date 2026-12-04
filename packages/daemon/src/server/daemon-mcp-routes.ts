@@ -1,4 +1,4 @@
-import type { DaemonWsEvent } from '@cowoo/shared'
+import { usageRepositoryCount, type DaemonWsEvent } from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Hono } from 'hono'
 import { z } from 'zod'
@@ -130,15 +130,34 @@ export function registerMcpRoutes(
           if (!project || !thread) {
             throw new Error('Project or thread not found for worktree provisioning.')
           }
+          const usage = {
+            name: 'worktree_setup_finished',
+            source: 'agent',
+            repository_count: usageRepositoryCount(repos.length)
+          } as const
           if (thread.workspaceMode !== 'worktree') {
+            broadcast({
+              kind: 'usage_event',
+              event: { ...usage, outcome: 'failure', failure_kind: 'mode_conflict' }
+            })
             throw new Error('Switch the thread to Worktree mode before starting a turn.')
           }
-          const worktrees = provisionThreadWorktrees(paths, project, thread, { repos, branchName })
-          const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
-          if (updated) {
-            broadcast({ kind: 'thread_updated', thread: updated })
+          try {
+            const worktrees = provisionThreadWorktrees(paths, project, thread, {
+              repos,
+              branchName
+            })
+            const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
+            if (updated) broadcast({ kind: 'thread_updated', thread: updated })
+            broadcast({ kind: 'usage_event', event: { ...usage, outcome: 'success' } })
+            return worktrees
+          } catch (error) {
+            broadcast({
+              kind: 'usage_event',
+              event: { ...usage, outcome: 'failure', failure_kind: 'setup_failed' }
+            })
+            throw error
           }
-          return worktrees
         }
       },
       parsed.data.caller,

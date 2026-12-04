@@ -15,6 +15,7 @@ import {
 
 export type SettingsSectionId =
   | 'appearance'
+  | 'privacy'
   | 'engines'
   | 'skills'
   | 'externalSessions'

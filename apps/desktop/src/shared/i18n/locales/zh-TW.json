@@ -244,6 +244,12 @@
     "acp_custom": "自訂代理程式"
   },
   "settings": {
+    "privacyDiagnostics": "隱私與診斷",
+    "usageStatistics": "使用統計",
+    "sendUsageStatistics": "傳送使用統計",
+    "usageStatisticsHint": "分享功能使用情況，協助我們改善 Cowoo。使用統計不包含你的聊天內容、程式碼或檔案路徑。",
+    "usageUnavailable": "此版本未啟用使用統計。",
+    "usageSettingsError": "無法讀取或儲存使用統計設定。",
     "archivedAgents": "已封存的代理程式",
     "archivedAgentScopes": "已封存代理程式的範圍",
     "archivedAgentsLoadError": "無法載入已封存的代理程式。",

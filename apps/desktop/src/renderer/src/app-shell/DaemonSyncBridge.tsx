@@ -45,7 +45,9 @@ export function DaemonSyncBridge() {
     (events: readonly DaemonWsEvent[]) => {
       applyDaemonEventsBatch(events)
       for (const event of events) {
-        if (event.kind === 'message_created' || event.kind === 'message_updated') {
+        if (event.kind === 'usage_event') {
+          window.cowooDesktop?.recordUsage(event.event)
+        } else if (event.kind === 'message_created' || event.kind === 'message_updated') {
           recordThreadMessageActivity(event.message)
           if (
             event.kind === 'message_updated' &&

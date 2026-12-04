@@ -1,6 +1,16 @@
 import { LeftSidebarSeparator } from '@/app-shell/LeftSidebarSeparator'
 import { useSidebarResize } from '@/app-shell/use-sidebar-resize'
-import { Archive, ArrowLeft, Cpu, Globe, History, Info, Palette, Sparkles } from 'lucide-react'
+import {
+  Archive,
+  ArrowLeft,
+  Cpu,
+  Globe,
+  History,
+  Info,
+  Palette,
+  Shield,
+  Sparkles
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SectionLabel } from '@/components/ui/section-label'
@@ -56,6 +66,12 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
   const integrationItems: readonly NavItem[] = [
     { id: 'browser', label: t('settings.browserNav', 'Browser'), icon: Globe }
   ]
+
+  const privacyItem: NavItem = {
+    id: 'privacy',
+    label: t('settings.privacyDiagnostics', 'Privacy & Diagnostics'),
+    icon: Shield
+  }
 
   const aboutItem: NavItem = {
     id: 'about',
@@ -128,6 +144,7 @@ export function SettingsSidebar({ activeSection, onSelectSection, onBack }: Sett
         {integrationItems.map(renderNavButton)}
 
         <div className="my-3 border-t border-border" />
+        {renderNavButton(privacyItem)}
         {renderNavButton(aboutItem)}
       </nav>
       <LeftSidebarSeparator {...sidebar} />
