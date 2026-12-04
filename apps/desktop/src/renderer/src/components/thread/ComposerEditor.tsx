@@ -16,8 +16,8 @@ interface Props {
   threadId: string
   hint: string
   disabled: boolean
-  onChange(text: string): void
-  onCaret(position: number): void
+  onChange(text: string, caret: number): void
+  onCaret(position: number, text: string): void
 }
 
 export function ComposerEditor({
@@ -48,9 +48,13 @@ export function ComposerEditor({
           history(),
           keymap.of([...historyKeymap, ...defaultKeymap]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged && !u.transactions.some((tx) => tx.annotation(syncDraft)))
-              change(u.state.doc.toString())
-            if (u.docChanged || u.selectionSet) select(u.state.selection.main.head)
+            const nextText = u.state.doc.toString()
+            const head = u.state.selection.main.head
+            if (u.docChanged && !u.transactions.some((tx) => tx.annotation(syncDraft))) {
+              change(nextText, head)
+              return
+            }
+            if (u.docChanged || u.selectionSet) select(head, nextText)
           }),
           EditorView.theme({
             '&.cm-focused': { outline: 'none' },
