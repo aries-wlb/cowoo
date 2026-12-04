@@ -22,6 +22,26 @@ export function registerSessionRoutes(
 ): void {
   const { repository, indexService, liveWatcher, settingsStore } = deps
 
+  app.get('/api/sessions/external', async (c) => {
+    const rawGroup = c.req.query('group')
+    const parsedGroup = rawGroup ? ExternalSessionGroupKeySchema.safeParse(rawGroup) : null
+    if (parsedGroup && !parsedGroup.success) {
+      return c.json({ error: 'Invalid external session group' }, 400)
+    }
+    const query = c.req.query('q') ?? ''
+    const limit = Number(c.req.query('limit') ?? 20)
+    const offset = Number(c.req.query('offset') ?? 0)
+    const refresh = c.req.query('refresh') === '1'
+    const result = await indexService.listExternalSessions({
+      group: parsedGroup?.data,
+      query,
+      limit: Number.isFinite(limit) ? limit : 20,
+      offset: Number.isFinite(offset) ? offset : 0,
+      refresh
+    })
+    return c.json(result)
+  })
+
   app.get('/api/projects/:projectId/sessions/external', async (c) => {
     const projectId = c.req.param('projectId')
     if (!repository.getProjectById(projectId)) {

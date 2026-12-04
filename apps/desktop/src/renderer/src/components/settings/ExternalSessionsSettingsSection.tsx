@@ -82,12 +82,7 @@ export function ExternalSessionsSettingsSection() {
     if (!daemon) return
     void updateSettings(daemon, { enabledGroups: { [group]: enabled } }).then((saved) => {
       if (!saved) return
-      const projectId = useWorkspaceStore.getState().activeProjectId
-      if (projectId) {
-        void useExternalSessionsStore
-          .getState()
-          .loadProjectExternalSessions(daemon, projectId, true)
-      }
+      void useExternalSessionsStore.getState().loadExternalSessions(daemon, { refresh: true })
     })
   }
 

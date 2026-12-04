@@ -2,12 +2,15 @@ import { create } from 'zustand'
 import { useUiShellStore } from './ui-shell-store'
 import {
   enqueueExternalSessionSettingsRequest,
+  fetchExternalSessions,
   fetchExternalSessionSettings,
   fetchExternalTranscript,
-  fetchProjectExternalSessions,
+  mergeExternalGroupPage,
   patchExternalSessionSettings,
+  readBoolFlag,
   readBoolRecord,
   setExternalSessionWatch,
+  writeBoolFlag,
   writeBoolRecord,
   type ActiveExternalSession,
   type ExternalSessionsState
@@ -15,14 +18,16 @@ import {
 
 export type { ActiveExternalSession }
 
-const SECTION_STORAGE_KEY = 'cowoo.sidebar.externalSessionsExpanded'
-const GROUP_STORAGE_KEY = 'cowoo.sidebar.externalSessionGroupsExpanded'
+const SECTION_STORAGE_KEY = 'cowoo.sidebar.externalSessionsTopExpanded'
+const GROUP_STORAGE_KEY = 'cowoo.sidebar.externalSessionGroupsTopExpanded'
 let policyRevision = 0
+let listRequestSeq = 0
 
 export const useExternalSessionsStore = create<ExternalSessionsState>((set, get) => ({
-  byProject: {},
-  loadingByProject: {},
-  sectionExpandedByProject: readBoolRecord(SECTION_STORAGE_KEY),
+  externalSessions: null,
+  externalLoading: false,
+  externalQuery: '',
+  sectionExpanded: readBoolFlag(SECTION_STORAGE_KEY, false),
   groupExpandedByKey: readBoolRecord(GROUP_STORAGE_KEY),
   activeExternalSession: null,
   transcript: null,
@@ -35,64 +40,53 @@ export const useExternalSessionsStore = create<ExternalSessionsState>((set, get)
   pendingAccessPolicy: null,
   settingsSaveFailed: false,
 
-  toggleSectionExpanded(projectId) {
-    const nextVal = !(get().sectionExpandedByProject[projectId] ?? false)
-    const next = { ...get().sectionExpandedByProject, [projectId]: nextVal }
-    writeBoolRecord(SECTION_STORAGE_KEY, next)
-    set({ sectionExpandedByProject: next })
+  toggleSectionExpanded() {
+    const nextVal = !get().sectionExpanded
+    writeBoolFlag(SECTION_STORAGE_KEY, nextVal)
+    set({ sectionExpanded: nextVal })
     return nextVal
   },
 
-  toggleGroupExpanded(projectId, group) {
-    const key = `${projectId}:${group}`
-    const next = { ...get().groupExpandedByKey, [key]: !(get().groupExpandedByKey[key] ?? false) }
+  toggleGroupExpanded(group) {
+    const next = {
+      ...get().groupExpandedByKey,
+      [group]: !(get().groupExpandedByKey[group] ?? false)
+    }
     writeBoolRecord(GROUP_STORAGE_KEY, next)
     set({ groupExpandedByKey: next })
   },
 
-  async loadProjectExternalSessions(daemon, projectId, refresh = false) {
-    set((s) => ({ loadingByProject: { ...s.loadingByProject, [projectId]: true } }))
+  setExternalQuery: (externalQuery) => set({ externalQuery }),
+
+  async loadExternalSessions(daemon, options = {}) {
+    const seq = ++listRequestSeq
+    const query = options.query ?? get().externalQuery
+    set({ externalLoading: true })
     try {
-      const data = await fetchProjectExternalSessions(daemon, projectId, { limit: 20, refresh })
-      set((s) => ({
-        byProject: { ...s.byProject, [projectId]: data },
-        loadingByProject: { ...s.loadingByProject, [projectId]: false }
-      }))
+      const data = await fetchExternalSessions(daemon, {
+        query,
+        limit: 20,
+        refresh: options.refresh
+      })
+      if (seq === listRequestSeq) set({ externalSessions: data, externalLoading: false })
     } catch {
-      set((s) => ({ loadingByProject: { ...s.loadingByProject, [projectId]: false } }))
+      if (seq === listRequestSeq) set({ externalLoading: false })
     }
   },
 
-  async loadMoreGroupSessions(daemon, projectId, group) {
-    const current = get().byProject[projectId]
+  async loadMoreGroupSessions(daemon, group) {
+    const current = get().externalSessions
     const existingGroup = current?.groups.find((g) => g.group === group)
     if (!current || !existingGroup) return
     try {
-      const data = await fetchProjectExternalSessions(daemon, projectId, {
+      const data = await fetchExternalSessions(daemon, {
         group,
+        query: get().externalQuery,
         limit: 20,
         offset: existingGroup.sessions.length
       })
-      const incoming = data.groups.find((g) => g.group === group)
-      if (!incoming) return
-      const seen = new Set(existingGroup.sessions.map((item) => item.sessionKey))
-      const merged = [
-        ...existingGroup.sessions,
-        ...incoming.sessions.filter((item) => !seen.has(item.sessionKey))
-      ]
-      set((s) => ({
-        byProject: {
-          ...s.byProject,
-          [projectId]: {
-            ...current,
-            groups: current.groups.map((g) =>
-              g.group === group
-                ? { ...g, total: incoming.total, hasMore: incoming.hasMore, sessions: merged }
-                : g
-            )
-          }
-        }
-      }))
+      const merged = mergeExternalGroupPage(current, group, data)
+      if (merged) set({ externalSessions: merged })
     } catch {
       // Ignore pagination errors.
     }

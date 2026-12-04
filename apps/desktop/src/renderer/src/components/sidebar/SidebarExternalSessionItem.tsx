@@ -7,13 +7,11 @@ import { beginSessionPointerDrag } from '@/state/session-drag-data'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
 interface SidebarExternalSessionItemProps {
-  readonly projectId: string
   readonly session: SessionSummary
   readonly active: boolean
 }
 
 export const SidebarExternalSessionItem = memo(function SidebarExternalSessionItem({
-  projectId,
   session,
   active
 }: SidebarExternalSessionItemProps) {
@@ -47,9 +45,7 @@ export const SidebarExternalSessionItem = memo(function SidebarExternalSessionIt
           if (draggingRef.current) return
           const daemon = useWorkspaceStore.getState().daemon
           if (!daemon) return
-          useWorkspaceStore.setState({ activeProjectId: projectId })
           void useExternalSessionsStore.getState().openExternalSession(daemon, {
-            projectId,
             source,
             sessionId: session.sessionId,
             title: session.title

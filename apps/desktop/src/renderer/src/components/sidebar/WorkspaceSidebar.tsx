@@ -8,6 +8,7 @@ import { cn } from '@/lib/class-names'
 import { useAutomationsStore } from '@/state/automations-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { SidebarExternalSessionSection } from './SidebarExternalSessionSection'
 import { SidebarFooter } from './SidebarFooter'
 import { SidebarHeader } from './SidebarHeader'
 import { SidebarProjectTree } from './SidebarProjectTree'
@@ -70,6 +71,8 @@ export function WorkspaceSidebar({ open }: WorkspaceSidebarProps) {
 
           <Separator />
           <SidebarProjectTree />
+          <Separator />
+          <SidebarExternalSessionSection />
         </div>
 
         <SidebarFooter />
