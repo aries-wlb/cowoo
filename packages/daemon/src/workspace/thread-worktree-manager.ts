@@ -41,15 +41,16 @@ export function provisionThreadWorktrees(
   paths: CowooPaths,
   project: Project,
   thread: Thread,
-  input: { readonly repos: readonly string[]; readonly branchName: string }
+  input: { readonly repos: readonly string[]; readonly branchName: string },
+  log?: DaemonLogWriter
 ): WorktreeRef[] {
   const branch = buildWorktreeBranchName(input.branchName)
   const workspaceRoot = threadWorkspaceDir(paths, thread.id)
-  mkdirSync(workspaceRoot, { recursive: true })
   const existingByRepo = new Map(thread.worktrees.map((wt) => [wt.repoName, wt]))
-  const reposByName = new Map(project.repos.map((r) => [r.name, r]))
+  const reposByName = new Map(project.repos.map((repo) => [repo.name, repo]))
+  const planned: { repoPath: string; repoName: string; targetDir: string }[] = []
 
-  for (const repoName of input.repos) {
+  for (const repoName of new Set(input.repos)) {
     const repo = reposByName.get(repoName)
     if (!repo) {
       throw new Error(`Repository "${repoName}" is not linked to project "${project.name}".`)
@@ -71,21 +72,51 @@ export function provisionThreadWorktrees(
       throw new Error(`Unsafe worktree path for repository "${repo.name}".`)
     }
 
-    if (branchExists(repo.path, branch)) {
-      execFileSync('git', ['-C', repo.path, 'worktree', 'add', targetDir, branch], {
-        stdio: 'pipe'
-      })
-    } else {
-      execFileSync('git', ['-C', repo.path, 'worktree', 'add', '-b', branch, targetDir, 'HEAD'], {
-        stdio: 'pipe'
-      })
-    }
+    planned.push({ repoPath: repo.path, repoName: repo.name, targetDir })
+  }
 
-    existingByRepo.set(repo.name, {
-      repoName: repo.name,
-      path: targetDir,
-      branch
-    })
+  mkdirSync(workspaceRoot, { recursive: true })
+  const created: typeof planned = []
+  try {
+    for (const mount of planned) {
+      const { repoPath, repoName, targetDir } = mount
+      const gitLink = join(targetDir, '.git')
+      const alreadyRegistered = existsSync(gitLink)
+      const args = branchExists(repoPath, branch)
+        ? [targetDir, branch]
+        : ['-b', branch, targetDir, 'HEAD']
+      try {
+        execFileSync('git', ['-C', repoPath, 'worktree', 'add', ...args], { stdio: 'pipe' })
+      } finally {
+        // A failed post-checkout hook can leave the new checkout registered.
+        if (!alreadyRegistered && existsSync(gitLink)) created.push(mount)
+      }
+      existingByRepo.set(repoName, { repoName, path: targetDir, branch })
+    }
+  } catch (error) {
+    const rollbackErrors: unknown[] = []
+    for (const { repoPath, targetDir } of created.toReversed()) {
+      try {
+        execFileSync('git', ['-C', repoPath, 'worktree', 'remove', targetDir], { stdio: 'pipe' })
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError)
+        log?.({
+          event: 'worktree_cleanup_issue',
+          threadId: thread.id,
+          stage: 'git_rollback',
+          code: diagnosticErrorCode(rollbackError)
+        })
+      }
+    }
+    if (rollbackErrors.length > 0) {
+      const message = error instanceof Error ? error.message : String(error)
+      throw new AggregateError(
+        rollbackErrors,
+        `${message}\nCould not roll back ${rollbackErrors.length} newly created Git worktree(s).`,
+        { cause: error }
+      )
+    }
+    throw error
   }
 
   return Array.from(existingByRepo.values())

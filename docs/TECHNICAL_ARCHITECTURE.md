@@ -266,7 +266,7 @@ Operational entries record handoff status and missing targets, pending and resol
 ### 4.2 Edge-Case Mitigations
 1. **Symlink Traversal (`rg`/`glob`)**: Every turn selects its cwd from the current mounts. One mount uses the folder or isolated checkout itself. Zero or multiple mounts use the container. For multiple mounts the system context explicitly lists top-level repo subdirectories (e.g., `./shop-fe`, `./shop-be`) so agents search inside target folders even when `rg` skips symlinks at root.
 2. **Non-Git Workspace Roots**: Codex app-server accepts the multi-repo container as the thread's `cwd`. The `--skip-git-repo-check` flag belongs to `codex exec`.
-3. **Worktree Isolation**: Untouched repositories are never symlinked writable into `threads/{thread_id}/workspace/`.
+3. **Worktree Isolation**: Untouched repositories are never symlinked writable into `threads/{thread_id}/workspace/`. Setup validates all requested repositories before creating checkouts. If Git fails during a batch, Cowoo removes the clean checkouts created by that request in reverse order and reports any rollback failures. Existing worktrees and branch refs are preserved.
 4. **Same-Repo Write Serialization**: Concurrent handoffs targeting the same repository within a Thread serialize cleanly; handoffs targeting distinct repositories can execute concurrently.
 
 ---

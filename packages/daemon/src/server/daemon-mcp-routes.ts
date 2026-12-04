@@ -157,10 +157,13 @@ export function registerMcpRoutes(
             throw new Error('Switch the thread to Worktree mode before starting a turn.')
           }
           try {
-            const worktrees = provisionThreadWorktrees(paths, project, thread, {
-              repos,
-              branchName
-            })
+            const worktrees = provisionThreadWorktrees(
+              paths,
+              project,
+              thread,
+              { repos, branchName },
+              deps.log
+            )
             const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
             if (updated) broadcast({ kind: 'thread_updated', thread: updated })
             broadcast({ kind: 'usage_event', event: { ...usage, outcome: 'success' } })

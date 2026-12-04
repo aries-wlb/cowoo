@@ -119,7 +119,7 @@ export function registerThreadRoutes(
       return c.json({ error: 'A turn is still running in this thread.' }, 409)
     }
     try {
-      const worktrees = provisionThreadWorktrees(paths, project, thread, parsed.data)
+      const worktrees = provisionThreadWorktrees(paths, project, thread, parsed.data, deps.log)
       const updated = repository.updateThreadWorktrees(thread.id, 'worktree', worktrees)
       if (!updated) return c.json({ error: 'Thread not found' }, 404)
       broadcast({ kind: 'thread_updated', thread: updated })

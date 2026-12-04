@@ -74,10 +74,11 @@ describe('thread-worktree-manager', () => {
 
     expect(() =>
       provisionThreadWorktrees(paths, project, thread, {
-        repos: ['notes'],
+        repos: ['repo-a', 'notes'],
         branchName: 'fix-login-bug'
       })
     ).toThrow(/not a Git repository/i)
+    expect(existsSync(join(paths.threadsDir, thread.id, 'workspace', 'repo-a'))).toBe(false)
 
     const worktrees = provisionThreadWorktrees(paths, project, thread, {
       repos: ['repo-a'],
@@ -115,5 +116,69 @@ describe('thread-worktree-manager', () => {
     }
     removeThreadWorktrees(paths, project, { ...isolated, worktrees: expanded })
     expect(existsSync(join(paths.threadsDir, 'thread-1', 'workspace'))).toBe(false)
+  })
+
+  it('rolls back newly registered checkouts after a Git failure and keeps existing worktrees', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cowoo-wt-rollback-'))
+    tempDirs.push(root)
+    const paths = resolveCowooPaths(join(root, '.cowoo'))
+    const repos = ['existing', 'first', 'last'].map((name) => {
+      const path = join(root, name)
+      initGitRepo(path)
+      return { name, path, isGit: true }
+    })
+    const project: Project = {
+      id: 'project',
+      name: 'Demo',
+      repos,
+      defaultWorkspaceMode: 'worktree',
+      createdAt: 1,
+      updatedAt: 1
+    }
+    const thread: Thread = {
+      id: 'thread',
+      projectId: project.id,
+      title: 'Demo',
+      workspaceMode: 'worktree',
+      worktrees: [],
+      pinned: false,
+      status: 'idle',
+      createdAt: 1,
+      updatedAt: 1
+    }
+    const worktrees = provisionThreadWorktrees(paths, project, thread, {
+      repos: ['existing'],
+      branchName: 'existing'
+    })
+    const existing = worktrees[0]!
+    writeFileSync(join(existing.path, 'keep.txt'), 'Uncommitted work\n')
+
+    const hooks = join(root, 'hooks')
+    mkdirSync(hooks)
+    const hook = join(hooks, 'post-checkout')
+    writeFileSync(hook, '#!/bin/sh\necho "Forced checkout failure" >&2\nexit 1\n', { mode: 0o755 })
+    execFileSync('git', ['-C', repos[2]!.path, 'config', 'core.hooksPath', hooks])
+
+    const request = { repos: ['existing', 'first', 'last'], branchName: 'batch' }
+    const current = { ...thread, worktrees }
+    expect(() => provisionThreadWorktrees(paths, project, current, request)).toThrow(
+      /Forced checkout failure/
+    )
+    const workspace = join(paths.threadsDir, thread.id, 'workspace')
+    expect(readdirSync(workspace)).toEqual(['existing'])
+    expect(existsSync(join(existing.path, 'keep.txt'))).toBe(true)
+    for (const repo of repos.slice(1)) {
+      const registrations = execFileSync(
+        'git',
+        ['-C', repo.path, 'worktree', 'list', '--porcelain'],
+        { encoding: 'utf8' }
+      )
+      expect(registrations).not.toContain(workspace)
+    }
+
+    rmSync(hook)
+    expect(
+      provisionThreadWorktrees(paths, project, current, request).map((mount) => mount.repoName)
+    ).toEqual(request.repos)
   })
 })

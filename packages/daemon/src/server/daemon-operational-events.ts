@@ -44,7 +44,7 @@ export type DaemonOperationalEvent =
   | {
       event: 'worktree_cleanup_issue'
       threadId: string
-      stage: 'git_remove' | 'cleanup'
+      stage: 'git_remove' | 'git_rollback' | 'cleanup'
       code?: string
     }
   | { event: 'mcp_call_failed'; server: 'cowoo' | 'browser'; tool?: string }
