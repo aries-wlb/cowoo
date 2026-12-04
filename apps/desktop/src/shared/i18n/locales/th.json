@@ -709,6 +709,7 @@
     "dropToMention": "Drop to @-mention this session",
     "mentionGroupTitle": "เซสชัน",
     "searchPlaceholder": "ค้นหาเซสชันภายนอก…",
-    "emptyGlobal": "ไม่พบเซสชันภายนอก"
+    "emptyGlobal": "ไม่พบเซสชันภายนอก",
+    "filterAll": "ทั้งหมด"
   }
 }

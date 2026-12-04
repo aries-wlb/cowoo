@@ -713,6 +713,7 @@
     "dropToMention": "Drop to @-mention this session",
     "mentionGroupTitle": "Sesiones",
     "searchPlaceholder": "Buscar sesiones externas…",
-    "emptyGlobal": "No se encontraron sesiones externas."
+    "emptyGlobal": "No se encontraron sesiones externas.",
+    "filterAll": "Todos"
   }
 }

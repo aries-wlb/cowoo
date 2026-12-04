@@ -709,6 +709,7 @@
     "dropToMention": "松开以 @ 引用该会话",
     "mentionGroupTitle": "会话",
     "searchPlaceholder": "搜索外部会话…",
-    "emptyGlobal": "未找到外部会话。"
+    "emptyGlobal": "未找到外部会话。",
+    "filterAll": "全部"
   }
 }

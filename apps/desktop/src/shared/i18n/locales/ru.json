@@ -717,6 +717,7 @@
     "dropToMention": "Drop to @-mention this session",
     "mentionGroupTitle": "Сессии",
     "searchPlaceholder": "Поиск внешних сессий…",
-    "emptyGlobal": "Внешние сессии не найдены."
+    "emptyGlobal": "Внешние сессии не найдены.",
+    "filterAll": "Все"
   }
 }

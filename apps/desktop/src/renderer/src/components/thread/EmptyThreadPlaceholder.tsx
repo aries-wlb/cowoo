@@ -36,6 +36,7 @@ export function EmptyThreadPlaceholder({
   readonly agents: readonly Agent[]
 }) {
   const { t } = useTranslation()
+  const activeAgents = agents.filter((agent) => agent.archivedAt == null)
 
   const handleAppendMention = (agentName: string) => {
     if (!projectId || !threadId) return
@@ -57,9 +58,9 @@ export function EmptyThreadPlaceholder({
           )}
         </p>
       </div>
-      {agents.length > 0 && (
+      {activeAgents.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-          {agents.map((agent) => (
+          {activeAgents.map((agent) => (
             <button
               key={agent.id}
               type="button"

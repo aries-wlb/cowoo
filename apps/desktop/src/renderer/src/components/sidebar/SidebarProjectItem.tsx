@@ -1,5 +1,5 @@
 import type { Project } from '@cowoo/shared'
-import { ChevronRight, MessageSquarePlus, Pencil } from 'lucide-react'
+import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -57,56 +57,60 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   )
 
   return (
-    <li className="space-y-1">
+    <li className="space-y-0.5">
       <ProjectContextMenu project={project}>
-        <div className="group flex h-7 items-center gap-1 px-2">
+        <div className="group flex h-7 items-center gap-1 rounded-lg px-1.5 transition hover:bg-sidebar-accent/50">
           <button
             type="button"
+            aria-expanded={expanded}
             onClick={() => void toggleProject(project.id)}
             className={cn(
-              'flex min-w-0 flex-1 items-center py-0.5 text-left transition-colors',
+              'flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left transition-colors',
               isActiveProject
                 ? 'font-semibold text-foreground'
                 : 'font-medium text-sidebar-foreground hover:text-foreground'
             )}
           >
+            <ChevronRight
+              className={cn(
+                'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out',
+                expanded && 'rotate-90'
+              )}
+            />
             <span className="truncate">{project.name}</span>
           </button>
 
-          <div className="flex shrink-0 items-center gap-0.5">
-            <div className="flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost-sidebar"
-                    size="icon-sm"
-                    onClick={() => openEditProject(project.id)}
-                    className="size-6"
-                  >
-                    <Pencil className="size-3" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="right">
-                  {t('sidebar.editProject', 'Edit Project & Folders')}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-
-            <Button
-              variant="ghost-sidebar"
-              size="icon-sm"
-              aria-expanded={expanded}
-              aria-label={project.name}
-              onClick={() => void toggleProject(project.id)}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <ChevronRight
-                className={cn(
-                  'size-3.5 shrink-0 transition-transform duration-200 ease-out',
-                  expanded && 'rotate-90'
-                )}
-              />
-            </Button>
+          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-sidebar"
+                  size="icon-sm"
+                  aria-label={t('sidebar.newThread', 'New Thread')}
+                  onClick={() => void createThread(project.id)}
+                  className="size-6"
+                >
+                  <Plus className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-sidebar"
+                  size="icon-sm"
+                  aria-label={t('sidebar.editProject', 'Edit Project & Folders')}
+                  onClick={() => openEditProject(project.id)}
+                  className="size-6"
+                >
+                  <Pencil className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {t('sidebar.editProject', 'Edit Project & Folders')}
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </ProjectContextMenu>
@@ -118,30 +122,14 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-2 py-1">
+          <div className="ml-3 space-y-1.5 border-l border-border/70 py-1 pl-2.5">
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
               activeId={isChatView && !hasActiveExternal ? activeDirectAgentId : null}
             />
-            <div className="flex items-center justify-between px-2 pt-1 text-xs text-sidebar-foreground/80">
-              <span>{t('agent.tasks')}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost-sidebar"
-                    size="icon-sm"
-                    aria-label={t('sidebar.newThread', 'New Thread')}
-                    onClick={() => void createThread(project.id)}
-                  >
-                    <MessageSquarePlus className="size-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
-              </Tooltip>
-            </div>
             {taskThreads.length === 0 ? (
-              <p className="px-2 py-1 text-xs text-muted-foreground">
+              <p className="px-2 py-0.5 text-xs text-muted-foreground">
                 {t('sidebar.noThreads', 'No threads yet.')}
               </p>
             ) : (

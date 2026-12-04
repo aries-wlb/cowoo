@@ -123,7 +123,9 @@ export type ExternalSessionGroupSummary = z.infer<typeof ExternalSessionGroupSum
 
 export const ExternalSessionsListResponseSchema = z.object({
   total: z.number().int().nonnegative(),
-  groups: z.array(ExternalSessionGroupSummarySchema)
+  groups: z.array(ExternalSessionGroupSummarySchema),
+  sessions: z.array(SessionSummarySchema).default([]),
+  hasMore: z.boolean().default(false)
 })
 export type ExternalSessionsListResponse = z.infer<typeof ExternalSessionsListResponseSchema>
 

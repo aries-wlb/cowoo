@@ -1,6 +1,13 @@
-import type { DaemonRuntimeInfo, ExternalSessionSettingsResponse } from '@cowoo/shared'
+import type {
+  DaemonRuntimeInfo,
+  ExternalSessionSettingsResponse,
+  ExternalSessionsListResponse
+} from '@cowoo/shared'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { patchExternalSessionSettings } from './external-sessions-client'
+import {
+  mergeExternalSessionsPage,
+  type patchExternalSessionSettings
+} from './external-sessions-client'
 import { useExternalSessionsStore } from './external-sessions-store'
 
 const { patchSettings } = vi.hoisted(() => ({
@@ -73,4 +80,41 @@ it('restores the confirmed selection if the save fails', async () => {
   expect(getState().pendingAccessPolicy).toBeNull()
   expect(getState().settingsResponse).toEqual(original)
   expect(getState().settingsSaveFailed).toBe(true)
+})
+
+function makeSessionSummary(id: string, updatedAt: number) {
+  return {
+    sessionKey: `codex:${id}`,
+    source: 'codex' as const,
+    group: 'codex' as const,
+    sessionId: id,
+    title: id,
+    preview: '',
+    cwd: null,
+    projectId: null,
+    updatedAt,
+    createdAt: updatedAt,
+    turnCount: 1,
+    hasArtifacts: false,
+    available: true
+  }
+}
+
+it('deduplicates flat external session pages and updates pagination metadata', () => {
+  const page1: ExternalSessionsListResponse = {
+    total: 3,
+    groups: [],
+    sessions: [makeSessionSummary('s1', 300), makeSessionSummary('s2', 200)],
+    hasMore: true
+  }
+  const page2: ExternalSessionsListResponse = {
+    total: 3,
+    groups: [],
+    sessions: [makeSessionSummary('s2', 200), makeSessionSummary('s3', 100)],
+    hasMore: false
+  }
+  const merged = mergeExternalSessionsPage(page1, page2)
+  expect(merged.sessions.map((s) => s.sessionId)).toEqual(['s1', 's2', 's3'])
+  expect(merged.hasMore).toBe(false)
+  expect(merged.total).toBe(3)
 })

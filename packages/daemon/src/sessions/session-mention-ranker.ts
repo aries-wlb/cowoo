@@ -53,7 +53,16 @@ export function groupExternalSessions(
       sessions: slice
     })
   }
-  return { total: filtered.length, groups }
+  const scoped = (
+    options.group ? filtered.filter((item) => item.group === options.group) : filtered
+  ).toSorted((a, b) => b.updatedAt - a.updatedAt)
+  const flatSlice = scoped.slice(offset, offset + limit)
+  return {
+    total: scoped.length,
+    groups,
+    sessions: flatSlice,
+    hasMore: offset + flatSlice.length < scoped.length
+  }
 }
 
 const EMPTY_QUERY_MENTION_LIMIT = 5
