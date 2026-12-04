@@ -1,5 +1,5 @@
 import type { Project } from '@cowoo/shared'
-import { ChevronRight, Pencil, Plus } from 'lucide-react'
+import { ChevronRight, MessageSquarePlus, Pencil } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -80,7 +80,23 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
             <span className="truncate">{project.name}</span>
           </button>
 
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="flex shrink-0 items-center gap-0.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-sidebar"
+                  size="icon-sm"
+                  aria-label={t('sidebar.editProject', 'Edit Project & Folders')}
+                  onClick={() => openEditProject(project.id)}
+                  className="pointer-events-none size-6 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
+                >
+                  <Pencil className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {t('sidebar.editProject', 'Edit Project & Folders')}
+              </TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -90,26 +106,10 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                   onClick={() => void createThread(project.id)}
                   className="size-6"
                 >
-                  <Plus className="size-3.5" />
+                  <MessageSquarePlus className="size-3.5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right">{t('sidebar.newThread', 'New Thread')}</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost-sidebar"
-                  size="icon-sm"
-                  aria-label={t('sidebar.editProject', 'Edit Project & Folders')}
-                  onClick={() => openEditProject(project.id)}
-                  className="size-6"
-                >
-                  <Pencil className="size-3" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                {t('sidebar.editProject', 'Edit Project & Folders')}
-              </TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -122,7 +122,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
         )}
       >
         <div className="overflow-hidden">
-          <div className="ml-3 space-y-1.5 border-l border-border/70 py-1 pl-2.5">
+          <div className="space-y-2.5 px-1 py-1.5">
             <ProjectAgentList
               projectId={project.id}
               agents={projectAgents}
