@@ -136,6 +136,37 @@ describe('External read-only session providers', () => {
     expect(transcript?.turns[1]?.content).toContain('in-flight refresh lock')
   })
 
+  it('only lists top-level Codex sessions using source metadata and spawn relations', async () => {
+    const root = makeTempDir('cowoo-codex-subagents-')
+    const db = new DatabaseSync(join(root, 'state_5.sqlite'))
+    try {
+      db.exec(`
+        CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT, source TEXT, thread_source TEXT);
+        CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT);
+        INSERT INTO thread_spawn_edges VALUES ('main', 'edge-child');
+      `)
+      const insert = db.prepare('INSERT INTO threads VALUES (?, ?, ?, ?)')
+      insert.run('main', 'Review the subagent changes', 'vscode', 'user')
+      insert.run('unknown', 'Legacy session', '{invalid-json', null)
+      insert.run(
+        'metadata-child',
+        'Review code',
+        JSON.stringify({ subagent: { thread_spawn: { parent_thread_id: 'main' } } }),
+        null
+      )
+      insert.run('nested-review', 'Review code', JSON.stringify({ subagent: 'review' }), null)
+      insert.run('plain-child', 'Older subagent', 'subagent', null)
+      insert.run('encoded-child', 'Older encoded subagent', JSON.stringify('subagent'), null)
+      insert.run('thread-source-child', 'Modern subagent', 'vscode', 'subagent')
+      insert.run('edge-child', 'Child linked by the database', null, null)
+    } finally {
+      db.close()
+    }
+
+    const list = await new CodexSessionProvider({ codexHomeDir: root }).listRawSessions()
+    expect(list.map((session) => session.sessionId)).toEqual(['main', 'unknown'])
+  })
+
   it('reads Antigravity summaries, skips nested subagents, and exposes brain artifacts', async () => {
     const ideRoot = makeTempDir('cowoo-agy-ide-')
     const cliRoot = makeTempDir('cowoo-agy-cli-')

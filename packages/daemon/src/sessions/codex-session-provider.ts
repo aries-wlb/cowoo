@@ -83,11 +83,23 @@ export class CodexSessionProvider implements ExternalSessionProvider {
           cols.has('originator') ? 'originator' : 'NULL AS originator',
           cols.has('has_user_event') ? 'has_user_event' : '1 AS has_user_event'
         ]
-        const whereOriginator = cols.has('originator')
-          ? "AND COALESCE(LOWER(originator), '') != 'cowoo'"
-          : ''
+        const filters = ['1=1']
+        if (cols.has('originator')) filters.push("COALESCE(LOWER(originator), '') != 'cowoo'")
+        if (cols.has('source')) {
+          filters.push(`CASE WHEN json_valid(source) THEN
+            json_type(source, '$.subagent') IS NULL AND json_extract(source, '$') IS NOT 'subagent'
+            ELSE COALESCE(LOWER(TRIM(source)), '') != 'subagent' END`)
+        }
+        if (cols.has('thread_source')) {
+          filters.push("COALESCE(LOWER(TRIM(thread_source)), '') != 'subagent'")
+        }
+        if (sqliteTableColumns(db, 'thread_spawn_edges').has('child_thread_id')) {
+          filters.push(
+            'NOT EXISTS (SELECT 1 FROM thread_spawn_edges WHERE child_thread_id = threads.id)'
+          )
+        }
         return db
-          .prepare(`SELECT ${selectCols.join(', ')} FROM threads WHERE 1=1 ${whereOriginator}`)
+          .prepare(`SELECT ${selectCols.join(', ')} FROM threads WHERE ${filters.join(' AND ')}`)
           .all() as Array<Record<string, unknown>>
       })
       if (rows) {
