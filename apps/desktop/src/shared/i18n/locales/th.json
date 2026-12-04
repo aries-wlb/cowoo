@@ -381,7 +381,7 @@
     "error": "ไม่สามารถตรวจหาการอัปเดตได้ในขณะนี้",
     "checkButton": "ตรวจหาการอัปเดต",
     "restartAndInstall": "เริ่มแอปใหม่และอัปเดต",
-    "openReleases": "รุ่นที่เผยแพร่"
+    "openDownloads": "ดาวน์โหลด"
   },
   "project": {
     "createTitle": "สร้างโปรเจกต์",

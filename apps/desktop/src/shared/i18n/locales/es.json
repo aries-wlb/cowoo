@@ -385,7 +385,7 @@
     "error": "No se pueden buscar actualizaciones en este momento.",
     "checkButton": "Buscar actualizaciones",
     "restartAndInstall": "Reiniciar y actualizar",
-    "openReleases": "Versiones"
+    "openDownloads": "Descargas"
   },
   "project": {
     "createTitle": "Crear proyecto",

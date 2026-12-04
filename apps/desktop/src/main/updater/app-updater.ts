@@ -7,7 +7,6 @@ const { autoUpdater } = electronUpdater
 const INITIAL_CHECK_DELAY_MS = 10_000
 const PERIODIC_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 const PROGRESS_EMIT_INTERVAL_MS = 250
-const GITHUB_RELEASES_URL = 'https://github.com/jas0ncn/cowoo/releases'
 
 function normalizeReleaseNotes(raw: UpdateInfo['releaseNotes']): string | null {
   if (typeof raw === 'string') {
@@ -22,10 +21,6 @@ function normalizeReleaseNotes(raw: UpdateInfo['releaseNotes']): string | null {
     return joined || null
   }
   return null
-}
-
-function releaseTagUrl(version?: string | null): string {
-  return version ? `${GITHUB_RELEASES_URL}/tag/v${version.replace(/^v/i, '')}` : GITHUB_RELEASES_URL
 }
 
 export interface AppUpdaterOptions {
@@ -43,8 +38,7 @@ export class AppUpdaterController {
   constructor(private readonly options: AppUpdaterOptions) {
     this.state = {
       ...createInitialAppUpdateState(app.getVersion()),
-      phase: app.isPackaged ? 'idle' : 'unsupported',
-      releaseUrl: GITHUB_RELEASES_URL
+      phase: app.isPackaged ? 'idle' : 'unsupported'
     }
   }
 
@@ -81,8 +75,7 @@ export class AppUpdaterController {
         releaseNotes: normalizeReleaseNotes(info.releaseNotes),
         downloadPercent: 0,
         errorMessage: null,
-        lastCheckedAt: Date.now(),
-        releaseUrl: releaseTagUrl(info.version)
+        lastCheckedAt: Date.now()
       })
     })
 
@@ -94,8 +87,7 @@ export class AppUpdaterController {
         releaseNotes: null,
         downloadPercent: null,
         errorMessage: null,
-        lastCheckedAt: Date.now(),
-        releaseUrl: GITHUB_RELEASES_URL
+        lastCheckedAt: Date.now()
       })
     })
 
@@ -120,8 +112,7 @@ export class AppUpdaterController {
         releaseNotes: normalizeReleaseNotes(info.releaseNotes) ?? this.state.releaseNotes,
         downloadPercent: 100,
         errorMessage: null,
-        lastCheckedAt: Date.now(),
-        releaseUrl: releaseTagUrl(info.version)
+        lastCheckedAt: Date.now()
       })
     })
 
@@ -160,8 +151,7 @@ export class AppUpdaterController {
     if (!app.isPackaged) {
       this.updateState({
         phase: 'unsupported',
-        lastCheckedAt: Date.now(),
-        releaseUrl: GITHUB_RELEASES_URL
+        lastCheckedAt: Date.now()
       })
       return this.state
     }

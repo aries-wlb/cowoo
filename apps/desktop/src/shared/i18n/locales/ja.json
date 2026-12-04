@@ -381,7 +381,7 @@
     "error": "現在アップデートを確認できません。",
     "checkButton": "アップデートを確認",
     "restartAndInstall": "再起動してアップデート",
-    "openReleases": "リリース"
+    "openDownloads": "ダウンロード"
   },
   "project": {
     "createTitle": "プロジェクトを作成",

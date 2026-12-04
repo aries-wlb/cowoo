@@ -1,4 +1,8 @@
-import { createInitialAppUpdateState, type AppUpdateState } from '@cowoo/shared'
+import {
+  COWOO_DOWNLOADS_URL,
+  createInitialAppUpdateState,
+  type AppUpdateState
+} from '@cowoo/shared'
 import { create } from 'zustand'
 
 interface AppUpdateStoreState {
@@ -7,10 +11,8 @@ interface AppUpdateStoreState {
   hydrate(): Promise<void>
   checkForUpdates(): Promise<void>
   installUpdate(): Promise<void>
-  openReleasesPage(): Promise<void>
+  openDownloadsPage(): Promise<void>
 }
-
-const DEFAULT_RELEASES_URL = 'https://github.com/jas0ncn/cowoo/releases'
 
 export const useAppUpdateStore = create<AppUpdateStoreState>((set, get) => ({
   update: createInitialAppUpdateState('0.0.1'),
@@ -41,10 +43,10 @@ export const useAppUpdateStore = create<AppUpdateStoreState>((set, get) => ({
     await bridge.installUpdate()
   },
 
-  async openReleasesPage() {
+  async openDownloadsPage() {
     const bridge = window.cowooDesktop
     if (!bridge) return
-    const targetUrl = get().update.releaseUrl ?? DEFAULT_RELEASES_URL
+    const targetUrl = get().update.releaseUrl ?? COWOO_DOWNLOADS_URL
     await bridge.openExternalUrl(targetUrl)
   }
 }))

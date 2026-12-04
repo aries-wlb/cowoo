@@ -381,7 +381,7 @@
     "error": "Pembaruan tidak dapat diperiksa saat ini.",
     "checkButton": "Periksa pembaruan",
     "restartAndInstall": "Mulai ulang dan perbarui",
-    "openReleases": "Rilis"
+    "openDownloads": "Unduhan"
   },
   "project": {
     "createTitle": "Buat proyek",

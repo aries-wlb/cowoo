@@ -9,7 +9,7 @@ export function AppUpdateRow() {
   const update = useAppUpdateStore((s) => s.update)
   const checkForUpdates = useAppUpdateStore((s) => s.checkForUpdates)
   const installUpdate = useAppUpdateStore((s) => s.installUpdate)
-  const openReleasesPage = useAppUpdateStore((s) => s.openReleasesPage)
+  const openDownloadsPage = useAppUpdateStore((s) => s.openDownloadsPage)
 
   const description = (() => {
     switch (update.phase) {
@@ -60,9 +60,9 @@ export function AppUpdateRow() {
         control={
           <div className="flex items-center gap-2">
             {update.phase === 'error' && (
-              <Button variant="ghost" size="sm" onClick={() => void openReleasesPage()}>
+              <Button variant="ghost" size="sm" onClick={() => void openDownloadsPage()}>
                 <ExternalLink className="size-3.5" />
-                {t('updates.openReleases', 'Releases')}
+                {t('updates.openDownloads', 'Downloads')}
               </Button>
             )}
             {update.phase === 'downloaded' ? (

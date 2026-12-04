@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const COWOO_DOWNLOADS_URL = 'https://cowoo.dev/#download'
+
 export const AppUpdatePhaseSchema = z.enum([
   'idle',
   'checking',
@@ -35,6 +37,6 @@ export function createInitialAppUpdateState(currentVersion: string): AppUpdateSt
     downloadPercent: null,
     errorMessage: null,
     lastCheckedAt: null,
-    releaseUrl: null
+    releaseUrl: COWOO_DOWNLOADS_URL
   }
 }

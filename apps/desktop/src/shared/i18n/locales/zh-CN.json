@@ -381,7 +381,7 @@
     "error": "暂时无法检查更新，请稍后重试。",
     "checkButton": "检查更新",
     "restartAndInstall": "重启并更新",
-    "openReleases": "查看发布页"
+    "openDownloads": "下载"
   },
   "project": {
     "createTitle": "创建项目",

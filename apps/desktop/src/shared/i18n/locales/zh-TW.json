@@ -381,7 +381,7 @@
     "error": "暫時無法檢查更新，請稍後再試。",
     "checkButton": "檢查更新",
     "restartAndInstall": "重新啟動並更新",
-    "openReleases": "查看發行頁"
+    "openDownloads": "下載"
   },
   "project": {
     "createTitle": "建立專案",

@@ -381,7 +381,7 @@
     "error": "Unable to check for updates right now.",
     "checkButton": "Check for Updates",
     "restartAndInstall": "Restart & Update",
-    "openReleases": "Releases"
+    "openDownloads": "Downloads"
   },
   "project": {
     "createTitle": "Create Project",

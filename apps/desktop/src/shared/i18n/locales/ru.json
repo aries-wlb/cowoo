@@ -389,7 +389,7 @@
     "error": "Сейчас не удалось проверить обновления.",
     "checkButton": "Проверить обновления",
     "restartAndInstall": "Перезапустить и обновить",
-    "openReleases": "Релизы"
+    "openDownloads": "Загрузки"
   },
   "project": {
     "createTitle": "Создать проект",
