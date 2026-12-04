@@ -647,10 +647,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "エージェント",
+    "chooseProject": "プロジェクトを選択",
+    "chooseAgent": "エージェントを選択",
     "scheduleLabel": "スケジュール",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "作成",
@@ -670,8 +670,7 @@
     "day": "曜日",
     "localTime": "現地時間",
     "hour": "時",
-    "minute": "分",
-    "chooseEngine": "有効なエンジンを選択"
+    "minute": "分"
   },
   "permissions": {
     "title": "権限",

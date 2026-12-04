@@ -651,10 +651,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "Agente",
+    "chooseProject": "Selecciona un proyecto",
+    "chooseAgent": "Selecciona un agente",
     "scheduleLabel": "Programación",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "Crear",
@@ -674,8 +674,7 @@
     "day": "Día",
     "localTime": "Hora local",
     "hour": "Hora",
-    "minute": "Minuto",
-    "chooseEngine": "Selecciona un motor habilitado"
+    "minute": "Minuto"
   },
   "permissions": {
     "title": "Permisos",

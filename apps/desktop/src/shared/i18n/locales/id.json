@@ -647,10 +647,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "Agen",
+    "chooseProject": "Pilih proyek",
+    "chooseAgent": "Pilih agen",
     "scheduleLabel": "Jadwal",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "Buat",
@@ -670,8 +670,7 @@
     "day": "Hari",
     "localTime": "Waktu lokal",
     "hour": "Jam",
-    "minute": "Menit",
-    "chooseEngine": "Pilih mesin yang diaktifkan"
+    "minute": "Menit"
   },
   "permissions": {
     "title": "Izin",

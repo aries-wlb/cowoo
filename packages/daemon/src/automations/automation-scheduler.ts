@@ -1,5 +1,4 @@
 import {
-  defaultAgentPermission,
   engineDisplayName,
   enginePreset,
   type Automation,
@@ -7,14 +6,16 @@ import {
   type DaemonWsEvent,
   type TransportKind
 } from '@cowoo/shared'
-import type { ProjectRepository } from '../db/project-repository.js'
+import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import { AcpEngineAdapter } from '../engines/acp-engine-adapter.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { splitCliArgs } from '../engines/cli-arg-parser.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
-import { resolveTurnModel } from '../engines/turn-reasoning.js'
-import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
-import { projectWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import type { AgentMemoryStore } from '../memory/agent-memory-store.js'
+import { currentAgentPermission, currentAgentTurnModel } from '../orchestrator/thread-turn-input.js'
+import type { CowooPaths } from '../paths/cowoo-paths.js'
+import { fileWorkspace } from '../workspace/thread-workspace.js'
+import { ensureProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import type { AutomationStore } from './automation-store.js'
 
@@ -22,7 +23,7 @@ const TICK_INTERVAL_MS = 15_000
 
 export interface AutomationSchedulerDeps {
   readonly store: AutomationStore
-  readonly repository: ProjectRepository
+  readonly memoryStore: AgentMemoryStore
   readonly paths: CowooPaths
   readonly engineSettingsStore?: EngineSettingsStore
   readonly broadcast: (event: DaemonWsEvent) => void
@@ -101,32 +102,33 @@ export class AutomationScheduler {
     let errorMessage: string | null = null
 
     try {
-      const engineCli = this.deps.engineSettingsStore?.get(automation.engine)
+      const { project, agent } = this.deps.store.resolveTarget(
+        automation.projectId,
+        automation.agentId
+      )
+      const engineCli = this.deps.engineSettingsStore?.get(agent.engine)
       if (engineCli && !engineCli.enabled) {
         throw new Error(
-          `Engine "${engineDisplayName(automation.engine)}" is disabled in Settings > Agent Engines.`
+          `Engine "${engineDisplayName(agent.engine)}" is disabled in Settings > Agent Engines.`
         )
       }
 
-      const project = automation.projectId
-        ? this.deps.repository.getProjectById(automation.projectId)
-        : null
-      const cwd = project
-        ? projectWorkspaceDir(this.deps.paths, project.id)
-        : this.deps.paths.rootDir
-      const repoList =
-        project && project.repos.length > 0
-          ? `Workspace top-level directories:\n${project.repos.map((r) => `- ./${r.name}`).join('\n')}`
-          : ''
+      const { root: cwd, mounts } = fileWorkspace(this.deps.paths, project, null)
+      ensureProjectWorkspace(this.deps.paths, project.id, project.repos)
+      const identity = this.deps.memoryStore.readIdentity(agent).trim()
+      const memoryIndex = this.deps.memoryStore.readMemoryIndex(agent).trim()
       const systemContext = [
-        `You are executing a scheduled Cowoo automation task named "${automation.name}".`,
-        repoList,
-        'Complete the instruction directly and return a concise summary of what you did or found.'
+        `You are ${JSON.stringify(agent.name)}, assigned to run the Cowoo automation ${JSON.stringify(automation.name)} for project ${JSON.stringify(project.name)}.`,
+        identity && `Role Identity:\n${identity}`,
+        memoryIndex && `Memory Index (MEMORY.md):\n${memoryIndex}`,
+        mounts.length > 0 &&
+          `Workspace top-level directories (search each explicitly, since tools may skip symlinks):\n${mounts.map((mount) => `- ./${mount.name}`).join('\n')}`,
+        'Complete the instruction and return a concise summary. Cowoo chat tools are unavailable during automation runs.'
       ]
         .filter(Boolean)
         .join('\n\n')
 
-      const transport = enginePreset(automation.engine).transport
+      const transport = enginePreset(agent.engine).transport
       const adapter = this.adapters[transport]
       const extraEnv =
         engineCli && Object.keys(engineCli.env).length > 0 ? engineCli.env : undefined
@@ -134,20 +136,16 @@ export class AutomationScheduler {
 
       for await (const event of adapter.runTurn({
         turnKey: `automation:${automation.id}:${run.id}`,
-        engine: automation.engine,
+        engine: agent.engine,
         cwd,
+        workspaceMountPaths: mounts.map((mount) => mount.path),
         prompt: automation.prompt,
         systemContext,
-        ...resolveTurnModel(
-          automation.engine,
-          automation.model ?? engineCli?.defaultModel ?? null,
-          automation.reasoning,
-          engineCli?.defaultReasoning
-        ),
+        ...currentAgentTurnModel(this.deps, agent),
         executableOverride: engineCli?.executableOverride,
         extraArgs,
         env: extraEnv,
-        permissionMode: defaultAgentPermission(automation.engine, engineCli?.autoApprove ?? true),
+        permissionMode: currentAgentPermission(this.deps, agent),
         signal: controller.signal
       })) {
         if (event.type === 'permission_request' || event.type === 'ask_user_request') {

@@ -1,9 +1,7 @@
-import type { Automation, EngineKind } from '@cowoo/shared'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Automation } from '@cowoo/shared'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EngineLabel } from '@/components/agents/EngineLabel'
-import { ModelSelect } from '@/components/agents/ModelSelect'
-import { modelReasoningControl } from '@/components/agents/model-reasoning'
+import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,14 +20,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useAutomationsStore } from '@/state/automations-store'
-import { useEngineSettingsStore } from '@/state/engine-settings-store'
-import { useWorkspaceStore } from '@/state/workspace-store'
-import {
-  DEFAULT_MODEL,
-  NO_PROJECT,
-  initialAutomationForm,
-  type AutomationFormState
-} from './automation-form-state'
+import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
+import { initialAutomationForm, type AutomationFormState } from './automation-form-state'
 import { AutomationScheduleField } from './AutomationScheduleField'
 
 interface AutomationEditorDialogProps {
@@ -42,13 +34,6 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
   const { t } = useTranslation()
   const projects = useWorkspaceStore((s) => s.projects)
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId)
-  const engines = useEngineSettingsStore((s) => s.engines)
-  const settings = useEngineSettingsStore((s) => s.engineSettings)
-  const enabledEngines = useMemo(
-    () => engines.filter((probe) => probe.available && settings[probe.engine]?.enabled),
-    [engines, settings]
-  )
-  const modelCatalogs = useEngineSettingsStore((s) => s.modelCatalogs)
   const createAutomation = useAutomationsStore((s) => s.createAutomation)
   const updateAutomation = useAutomationsStore((s) => s.updateAutomation)
 
@@ -64,30 +49,30 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
     if (open) setForm(initialAutomationForm(editing, activeProjectId))
   }, [open, editing, activeProjectId])
 
-  const engine = form.chosenEngine
-    ? enabledEngines.find((probe) => probe.engine === form.chosenEngine)?.engine
-    : enabledEngines[0]?.engine
-  const catalog = engine ? modelCatalogs[engine] : undefined
-  const effectiveCatalog = useMemo(
-    () =>
-      catalog && engine
-        ? { ...catalog, defaultModel: settings[engine]?.defaultModel ?? catalog.defaultModel }
-        : catalog,
-    [catalog, engine, settings]
-  )
+  const agents = useWorkspaceStore((s) => s.agentsByProject[form.projectId] ?? EMPTY_AGENTS)
+  const loadProjectChildren = useWorkspaceStore((s) => s.loadProjectChildren)
+  const hasTarget =
+    projects.some((project) => project.id === form.projectId) &&
+    agents.some((agent) => agent.id === form.agentId)
+
+  useEffect(() => {
+    if (open && form.projectId) {
+      void loadProjectChildren(form.projectId).catch((error: unknown) => {
+        patchForm({ error: error instanceof Error ? error.message : String(error) })
+      })
+    }
+  }, [open, form.projectId, loadProjectChildren, patchForm])
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!engine) return
+    if (!hasTarget) return
     patchForm({ saving: true, error: '' })
     try {
       const payload = {
         name: form.name.trim(),
         prompt: form.prompt.trim(),
-        projectId: form.projectId === NO_PROJECT ? null : form.projectId,
-        engine,
-        model: form.model === DEFAULT_MODEL ? null : form.model,
-        reasoning: form.reasoning,
+        projectId: form.projectId,
+        agentId: form.agentId,
         schedule: String(new FormData(e.currentTarget).get('schedule') ?? '').trim()
       }
       if (editing) await updateAutomation(editing.id, payload)
@@ -134,78 +119,49 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
           </FormField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField label={t('automations.engineLabel', 'Engine')}>
+            <FormField label={t('automations.projectLabel', 'Workspace Project')}>
               <Select
-                value={engine ?? ''}
-                disabled={!enabledEngines.length}
-                onValueChange={(val) =>
-                  patchForm({
-                    chosenEngine: val as EngineKind,
-                    model: DEFAULT_MODEL,
-                    reasoning: null
-                  })
-                }
+                value={form.projectId}
+                onValueChange={(projectId) => patchForm({ projectId, agentId: '', error: '' })}
               >
-                <SelectTrigger className="w-full min-w-0 [&>span:first-child]:flex [&>span:first-child]:min-w-0 [&>span:first-child]:items-center">
-                  <SelectValue
-                    placeholder={
-                      enabledEngines.length
-                        ? t('automations.chooseEngine')
-                        : t('agent.noEnabledEngine')
-                    }
-                  />
+                <SelectTrigger>
+                  <SelectValue placeholder={t('automations.chooseProject', 'Select a project')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {enabledEngines.map(({ engine: kind }) => (
-                    <SelectItem key={kind} value={kind}>
-                      <EngineLabel engine={kind} />
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </FormField>
-
-            <FormField label={t('automations.modelLabel', 'Model')}>
-              <ModelSelect
-                value={engine && form.model !== DEFAULT_MODEL ? form.model : null}
-                catalog={effectiveCatalog}
-                reasoning={modelReasoningControl(
-                  engine,
-                  form.model === DEFAULT_MODEL ? null : form.model,
-                  effectiveCatalog,
-                  form.reasoning,
-                  [engine ? settings[engine]?.defaultReasoning : undefined],
-                  (nextReasoning) => patchForm({ reasoning: nextReasoning })
-                )}
-                disabled={!engine}
-                onChange={(value) =>
-                  patchForm({
-                    ...(engine ? { chosenEngine: engine } : {}),
-                    model: value ?? DEFAULT_MODEL,
-                    reasoning: null
-                  })
-                }
-              />
+            <FormField label={t('automations.agentLabel', 'Agent')}>
+              <Select
+                value={hasTarget ? form.agentId : ''}
+                disabled={!agents.length}
+                onValueChange={(agentId) => patchForm({ agentId })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t('automations.chooseAgent', 'Select an agent')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id} textValue={agent.name}>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <AgentAvatar
+                          agent={agent}
+                          size="sm"
+                          className="size-5 shrink-0 text-[10px]"
+                        />
+                        <span className="truncate">{agent.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </FormField>
           </div>
-
-          <FormField label={t('automations.projectLabel', 'Workspace Project')}>
-            <Select value={form.projectId} onValueChange={(id) => patchForm({ projectId: id })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_PROJECT}>
-                  {t('automations.noProject', 'No project (Cowoo home)')}
-                </SelectItem>
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
 
           <AutomationScheduleField
             key={editing?.id ?? 'new'}
@@ -220,7 +176,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
             </Button>
             <Button
               type="submit"
-              disabled={form.saving || !engine || !form.name.trim() || !form.prompt.trim()}
+              disabled={form.saving || !hasTarget || !form.name.trim() || !form.prompt.trim()}
             >
               {editing ? t('common.save', 'Save') : t('automations.createButton', 'Create')}
             </Button>

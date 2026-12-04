@@ -647,10 +647,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "เอเจนต์",
+    "chooseProject": "เลือกโปรเจกต์",
+    "chooseAgent": "เลือกเอเจนต์",
     "scheduleLabel": "กำหนดเวลา",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "สร้าง",
@@ -670,8 +670,7 @@
     "day": "วัน",
     "localTime": "เวลาท้องถิ่น",
     "hour": "ชั่วโมง",
-    "minute": "นาที",
-    "chooseEngine": "เลือกเอนจินที่เปิดใช้งาน"
+    "minute": "นาที"
   },
   "permissions": {
     "title": "สิทธิ์",

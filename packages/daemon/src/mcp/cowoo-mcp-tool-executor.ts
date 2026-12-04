@@ -163,7 +163,7 @@ export function executeCowooMcpTool(
 
   try {
     if (isAutomationMcpTool(toolName)) {
-      return executeAutomationMcpTool(deps, caller, callerAgent, toolName, rawArgs)
+      return executeAutomationMcpTool(deps, caller, toolName, rawArgs)
     }
     switch (toolName) {
       case COWOO_MCP_TOOL_NAMES.setThreadTitle: {

@@ -1,24 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import { CowooDatabase } from '../db/cowoo-database.js'
+import { ProjectRepository } from '../db/project-repository.js'
+import { resolveCowooPaths } from '../paths/cowoo-paths.js'
 import { AutomationStore } from './automation-store.js'
 
 describe('AutomationStore', () => {
   it('supports CRUD, due queries, and run lifecycle', () => {
     const db = new CowooDatabase(':memory:')
     try {
-      const store = new AutomationStore(db.db)
+      const repository = new ProjectRepository(db.db, resolveCowooPaths())
+      db.db.exec(`
+        INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at)
+        VALUES ('project', 'Demo', '[]', 'local', 1, 1), ('other', 'Another project', '[]', 'local', 1, 1);
+        INSERT INTO agents (id, scope, project_id, name, engine, transport, created_at, updated_at)
+        VALUES ('agent', 'project', 'project', 'Agent', 'codex', 'codex-app-server', 1, 1);
+      `)
+      const store = new AutomationStore(db.db, repository)
       const base = new Date(2026, 11, 3, 9, 0, 0).getTime()
 
-      const created = store.create(
-        {
-          name: 'Daily Summary',
-          prompt: 'Summarize recent commits',
-          engine: 'codex',
-          model: 'gpt-5.4',
-          schedule: '*/15 * * * *'
-        },
-        base
-      )
+      const input = {
+        name: 'Daily Summary',
+        prompt: 'Summarize recent commits',
+        projectId: 'project',
+        agentId: 'agent',
+        schedule: '*/15 * * * *'
+      }
+      expect(() => store.create({ ...input, projectId: 'other' }, base)).toThrow('active member')
+      const created = store.create(input, base)
+      expect(created.agentId).toBe('agent')
+      expect(() => store.update(created.id, { projectId: 'other' }, base)).toThrow('active member')
 
       expect(created.enabled).toBe(true)
       expect(created.nextRunAt).toBe(new Date(2026, 11, 3, 9, 15, 0).getTime())

@@ -1,6 +1,4 @@
 import { z } from 'zod'
-import { TurnReasoningSchema } from './turn-reasoning-schema.js'
-import { EngineKindSchema } from './agent-schema.js'
 
 export const AutomationRunStatusSchema = z.enum(['running', 'done', 'error'])
 export type AutomationRunStatus = z.infer<typeof AutomationRunStatusSchema>
@@ -11,11 +9,9 @@ export type AutomationCreator = z.infer<typeof AutomationCreatorSchema>
 export const AutomationSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1).nullable(),
+  agentId: z.string().min(1).nullable(),
   name: z.string().min(1).max(120),
   prompt: z.string().min(1),
-  engine: EngineKindSchema,
-  model: z.string().nullable(),
-  reasoning: TurnReasoningSchema.nullish(),
   schedule: z.string().min(1).max(100),
   enabled: z.boolean(),
   lastRunAt: z.number().int().nullable(),
@@ -39,27 +35,27 @@ export const AutomationRunSchema = z.object({
 })
 export type AutomationRun = z.infer<typeof AutomationRunSchema>
 
-export const CreateAutomationInputSchema = z.object({
-  projectId: z.string().min(1).nullable().optional(),
-  name: z.string().trim().min(1).max(120),
-  prompt: z.string().trim().min(1),
-  engine: EngineKindSchema,
-  model: z.string().trim().min(1).nullable().optional(),
-  reasoning: TurnReasoningSchema.nullish(),
-  schedule: z.string().trim().min(1).max(100),
-  enabled: z.boolean().optional(),
-  createdBy: AutomationCreatorSchema.optional()
-})
+export const CreateAutomationInputSchema = z
+  .object({
+    projectId: z.string().min(1),
+    agentId: z.string().min(1),
+    name: z.string().trim().min(1).max(120),
+    prompt: z.string().trim().min(1),
+    schedule: z.string().trim().min(1).max(100),
+    enabled: z.boolean().optional(),
+    createdBy: AutomationCreatorSchema.optional()
+  })
+  .strict()
 export type CreateAutomationInput = z.infer<typeof CreateAutomationInputSchema>
 
-export const UpdateAutomationInputSchema = z.object({
-  projectId: z.string().min(1).nullable().optional(),
-  name: z.string().trim().min(1).max(120).optional(),
-  prompt: z.string().trim().min(1).optional(),
-  engine: EngineKindSchema.optional(),
-  model: z.string().trim().min(1).nullable().optional(),
-  reasoning: TurnReasoningSchema.nullish(),
-  schedule: z.string().trim().min(1).max(100).optional(),
-  enabled: z.boolean().optional()
-})
+export const UpdateAutomationInputSchema = z
+  .object({
+    projectId: z.string().min(1).optional(),
+    agentId: z.string().min(1).optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+    prompt: z.string().trim().min(1).optional(),
+    schedule: z.string().trim().min(1).max(100).optional(),
+    enabled: z.boolean().optional()
+  })
+  .strict()
 export type UpdateAutomationInput = z.infer<typeof UpdateAutomationInputSchema>

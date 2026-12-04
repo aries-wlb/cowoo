@@ -647,10 +647,10 @@
     "namePlaceholder": "每日 PR 與測試摘要",
     "promptLabel": "任務指令",
     "promptPlaceholder": "用自然語言描述每次定時觸發時 Agent 需要執行的工作...",
-    "engineLabel": "引擎",
-    "modelLabel": "模型",
     "projectLabel": "關聯專案",
-    "noProject": "不關聯專案（Cowoo 主目錄）",
+    "agentLabel": "Agent",
+    "chooseProject": "請選擇專案",
+    "chooseAgent": "請選擇 Agent",
     "scheduleLabel": "執行時間",
     "scheduleHint": "格式：分 時 日 月 週",
     "createButton": "建立",
@@ -670,8 +670,7 @@
     "day": "星期",
     "localTime": "本機時間",
     "hour": "小時",
-    "minute": "分鐘",
-    "chooseEngine": "請選擇已啟用的引擎"
+    "minute": "分鐘"
   },
   "permissions": {
     "title": "權限",

@@ -6,11 +6,9 @@ import type {
   AutomationRun,
   AutomationRunStatus,
   CreateAutomationInput,
-  EngineKind,
   UpdateAutomationInput
 } from '@cowoo/shared'
-import { readStoredReasoning, validateTurnReasoning } from '../engines/turn-reasoning.js'
-import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import type { ProjectRepository } from '../db/project-repository.js'
 import { computeNextCronRun, parseCronSchedule } from './cron-schedule.js'
 
 interface AutomationRow {
@@ -18,9 +16,7 @@ interface AutomationRow {
   readonly project_id: string | null
   readonly name: string
   readonly prompt: string
-  readonly engine: EngineKind
-  readonly model: string | null
-  readonly reasoning_json: string | null
+  readonly agent_id: string | null
   readonly schedule: string
   readonly enabled: number
   readonly last_run_at: number | null
@@ -48,9 +44,7 @@ function rowToAutomation(row: AutomationRow): Automation {
     projectId: row.project_id,
     name: row.name,
     prompt: row.prompt,
-    engine: row.engine,
-    model: row.model,
-    reasoning: readStoredReasoning(row.reasoning_json),
+    agentId: row.agent_id,
     schedule: row.schedule,
     enabled: Boolean(row.enabled),
     lastRunAt: row.last_run_at,
@@ -78,7 +72,7 @@ function rowToRun(row: AutomationRunRow): AutomationRun {
 export class AutomationStore {
   constructor(
     private readonly db: DatabaseSync,
-    private readonly engineSettingsStore?: EngineSettingsStore
+    private readonly repository: Pick<ProjectRepository, 'listProjects' | 'listProjectAgents'>
   ) {
     this.reconcileOrphanedRuns()
   }
@@ -119,36 +113,35 @@ export class AutomationStore {
     return row ? rowToAutomation(row) : null
   }
 
+  resolveTarget(projectId: string | null, agentId: string | null) {
+    const project = this.repository.listProjects().find((item) => item.id === projectId)
+    if (!project || !agentId) throw new Error('Select an active project and a project agent.')
+    const teammates = this.repository.listProjectAgents(project.id)
+    const agent = teammates.find((item) => item.id === agentId)
+    if (!agent) throw new Error('The selected agent must be an active member of the project.')
+    return { project, agent }
+  }
+
   create(input: CreateAutomationInput, now: number = Date.now()): Automation {
+    this.resolveTarget(input.projectId, input.agentId)
     parseCronSchedule(input.schedule)
     const id = randomUUID()
     const enabled = input.enabled ?? true
     const nextRunAt = enabled ? computeNextCronRun(input.schedule, now) : null
-    const projectId = input.projectId ?? null
-    const model = input.model ?? null
-    if (input.reasoning) {
-      validateTurnReasoning(
-        input.engine,
-        model ?? this.engineSettingsStore?.get(input.engine).defaultModel ?? null,
-        input.reasoning
-      )
-    }
     const createdBy = input.createdBy ?? 'user'
 
     this.db
       .prepare(
         `INSERT INTO automations
-          (id, project_id, name, prompt, engine, model, reasoning_json, schedule, enabled, next_run_at, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (id, project_id, agent_id, name, prompt, schedule, enabled, next_run_at, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
-        projectId,
+        input.projectId,
+        input.agentId,
         input.name,
         input.prompt,
-        input.engine,
-        model,
-        input.reasoning ? JSON.stringify(input.reasoning) : null,
         input.schedule,
         enabled ? 1 : 0,
         nextRunAt,
@@ -164,25 +157,15 @@ export class AutomationStore {
     const existing = this.get(id)
     if (!existing) return null
 
-    const nextEngine = patch.engine ?? existing.engine
-    const nextModel = patch.model !== undefined ? patch.model : existing.model
-    const nextReasoning =
-      patch.reasoning === undefined &&
-      nextEngine === existing.engine &&
-      nextModel === existing.model
-        ? existing.reasoning
-        : patch.reasoning
-    if (patch.reasoning) {
-      validateTurnReasoning(
-        nextEngine,
-        nextModel ?? this.engineSettingsStore?.get(nextEngine).defaultModel ?? null,
-        patch.reasoning
-      )
+    const projectId = patch.projectId ?? existing.projectId
+    const agentId = patch.agentId ?? existing.agentId
+    const nextEnabled = patch.enabled ?? existing.enabled
+    if (nextEnabled || patch.projectId !== undefined || patch.agentId !== undefined) {
+      this.resolveTarget(projectId, agentId)
     }
 
     const nextSchedule = patch.schedule ?? existing.schedule
     parseCronSchedule(nextSchedule)
-    const nextEnabled = patch.enabled ?? existing.enabled
     const scheduleOrEnableChanged =
       patch.schedule !== undefined || patch.enabled !== undefined || existing.nextRunAt === null
     const nextRunAt = nextEnabled
@@ -194,16 +177,14 @@ export class AutomationStore {
     this.db
       .prepare(
         `UPDATE automations
-         SET project_id = ?, name = ?, prompt = ?, engine = ?, model = ?, reasoning_json = ?, schedule = ?, enabled = ?, next_run_at = ?, updated_at = ?
+         SET project_id = ?, agent_id = ?, name = ?, prompt = ?, schedule = ?, enabled = ?, next_run_at = ?, updated_at = ?
          WHERE id = ?`
       )
       .run(
-        patch.projectId !== undefined ? patch.projectId : existing.projectId,
+        projectId,
+        agentId,
         patch.name ?? existing.name,
         patch.prompt ?? existing.prompt,
-        nextEngine,
-        nextModel,
-        nextReasoning ? JSON.stringify(nextReasoning) : null,
         nextSchedule,
         nextEnabled ? 1 : 0,
         nextRunAt,

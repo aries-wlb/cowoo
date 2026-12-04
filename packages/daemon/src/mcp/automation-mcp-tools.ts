@@ -1,9 +1,7 @@
 import {
-  EngineKindSchema,
-  type Agent,
-  type Automation,
-  type CreateAutomationInput,
-  type UpdateAutomationInput
+  CreateAutomationInputSchema,
+  UpdateAutomationInputSchema,
+  type Automation
 } from '@cowoo/shared'
 import { z } from 'zod'
 import type { AutomationStore } from '../automations/automation-store.js'
@@ -33,8 +31,7 @@ export const AUTOMATION_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
   },
   {
     name: AUTOMATION_MCP_TOOL_NAMES.createAutomation,
-    description:
-      'Create a scheduled automation task with natural-language instructions, cron schedule, engine, and optional model.',
+    description: 'Create a scheduled automation task for a specified agent in the active project.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -48,21 +45,16 @@ export const AUTOMATION_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
           description:
             'Standard 5-field cron expression (e.g. "0 9 * * *", "*/30 * * * *", "0 9 * * 1-5") or macro (@hourly, @daily, @weekly).'
         },
-        engine: {
+        agent_id: {
           type: 'string',
-          description:
-            'Optional engine id (e.g. "claude", "codex", "antigravity"). Defaults to your own engine.'
-        },
-        model: {
-          type: 'string',
-          description: 'Optional model id override. Omit to use the engine default.'
+          description: 'ID of the active project agent assigned to run the task.'
         },
         enabled: {
           type: 'boolean',
           description: 'Whether the automation starts enabled (default true).'
         }
       },
-      required: ['name', 'prompt', 'schedule']
+      required: ['name', 'prompt', 'schedule', 'agent_id']
     }
   },
   {
@@ -75,8 +67,10 @@ export const AUTOMATION_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
         name: { type: 'string' },
         prompt: { type: 'string' },
         schedule: { type: 'string' },
-        engine: { type: 'string' },
-        model: { type: ['string', 'null'] },
+        agent_id: {
+          type: 'string',
+          description: 'ID of the replacement agent in the active project.'
+        },
         enabled: { type: 'boolean' }
       },
       required: ['id']
@@ -96,22 +90,16 @@ export const AUTOMATION_MCP_TOOLS: readonly CowooMcpToolDefinition[] = [
 ]
 
 const ListSchema = z.object({ all_projects: z.boolean().optional() })
-const CreateSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  prompt: z.string().trim().min(1),
-  schedule: z.string().trim().min(1).max(100),
-  engine: EngineKindSchema.optional(),
-  model: z.string().trim().min(1).nullable().optional(),
-  enabled: z.boolean().optional()
+const CreateSchema = CreateAutomationInputSchema.omit({
+  projectId: true,
+  agentId: true,
+  createdBy: true
+}).extend({
+  agent_id: CreateAutomationInputSchema.shape.agentId
 })
-const UpdateSchema = z.object({
+const UpdateSchema = UpdateAutomationInputSchema.omit({ projectId: true, agentId: true }).extend({
   id: z.string().min(1),
-  name: z.string().trim().min(1).max(120).optional(),
-  prompt: z.string().trim().min(1).optional(),
-  schedule: z.string().trim().min(1).max(100).optional(),
-  engine: EngineKindSchema.optional(),
-  model: z.string().trim().min(1).nullable().optional(),
-  enabled: z.boolean().optional()
+  agent_id: UpdateAutomationInputSchema.shape.agentId
 })
 const DeleteSchema = z.object({ id: z.string().min(1) })
 
@@ -128,7 +116,6 @@ export function executeAutomationMcpTool(
     readonly onAutomationDeleted?: (automationId: string) => void
   },
   caller: { readonly projectId: string },
-  callerAgent: Agent,
   toolName: string,
   rawArgs: unknown
 ): {
@@ -160,17 +147,13 @@ export function executeAutomationMcpTool(
           isError: true
         }
       }
-      const input: CreateAutomationInput = {
+      const { agent_id, ...fields } = parsed.data
+      const created = store.create({
+        ...fields,
         projectId: caller.projectId,
-        name: parsed.data.name,
-        prompt: parsed.data.prompt,
-        schedule: parsed.data.schedule,
-        engine: parsed.data.engine ?? callerAgent.engine,
-        model: parsed.data.model !== undefined ? parsed.data.model : callerAgent.model,
-        enabled: parsed.data.enabled ?? true,
+        agentId: agent_id,
         createdBy: 'agent'
-      }
-      const created = store.create(input)
+      })
       deps.onAutomationUpdated?.(created)
       return { content: [{ type: 'text', text: JSON.stringify(created, null, 2) }] }
     }
@@ -182,15 +165,12 @@ export function executeAutomationMcpTool(
           isError: true
         }
       }
-      const patch: UpdateAutomationInput = {
-        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-        ...(parsed.data.prompt !== undefined ? { prompt: parsed.data.prompt } : {}),
-        ...(parsed.data.schedule !== undefined ? { schedule: parsed.data.schedule } : {}),
-        ...(parsed.data.engine !== undefined ? { engine: parsed.data.engine } : {}),
-        ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
-        ...(parsed.data.enabled !== undefined ? { enabled: parsed.data.enabled } : {})
-      }
-      const updated = store.update(parsed.data.id, patch)
+      const { id, agent_id, ...fields } = parsed.data
+      const existing = store.get(id)
+      const updated =
+        existing?.projectId === caller.projectId
+          ? store.update(id, { ...fields, agentId: agent_id })
+          : null
       if (!updated) {
         return {
           content: [{ type: 'text', text: `Automation not found: ${parsed.data.id}` }],

@@ -18,7 +18,7 @@ afterEach(() => {
   }
 })
 
-it('registers independent custom engines for agents and automations', async () => {
+it('registers custom engines and requires an agent assignment for automations', async () => {
   const home = mkdtempSync(join(tmpdir(), 'cowoo-custom-engines-'))
   tempDirs.push(home)
   const daemon = await startDaemonServer({ cowooHome: home })
@@ -94,17 +94,28 @@ it('registers independent custom engines for agents and automations', async () =
       name: 'Worker',
       engine: 'custom:First CLI'
     })
-    expect(await agent.json()).toMatchObject({
-      agent: { engine: 'custom:First CLI', transport: 'acp' }
-    })
-    const automation = await post('/api/automations', {
+    const { agent: worker } = await agent.json()
+    expect(worker).toMatchObject({ engine: 'custom:First CLI', transport: 'acp' })
+    const task = {
       name: 'Review',
       prompt: 'Review',
       schedule: '0 9 * * *',
-      enabled: false,
-      engine: 'custom:Second CLI'
+      enabled: false
+    }
+    expect((await post('/api/automations', { ...task, projectId: id })).status).toBe(400)
+    expect(
+      (await post('/api/automations', { ...task, projectId: id, engine: 'custom:Second CLI' }))
+        .status
+    ).toBe(400)
+    const automation = await post('/api/automations', {
+      ...task,
+      projectId: id,
+      agentId: worker.id
     })
-    expect(await automation.json()).toMatchObject({ automation: { engine: 'custom:Second CLI' } })
+    expect(automation.status).toBe(201)
+    expect(await automation.json()).toMatchObject({
+      automation: { projectId: id, agentId: worker.id }
+    })
   } finally {
     await daemon.close()
   }

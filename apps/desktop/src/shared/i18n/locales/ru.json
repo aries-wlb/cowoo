@@ -655,10 +655,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "Агент",
+    "chooseProject": "Выберите проект",
+    "chooseAgent": "Выберите агента",
     "scheduleLabel": "Расписание",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "Создать",
@@ -678,8 +678,7 @@
     "day": "День",
     "localTime": "Местное время",
     "hour": "Час",
-    "minute": "Минута",
-    "chooseEngine": "Выберите включённый движок"
+    "minute": "Минута"
   },
   "permissions": {
     "title": "Разрешения",

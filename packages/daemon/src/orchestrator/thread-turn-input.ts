@@ -35,7 +35,10 @@ export interface ThreadTurnRequest {
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
 }
-export function currentAgentPermission(deps: ThreadTurnRunnerDeps, agent: Agent) {
+export function currentAgentPermission(
+  deps: Pick<ThreadTurnRunnerDeps, 'engineSettingsStore'>,
+  agent: Agent
+) {
   return (
     agent.permissionMode ??
     defaultAgentPermission(
@@ -44,8 +47,8 @@ export function currentAgentPermission(deps: ThreadTurnRunnerDeps, agent: Agent)
     )
   )
 }
-function currentAgentTurnModel(
-  deps: ThreadTurnRunnerDeps,
+export function currentAgentTurnModel(
+  deps: Pick<ThreadTurnRunnerDeps, 'engineSettingsStore'>,
   agent: Agent,
   reasoning?: TurnReasoning
 ) {

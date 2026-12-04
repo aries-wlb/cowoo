@@ -12,13 +12,13 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EngineLabel } from '@/components/agents/EngineLabel'
 import { formatMessageTimestamp } from '@/components/thread/message-timestamp'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EMPTY_AUTOMATION_RUNS, useAutomationsStore } from '@/state/automations-store'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { AutomationRunsPanel } from './AutomationRunsPanel'
 
 interface AutomationCardProps {
@@ -42,6 +42,9 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
   const loadRuns = useAutomationsStore((s) => s.loadRuns)
 
   const isRunning = automation.lastRunStatus === 'running'
+  const roster = useWorkspaceStore((s) => s.agentsByProject[project?.id ?? ''])
+  const agent = roster?.find((member) => member.id === automation.agentId)
+  const missingTarget = !project || !automation.agentId || (roster !== undefined && !agent)
 
   const toggleRuns = () => {
     const next = !expanded
@@ -60,10 +63,11 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
                 <Clock className="mr-1 size-3" />
                 {automation.schedule}
               </Badge>
-              <Badge variant="neutral" className="text-[11px]">
-                <EngineLabel engine={automation.engine} />
-                {automation.model ? ` · ${automation.model}` : ''}
-              </Badge>
+              {(agent || missingTarget) && (
+                <Badge variant="neutral" className="text-[11px]">
+                  {agent?.name ?? t('automations.chooseAgent', 'Select an agent')}
+                </Badge>
+              )}
               {project && (
                 <Badge variant="outline" className="text-[11px] text-muted-foreground">
                   <Folder className="mr-1 size-3" />
@@ -89,7 +93,7 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  disabled={busy || isRunning}
+                  disabled={busy || isRunning || missingTarget}
                   aria-label={t('automations.runNow', 'Run now')}
                   onClick={async () => {
                     setBusy(true)
@@ -151,6 +155,7 @@ export function AutomationCard({ automation, project, onEdit }: AutomationCardPr
 
             <Switch
               checked={automation.enabled}
+              disabled={missingTarget && !automation.enabled}
               onCheckedChange={(checked) =>
                 void updateAutomation(automation.id, { enabled: checked })
               }

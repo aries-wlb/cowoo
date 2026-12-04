@@ -647,10 +647,10 @@
     "namePlaceholder": "Daily PR & test summary",
     "promptLabel": "Instructions",
     "promptPlaceholder": "Describe what the agent should check or execute on each run...",
-    "engineLabel": "Engine",
-    "modelLabel": "Model",
     "projectLabel": "Workspace Project",
-    "noProject": "No project (Cowoo home)",
+    "agentLabel": "에이전트",
+    "chooseProject": "프로젝트 선택",
+    "chooseAgent": "에이전트 선택",
     "scheduleLabel": "실행 일정",
     "scheduleHint": "Format: minute hour day month weekday",
     "createButton": "만들기",
@@ -670,8 +670,7 @@
     "day": "요일",
     "localTime": "현지 시간",
     "hour": "시",
-    "minute": "분",
-    "chooseEngine": "활성화된 엔진 선택"
+    "minute": "분"
   },
   "permissions": {
     "title": "권한",

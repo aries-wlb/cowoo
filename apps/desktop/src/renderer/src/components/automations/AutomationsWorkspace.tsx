@@ -26,6 +26,16 @@ export function AutomationsWorkspace() {
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
 
+  useEffect(() => {
+    const { agentsByProject, loadProjectChildren } = useWorkspaceStore.getState()
+    const projectIds = new Set(automations.map((automation) => automation.projectId))
+    for (const id of projectIds) {
+      if (id && projectsById.has(id) && !agentsByProject[id]) {
+        void loadProjectChildren(id).catch(console.error)
+      }
+    }
+  }, [automations, projectsById])
+
   const openCreate = () => {
     setEditing(null)
     setEditorOpen(true)

@@ -70,7 +70,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const externalSessionSettingsStore = new ExternalSessionSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
-  const automationStore = new AutomationStore(database.db, engineSettingsStore)
+  const automationStore = new AutomationStore(database.db, repository)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
 
@@ -89,7 +89,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const browserBridge = new BrowserCommandBridge(broadcast)
   const automationScheduler = new AutomationScheduler({
     store: automationStore,
-    repository,
+    memoryStore,
     paths,
     engineSettingsStore,
     broadcast
