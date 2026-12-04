@@ -43,6 +43,8 @@ export interface AgentRow {
 
 export interface ThreadRow {
   last_completed_at?: number | null
+  latest_text_message?: string | null
+  participant_agent_ids?: string | null
   direct_agent_id: string | null
   id: string
   project_id: string
@@ -112,6 +114,16 @@ export function rowToThread(row: ThreadRow): Thread {
     worktrees: JSON.parse(row.worktrees_json) as Thread['worktrees'],
     pinned: row.pinned === 1,
     ...(row.last_completed_at != null && { lastCompletedAt: row.last_completed_at }),
+    ...(row.participant_agent_ids && {
+      activity: {
+        ...(row.latest_text_message && {
+          latestTextMessage: JSON.parse(row.latest_text_message) as NonNullable<
+            Thread['activity']
+          >['latestTextMessage']
+        }),
+        participantAgentIds: JSON.parse(row.participant_agent_ids) as string[]
+      }
+    }),
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at

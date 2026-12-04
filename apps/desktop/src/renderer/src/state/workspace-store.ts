@@ -10,6 +10,7 @@ import { create } from 'zustand'
 import { createThreadActions } from './workspace-thread-actions'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useEngineSettingsStore } from './engine-settings-store'
+import { seedThreadActivity } from './thread-activity-store'
 import { useThreadMessagesStore } from './thread-messages-store'
 import { patchThreadStatusInRecord, upsertById } from './workspace-store-helpers'
 
@@ -72,6 +73,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
       daemonFetch<{ agents: Agent[] }>(daemon, `/api/projects/${projectId}/agents`),
       daemonFetch<{ threads: Thread[] }>(daemon, `/api/projects/${projectId}/threads`)
     ])
+    seedThreadActivity(threadsRes.threads)
     set((state) => ({
       agentsByProject: { ...state.agentsByProject, [projectId]: agentsRes.agents },
       threadsByProject: { ...state.threadsByProject, [projectId]: threadsRes.threads }
@@ -185,6 +187,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
   },
 
   upsertThread(thread) {
+    if (thread.activity) seedThreadActivity([thread])
     set((state) => {
       const existing = state.threadsByProject[thread.projectId]
       return existing

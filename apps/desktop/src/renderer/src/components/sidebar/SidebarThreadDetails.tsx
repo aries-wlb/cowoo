@@ -1,0 +1,52 @@
+import type { Agent } from '@cowoo/shared'
+import { useThreadActivityStore } from '@/state/thread-activity-store'
+import { AgentAvatar } from './AgentAvatar'
+
+const MAX_VISIBLE_AVATARS = 4
+
+export function SidebarThreadDetails({
+  threadId,
+  agentsById
+}: {
+  threadId: string
+  agentsById: ReadonlyMap<string, Agent>
+}) {
+  const activity = useThreadActivityStore((state) => state[threadId])
+  const latestText = activity?.latestTextMessage?.text
+  const participants =
+    activity?.participantAgentIds.flatMap((id) => {
+      const agent = agentsById.get(id)
+      return agent ? [agent] : []
+    }) ?? []
+  if (!latestText && !participants.length) return null
+
+  const names = participants.map((agent) => agent.name).join(', ')
+  const hiddenCount = participants.length - MAX_VISIBLE_AVATARS
+  return (
+    <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-normal text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate leading-4">{latestText}</span>
+      {participants.length > 0 && (
+        <span
+          role="img"
+          aria-label={names}
+          title={names}
+          className="flex shrink-0 items-center -space-x-1"
+        >
+          {participants.slice(0, MAX_VISIBLE_AVATARS).map((agent) => (
+            <AgentAvatar
+              key={agent.id}
+              agent={agent}
+              size="sm"
+              className="size-4 text-[8px] ring-1 ring-sidebar"
+            />
+          ))}
+          {hiddenCount > 0 && (
+            <span className="relative grid h-4 min-w-4 place-items-center rounded-full bg-muted px-0.5 text-[9px] font-medium tabular-nums ring-1 ring-sidebar">
+              +{hiddenCount}
+            </span>
+          )}
+        </span>
+      )}
+    </span>
+  )
+}

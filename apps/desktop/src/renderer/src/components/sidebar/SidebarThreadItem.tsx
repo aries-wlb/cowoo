@@ -1,4 +1,4 @@
-import type { Thread } from '@cowoo/shared'
+import type { Agent, Thread } from '@cowoo/shared'
 import { Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { ContextMenu } from 'radix-ui'
 import { memo, useRef, useState } from 'react'
@@ -17,6 +17,7 @@ import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { beginSessionPointerDrag } from '@/state/session-drag-data'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
+import { SidebarThreadDetails } from './SidebarThreadDetails'
 import { useThreadRowStatus } from './use-thread-row-status'
 
 const menuItem =
@@ -24,9 +25,11 @@ const menuItem =
 
 export const SidebarThreadItem = memo(function SidebarThreadItem({
   thread,
+  agentsById,
   active
 }: {
   thread: Thread
+  agentsById: ReadonlyMap<string, Agent>
   active: boolean
 }) {
   const { t } = useTranslation()
@@ -82,7 +85,7 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
               store().selectThread(thread.projectId, thread.id)
             }}
             className={cn(
-              'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
+              'flex min-h-8 w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition',
               active
                 ? 'bg-brand-soft font-semibold text-brand-text'
                 : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground'
@@ -92,13 +95,16 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
               strokeWidth={2.5}
               aria-hidden="true"
               className={cn(
-                'size-3.5 shrink-0',
+                'mt-0.5 size-3.5 shrink-0',
                 running && 'motion-safe:animate-spin',
                 highlight ? 'text-brand-text' : 'opacity-75'
               )}
             />
             {iconLabel && <span className="sr-only">{iconLabel}</span>}
-            <span className="truncate">{thread.title}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate">{thread.title}</span>
+              <SidebarThreadDetails threadId={thread.id} agentsById={agentsById} />
+            </span>
           </button>
         </ContextMenu.Trigger>
         <ContextMenu.Portal>

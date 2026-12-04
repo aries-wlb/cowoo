@@ -3,6 +3,7 @@ import type { StateCreator } from 'zustand'
 import { composerDraftKey, writeComposerDraft } from './composer-drafts'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useExternalSessionsStore } from './external-sessions-store'
+import { removeThreadActivity, seedThreadActivity } from './thread-activity-store'
 import { useUiShellStore } from './ui-shell-store'
 import type { WorkspaceState } from './workspace-state'
 
@@ -90,6 +91,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
         body: JSON.stringify({ sourceMessageId })
       }
     )
+    seedThreadActivity([thread])
     set((state) => {
       const list = state.threadsByProject[thread.projectId] ?? []
       const exists = list.some((item) => item.id === thread.id)
@@ -115,6 +117,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
   },
 
   removeThread(projectId, threadId) {
+    removeThreadActivity(threadId)
     writeComposerDraft(composerDraftKey(projectId, threadId), '')
     useUiShellStore.getState().closeTool(`changes/${threadId}`)
     set((state) => {

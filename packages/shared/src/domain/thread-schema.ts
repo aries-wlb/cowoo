@@ -12,6 +12,20 @@ export const WorktreeRefSchema = z.object({
 })
 export type WorktreeRef = z.infer<typeof WorktreeRefSchema>
 
+export const THREAD_PREVIEW_LENGTH = 320
+
+export const ThreadActivitySchema = z.object({
+  latestTextMessage: z
+    .object({
+      id: z.string().min(1),
+      createdAt: z.number().int(),
+      text: z.string()
+    })
+    .optional(),
+  participantAgentIds: z.array(z.string().min(1))
+})
+export type ThreadActivity = z.infer<typeof ThreadActivitySchema>
+
 export const ThreadSchema = z.object({
   id: z.string().min(1),
   projectId: z.string().min(1),
@@ -22,6 +36,7 @@ export const ThreadSchema = z.object({
   worktrees: z.array(WorktreeRefSchema),
   status: ThreadStatusSchema,
   lastCompletedAt: z.number().int().optional(),
+  activity: ThreadActivitySchema.optional(),
   createdAt: z.number().int(),
   updatedAt: z.number().int()
 })

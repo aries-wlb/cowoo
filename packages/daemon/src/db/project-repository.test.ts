@@ -120,6 +120,43 @@ describe('ProjectRepository', () => {
     }
   })
 
+  it('lists the latest conversational text and distinct participating agents for task threads', () => {
+    const db = new CowooDatabase(':memory:')
+    try {
+      const repo = new ProjectRepository(db.db, resolveCowooPaths())
+      db.db.exec(
+        "INSERT INTO projects (id, name, repos_json, default_workspace_mode, created_at, updated_at) VALUES ('p', 'Demo', '[]', 'local', 1, 1)"
+      )
+      const task = repo.createThread({ projectId: 'p' })
+      const other = repo.createThread({ projectId: 'p' })
+      const insert = db.db.prepare(`INSERT INTO messages
+        (id, thread_id, sender_type, sender_agent_id, target_agent_id, content, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      insert.run('request', task.id, 'user', null, 'builder', 'Start here', 'done', 1)
+      insert.run('reply', task.id, 'agent', 'builder', null, 'Latest reply', 'done', 2)
+      insert.run('blank', task.id, 'agent', 'reviewer', null, '\n\t ', 'streaming', 3)
+      insert.run('system', task.id, 'system', null, null, 'System notice', 'done', 4)
+      insert.run('error', task.id, 'agent', 'reviewer', null, 'Tool failed', 'error', 5)
+      insert.run('other', other.id, 'user', null, 'tester', 'Another task', 'done', 6)
+
+      expect(repo.listProjectThreads('p').find((thread) => thread.id === task.id)).toMatchObject({
+        activity: {
+          latestTextMessage: { id: 'reply', createdAt: 2, text: 'Latest reply' },
+          participantAgentIds: ['builder', 'reviewer']
+        }
+      })
+      const longMessage = '界'.repeat(400)
+      db.db
+        .prepare("UPDATE messages SET content = ?, status = 'done' WHERE id = 'blank'")
+        .run(longMessage)
+      const updated = repo.listProjectThreads('p').find((thread) => thread.id === task.id)
+      expect(updated?.activity?.latestTextMessage?.text).toBe('界'.repeat(320))
+      expect(repo.getThreadById(task.id)?.activity).toBeUndefined()
+    } finally {
+      db.close()
+    }
+  })
+
   it('persists pin order and cascades deletion only to the selected task history', () => {
     const db = new CowooDatabase(':memory:')
     try {

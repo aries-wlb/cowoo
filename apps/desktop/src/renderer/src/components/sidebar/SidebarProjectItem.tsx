@@ -32,6 +32,10 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   const hasActiveExternal = useExternalSessionsStore((s) => s.activeExternalSession !== null)
   const projectThreads = useWorkspaceStore((s) => s.threadsByProject[project.id] ?? EMPTY_THREADS)
   const projectAgents = useWorkspaceStore((s) => s.agentsByProject[project.id] ?? EMPTY_AGENTS)
+  const agentsById = useMemo(
+    () => new Map(projectAgents.map((agent) => [agent.id, agent])),
+    [projectAgents]
+  )
   const toggleProject = useWorkspaceStore((s) => s.toggleProject)
   const createThread = useWorkspaceStore((s) => s.createThread)
   const openEditProject = useUiShellStore((s) => s.openEditProject)
@@ -147,6 +151,7 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
                   <SidebarThreadItem
                     key={thread.id}
                     thread={thread}
+                    agentsById={agentsById}
                     active={isChatView && !hasActiveExternal && thread.id === activeThreadId}
                   />
                 ))}
