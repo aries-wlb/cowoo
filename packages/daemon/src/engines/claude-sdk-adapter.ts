@@ -11,6 +11,8 @@ import {
   createClaudeNormalizerState,
   normalizeClaudeSdkMessage
 } from './claude-event-normalizer.js'
+import { mapClaudeRateLimitEvent } from './quota/claude-quota-fetcher.js'
+import type { EngineQuotaService } from './quota/engine-quota-service.js'
 export {
   createClaudeNormalizerState,
   normalizeClaudeSdkMessage
@@ -33,7 +35,10 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
   private readonly pendingInteractions = new InteractionWaiterMap()
   private cachedExecutable: { path: string; version?: string } | undefined
 
-  constructor(private readonly log?: DaemonLogWriter) {}
+  constructor(
+    private readonly log?: DaemonLogWriter,
+    private readonly quotaService?: EngineQuotaService
+  ) {}
 
   private async resolveClaudeExecutable(overridePath?: string) {
     const trimmed = overridePath?.trim()
@@ -196,6 +201,11 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         sdkStream = query({ prompt, options })
 
         for await (const sdkMsg of sdkStream) {
+          const rawMsg = sdkMsg as Record<string, unknown>
+          if (rawMsg['type'] === 'rate_limit_event') {
+            const patch = mapClaudeRateLimitEvent(rawMsg)
+            if (patch) this.quotaService?.recordLiveQuota('claude', patch)
+          }
           for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
             if (evt.type === 'session_init') {
               if (

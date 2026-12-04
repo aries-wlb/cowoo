@@ -2,6 +2,7 @@ import {
   CreateCustomEngineSchema,
   EngineKindSchema,
   EngineOrderInputSchema,
+  EngineQuotaRefreshInputSchema,
   InspectPathsInputSchema,
   UpdateEngineCliSettingsInputSchema,
   UpdateProjectInputSchema
@@ -10,6 +11,7 @@ import type { Hono } from 'hono'
 import type { ProjectRepository } from '../db/project-repository.js'
 import { probeInstalledEngines } from '../engines/engine-cli-probe.js'
 import { loadAllEngineModelCatalogs } from '../engines/engine-model-catalog.js'
+import type { EngineQuotaService } from '../engines/quota/engine-quota-service.js'
 import { UnsupportedReasoningError } from '../engines/turn-reasoning.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { inspectRepoPaths } from '../workspace/workspace-provisioner.js'
@@ -18,7 +20,8 @@ import { readJsonBody } from './daemon-route-helpers.js'
 export function registerProjectAndSettingsRoutes(
   app: Hono,
   repository: ProjectRepository,
-  engineSettingsStore: EngineSettingsStore
+  engineSettingsStore: EngineSettingsStore,
+  engineQuotaService?: EngineQuotaService
 ): () => ReturnType<typeof probeInstalledEngines> {
   type Probes = Awaited<ReturnType<typeof probeInstalledEngines>>
   const ordered = (list: Probes) => {
@@ -116,6 +119,7 @@ export function registerProjectAndSettingsRoutes(
     if (input.data.order.some((id) => !active.has(id)) || input.data.order.length !== active.size)
       return c.json({ error: 'Order must contain all enabled and installed engines' }, 400)
     engineSettingsStore.reorder(input.data.order)
+    engineQuotaService?.onSettingsChanged()
     return c.json({ engines: ordered(list) })
   })
 
@@ -139,6 +143,12 @@ export function registerProjectAndSettingsRoutes(
         ? refreshProbes()
         : probes)
       if (previous.enabled !== updated.enabled) engineSettingsStore.reorder(activeOrder(engines))
+      if (
+        previous.enabled !== updated.enabled ||
+        previous.executableOverride !== updated.executableOverride
+      ) {
+        engineQuotaService?.onSettingsChanged()
+      }
       return c.json({ settings: engineSettingsStore.getAll(), engines: ordered(engines) })
     } catch (error) {
       if (error instanceof UnsupportedReasoningError) return c.json({ error: error.message }, 400)
@@ -149,6 +159,35 @@ export function registerProjectAndSettingsRoutes(
   app.post('/api/engines/refresh', async (c) => {
     const engines = await refreshProbes()
     return c.json({ settings: engineSettingsStore.getAll(), engines })
+  })
+
+  app.get('/api/engines/quota', (c) => {
+    return c.json({ quotas: engineQuotaService?.getSnapshots() ?? [] })
+  })
+
+  app.post('/api/engines/quota/refresh', async (c) => {
+    const rawBody = await c.req.text()
+    let parsedBody: unknown = {}
+    if (rawBody.trim()) {
+      try {
+        parsedBody = JSON.parse(rawBody)
+      } catch {
+        return c.json({ error: 'Invalid JSON body' }, 400)
+      }
+    }
+    const parsed = EngineQuotaRefreshInputSchema.safeParse(parsedBody)
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten() }, 400)
+    }
+    if (!engineQuotaService) {
+      return c.json({ quotas: [] })
+    }
+    if (parsed.data.engine) {
+      await engineQuotaService.refreshEngine(parsed.data.engine, { manual: true })
+      return c.json({ quotas: engineQuotaService.getSnapshots() })
+    }
+    const quotas = await engineQuotaService.refreshAll({ manual: true })
+    return c.json({ quotas })
   })
 
   return async () => ordered(await (probes ?? refreshProbes()))

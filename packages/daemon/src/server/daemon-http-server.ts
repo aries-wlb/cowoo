@@ -12,6 +12,7 @@ import { AutomationStore } from '../automations/automation-store.js'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { ProjectRepository } from '../db/project-repository.js'
 import { BrowserCommandBridge } from '../mcp/browser-command-bridge.js'
+import { EngineQuotaService } from '../engines/quota/engine-quota-service.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
@@ -112,6 +113,12 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     externalSessionSettingsStore
   )
   const sessionLiveWatcher = new SessionLiveWatcher(sessionIndexService, broadcast, options.log)
+  const engineQuotaService = new EngineQuotaService({
+    engineSettingsStore,
+    broadcast,
+    hasActiveClients: () => clients.size > 0
+  })
+  engineQuotaService.start()
 
   const turnRunner = new ThreadTurnRunner({
     db: database.db,
@@ -119,6 +126,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     repository,
     memoryStore,
     engineSettingsStore,
+    engineQuotaService,
     browserStore,
     sessionContextService,
     onNativeSessionRecorded: (nativeSessionId) => {
@@ -179,7 +187,12 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   })
 
   registerProjectLifecycleRoutes(app, database.db, repository, turnRunner, options.log)
-  const getEngineProbes = registerProjectAndSettingsRoutes(app, repository, engineSettingsStore)
+  const getEngineProbes = registerProjectAndSettingsRoutes(
+    app,
+    repository,
+    engineSettingsStore,
+    engineQuotaService
+  )
   registerBrowserRoutes(app, browserStore, browserBridge)
   registerAutomationRoutes(app, {
     store: automationStore,
@@ -293,6 +306,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     paths,
     broadcast,
     async close(): Promise<void> {
+      engineQuotaService.stop()
       automationScheduler.stop()
       browserBridge.dispose()
       sessionLiveWatcher.closeAll()

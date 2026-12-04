@@ -8,6 +8,8 @@ import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { AsyncEventChannel } from './async-event-channel.js'
 import { normalizeCodexNotification, parseCodexTokenUsage } from './codex-event-normalizer.js'
 import { buildCodexLaunchArgs } from './codex-launch-args.js'
+import type { EngineQuotaService } from './quota/engine-quota-service.js'
+import { recordCodexLiveRateLimits } from './quota/codex-quota-fetcher.js'
 import type {
   AgentEngineAdapter,
   AgentTurnImageAttachment,
@@ -37,7 +39,10 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
     }
   >()
 
-  constructor(private readonly log?: DaemonLogWriter) {}
+  constructor(
+    private readonly log?: DaemonLogWriter,
+    private readonly quotaService?: EngineQuotaService
+  ) {}
 
   async steerTurn(
     turnKey: string,
@@ -100,6 +105,11 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
           resolveTurnFinished?.()
         },
         onNotification: (method, params) => {
+          if (method === 'account/rateLimits/updated' && this.quotaService) {
+            recordCodexLiveRateLimits(params, (eng, patch) =>
+              this.quotaService?.recordLiveQuota(eng, patch)
+            )
+          }
           if (
             !parentThreadId ||
             (params as { threadId?: string } | null)?.threadId !== parentThreadId
