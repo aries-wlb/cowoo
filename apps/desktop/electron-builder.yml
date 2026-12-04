@@ -9,6 +9,11 @@ files:
   - out/**/*
   - resources/icons/cowoo.ico
   - resources/icons/linux/512x512.png
+extraResources:
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../NOTICE
+    to: NOTICE
 afterPack: scripts/after-pack.mjs
 publish:
   - provider: generic

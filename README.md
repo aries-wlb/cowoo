@@ -42,3 +42,9 @@ pnpm dev:desktop
 ```
 
 For development setup, checks, and pull requests, see the [contribution guide](CONTRIBUTING.md).
+
+## License
+
+Cowoo is released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright information.
+
+Official releases are available from [cowoo.dev](https://cowoo.dev/). Please identify modified builds as unofficial and use the Cowoo name to credit the original project. Section 6 of the license describes the permitted use of project names and marks.

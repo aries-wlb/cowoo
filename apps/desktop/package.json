@@ -3,6 +3,7 @@
   "version": "0.9.5",
   "private": true,
   "description": "A local multi-agents collaborative development environment for AI-native developers.",
+  "license": "Apache-2.0",
   "author": "Cowoo",
   "type": "module",
   "main": "./out/main/index.js",

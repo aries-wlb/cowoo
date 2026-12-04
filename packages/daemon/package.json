@@ -2,6 +2,7 @@
   "name": "@cowoo/daemon",
   "version": "0.9.5",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {

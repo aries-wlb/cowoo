@@ -54,3 +54,5 @@ Use `pnpm test path/to/file.test.ts` to run a single test file. Use `pnpm build`
 Push your branch to your fork and open a pull request against Cowoo’s `main` branch. Explain what changed, why it matters, and how you verified it. Link the relevant issue and include a screenshot or short recording when it helps reviewers understand a visible change. Mention any checks you could not run.
 
 Write commit messages and repository documentation in English. Use Conventional Commits for subjects, for example `fix(desktop): preserve drafts when switching threads`.
+
+Cowoo's [Apache License 2.0](LICENSE) applies to contributions submitted for inclusion under Section 5 of the license.
