@@ -12,9 +12,26 @@ it('reuses the preview slot and preserves pinned files and tool panels', () => {
   state = openToolTab(state, { ...b, pinned: true })
   state = openToolTab(state, a)
   state = openToolTab(state, { ...b, line: 3 })
-  expect(state.toolTabs).toEqual([{ ...b, pinned: true, line: 3 }, changes, a])
+  expect(state.toolTabs).toEqual([{ ...b, pinned: true, line: 3, lineRequest: 1 }, changes, a])
   expect(state.activeToolTab).toBe(toolTabId(b))
   expect(closeToolTab(state, toolTabId(a)).activeToolTab).toBe(toolTabId(b))
+})
+
+it('replays a link to the same line and keeps the existing file draft', () => {
+  const link = {
+    kind: 'file',
+    projectId: 'project',
+    threadId: 'thread',
+    path: 'a.ts',
+    line: 42
+  } as const
+  const first = openToolTab(
+    { toolTabs: [], activeToolTab: 'home' },
+    { ...link, pinned: true, dirty: true }
+  )
+  const next = openToolTab(first, link)
+  expect(next.toolTabs).toEqual([{ ...link, pinned: true, dirty: true, lineRequest: 2 }])
+  expect(next.activeToolTab).toBe(toolTabId(link))
 })
 
 it('supports multiple concurrent browser tabs alongside files', () => {

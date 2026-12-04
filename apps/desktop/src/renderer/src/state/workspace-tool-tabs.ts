@@ -4,6 +4,7 @@ export type WorkspaceFileTab = {
   threadId: string | null
   path: string
   line?: number
+  lineRequest?: number
   workspacePath?: string | null
   dirty?: boolean
   pinned?: true
@@ -36,6 +37,10 @@ export interface WorkspaceTabs {
 export function openToolTab(state: WorkspaceTabs, tab: WorkspaceToolTab): WorkspaceTabs {
   const id = toolTabId(tab)
   const existing = state.toolTabs.find((item) => toolTabId(item) === id)
+  if (tab.kind === 'file' && tab.line != null) {
+    const previousRequest = existing?.kind === 'file' ? existing.lineRequest : undefined
+    tab = { ...tab, lineRequest: (previousRequest ?? 0) + 1 }
+  }
   if (existing) {
     const next = existing.kind === 'file' && tab.kind === 'file' ? { ...existing, ...tab } : tab
     return {

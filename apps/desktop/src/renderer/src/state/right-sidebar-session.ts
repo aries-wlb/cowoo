@@ -60,7 +60,7 @@ export function saveRightSidebar(
   storage.setItem(
     storageKey,
     JSON.stringify({ rightSidebarOpen, activeToolTab, toolTabs }, (key, value) =>
-      key === 'dirty' ? undefined : value
+      key === 'dirty' || key === 'lineRequest' ? undefined : value
     )
   )
 }

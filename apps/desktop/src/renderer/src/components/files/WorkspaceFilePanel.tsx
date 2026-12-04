@@ -69,7 +69,10 @@ function FileDocument({
 }) {
   const { t } = useTranslation()
   const markdown = /\.(?:md|markdown|mdown)$/i.test(file.path)
-  const [preview, setPreview] = useState(markdown)
+  const [preview, setPreview] = useState(markdown && tab.line == null)
+  useEffect(() => {
+    if (tab.line != null) setPreview(false)
+  }, [tab.line, tab.lineRequest])
   const [rendered, setRendered] = useState(file.content)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -172,7 +175,12 @@ function FileDocument({
           />
         ) : (
           <Suspense fallback={null}>
-            <FileCodePreview file={file} line={tab.line} session={session} />
+            <FileCodePreview
+              file={file}
+              line={tab.line}
+              lineRequest={tab.lineRequest}
+              session={session}
+            />
           </Suspense>
         )}
       </div>

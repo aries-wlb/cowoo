@@ -1,10 +1,10 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
 import { LanguageDescription } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { githubLight, githubDark } from '@uiw/codemirror-theme-github'
-import { EditorView, keymap, lineNumbers } from '@codemirror/view'
+import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view'
 import { useEffect, useRef, type RefObject } from 'react'
 import type { FilePreview } from '@cowoo/shared'
 
@@ -12,7 +12,20 @@ const editorTheme = EditorView.theme({
   '&': { height: '100%', fontSize: 'var(--code-size)' },
   '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--code-font)', lineHeight: '1.6' },
   '.cm-lineNumbers .cm-gutterElement': { opacity: '0.78' },
-  '.cm-content': { padding: '8px 0', cursor: 'text', userSelect: 'text' }
+  '.cm-content': { padding: '8px 0', cursor: 'text', userSelect: 'text' },
+  '.cm-linked-line': { backgroundColor: 'color-mix(in oklch, var(--brand) 24%, transparent)' }
+})
+
+const setLinkedLine = StateEffect.define<number | null>()
+const linkedLine = Decoration.line({ class: 'cm-linked-line' })
+const linkedLineHighlight = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(highlight, transaction) {
+    const effect = transaction.effects.find((item) => item.is(setLinkedLine))
+    if (!effect) return highlight.map(transaction.changes)
+    return effect.value == null ? Decoration.none : Decoration.set(linkedLine.range(effect.value))
+  },
+  provide: (field) => EditorView.decorations.from(field)
 })
 
 export interface FileEditorSession {
@@ -24,10 +37,12 @@ export interface FileEditorSession {
 export default function FileCodePreview({
   file,
   line,
+  lineRequest,
   session
 }: {
   file: FilePreview
   line?: number
+  lineRequest?: number
   session: RefObject<FileEditorSession>
 }) {
   const parent = useRef<HTMLDivElement>(null)
@@ -71,6 +86,7 @@ export default function FileCodePreview({
         }),
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': file.path }),
         lineNumbers(),
+        linkedLineHighlight,
         editorTheme,
         language.of([]),
         colors.of(highlighting())
@@ -107,12 +123,17 @@ export default function FileCodePreview({
   }, [file, session])
   useEffect(() => {
     const view = editor.current
-    if (!view || !line) return
+    if (!view || line == null) return
     const position = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))).from
     view.dispatch({
       selection: { anchor: position },
-      effects: EditorView.scrollIntoView(position, { y: 'center' })
+      effects: [EditorView.scrollIntoView(position, { y: 'center' }), setLinkedLine.of(position)]
     })
-  }, [file, line])
+    const timeout = window.setTimeout(
+      () => view.dispatch({ effects: setLinkedLine.of(null) }),
+      1000
+    )
+    return () => window.clearTimeout(timeout)
+  }, [file, line, lineRequest])
   return <div className="h-full min-w-0" ref={parent} />
 }
