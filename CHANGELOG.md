@@ -2,6 +2,44 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.9.4] - 2026-12-04
+
+Changes since `v0.9.3`:
+
+### Features
+
+- **desktop:** offer optional usage statistics during onboarding (3bce3f1)
+- capture and export local daemon diagnostics (7a6612a)
+- add opt-in Aptabase usage statistics (daaa48a)
+- confirm lead setup after project creation (461ba26)
+- **desktop:** highlight lines opened from file links (92b5ed3)
+- **desktop:** show link destinations in Markdown previews (dee0e4a)
+- show recent activity in task thread rows (49bdd2c)
+- add live read-only external sessions and session references (61fc55f)
+
+### Bug Fixes
+
+- **daemon:** match session paths below symlinked directories (bbc6515)
+- **desktop:** use compact link tooltips in chat and previews (b274710)
+- **daemon:** guide agents to store repository-relative memory paths (a6c0d95)
+- **desktop:** select the effective composer permission mode (daac55d)
+- name worktree branches after the current task (0f2aa3b)
+- **desktop:** sync composer mention query with live caret and document (36357f7)
+- **daemon:** pass workspace mount paths to Claude SDK (dd2e068)
+- protect drafts and active turns during workspace changes (7b0d0f3)
+- align file browser paths with the agent working directory (e36a60e)
+- **desktop:** show reasoning level next to the model name (aefb727)
+- **desktop:** open settings on appearance by default (fe43acc)
+- improve external session settings and scan feedback (c85b44c)
+
+### Refactors
+
+- decouple top-level external sessions, use lobehub logos, and align chat UI (ee88996)
+
+### Other Changes
+
+- Merge remote-tracking branch 'origin/main' (099487d)
+
 ## [v0.9.3] - 2026-12-04
 
 Changes since `v0.9.2`:
