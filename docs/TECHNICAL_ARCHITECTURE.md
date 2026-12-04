@@ -160,6 +160,8 @@ Thread listings include the latest completed agent reply time. Task thread listi
 
 Assistant replies persist ordered text and tool steps. Adjacent text chunks from the same engine message form one step, and the latest text step supplies the visible reply. Earlier text is available alongside tool calls in the collapsed execution trace. Existing messages without text steps retain their stored body.
 
+Thread turns and the file browser use the same mount layout. Local threads, including direct chats, use `projects/{project_id}/workspace-0` as their working directory. Worktree threads use `threads/{thread_id}/workspace`, including before any repositories are provisioned. The daemon ensures the configured project symlinks are present before a local turn. A running turn keeps its workspace root. The conversation can add worktrees in place when it already uses the thread workspace root. A path copied from the file browser, such as `./frontend/src/app.ts`, resolves from the conversation's working directory even when the workspace has one mount.
+
 Authenticated `GET /api/projects/:projectId/files/tree` and `/files/preview` accept a `path` and optional `threadId`. The tree starts at project mounts or thread worktrees and follows linked directories on expansion, checking canonical ancestors for cycles. Saves require the canonical target to belong to a mount. Preview reads a single regular UTF-8 file (up to 2 MiB), including explicitly opened external paths. The renderer receives the absolute path preserving the requested workspace alias, a nullable workspace-relative tree selection, and a SHA-256 revision. Authenticated `GET /files/image` returns image bytes up to 16 MiB for file tabs and local Markdown images. Preview metadata identifies images and unsupported files. Authenticated `PUT /files/preview` saves edited UTF-8 content using a same-directory atomic rename and checks the supplied revision to detect conflicting edits.
 
 Authenticated `GET /api/projects/:projectId/files/mentions` searches mounted repository or worktree paths and local skill catalogs. Selected file, folder, and skill references retain their kind and encoded full path in the message and draft. The composer and timeline display short names. Engine adapters expand references to paths, and Codex also receives UTF-8 text ranges and explicit `skill` inputs. Agent mentions continue to determine the single recipient. The picker groups agents, skills, folders, and files in that order. An empty query lists direct repository children. A search descends into the workspace and returns up to 20 folders and 20 files separately. The daemon shares skill discovery with `GET /api/settings/skills`, which lists user skills alone or includes mounted project or worktree roots for an optional `projectId` and `threadId`. Each root contributes only direct children of `.agents/skills`, `.claude/skills`, and `.codex/skills` containing `SKILL.md`. Canonical file paths deduplicate symlinked installations. YAML frontmatter supplies the display name and description. Missing names fall back to the directory name.
@@ -213,7 +215,7 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 
 ### 4.1 `~/.cowoo/` Directory Layout
 
-`workspace/` (code symlinks) and `agents/` (agent memories) are strictly separated as sibling directories:
+`workspace-0/` (code symlinks) and `agents/` (agent memories) are strictly separated as sibling directories:
 
 ```text
 ~/.cowoo/
@@ -227,7 +229,7 @@ Task threads start unnamed. Cowoo instructs the first addressed agent to summari
 │           └── {topic}.md                 # On-demand topic notes via MCP
 ├── projects/
 │   └── {project_id}/
-│       ├── workspace/                     # Project mount root (Local mode & /learn)
+│       ├── workspace-0/                   # Project mount root (Local mode & /learn)
 │       │   ├── shop-fe -> /path/to/fe     # Directory symlink
 │       │   └── shop-be -> /path/to/be     # Directory symlink
 │       └── agents/                        # Project Agents (e.g. @FE, @BE, @QA)

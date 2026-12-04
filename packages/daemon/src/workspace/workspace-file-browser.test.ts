@@ -98,3 +98,38 @@ it('browses linked directories by their workspace aliases and confines writes to
     await rm(temp, { recursive: true, force: true })
   }
 })
+
+it('uses configured mounts for files listed under a missing or stale workspace link', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'cowoo-file-mount-'))
+  try {
+    const root = join(temp, 'workspace-0')
+    const repo = join(temp, 'actual-repo')
+    const config = join(repo, '.codex', 'config.toml')
+    await mkdir(join(repo, '.codex'), { recursive: true })
+    await writeFile(config, 'enabled = true')
+    await writeFile(
+      join(repo, '.codex', 'diagram.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    )
+    const workspace = { root, mounts: [{ name: 'repo', path: repo }] }
+    const entries = await listWorkspaceDirectory(workspace, 'repo/.codex')
+    const entry = entries.find((item) => item.name === 'config.toml')!
+    const preview = await previewFile(workspace, entry.path)
+    expect(preview).toMatchObject({ workspacePath: entry.path, content: 'enabled = true' })
+    expect(await readPreviewImage(workspace, join(root, 'repo/.codex/diagram.svg'))).toMatchObject({
+      mime: 'image/svg+xml'
+    })
+    if (!('revision' in preview)) throw new Error('Expected text preview')
+    await mkdir(root)
+    await symlink(join(temp, 'missing-repo'), join(root, 'repo'), 'dir')
+    await saveFile(workspace, preview.path, {
+      revision: preview.revision,
+      content: 'enabled = false'
+    })
+    await expect(previewFile(workspace, entry.path)).resolves.toMatchObject({
+      content: 'enabled = false'
+    })
+  } finally {
+    await rm(temp, { recursive: true, force: true })
+  }
+})

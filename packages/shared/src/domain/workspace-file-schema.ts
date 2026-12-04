@@ -29,7 +29,7 @@ export type FileBrowserPreview = z.infer<typeof FileBrowserPreviewSchema>
 export type FileLocation = z.infer<typeof FileLocationSchema>
 export type FilePreview = z.infer<typeof FilePreviewSchema>
 
-export function displayWorkspacePath(path: string, singleMount: string | undefined) {
+export function displayWorkspacePath(path: string, singleMount?: string) {
   const relative =
     singleMount && path.startsWith(`${singleMount}/`) ? path.slice(singleMount.length + 1) : path
   return `./${relative}`

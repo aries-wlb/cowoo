@@ -13,7 +13,7 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { FileBrowserPreview, SaveFileInput, WorkspaceFileEntry } from '@cowoo/shared'
 import { fileWorkspace } from './thread-workspace.js'
 export { fileWorkspace }
@@ -71,16 +71,18 @@ export async function listWorkspaceDirectory(
 }
 
 function resolveFilePath(workspace: FileWorkspace, path: string) {
-  const absolute = path.startsWith(`~${sep}`) ? join(homedir(), path.slice(2)) : path
-  let target = resolve(workspace.root, absolute)
-  if (
-    !isAbsolute(absolute) &&
-    workspace.mounts.length === 1 &&
-    !workspace.mounts.some((m) => normalize(absolute).split(sep)[0] === m.name)
-  ) {
-    target = resolve(workspace.mounts[0]!.path, absolute)
-  }
-  return target
+  const input = path.startsWith(`~${sep}`) ? join(homedir(), path.slice(2)) : path
+  const requested = resolve(workspace.root, input)
+  const localPath = relative(workspace.root, requested)
+  const [alias, ...parts] = localPath.split(sep)
+  const mount = !isAbsolute(localPath) && workspace.mounts.find((item) => item.name === alias)
+  if (mount) return { requested, target: join(mount.path, ...parts) }
+
+  const target =
+    !isAbsolute(input) && workspace.mounts.length === 1
+      ? resolve(workspace.mounts[0]!.path, input)
+      : requested
+  return { requested: target, target }
 }
 
 async function readFileBytes(canonical: string, limit: number) {
@@ -128,7 +130,7 @@ const imageTypes: Record<string, string> = {
 }
 
 export async function readPreviewImage(workspace: FileWorkspace, path: string) {
-  const canonical = await realpath(resolveFilePath(workspace, path))
+  const canonical = await realpath(resolveFilePath(workspace, path).target)
   const mime = imageTypes[extname(canonical).toLowerCase()]
   if (!mime) throw new Error('Unsupported image')
   const { bytes } = await readFileBytes(canonical, 16 * 1024 * 1024)
@@ -139,8 +141,8 @@ export async function previewFile(
   workspace: FileWorkspace,
   path: string
 ): Promise<FileBrowserPreview> {
-  const requested = resolveFilePath(workspace, path)
-  const canonical = await realpath(requested)
+  const { requested, target } = resolveFilePath(workspace, path)
+  const canonical = await realpath(target)
   let logical: string | null = null
   for (const mount of workspace.mounts) {
     for (const base of [join(workspace.root, mount.name), mount.path]) {
@@ -169,7 +171,7 @@ export class FileEditConflict extends Error {}
 const savingFiles = new Set<string>()
 
 export async function saveFile(workspace: FileWorkspace, path: string, input: SaveFileInput) {
-  const target = await realpath(resolveFilePath(workspace, path))
+  const target = await realpath(resolveFilePath(workspace, path).target)
   if ((await workspacePath(workspace, target)) === null) throw new Error('File outside workspace')
   if (savingFiles.has(target)) throw new FileEditConflict('Another save is in progress')
   savingFiles.add(target)

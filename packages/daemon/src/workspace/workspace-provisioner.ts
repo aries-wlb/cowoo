@@ -2,6 +2,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  readlinkSync,
   readdirSync,
   statSync,
   symlinkSync,
@@ -59,28 +60,43 @@ export function hasProjectContent(repos: readonly ProjectRepo[]): boolean {
   })
 }
 
-export function provisionProjectWorkspace(
+export function ensureProjectWorkspace(
   paths: CowooPaths,
   projectId: string,
   repos: readonly ProjectRepo[]
 ): string {
   const workspaceRoot = projectWorkspaceDir(paths, projectId)
   mkdirSync(workspaceRoot, { recursive: true })
-  // Keep agents/ as a sibling directory outside workspace/ so repo search tools never scan memories.
-  mkdirSync(projectAgentsDir(paths, projectId), { recursive: true })
-
-  for (const entry of readdirSync(workspaceRoot)) {
-    const linkPath = join(workspaceRoot, entry)
-    if (lstatSync(linkPath).isSymbolicLink()) {
-      unlinkSync(linkPath)
-    }
-  }
 
   for (const repo of repos) {
     const linkPath = join(workspaceRoot, repo.name)
+    const info = lstatSync(linkPath, { throwIfNoEntry: false })
+    if (info) {
+      if (!info.isSymbolicLink())
+        throw new Error(`Workspace mount path already exists: ${linkPath}`)
+      if (resolve(workspaceRoot, readlinkSync(linkPath)) === repo.path) continue
+      unlinkSync(linkPath)
+    }
     symlinkSync(repo.path, linkPath, 'dir')
   }
+  return workspaceRoot
+}
 
+export function provisionProjectWorkspace(
+  paths: CowooPaths,
+  projectId: string,
+  repos: readonly ProjectRepo[]
+): string {
+  const workspaceRoot = ensureProjectWorkspace(paths, projectId, repos)
+  // Keep agents/ as a sibling directory outside workspace/ so repo search tools never scan memories.
+  mkdirSync(projectAgentsDir(paths, projectId), { recursive: true })
+
+  const mountNames = new Set(repos.map((repo) => repo.name))
+  for (const entry of readdirSync(workspaceRoot)) {
+    if (mountNames.has(entry)) continue
+    const linkPath = join(workspaceRoot, entry)
+    if (lstatSync(linkPath).isSymbolicLink()) unlinkSync(linkPath)
+  }
   return workspaceRoot
 }
 

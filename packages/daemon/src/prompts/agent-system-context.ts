@@ -24,11 +24,9 @@ export function buildAgentSystemContext(
   const memoryIndex = memoryStore.readMemoryIndex(agent).trim()
   const { cwd, mounts } = workspace
   const layout =
-    mounts.length === 1 && cwd === mounts[0]!.path
-      ? `The current directory is the linked folder ${JSON.stringify(mounts[0]!.name)}. Read project instructions and manifests relative to this directory.`
-      : mounts.length === 0
-        ? 'No directories are mounted in this workspace.'
-        : `Cowoo assembled this workspace from the following directories. Search each listed directory explicitly; tools may skip symlinks. Look for repository instructions and manifests inside each mount.\n${mounts.map((m) => `  ./${m.name}/ -> ${m.path}`).join('\n')}`
+    mounts.length === 0
+      ? 'No directories are mounted in this workspace.'
+      : `Cowoo assembled this workspace from the following directories. Search each listed directory explicitly; tools may skip symlinks. For Git operations, use git -C with the repository directory. Look for repository instructions and manifests inside each mount.\n${mounts.map((m) => `  ./${m.name}/ -> ${m.path}`).join('\n')}`
   const roster = formatProjectRoster(teammates)
 
   const sections = [

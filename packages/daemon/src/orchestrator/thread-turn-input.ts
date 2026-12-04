@@ -15,9 +15,9 @@ import type {
   AgentTurnImageAttachment,
   AgentTurnInput
 } from '../engines/engine-adapter-contract.js'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { fileWorkspace } from '../workspace/thread-workspace.js'
-import { provisionProjectWorkspace } from '../workspace/workspace-provisioner.js'
+import { ensureProjectWorkspace } from '../workspace/workspace-provisioner.js'
 import { appendTurnSystemNotes, buildAgentSystemContext } from '../prompts/agent-system-context.js'
 import type { ActiveTurnRecord } from './agent-turn-executor.js'
 import { loadAgentSessionHandle } from './thread-message-store.js'
@@ -115,16 +115,9 @@ export function buildThreadTurnInput(
   signal: AbortSignal
 ): AgentTurnInput {
   const { project, thread, teammates, agent } = params
-  const { root, mounts } = fileWorkspace(deps.paths, project, thread)
-  // In worktree mode, direct chats always run inside workspace-0 with symlinked repos (even for 1 repo).
-  const isWorktreeDirectChat =
-    project.defaultWorkspaceMode === 'worktree' && thread.workspaceMode === 'local'
-  if (isWorktreeDirectChat && project.repos.length > 0 && !existsSync(root)) {
-    provisionProjectWorkspace(deps.paths, project.id, project.repos)
-  }
-  const singleMount = !isWorktreeDirectChat && mounts.length === 1 ? mounts[0] : undefined
-  const cwd = singleMount?.path ?? root
-  if (!mounts.length || !singleMount) mkdirSync(root, { recursive: true })
+  const { root: cwd, mounts } = fileWorkspace(deps.paths, project, thread)
+  if (thread.workspaceMode === 'worktree') mkdirSync(cwd, { recursive: true })
+  else ensureProjectWorkspace(deps.paths, project.id, project.repos)
 
   const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
   const prompt = appendTurnSystemNotes(params.prompt, {
@@ -157,7 +150,6 @@ export function buildThreadTurnInput(
     engine: agent.engine,
     cwd,
     workspaceMountPaths: mounts.map((mount) => mount.path),
-    singleMountName: singleMount?.name,
     prompt,
     ...(params.images?.length ? { images: params.images } : {}),
     systemContext,

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +14,11 @@ import {
   insertMessageRow,
   saveAgentSessionHandle
 } from './thread-message-store.js'
+import {
+  fileWorkspace,
+  listWorkspaceDirectory,
+  previewFile
+} from '../workspace/workspace-file-browser.js'
 import { buildThreadTurnInput } from './thread-turn-input.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { CodexAppServerAdapter } from '../engines/codex-app-server-adapter.js'
@@ -171,7 +176,7 @@ describe('buildThreadTurnInput thread title prompt', () => {
   })
 })
 
-it('selects cwd and describes the current mounts as a project and its worktrees change', () => {
+it('resolves tree paths from the same cwd used by private chats and task threads', async () => {
   const { db, repository, project, agentA, deps } = setupHarness()
   try {
     const thread = repository.createThread({ projectId: project.id })
@@ -188,14 +193,36 @@ it('selects cwd and describes the current mounts as a project and its worktrees 
         },
         new AbortController().signal
       )
+    const expectSameFile = async (currentThread: typeof thread, mount: string, target: string) => {
+      const currentProject = repository.getProjectById(currentThread.projectId)!
+      const workspace = fileWorkspace(deps.paths, currentProject, currentThread)
+      const entry = (await listWorkspaceDirectory(workspace, mount)).find(
+        (item) => item.name === 'example.txt'
+      )
+      expect(entry?.path).toBe(`${mount}/example.txt`)
+      if (!entry) throw new Error('Expected the file to be listed')
+      expect(await previewFile(workspace, entry.path)).toMatchObject({
+        workspacePath: entry.path,
+        content: target
+      })
+      expect(realpathSync(join(build(currentThread).cwd, entry.path))).toBe(
+        realpathSync(join(target, 'example.txt'))
+      )
+    }
     const empty = build()
     expect(empty.systemContext).toContain('No directories are mounted')
     const first = mkdtempSync(join(deps.paths.rootDir, 'first-'))
     const second = mkdtempSync(join(deps.paths.rootDir, 'second-'))
     mkdirSync(join(first, '.git'), { recursive: true })
     mkdirSync(join(second, '.git'), { recursive: true })
-    repository.updateProject(project.id, { repoPaths: [first] })
-    expect(build().cwd).toBe(first)
+    writeFileSync(join(first, 'example.txt'), first)
+    writeFileSync(join(second, 'example.txt'), second)
+    const local = repository.updateProject(project.id, { repoPaths: [first] })!
+    const direct = repository.getOrCreateDirectThread(project.id, agentA.id)!
+    rmSync(empty.cwd, { recursive: true })
+    expect(build().cwd).toBe(empty.cwd)
+    await expectSameFile(thread, local.repos[0]!.name, first)
+    await expectSameFile(direct, local.repos[0]!.name, first)
     repository.updateProject(project.id, {
       repoPaths: [first, second],
       defaultWorkspaceMode: 'worktree'
@@ -203,26 +230,48 @@ it('selects cwd and describes the current mounts as a project and its worktrees 
     const multi = build()
     expect(multi.workspaceMountPaths).toEqual([first, second])
     expect(multi.cwd).toBe(empty.cwd)
-    for (const mount of repository.getProjectById(project.id)!.repos)
+    for (const mount of repository.getProjectById(project.id)!.repos) {
       expect(multi.systemContext).toContain(`./${mount.name}/ -> ${mount.path}`)
+      await expectSameFile(direct, mount.name, mount.path)
+    }
     const isolated = build({ ...thread, workspaceMode: 'worktree', worktrees: [] })
     expect(isolated.systemContext).not.toContain(first)
     expect(isolated.workspaceMountPaths).toEqual([])
     expect(isolated.cwd).not.toBe(multi.cwd)
     expect(existsSync(isolated.cwd)).toBe(true)
     const path = join(isolated.cwd, 'api')
+    mkdirSync(path)
+    writeFileSync(join(path, 'example.txt'), path)
+    const worktreeThread = {
+      ...thread,
+      workspaceMode: 'worktree' as const,
+      worktrees: [{ repoName: 'api', branch: 'feature', path }]
+    }
+    expect(build(worktreeThread)).toMatchObject({ cwd: isolated.cwd, workspaceMountPaths: [path] })
+    await expectSameFile(worktreeThread, 'api', path)
+    const uiWorktree = join(isolated.cwd, 'ui')
+    mkdirSync(uiWorktree)
+    writeFileSync(join(uiWorktree, 'example.txt'), uiWorktree)
+    const multiWorktree = {
+      ...worktreeThread,
+      worktrees: [
+        ...worktreeThread.worktrees,
+        { repoName: 'ui', branch: 'feature', path: uiWorktree }
+      ]
+    }
+    await expectSameFile(multiWorktree, 'api', path)
+    await expectSameFile(multiWorktree, 'ui', uiWorktree)
     expect(
-      build({
-        ...thread,
-        workspaceMode: 'worktree',
-        worktrees: [{ repoName: 'api', branch: 'feature', path }]
-      })
-    ).toMatchObject({ cwd: path, workspaceMountPaths: [path] })
+      await listWorkspaceDirectory(
+        fileWorkspace(deps.paths, repository.getProjectById(project.id)!, multiWorktree),
+        ''
+      )
+    ).toMatchObject([{ path: 'api' }, { path: 'ui' }])
     repository.updateProject(project.id, {
       repoPaths: [second],
       defaultWorkspaceMode: 'local'
     })
-    expect(build().cwd).toBe(second)
+    expect(build().cwd).toBe(empty.cwd)
   } finally {
     db.close()
   }

@@ -1,5 +1,4 @@
 import { displayWorkspacePath } from '@cowoo/shared'
-import { useSingleMountName } from '@/components/files/workspace-display-path'
 import { Check, Copy, X } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,8 +20,7 @@ export function FileAddressBar({
   const { t } = useTranslation()
   const same = useCurrentFileWorkspace(workspace)
   const relative = same && file.workspacePath
-  const mount = useSingleMountName(workspace)
-  const address = relative ? displayWorkspacePath(relative, mount) : file.path
+  const address = relative ? displayWorkspacePath(relative) : file.path
   const parts = relative ? address.split('/') : []
   const [directory, setDirectory] = useState<string | null>(null)
   const [copied, setCopied] = useState<'idle' | 'ok' | 'error'>('idle')
@@ -35,8 +33,7 @@ export function FileAddressBar({
       >
         {relative ? (
           parts.map((part, i) => {
-            const root = mount && relative.startsWith(`${mount}/`) ? mount : ''
-            const path = [root, ...parts.slice(1, i + 1)].filter(Boolean).join('/')
+            const path = parts.slice(1, i + 1).join('/')
             return (
               <Fragment key={path}>
                 {i > 0 && (
