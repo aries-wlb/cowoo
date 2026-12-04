@@ -64,7 +64,7 @@ export function ComposerEditor({
               maxHeight: '240px',
               overflow: 'auto'
             },
-            '.cm-content': { minHeight: '48px', padding: '2px 0' },
+            '.cm-content': { minHeight: '48px', padding: '2px 0', caretColor: 'currentColor' },
             '.cm-line': { padding: '0 4px' },
             '.cm-placeholder': { color: 'var(--muted-foreground)' }
           })

@@ -85,7 +85,7 @@ export function AutomationEditorDialog({ open, editing, onClose }: AutomationEdi
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" onInteractOutside={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle>
             {editing

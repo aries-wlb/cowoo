@@ -3,10 +3,18 @@ import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/s
 import { LanguageDescription } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { githubLight, githubDark } from '@uiw/codemirror-theme-github'
+import {
+  defaultSettingsGithubDark,
+  githubDarkInit,
+  githubLight
+} from '@uiw/codemirror-theme-github'
 import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view'
 import { useEffect, useRef, type RefObject } from 'react'
 import type { FilePreview } from '@cowoo/shared'
+
+const githubDark = githubDarkInit({
+  settings: { gutterBackground: defaultSettingsGithubDark.background }
+})
 
 const editorTheme = EditorView.theme({
   '&': { height: '100%', fontSize: 'var(--code-size)' },
