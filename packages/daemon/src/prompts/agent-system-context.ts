@@ -75,6 +75,7 @@ export function buildAgentSystemContext(
 
   sections.push(
     'Maintain your identity and memory during everyday work. When the user clarifies or changes your ongoing responsibilities, use update_identity with your full current identity and a matching roster summary. A single assignment alone does not establish permanent ownership.',
+    'Your working directory can change as the user switches threads and Cowoo gives you a different workspace. Keep absolute workspace, checkout, and repository paths out of durable memory, including examples and commands. Record repository-relative paths and name the repository when needed. Resolve those paths using the current workspace on each turn.',
     'When you verify a reusable project fact, convention, or decision, read the relevant note and use write_memory to merge it while preserving existing knowledge. Use list_memories and read_memory for your Cowoo notes. Cowoo supplies MEMORY.md as context and stores it outside the code workspace. Keep it a short index. Check the evidence for the status you record: local edits, an open PR, a merge, and a deployed release are different states. Keep transient findings in the thread or handoff. If a confirmed decision matters before release, record its pending status and source, then revise it when verified.'
   )
 

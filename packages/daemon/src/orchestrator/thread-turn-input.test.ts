@@ -110,6 +110,9 @@ describe('buildThreadTurnInput thread title prompt', () => {
       expect(turnA.prompt).toContain(userMsg.content)
       expect(turnA.prompt).toContain('set_thread_title')
       expect(turnA.prompt).toContain('also addresses "BE"')
+      expect(turnA.systemContext).toContain(
+        'Keep absolute workspace, checkout, and repository paths out of durable memory'
+      )
 
       const turnB = buildThreadTurnInput(
         deps,
@@ -170,6 +173,9 @@ describe('buildThreadTurnInput thread title prompt', () => {
       )
       expect(turn.prompt).toBe(userMsg.content)
       expect(turn.prompt).not.toContain('set_thread_title')
+      expect(turn.systemContext).toContain(
+        'Record repository-relative paths and name the repository when needed.'
+      )
     } finally {
       db.close()
     }

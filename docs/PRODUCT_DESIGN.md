@@ -96,7 +96,7 @@ Creating a specialized agent should require minimal ceremony—no hand-authoring
 
 ### 4.2 Incremental Evolution & Portability
 * **In-Flow Learning**: When corrected during normal work (e.g., *"Always use React Query instead of raw fetch"*), an agent can update its own memory via Cowoo MCP. The UI displays a subtle collapsible notice (`FE updated memory · api-client`) so users can inspect, edit, or revert changes.
-* **Everyday learning**: Agents maintain their identity when ongoing responsibilities become clear and merge verified, reusable knowledge into their own notes during regular turns. Notes distinguish confirmed decisions awaiting release from deployed behavior. An agent without an identity can ask the user to clarify ownership while continuing clear work.
+* **Everyday learning**: Agents maintain their identity when ongoing responsibilities become clear and merge verified, reusable knowledge into their own notes during regular turns. Notes use repository-relative paths so they remain valid when an agent switches thread workspaces. Notes distinguish confirmed decisions awaiting release from deployed behavior. An agent without an identity can ask the user to clarify ownership while continuing clear work.
 * **Re-Learning**: After major refactors, users can invoke `/learn <focus>` on any agent for an incremental refresh.
 * **Engine Portability**: Because Cowoo owns the memory store and disables engine-native auto-memory per subprocess, switching an agent's underlying engine (e.g., Claude Code to Codex) retains 100% of its learned project knowledge.
 
