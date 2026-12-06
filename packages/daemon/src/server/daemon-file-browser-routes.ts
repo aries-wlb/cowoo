@@ -14,6 +14,7 @@ import {
   listWorkspaceDirectory,
   previewFile
 } from '../workspace/workspace-file-browser.js'
+import { getWorkspaceFileBlame } from '../workspace/workspace-file-blame.js'
 
 export function registerFileBrowserRoutes(
   app: Hono,
@@ -100,6 +101,8 @@ export function registerFileBrowserRoutes(
         return c.json({ entries: await listWorkspaceDirectory(workspace, path) })
       if (c.req.param('operation') === 'preview' && path)
         return c.json(await previewFile(workspace, path))
+      if (c.req.param('operation') === 'blame' && path)
+        return c.json(await getWorkspaceFileBlame(workspace, path))
       return c.json({ error: 'Invalid file request' }, 400)
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT')

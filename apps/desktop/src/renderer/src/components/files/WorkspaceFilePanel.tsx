@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { FileMarkdown } from './FileMarkdown'
 import { Button } from '@/components/ui/button'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useGitReviewStore } from '@/state/git-review-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { toolTabId, type WorkspaceFileTab } from '@/state/workspace-tool-tabs'
@@ -101,6 +102,7 @@ function FileDocument({
   const [rendered, setRendered] = useState(file.content)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [savedRevision, setSavedRevision] = useState(file.revision)
   const busy = useRef(false)
   const dirty = useRef(false)
   const revision = useRef(file.revision)
@@ -132,7 +134,11 @@ function FileDocument({
         { method: 'PUT', body: JSON.stringify({ revision: revision.current, content }) }
       )
       revision.current = saved.revision
+      setSavedRevision(saved.revision)
       markDirty(session.current.text() !== content)
+      if (tab.threadId) {
+        void useGitReviewStore.getState().refreshStatus(tab.threadId, { force: true })
+      }
     } catch (cause) {
       setError(
         String(cause).includes('Daemon 409')
@@ -201,7 +207,10 @@ function FileDocument({
         ) : (
           <Suspense fallback={null}>
             <FileCodePreview
+              projectId={tab.projectId}
+              threadId={tab.threadId}
               file={file}
+              blameRevision={savedRevision}
               line={tab.line}
               lineRequest={tab.lineRequest}
               session={session}

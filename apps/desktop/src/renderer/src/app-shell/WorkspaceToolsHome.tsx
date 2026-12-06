@@ -14,6 +14,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EngineIcon } from '@/components/agents/EngineLabel'
 import { FLOATING_FILE_TREE_ID } from '@/components/files/FloatingFileTree'
+import { FLOATING_CHANGES_ID } from '@/components/git-review/FloatingGitChanges'
 import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -22,17 +23,24 @@ import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 
 interface WorkspaceToolsHomeProps {
   readonly fileTreeOpen: boolean
+  readonly changesOpen: boolean
   onOpenFiles(button: HTMLButtonElement): void
+  onOpenChanges(button: HTMLButtonElement): void
 }
 
-export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceToolsHomeProps) {
+export function WorkspaceToolsHome({
+  fileTreeOpen,
+  changesOpen,
+  onOpenFiles,
+  onOpenChanges
+}: WorkspaceToolsHomeProps) {
   const { t } = useTranslation()
   const projectId = useWorkspaceStore((s) => s.activeProjectId)
   const threadId = useWorkspaceStore((s) => s.activeThreadId)
   const agents = useWorkspaceStore((s) =>
     projectId ? (s.agentsByProject[projectId] ?? EMPTY_AGENTS) : EMPTY_AGENTS
   )
-  const { openTool, openBrowserTab, openCreateAgent, inspectAgent } = useUiShellStore.getState()
+  const { openBrowserTab, openCreateAgent, inspectAgent } = useUiShellStore.getState()
   const [urlInput, setUrlInput] = useState('')
   const [urlError, setUrlError] = useState(false)
   const actionClass =
@@ -91,9 +99,9 @@ export function WorkspaceToolsHome({ fileTreeOpen, onOpenFiles }: WorkspaceTools
           className={actionClass}
           variant="ghost"
           disabled={!threadId || !projectId}
-          onClick={() =>
-            projectId && threadId && openTool({ kind: 'changes', projectId, threadId })
-          }
+          aria-controls={FLOATING_CHANGES_ID}
+          aria-expanded={Boolean(threadId && projectId) && changesOpen}
+          onClick={(event) => onOpenChanges(event.currentTarget)}
         >
           <FileDiff />
           {t('diff.title')}

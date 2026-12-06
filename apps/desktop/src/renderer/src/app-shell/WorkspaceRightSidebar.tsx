@@ -1,6 +1,8 @@
 import { BrowserPanel } from '@/components/browser/BrowserPanel'
 import { FILE_TREE_PINNED_KEY, FloatingFileTree } from '@/components/files/FloatingFileTree'
 import { WorkspaceFilePanel } from '@/components/files/WorkspaceFilePanel'
+import { FloatingGitChanges } from '@/components/git-review/FloatingGitChanges'
+import { GitDiffTabPanel } from '@/components/git-review/GitDiffTabPanel'
 import { PanelRightClose, Plus } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { useRef, useState } from 'react'
@@ -27,8 +29,19 @@ export function WorkspaceRightSidebar() {
   const [fileTreeOpen, setFileTreeOpen] = useState<boolean | null>(() =>
     localStorage.getItem(FILE_TREE_PINNED_KEY) === 'true' ? true : null
   )
+  const changesOpen = useUiShellStore((s) => s.changesDrawerOpen)
+  const setChangesOpen = useUiShellStore((s) => s.setChangesDrawerOpen)
   const fileTreeOpener = useRef<HTMLButtonElement>(null)
+  const changesOpener = useRef<HTMLButtonElement>(null)
   const select = useUiShellStore((s) => s.selectToolTab)
+  const handleFileTreeChange = (next: boolean) => {
+    setFileTreeOpen(next)
+    if (next) setChangesOpen(false)
+  }
+  const handleChangesChange = (next: boolean) => {
+    setChangesOpen(next)
+    if (next) setFileTreeOpen(false)
+  }
   return (
     <aside
       id="workspace-right-sidebar"
@@ -66,10 +79,16 @@ export function WorkspaceRightSidebar() {
               <WorkspaceToolTabItem key={toolTabId(tab)} tab={tab} />
             ))}
           </Tabs.List>
+          <FloatingGitChanges
+            activeDiff={current?.kind === 'git-diff' ? current : undefined}
+            open={changesOpen}
+            onOpenChange={handleChangesChange}
+            opener={changesOpener}
+          />
           <FloatingFileTree
             file={current?.kind === 'file' ? current : undefined}
             open={fileTreeOpen}
-            onOpenChange={setFileTreeOpen}
+            onOpenChange={handleFileTreeChange}
             opener={fileTreeOpener}
           />
           <Button
@@ -88,9 +107,14 @@ export function WorkspaceRightSidebar() {
         <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto">
           <WorkspaceToolsHome
             fileTreeOpen={fileTreeOpen === true}
+            changesOpen={changesOpen === true}
             onOpenFiles={(button) => {
               fileTreeOpener.current = button
-              setFileTreeOpen(true)
+              handleFileTreeChange(true)
+            }}
+            onOpenChanges={(button) => {
+              changesOpener.current = button
+              handleChangesChange(true)
             }}
           />
         </Tabs.Content>
@@ -105,11 +129,15 @@ export function WorkspaceRightSidebar() {
             >
               {tab.kind === 'file' ? (
                 <WorkspaceFilePanel tab={tab} />
+              ) : tab.kind === 'git-diff' ? (
+                <GitDiffTabPanel tab={tab} active={open && active === id} />
               ) : tab.kind === 'browser' ? (
                 <BrowserPanel
                   tab={tab}
                   active={open && active === id}
-                  occluded={overlayOccluded || fileTreeOpen === true || isResizing}
+                  occluded={
+                    overlayOccluded || fileTreeOpen === true || changesOpen === true || isResizing
+                  }
                 />
               ) : (
                 <GitDiffDrawer
@@ -139,7 +167,7 @@ export function WorkspaceRightSidebar() {
                 (event.key === 'ArrowLeft' ? 16 : -16)
             )
           }}
-          className="titlebar-no-drag absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize focus-visible:bg-brand-soft"
+          className="titlebar-no-drag absolute inset-y-0 left-0 z-40 w-1.5 cursor-col-resize hover:bg-brand-soft focus-visible:bg-brand-soft"
         />
       )}
     </aside>

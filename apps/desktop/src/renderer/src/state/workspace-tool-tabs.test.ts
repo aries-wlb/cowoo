@@ -45,3 +45,23 @@ it('supports multiple concurrent browser tabs alongside files', () => {
   expect(state.toolTabs).toEqual([first])
   expect(state.activeToolTab).toBe('browser/b1')
 })
+
+it('reuses the preview git-diff tab and keeps pinned diff tabs alongside files', () => {
+  const diffA = {
+    kind: 'git-diff',
+    projectId: 'project',
+    threadId: 'thread',
+    repoId: 'workspace/api',
+    repoName: 'api',
+    path: 'a.ts',
+    section: 'unstaged'
+  } as const
+  const diffB = { ...diffA, path: 'b.ts' } as const
+  let state = openToolTab({ toolTabs: [], activeToolTab: 'home' }, diffA)
+  state = openToolTab(state, diffB)
+  expect(state.toolTabs).toEqual([diffB])
+  state = openToolTab(state, { ...diffB, pinned: true })
+  state = openToolTab(state, diffA)
+  expect(state.toolTabs).toEqual([{ ...diffB, pinned: true }, diffA])
+  expect(state.activeToolTab).toBe(toolTabId(diffA))
+})

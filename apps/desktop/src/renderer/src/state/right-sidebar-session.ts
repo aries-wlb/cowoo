@@ -21,6 +21,20 @@ function isToolTab(value: unknown): value is WorkspaceToolTab {
   if (!('projectId' in value) || typeof value.projectId !== 'string' || !('threadId' in value))
     return false
   if (value.kind === 'changes') return typeof value.threadId === 'string'
+  if (value.kind === 'git-diff') {
+    return (
+      typeof value.threadId === 'string' &&
+      'repoId' in value &&
+      typeof value.repoId === 'string' &&
+      'repoName' in value &&
+      typeof value.repoName === 'string' &&
+      'path' in value &&
+      typeof value.path === 'string' &&
+      'section' in value &&
+      (value.section === 'staged' || value.section === 'unstaged') &&
+      (!('pinned' in value) || value.pinned === true)
+    )
+  }
   return (
     value.kind === 'file' &&
     (value.threadId === null || typeof value.threadId === 'string') &&

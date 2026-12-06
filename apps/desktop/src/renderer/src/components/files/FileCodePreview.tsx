@@ -9,8 +9,18 @@ import {
   githubLight
 } from '@uiw/codemirror-theme-github'
 import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FilePreview } from '@cowoo/shared'
+import {
+  createGitBlameExtension,
+  setGitBlameEffect,
+  setGitBlameLabelsEffect,
+  type GitBlameLabels
+} from './git-blame-extension'
+import { GitBlameHoverCard } from './GitBlameHoverCard'
+import { useFileGitBlame } from './use-file-git-blame'
+import { useGitBlameHover } from './use-git-blame-hover'
 
 const githubDark = githubDarkInit({
   settings: { gutterBackground: defaultSettingsGithubDark.background }
@@ -42,19 +52,44 @@ export interface FileEditorSession {
   change: () => void
   save: () => void
 }
+
 export default function FileCodePreview({
+  projectId,
+  threadId,
   file,
+  blameRevision,
   line,
   lineRequest,
   session
 }: {
+  projectId: string
+  threadId?: string | null
   file: FilePreview
+  blameRevision: string
   line?: number
   lineRequest?: number
   session: RefObject<FileEditorSession>
 }) {
+  const { t, i18n } = useTranslation()
   const parent = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
+  const hover = useGitBlameHover()
+  const hoverRef = useRef(hover)
+  hoverRef.current = hover
+
+  const blameData = useFileGitBlame(projectId, threadId, file.path, blameRevision)
+  const blameLabels = useMemo<GitBlameLabels>(
+    () => ({
+      you: t('files.blameYou', 'You'),
+      uncommitted: t('files.blameUncommitted', 'Uncommitted changes'),
+      justNow: t('files.blameJustNow', 'just now'),
+      locale: i18n.resolvedLanguage ?? i18n.language ?? 'en'
+    }),
+    [t, i18n.resolvedLanguage, i18n.language]
+  )
+  const labelsRef = useRef(blameLabels)
+  labelsRef.current = blameLabels
+
   useEffect(() => {
     if (!parent.current) return
     const language = new Compartment(),
@@ -91,10 +126,25 @@ export default function FileCodePreview({
         ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) session.current.change()
+          if (update.selectionSet || update.docChanged) hoverRef.current.resetOnCursorChange()
+        }),
+        EditorView.domEventHandlers({
+          mousedown: (event) => {
+            hoverRef.current.resetOnPointerDown({ x: event.clientX, y: event.clientY })
+            return false
+          },
+          scroll: () => {
+            hoverRef.current.dismissHover()
+            return false
+          }
         }),
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': file.path }),
         lineNumbers(),
         linkedLineHighlight,
+        createGitBlameExtension(labelsRef.current, {
+          onPointerMove: (target, point) => hoverRef.current.handlePointerMove(target, point),
+          onHoverLeave: () => hoverRef.current.scheduleHideHover()
+        }),
         editorTheme,
         language.of([]),
         colors.of(highlighting())
@@ -122,6 +172,7 @@ export default function FileCodePreview({
       attributeFilter: ['class', 'data-code-theme']
     })
     return () => {
+      hoverRef.current.dismissHover()
       observer.disconnect()
       editor.current = null
       session.current.initial = view.state.sliceDoc()
@@ -129,6 +180,15 @@ export default function FileCodePreview({
       view.destroy()
     }
   }, [file, session])
+
+  useEffect(() => {
+    editor.current?.dispatch({ effects: setGitBlameEffect.of(blameData) })
+  }, [blameData])
+
+  useEffect(() => {
+    editor.current?.dispatch({ effects: setGitBlameLabelsEffect.of(blameLabels) })
+  }, [blameLabels])
+
   useEffect(() => {
     const view = editor.current
     if (!view || line == null) return
@@ -143,5 +203,17 @@ export default function FileCodePreview({
     )
     return () => window.clearTimeout(timeout)
   }, [file, line, lineRequest])
-  return <div className="h-full min-w-0" ref={parent} />
+
+  return (
+    <div className="relative h-full min-w-0">
+      <div className="h-full min-w-0" ref={parent} />
+      {hover.hoverTarget && (
+        <GitBlameHoverCard
+          target={hover.hoverTarget}
+          onMouseEnter={hover.clearTimers}
+          onMouseLeave={hover.scheduleHideHover}
+        />
+      )}
+    </div>
+  )
 }

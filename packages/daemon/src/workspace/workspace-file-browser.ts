@@ -129,6 +129,13 @@ const imageTypes: Record<string, string> = {
   '.ico': 'image/x-icon'
 }
 
+export async function resolveWorkspaceFileCanonicalPath(
+  workspace: FileWorkspace,
+  path: string
+): Promise<string> {
+  return realpath(resolveFilePath(workspace, path).target)
+}
+
 export async function readPreviewImage(workspace: FileWorkspace, path: string) {
   const canonical = await realpath(resolveFilePath(workspace, path).target)
   const mime = imageTypes[extname(canonical).toLowerCase()]

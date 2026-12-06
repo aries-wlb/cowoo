@@ -6,6 +6,8 @@ import { AgentAvatar } from '@/components/sidebar/AgentAvatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { FLOATING_CHANGES_ID } from '@/components/git-review/FloatingGitChanges'
+import { useGitReviewStore } from '@/state/git-review-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { WorktreeControlPopover } from './WorktreeControlPopover'
@@ -23,8 +25,12 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
   const rightOpen = useUiShellStore((s) => s.rightSidebarOpen)
   const toggleRight = useUiShellStore((s) => s.toggleRightSidebar)
   const rightLabel = t(rightOpen ? 'sidebar.collapseRight' : 'sidebar.expandRight')
-  const diffDrawerOpen = useUiShellStore((s) => s.activeToolTab === `changes/${threadId}`)
-  const openTool = useUiShellStore((s) => s.openTool)
+  const changesOpen = useUiShellStore((s) => s.changesDrawerOpen === true)
+  const openChangesDrawer = useUiShellStore((s) => s.openChangesDrawer)
+  const setChangesDrawerOpen = useUiShellStore((s) => s.setChangesDrawerOpen)
+  const totalChanges = useGitReviewStore((s) =>
+    threadId ? (s.statusByThread[threadId]?.totalFiles ?? 0) : 0
+  )
 
   const project = useWorkspaceStore(
     (s) => (projectId ? s.projects.find((p) => p.id === projectId) : undefined) ?? null
@@ -112,14 +118,22 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
                 <Button
                   variant="ghost"
                   size="xs"
-                  data-active={rightOpen && diffDrawerOpen}
-                  onClick={() =>
-                    openTool({ kind: 'changes', projectId: thread.projectId, threadId: thread.id })
-                  }
+                  aria-controls={FLOATING_CHANGES_ID}
+                  aria-expanded={rightOpen && changesOpen}
+                  data-active={rightOpen && changesOpen}
+                  onClick={() => {
+                    if (rightOpen && changesOpen) setChangesDrawerOpen(false)
+                    else openChangesDrawer()
+                  }}
                   className="data-[active=true]:bg-brand-soft data-[active=true]:text-brand-text"
                 >
                   <FileDiff className="size-3" />
                   <span>{t('diff.toggleButton', 'Diff')}</span>
+                  {totalChanges > 0 && (
+                    <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-semibold tabular-nums text-primary-foreground">
+                      {totalChanges}
+                    </span>
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">

@@ -1,0 +1,119 @@
+import {
+  GitChangeSectionSchema,
+  GitCommitInputSchema,
+  GitDiscardFilesInputSchema,
+  GitStageFilesInputSchema
+} from '@cowoo/shared'
+import type { Hono } from 'hono'
+import type { ProjectRepository } from '../db/project-repository.js'
+import {
+  collectThreadGitFileDiff,
+  collectThreadGitStatus,
+  commitThreadGitRepo,
+  discardThreadGitFiles,
+  stageThreadGitFiles,
+  unstageThreadGitFiles
+} from '../workspace/thread-git-review.js'
+import { readJsonBody } from './daemon-route-helpers.js'
+
+export function registerGitRoutes(
+  app: Hono,
+  deps: { readonly repository: ProjectRepository }
+): void {
+  const { repository } = deps
+
+  function resolveContext(threadId: string) {
+    const thread = repository.getThreadById(threadId)
+    if (!thread) return { error: 'Thread not found' as const }
+    const project = repository.getProjectById(thread.projectId)
+    if (!project) return { error: 'Project not found' as const }
+    return { project, thread }
+  }
+
+  app.get('/api/threads/:threadId/git/status', (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    return c.json(collectThreadGitStatus(ctx.project, ctx.thread))
+  })
+
+  app.get('/api/threads/:threadId/git/diff', (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    const repoId = c.req.query('repoId')?.trim()
+    const path = c.req.query('path')?.trim()
+    const sectionParsed = GitChangeSectionSchema.safeParse(c.req.query('section') ?? 'unstaged')
+    if (!repoId || !path || !sectionParsed.success) {
+      return c.json(
+        { error: 'Valid repoId, path, and section query parameters are required.' },
+        400
+      )
+    }
+    try {
+      return c.json(
+        collectThreadGitFileDiff(ctx.project, ctx.thread, {
+          repoId,
+          path,
+          section: sectionParsed.data
+        })
+      )
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/threads/:threadId/git/stage', async (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = GitStageFilesInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    try {
+      return c.json(stageThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/threads/:threadId/git/unstage', async (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = GitStageFilesInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    try {
+      return c.json(unstageThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/threads/:threadId/git/discard', async (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = GitDiscardFilesInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    try {
+      return c.json(discardThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+
+  app.post('/api/threads/:threadId/git/commit', async (c) => {
+    const ctx = resolveContext(c.req.param('threadId'))
+    if ('error' in ctx) return c.json({ error: ctx.error }, 404)
+    const body = await readJsonBody(c)
+    if (!body.ok) return body.response
+    const parsed = GitCommitInputSchema.safeParse(body.data)
+    if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
+    try {
+      return c.json(commitThreadGitRepo(ctx.project, ctx.thread, parsed.data))
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
+    }
+  })
+}

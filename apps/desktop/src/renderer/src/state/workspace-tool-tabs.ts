@@ -1,3 +1,5 @@
+import type { GitChangeSection } from '@cowoo/shared'
+
 export type WorkspaceFileTab = {
   kind: 'file'
   projectId: string
@@ -7,6 +9,17 @@ export type WorkspaceFileTab = {
   lineRequest?: number
   workspacePath?: string | null
   dirty?: boolean
+  pinned?: true
+}
+
+export type WorkspaceGitDiffTab = {
+  kind: 'git-diff'
+  projectId: string
+  threadId: string
+  repoId: string
+  repoName: string
+  path: string
+  section: GitChangeSection
   pinned?: true
 }
 
@@ -20,11 +33,14 @@ export type WorkspaceBrowserTab = {
 
 export type WorkspaceToolTab =
   | WorkspaceFileTab
+  | WorkspaceGitDiffTab
   | WorkspaceBrowserTab
   | { kind: 'changes'; projectId: string; threadId: string }
 
 export function toolTabId(tab: WorkspaceToolTab): string {
   if (tab.kind === 'file') return JSON.stringify(['file', tab.projectId, tab.threadId, tab.path])
+  if (tab.kind === 'git-diff')
+    return JSON.stringify(['git-diff', tab.threadId, tab.repoId, tab.section, tab.path])
   if (tab.kind === 'browser') return `browser/${tab.tabId}`
   return `changes/${tab.threadId}`
 }
@@ -42,7 +58,11 @@ export function openToolTab(state: WorkspaceTabs, tab: WorkspaceToolTab): Worksp
     tab = { ...tab, lineRequest: (previousRequest ?? 0) + 1 }
   }
   if (existing) {
-    const next = existing.kind === 'file' && tab.kind === 'file' ? { ...existing, ...tab } : tab
+    const next =
+      (existing.kind === 'file' && tab.kind === 'file') ||
+      (existing.kind === 'git-diff' && tab.kind === 'git-diff')
+        ? { ...existing, ...tab }
+        : tab
     return {
       activeToolTab: id,
       toolTabs: state.toolTabs.map((item) => (item === existing ? next : item))
@@ -51,7 +71,9 @@ export function openToolTab(state: WorkspaceTabs, tab: WorkspaceToolTab): Worksp
   const preview =
     tab.kind === 'file' && !tab.pinned
       ? state.toolTabs.find((item) => item.kind === 'file' && !item.pinned && !item.dirty)
-      : undefined
+      : tab.kind === 'git-diff' && !tab.pinned
+        ? state.toolTabs.find((item) => item.kind === 'git-diff' && !item.pinned)
+        : undefined
   return {
     activeToolTab: id,
     toolTabs: preview

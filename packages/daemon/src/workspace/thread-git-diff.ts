@@ -7,8 +7,10 @@ import type {
   ThreadGitDiffResponse
 } from '@cowoo/shared'
 import { execFileSync } from 'node:child_process'
-import { existsSync, openSync, readSync, closeSync, statSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, openSync, readlinkSync, readSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { resolveGitBinary } from './git-command-runner.js'
+import { resolveThreadGitTargets } from './git-repo-discovery.js'
 
 const MAX_FILES_PER_REPO = 200
 const MAX_PATCH_BYTES = 64 * 1024
@@ -21,7 +23,7 @@ interface RepoTarget {
 
 function runGitSafe(repoPath: string, args: readonly string[]): string | null {
   try {
-    return execFileSync('git', ['-C', repoPath, ...args], {
+    return execFileSync(resolveGitBinary(), ['--literal-pathspecs', '-C', repoPath, ...args], {
       encoding: 'utf8',
       maxBuffer: 4 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe']
@@ -102,7 +104,15 @@ function buildUntrackedFilePatch(
 ): { patch: string; additions: number; truncated: boolean } {
   const fullPath = resolve(repoPath, filePath)
   try {
-    const stats = statSync(fullPath)
+    const stats = lstatSync(fullPath)
+    if (stats.isSymbolicLink()) {
+      const linkTarget = readlinkSync(fullPath)
+      return {
+        patch: `--- /dev/null\n+++ b/${filePath}\n@@ -0,0 +1,1 @@\n+${linkTarget}`,
+        additions: 1,
+        truncated: false
+      }
+    }
     if (!stats.isFile()) {
       return { patch: `Binary or directory: ${filePath}`, additions: 0, truncated: false }
     }
@@ -189,20 +199,11 @@ function collectRepoDiff(target: RepoTarget): RepoGitDiff {
 }
 
 export function collectThreadGitDiff(project: Project, thread: Thread): ThreadGitDiffResponse {
-  const targets: RepoTarget[] =
-    thread.workspaceMode === 'worktree'
-      ? thread.worktrees.map((wt) => ({
-          repoName: wt.repoName,
-          repoPath: wt.path,
-          fallbackBranch: wt.branch
-        }))
-      : project.repos
-          .filter((repo) => repo.isGit)
-          .map((repo) => ({
-            repoName: repo.name,
-            repoPath: repo.path,
-            fallbackBranch: null
-          }))
+  const targets: RepoTarget[] = resolveThreadGitTargets(project, thread).map((repo) => ({
+    repoName: repo.repoName,
+    repoPath: repo.repoPath,
+    fallbackBranch: repo.fallbackBranch
+  }))
 
   const repos = targets.map(collectRepoDiff)
   const totalFiles = repos.reduce((sum, repo) => sum + repo.files.length, 0)

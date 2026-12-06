@@ -29,3 +29,103 @@ export const ThreadGitDiffResponseSchema = z.object({
   repos: z.array(RepoGitDiffSchema)
 })
 export type ThreadGitDiffResponse = z.infer<typeof ThreadGitDiffResponseSchema>
+
+export const GitChangeSectionSchema = z.enum(['staged', 'unstaged'])
+export type GitChangeSection = z.infer<typeof GitChangeSectionSchema>
+
+export const GitStatusFileSchema = z.object({
+  path: z.string().min(1),
+  originalPath: z.string().min(1).optional(),
+  status: GitFileStatusSchema,
+  section: GitChangeSectionSchema,
+  additions: z.number().int().nonnegative(),
+  deletions: z.number().int().nonnegative()
+})
+export type GitStatusFile = z.infer<typeof GitStatusFileSchema>
+
+export const RepoGitStatusSchema = z.object({
+  repoId: z.string().min(1),
+  repoName: z.string().min(1),
+  repoPath: z.string().min(1),
+  workspacePrefix: z.string().min(1),
+  branch: z.string().nullable(),
+  ahead: z.number().int().nonnegative().default(0),
+  behind: z.number().int().nonnegative().default(0),
+  staged: z.array(GitStatusFileSchema),
+  unstaged: z.array(GitStatusFileSchema)
+})
+export type RepoGitStatus = z.infer<typeof RepoGitStatusSchema>
+
+export const ThreadGitStatusResponseSchema = z.object({
+  threadId: z.string().min(1),
+  workspaceMode: WorkspaceModeSchema,
+  totalFiles: z.number().int().nonnegative(),
+  totalStaged: z.number().int().nonnegative(),
+  totalUnstaged: z.number().int().nonnegative(),
+  repos: z.array(RepoGitStatusSchema)
+})
+export type ThreadGitStatusResponse = z.infer<typeof ThreadGitStatusResponseSchema>
+
+export const ThreadGitFileDiffResponseSchema = z.object({
+  repoId: z.string().min(1),
+  repoName: z.string().min(1),
+  path: z.string().min(1),
+  section: GitChangeSectionSchema,
+  status: GitFileStatusSchema,
+  additions: z.number().int().nonnegative(),
+  deletions: z.number().int().nonnegative(),
+  patch: z.string(),
+  truncated: z.boolean().default(false),
+  isBinary: z.boolean().default(false),
+  workspaceFilePath: z.string().min(1)
+})
+export type ThreadGitFileDiffResponse = z.infer<typeof ThreadGitFileDiffResponseSchema>
+
+export const GitStageFilesInputSchema = z
+  .object({
+    repoId: z.string().min(1),
+    paths: z.array(z.string().min(1)).optional(),
+    all: z.boolean().optional()
+  })
+  .refine((value) => value.all === true || (value.paths !== undefined && value.paths.length > 0), {
+    message: 'Either all=true or a non-empty paths list is required.'
+  })
+export type GitStageFilesInput = z.infer<typeof GitStageFilesInputSchema>
+
+export const GitDiscardFilesInputSchema = z.object({
+  repoId: z.string().min(1),
+  paths: z.array(z.string().min(1)).min(1)
+})
+export type GitDiscardFilesInput = z.infer<typeof GitDiscardFilesInputSchema>
+
+export const GitCommitInputSchema = z.object({
+  repoId: z.string().min(1),
+  message: z.string().trim().min(1).max(4000)
+})
+export type GitCommitInput = z.infer<typeof GitCommitInputSchema>
+
+export const GitCommitResponseSchema = z.object({
+  repoId: z.string().min(1),
+  commitHash: z.string().min(1),
+  status: ThreadGitStatusResponseSchema
+})
+export type GitCommitResponse = z.infer<typeof GitCommitResponseSchema>
+
+export const GitBlameCommitSchema = z.object({
+  hash: z.string().min(1),
+  shortHash: z.string(),
+  author: z.string(),
+  authorEmail: z.string(),
+  authorTime: z.number().int().nonnegative(),
+  summary: z.string(),
+  uncommitted: z.boolean()
+})
+export type GitBlameCommit = z.infer<typeof GitBlameCommitSchema>
+
+export const FileGitBlameResponseSchema = z.object({
+  isGitRepo: z.boolean(),
+  tracked: z.boolean(),
+  commits: z.record(z.string(), GitBlameCommitSchema),
+  lines: z.array(z.string())
+})
+export type FileGitBlameResponse = z.infer<typeof FileGitBlameResponseSchema>

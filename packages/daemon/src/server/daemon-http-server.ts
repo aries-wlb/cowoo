@@ -37,6 +37,7 @@ import { registerSessionRoutes } from './daemon-session-routes.js'
 import { registerProjectAndSettingsRoutes } from './daemon-settings-routes.js'
 import { registerThreadRoutes } from './daemon-thread-routes.js'
 import { registerFileBrowserRoutes } from './daemon-file-browser-routes.js'
+import { registerGitRoutes } from './daemon-git-routes.js'
 import { registerProjectLifecycleRoutes } from './project-lifecycle-routes.js'
 import { registerWorkspaceRoutes } from './daemon-workspace-routes.js'
 
@@ -222,6 +223,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     log: options.log,
     broadcast
   })
+  registerGitRoutes(app, { repository })
   registerSessionRoutes(app, {
     repository,
     indexService: sessionIndexService,

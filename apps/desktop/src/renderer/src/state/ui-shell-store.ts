@@ -54,6 +54,10 @@ interface UiShellState extends WorkspaceTabs {
   ): void
   rightSidebarOpen: boolean
   toggleRightSidebar(): void
+  changesDrawerOpen: boolean | null
+  setChangesDrawerOpen(open: boolean): void
+  openChangesDrawer(): void
+  pinGitDiffTab(id: string): void
   selectToolTab(id: string): void
   closeTool(id: string): void
   openTool(tab: WorkspaceToolTab): void
@@ -131,6 +135,15 @@ export const useUiShellStore = create<UiShellState>((set) => ({
       }
     }),
   toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
+  changesDrawerOpen: localStorage.getItem('cowoo.changesDrawer.pinned') === 'true' ? true : null,
+  setChangesDrawerOpen: (changesDrawerOpen) => set({ changesDrawerOpen }),
+  openChangesDrawer: () => set({ rightSidebarOpen: true, changesDrawerOpen: true }),
+  pinGitDiffTab: (id) =>
+    set((s) => ({
+      toolTabs: s.toolTabs.map((tab) =>
+        toolTabId(tab) === id && tab.kind === 'git-diff' ? { ...tab, pinned: true as const } : tab
+      )
+    })),
   openTool: (tab) => set((s) => ({ ...openToolTab(s, tab), rightSidebarOpen: true })),
   closeTool: (id) =>
     set((s) => {

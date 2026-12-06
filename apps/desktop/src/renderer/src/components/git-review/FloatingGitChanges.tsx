@@ -1,0 +1,190 @@
+import { FileDiff } from 'lucide-react'
+import { useRef, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { useGitReviewStore } from '@/state/git-review-store'
+import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
+import type { WorkspaceGitDiffTab } from '@/state/workspace-tool-tabs'
+import { FloatingGitChangesHeader } from './FloatingGitChangesHeader'
+import { FloatingGitChangesList } from './FloatingGitChangesList'
+import { useChangesAutoRefresh } from './use-changes-auto-refresh'
+import {
+  CHANGES_DRAWER_WIDTH_KEY,
+  FLOATING_CHANGES_ID,
+  useChangesDrawerLayout
+} from './use-changes-drawer-layout'
+
+export { FLOATING_CHANGES_ID, CHANGES_DRAWER_PINNED_KEY } from './use-changes-drawer-layout'
+
+interface FloatingGitChangesProps {
+  readonly activeDiff?: WorkspaceGitDiffTab
+  readonly open: boolean | null
+  onOpenChange(open: boolean): void
+  readonly opener: RefObject<HTMLButtonElement | null>
+}
+
+export function FloatingGitChanges({
+  activeDiff,
+  open,
+  onOpenChange,
+  opener
+}: FloatingGitChangesProps) {
+  const { t } = useTranslation()
+  const projectId = useWorkspaceStore((s) => s.activeProjectId)
+  const threadId = useWorkspaceStore((s) => s.activeThreadId)
+  const thread = useWorkspaceStore((s) => {
+    if (!projectId || !threadId) return null
+    return (
+      (s.threadsByProject[projectId] ?? EMPTY_THREADS).find((item) => item.id === threadId) ?? null
+    )
+  })
+  const status = useGitReviewStore((s) => (threadId ? s.statusByThread[threadId] : undefined))
+  const loading = useGitReviewStore((s) =>
+    threadId ? s.loadingByThread[threadId] === true : false
+  )
+  const error = useGitReviewStore((s) => (threadId ? (s.errorByThread[threadId] ?? null) : null))
+
+  const [treeMode, setTreeMode] = useState(true)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const visible = Boolean(projectId && threadId && open === true)
+
+  const { canPin, effectivePinned, width, resize, togglePinned } = useChangesDrawerLayout({
+    visible,
+    container,
+    opener,
+    trigger,
+    onOpenChange
+  })
+
+  const { onDrawerFocusCapture, onDrawerBlurCapture, onDrawerPointerDownCapture } =
+    useChangesAutoRefresh({
+      threadId,
+      visible,
+      threadStatus: thread?.status,
+      workspaceMode: thread?.workspaceMode,
+      worktreeCount: thread?.worktrees.length,
+      activeDiffKey: activeDiff
+        ? `${activeDiff.repoId}:${activeDiff.section}:${activeDiff.path}`
+        : null
+    })
+
+  async function runAction<T>(fn: () => Promise<T>): Promise<T | null> {
+    setBusy(true)
+    setActionError(null)
+    try {
+      return await fn()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err))
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const totalFiles = status?.totalFiles ?? 0
+
+  return (
+    <div ref={container} className="titlebar-no-drag flex shrink-0 items-center">
+      <Button
+        disabled={!projectId || !threadId}
+        ref={trigger}
+        size={totalFiles > 0 ? 'xs' : 'icon-sm'}
+        variant="ghost"
+        title={t('diff.title', 'Changes')}
+        aria-label={t('diff.title', 'Changes')}
+        aria-expanded={visible}
+        aria-controls={FLOATING_CHANGES_ID}
+        data-active={visible}
+        className="gap-1 data-[active=true]:bg-brand-soft data-[active=true]:text-brand-text"
+        onClick={(event) => {
+          opener.current = event.currentTarget
+          onOpenChange(!visible)
+        }}
+      >
+        <FileDiff className="size-3.5" />
+        {totalFiles > 0 && (
+          <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-semibold tabular-nums text-primary-foreground">
+            {totalFiles}
+          </span>
+        )}
+      </Button>
+
+      {(open !== null || effectivePinned) && projectId && threadId && (
+        <nav
+          id={FLOATING_CHANGES_ID}
+          inert={!visible}
+          aria-hidden={!visible}
+          data-pinned={effectivePinned}
+          data-open={visible}
+          aria-label={t('diff.title', 'Changes')}
+          onFocusCapture={onDrawerFocusCapture}
+          onBlurCapture={onDrawerBlurCapture}
+          onPointerDownCapture={onDrawerPointerDownCapture}
+          className="workspace-changes-drawer absolute top-10 left-2 bottom-2 z-30 flex flex-col rounded-lg border border-border bg-background shadow-lg"
+        >
+          <FloatingGitChangesHeader
+            hasStatus={Boolean(status)}
+            totalFiles={totalFiles}
+            repoCount={status?.repos.length ?? 0}
+            treeMode={treeMode}
+            loading={loading}
+            pinned={effectivePinned}
+            canPin={canPin}
+            onToggleTreeMode={() => setTreeMode((prev) => !prev)}
+            onRefresh={() =>
+              void useGitReviewStore.getState().refreshStatus(threadId, { force: true })
+            }
+            onTogglePin={togglePinned}
+          />
+
+          {(error || actionError) && (
+            <div className="shrink-0 border-b border-border bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
+              {actionError ?? error}
+            </div>
+          )}
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 py-1">
+            <FloatingGitChangesList
+              projectId={projectId}
+              threadId={threadId}
+              status={status}
+              loading={loading}
+              treeMode={treeMode}
+              activeDiff={activeDiff}
+              pinned={effectivePinned}
+              busy={busy}
+              onDismiss={() => onOpenChange(false)}
+              runAction={runAction}
+            />
+          </div>
+
+          <div
+            role="separator"
+            aria-label={t('diff.resizeDrawer', 'Resize changes panel')}
+            aria-orientation="vertical"
+            aria-valuemin={210}
+            aria-valuenow={width}
+            tabIndex={0}
+            className="absolute inset-y-0 right-0 w-1.5 touch-none cursor-col-resize hover:bg-brand-soft"
+            onPointerDown={(e) => {
+              e.preventDefault()
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                resize(e.clientX - e.currentTarget.parentElement!.getBoundingClientRect().left)
+              }
+            }}
+            onLostPointerCapture={() =>
+              localStorage.setItem(CHANGES_DRAWER_WIDTH_KEY, String(width))
+            }
+            onBlur={() => localStorage.setItem(CHANGES_DRAWER_WIDTH_KEY, String(width))}
+          />
+        </nav>
+      )}
+    </div>
+  )
+}

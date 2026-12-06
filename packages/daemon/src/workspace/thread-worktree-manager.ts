@@ -4,6 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import { diagnosticErrorCode, type Project, type Thread, type WorktreeRef } from '@cowoo/shared'
 import type { DaemonLogWriter } from '../server/daemon-log.js'
 import { threadWorkspaceDir, type CowooPaths } from '../paths/cowoo-paths.js'
+import { resolveGitBinary } from './git-command-runner.js'
 
 export function buildWorktreeBranchName(name: string): string {
   const slug = name
@@ -15,7 +16,7 @@ export function buildWorktreeBranchName(name: string): string {
     .replace(/^[/-]+|[/-]+$/g, '')
   const branch = `cowoo/${slug}`
   try {
-    execFileSync('git', ['check-ref-format', '--branch', branch], { stdio: 'pipe' })
+    execFileSync(resolveGitBinary(), ['check-ref-format', '--branch', branch], { stdio: 'pipe' })
   } catch {
     throw new Error('Provide a valid Git branch name that describes the work.')
   }
@@ -25,7 +26,7 @@ export function buildWorktreeBranchName(name: string): string {
 function branchExists(repoPath: string, branch: string): boolean {
   try {
     execFileSync(
-      'git',
+      resolveGitBinary(),
       ['-C', repoPath, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`],
       {
         stdio: 'ignore'
@@ -86,7 +87,9 @@ export function provisionThreadWorktrees(
         ? [targetDir, branch]
         : ['-b', branch, targetDir, 'HEAD']
       try {
-        execFileSync('git', ['-C', repoPath, 'worktree', 'add', ...args], { stdio: 'pipe' })
+        execFileSync(resolveGitBinary(), ['-C', repoPath, 'worktree', 'add', ...args], {
+          stdio: 'pipe'
+        })
       } finally {
         // A failed post-checkout hook can leave the new checkout registered.
         if (!alreadyRegistered && existsSync(gitLink)) created.push(mount)
@@ -97,7 +100,9 @@ export function provisionThreadWorktrees(
     const rollbackErrors: unknown[] = []
     for (const { repoPath, targetDir } of created.toReversed()) {
       try {
-        execFileSync('git', ['-C', repoPath, 'worktree', 'remove', targetDir], { stdio: 'pipe' })
+        execFileSync(resolveGitBinary(), ['-C', repoPath, 'worktree', 'remove', targetDir], {
+          stdio: 'pipe'
+        })
       } catch (rollbackError) {
         rollbackErrors.push(rollbackError)
         log?.({
@@ -133,9 +138,13 @@ export function removeThreadWorktrees(
     const repo = reposByName.get(wt.repoName)
     if (repo?.isGit && existsSync(repo.path)) {
       try {
-        execFileSync('git', ['-C', repo.path, 'worktree', 'remove', '--force', wt.path], {
-          stdio: 'ignore'
-        })
+        execFileSync(
+          resolveGitBinary(),
+          ['-C', repo.path, 'worktree', 'remove', '--force', wt.path],
+          {
+            stdio: 'ignore'
+          }
+        )
       } catch (error) {
         log?.({
           event: 'worktree_cleanup_issue',

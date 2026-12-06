@@ -17,23 +17,30 @@ export const WorkspaceToolTabItem = memo(function WorkspaceToolTabItem({
   const name = useWorkspaceStore((s) =>
     tab.kind === 'changes'
       ? s.threadsByProject[tab.projectId]?.find((thread) => thread.id === tab.threadId)?.title
-      : tab.kind === 'file'
+      : tab.kind === 'file' || tab.kind === 'git-diff'
         ? tab.path.split(/[\\/]/).pop()
         : tab.title || formatBrowserDisplayHost(tab.url).host
   )
   const label =
-    tab.kind === 'changes' ? t('diff.title') : (name ?? (tab.kind === 'file' ? tab.path : tab.url))
+    tab.kind === 'changes'
+      ? t('diff.title')
+      : (name ?? (tab.kind === 'file' || tab.kind === 'git-diff' ? tab.path : tab.url))
   const title =
     tab.kind === 'file'
       ? tab.path
-      : tab.kind === 'browser'
-        ? tab.url
-        : tab.kind === 'changes' && name
-          ? `${label} · ${name}`
-          : label
+      : tab.kind === 'git-diff'
+        ? `${tab.repoName}/${tab.path}`
+        : tab.kind === 'browser'
+          ? tab.url
+          : tab.kind === 'changes' && name
+            ? `${label} · ${name}`
+            : label
   const id = toolTabId(tab)
-  const preview = tab.kind === 'file' && !tab.pinned
-  const pin = () => useUiShellStore.getState().updateFileTab(id, { pinned: true })
+  const preview = (tab.kind === 'file' || tab.kind === 'git-diff') && !tab.pinned
+  const pin = () => {
+    if (tab.kind === 'file') useUiShellStore.getState().updateFileTab(id, { pinned: true })
+    else if (tab.kind === 'git-diff') useUiShellStore.getState().pinGitDiffTab(id)
+  }
   const active = useUiShellStore((s) => s.activeToolTab === id)
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -52,7 +59,7 @@ export const WorkspaceToolTabItem = memo(function WorkspaceToolTabItem({
           onKeyDown={(e) => {
             if (preview && e.key === 'Enter') pin()
           }}
-          className={`max-w-36 gap-1.5 px-2 ${preview ? 'italic [app-region:no-drag]' : '[app-region:drag] data-[state=inactive]:[app-region:no-drag]'}`}
+          className={`max-w-36 gap-1.5 px-2 focus-visible:ring-0 ${preview ? 'italic [app-region:no-drag]' : '[app-region:drag] data-[state=inactive]:[app-region:no-drag]'}`}
         >
           {tab.kind === 'file' ? (
             <FileText />
