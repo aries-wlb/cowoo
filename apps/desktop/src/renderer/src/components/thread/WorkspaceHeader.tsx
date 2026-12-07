@@ -99,7 +99,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
         {directAgent && directAgent.archivedAt == null && projectId && (
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="xs"
             aria-label={t('agent.configureNamed', { name: directAgent.name })}
             title={t('agent.configureNamed', { name: directAgent.name })}
             onClick={() =>
@@ -107,6 +107,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
             }
           >
             <Settings2 className="size-4" />
+            <span>{t('agent.configure', 'Configure')}</span>
           </Button>
         )}
         {thread && (
