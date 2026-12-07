@@ -28,6 +28,8 @@ export async function executeThreadBrowserCommand(
     ? tabs.find((t) => t.tabId === command.tabId)
     : (tabs.find((t) => toolTabId(t) === session?.activeToolTab) ?? tabs[0])
   if (!tab) return { ok: false, error: 'No matching browser tab in this thread.' }
-  await api.ensureTab(tab.tabId, tab.url)
+  if (!(await api.ensureTab(tab.tabId, tab.url))) {
+    return { ok: false, error: 'This browser tab is unavailable. Select it to reload the page.' }
+  }
   return api.executeCommand({ ...command, tabId: tab.tabId })
 }

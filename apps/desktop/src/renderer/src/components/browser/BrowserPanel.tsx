@@ -73,7 +73,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
     if (!browserApi || !active) return
     const rect = viewportRef.current?.getBoundingClientRect()
     if (!rect || rect.width < 1 || rect.height < 1) {
-      void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
+      void browserApi.syncLayout({ activeTabId: tab.tabId, bounds: null, occluded: true })
       return
     }
     void browserApi.syncLayout({

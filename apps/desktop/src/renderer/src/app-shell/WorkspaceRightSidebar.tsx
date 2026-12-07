@@ -132,9 +132,10 @@ export function WorkspaceRightSidebar() {
         {Object.entries(sessions).flatMap(([owner, group]) =>
           group.toolTabs.flatMap((tab) => {
             const visible = owner === scope
-            // Keep unsaved editors mounted across switches; other inactive workspaces do no rendering or fetching.
-            if (!visible && !(tab.kind === 'file' && tab.dirty)) return []
             const id = toolTabId(tab)
+            const selected = visible && open && active === id
+            if (tab.kind === 'file' ? !selected && !tab.dirty : !visible) return []
+            if (tab.kind === 'browser' && !selected) return []
             const panelKey = JSON.stringify([group.mountKey ?? owner, id])
             return (
               <Tabs.Content
@@ -150,7 +151,7 @@ export function WorkspaceRightSidebar() {
                 ) : tab.kind === 'browser' ? (
                   <BrowserPanel
                     tab={tab}
-                    active={open && active === id}
+                    active={selected}
                     occluded={
                       overlayOccluded || fileTreeOpen === true || changesOpen === true || isResizing
                     }
