@@ -8,7 +8,7 @@ import {
 import { useMemo } from 'react'
 import { useWorkspaceFileRequest } from '@/components/files/use-workspace-file-request'
 import { useSingleMountName } from '@/components/files/workspace-display-path'
-import { useUiShellStore } from '@/state/ui-shell-store'
+import { useCurrentSidebarTabs } from '@/state/ui-shell-store'
 import type { MentionOption } from './MentionPickerPopover'
 import { useSessionMentions } from './use-session-mentions'
 
@@ -30,7 +30,7 @@ export function useMentionOptions(
     [projectId, threadId]
   )
   const mount = useSingleMountName(workspace)
-  const toolTabs = useUiShellStore((s) => s.toolTabs)
+  const { toolTabs } = useCurrentSidebarTabs()
   const matches = useWorkspaceFileRequest<WorkspaceMention[]>(
     workspace,
     'mentions',

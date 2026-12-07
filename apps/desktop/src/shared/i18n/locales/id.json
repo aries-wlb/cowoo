@@ -37,7 +37,7 @@
     "pinThread": "Sematkan",
     "unpinThread": "Lepas sematan",
     "deleteThread": "Hapus",
-    "deleteThreadHint": "Hapus “{{title}}” dan riwayat percakapannya secara permanen? File dan worktree Git akan tetap tersimpan di disk.",
+    "deleteThreadHint": "Hapus “{{title}}” dan riwayat percakapannya secara permanen? Tab percakapan ini akan ditutup dan perubahan yang belum disimpan akan hilang. File dan worktree Git akan tetap tersimpan di disk.",
     "resizeLeft": "Ubah ukuran bilah samping kiri",
     "resizeRight": "Ubah ukuran bilah samping kanan",
     "newTab": "Tab baru",

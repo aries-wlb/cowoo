@@ -9,9 +9,11 @@ import { useWorkspaceStore } from '@/state/workspace-store'
 import { toolTabId, type WorkspaceToolTab } from '@/state/workspace-tool-tabs'
 
 export const WorkspaceToolTabItem = memo(function WorkspaceToolTabItem({
-  tab
+  tab,
+  active
 }: {
   tab: WorkspaceToolTab
+  active: boolean
 }) {
   const { t } = useTranslation()
   const name = useWorkspaceStore((s) =>
@@ -41,7 +43,6 @@ export const WorkspaceToolTabItem = memo(function WorkspaceToolTabItem({
     if (tab.kind === 'file') useUiShellStore.getState().updateFileTab(id, { pinned: true })
     else if (tab.kind === 'git-diff') useUiShellStore.getState().pinGitDiffTab(id)
   }
-  const active = useUiShellStore((s) => s.activeToolTab === id)
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

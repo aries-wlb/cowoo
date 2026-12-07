@@ -1,4 +1,5 @@
-import { usageDuration, type FileBrowserPreview, type FilePreview } from '@cowoo/shared'
+import type { FileBrowserPreview, FilePreview } from '@cowoo/shared'
+import { markdownPath, recordFilePreview } from './file-preview-usage'
 import { Code, Eye, Save } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,12 +16,13 @@ import { FileAddressBar } from './FileAddressBar'
 import { useWorkspaceFileRequest } from './use-workspace-file-request'
 
 const FileCodePreview = lazy(() => import('./FileCodePreview'))
-const markdownPath = /\.(?:md|markdown|mdown)$/i
 
 export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
-  tab
+  tab,
+  scope
 }: {
   tab: WorkspaceFileTab
+  scope: string
 }) {
   const { t } = useTranslation()
   const result = useWorkspaceFileRequest<FileBrowserPreview>(
@@ -29,30 +31,7 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
     tab.path,
     true,
     tab.dirty,
-    (settled, elapsedMs) => {
-      const common = {
-        name: 'file_preview_finished',
-        has_line: tab.line != null,
-        load_time: usageDuration(elapsedMs)
-      } as const
-      if ('error' in settled) {
-        window.cowooDesktop?.recordUsage({
-          ...common,
-          file_type: 'unknown',
-          outcome: 'failure',
-          failure_kind: settled.error.includes('Daemon 404') ? 'not_found' : 'request_failed'
-        })
-        return
-      }
-      const file = settled.data
-      const fileType =
-        'kind' in file ? file.kind : markdownPath.test(file.path) ? 'markdown' : 'text'
-      window.cowooDesktop?.recordUsage({
-        ...common,
-        file_type: fileType,
-        outcome: fileType === 'unsupported' ? 'failure' : 'success'
-      })
-    }
+    (settled, elapsedMs) => recordFilePreview(tab.line != null, settled, elapsedMs)
   )
   const file = result?.data
   const stale = result?.stale ?? false
@@ -61,8 +40,8 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
     if (file)
       useUiShellStore
         .getState()
-        .updateFileTab(id, { workspacePath: stale ? null : file.workspacePath })
-  }, [file, id, stale])
+        .updateFileTab(id, { workspacePath: stale ? null : file.workspacePath }, scope)
+  }, [file, id, stale, scope])
   if (!file || 'kind' in file)
     return (
       <section className="flex h-full flex-col">
@@ -81,14 +60,24 @@ export const WorkspaceFilePanel = memo(function WorkspaceFilePanel({
         )}
       </section>
     )
-  return <FileDocument key={`${file.path}:${file.revision}`} file={file} tab={tab} stale={stale} />
+  return (
+    <FileDocument
+      key={`${file.path}:${file.revision}`}
+      file={file}
+      tab={tab}
+      stale={stale}
+      scope={scope}
+    />
+  )
 })
 
 function FileDocument({
   tab,
   file,
-  stale
+  stale,
+  scope
 }: {
+  scope: string
   tab: WorkspaceFileTab
   file: FilePreview
   stale: boolean
@@ -116,7 +105,7 @@ function FileDocument({
   function markDirty(value: boolean) {
     if (dirty.current === value) return
     dirty.current = value
-    useUiShellStore.getState().updateFileTab(id, { dirty: value })
+    useUiShellStore.getState().updateFileTab(id, { dirty: value }, scope)
   }
   async function save() {
     const daemon = useWorkspaceStore.getState().daemon

@@ -37,7 +37,7 @@
     "pinThread": "置顶",
     "unpinThread": "取消置顶",
     "deleteThread": "删除",
-    "deleteThreadHint": "永久删除“{{title}}”及其对话记录？文件和 Git 工作树将保留在磁盘上。",
+    "deleteThreadHint": "永久删除“{{title}}”及其对话记录？该会话的标签页将关闭，未保存的修改会丢失。磁盘上的文件和 Git 工作树将保留。",
     "resizeLeft": "调整左侧栏宽度",
     "resizeRight": "调整右侧栏宽度",
     "newTab": "新标签页",

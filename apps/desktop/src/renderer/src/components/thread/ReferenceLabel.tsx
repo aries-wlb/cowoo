@@ -9,6 +9,7 @@ import { FileCode2, Folder, Globe, Sparkles } from 'lucide-react'
 import type { BrowserWorkspace } from '@/components/files/use-workspace-file-request'
 import { useSingleMountName } from '@/components/files/workspace-display-path'
 import { useExternalSessionsStore } from '@/state/external-sessions-store'
+import { useSidebarKey } from '@/state/sidebar-context'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { toolTabId } from '@/state/workspace-tool-tabs'
@@ -40,9 +41,10 @@ export function ReferenceLabel({
   workspace: BrowserWorkspace
 }) {
   const mount = useSingleMountName(workspace)
+  const scope = useSidebarKey()
   const matchedBrowserTab = useUiShellStore((s) =>
     mention.kind === 'browser'
-      ? s.toolTabs.find(
+      ? s.sessions[scope]?.toolTabs.find(
           (tab) =>
             tab.kind === 'browser' &&
             ((mention.tabId && tab.tabId === mention.tabId) || tab.url === mention.path)

@@ -37,7 +37,7 @@
     "pinThread": "Pin",
     "unpinThread": "Unpin",
     "deleteThread": "Delete",
-    "deleteThreadHint": "Permanently delete “{{title}}” and its conversation history? Files and Git worktrees will stay on disk.",
+    "deleteThreadHint": "Permanently delete “{{title}}” and its conversation history? Its tabs will close and unsaved edits will be lost. Files and Git worktrees will stay on disk.",
     "resizeLeft": "Resize left sidebar",
     "resizeRight": "Resize right sidebar",
     "newTab": "New tab",

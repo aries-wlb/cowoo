@@ -37,7 +37,7 @@
     "pinThread": "고정",
     "unpinThread": "고정 해제",
     "deleteThread": "삭제",
-    "deleteThreadHint": "‘{{title}}’ 및 대화 기록을 영구 삭제할까요? 파일과 Git 워크트리는 디스크에 남습니다.",
+    "deleteThreadHint": "‘{{title}}’ 및 대화 기록을 영구 삭제할까요? 이 대화의 탭이 닫히고 저장하지 않은 변경 사항은 사라집니다. 파일과 Git 워크트리는 디스크에 남습니다.",
     "resizeLeft": "왼쪽 사이드바 크기 조절",
     "resizeRight": "오른쪽 사이드바 크기 조절",
     "newTab": "새 탭",

@@ -83,7 +83,7 @@ export interface CowooDesktopBridge {
       occluded: boolean
     }): Promise<void>
     onTabState(listener: (state: BrowserTabState) => void): () => void
-    onOpenTab(listener: (payload: { url: string }) => void): () => void
+    onOpenTab(listener: (payload: { url: string; openerTabId: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
     onFindResult(listener: (result: BrowserFindResult) => void): () => void
     onDownloadUpdated(listener: (item: BrowserDownloadItem) => void): () => void

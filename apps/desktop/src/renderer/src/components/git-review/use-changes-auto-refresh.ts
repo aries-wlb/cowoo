@@ -7,16 +7,12 @@ const AUTO_REFRESH_COOLDOWN_MS = 800
 export function useChangesAutoRefresh({
   threadId,
   visible,
-  threadStatus,
-  workspaceMode,
-  worktreeCount,
+  context,
   activeDiffKey
 }: {
   readonly threadId: string | null
   readonly visible: boolean
-  readonly threadStatus?: string
-  readonly workspaceMode?: string
-  readonly worktreeCount?: number
+  readonly context: string
   readonly activeDiffKey: string | null
 }) {
   const rightSidebarOpen = useUiShellStore((s) => s.rightSidebarOpen)
@@ -26,14 +22,11 @@ export function useChangesAutoRefresh({
     if (!threadId) return
     void useGitReviewStore
       .getState()
-      .refreshStatus(threadId, { minIntervalMs: AUTO_REFRESH_COOLDOWN_MS })
-  }, [threadId])
+      .refreshStatus(threadId, { minIntervalMs: AUTO_REFRESH_COOLDOWN_MS, context })
+  }, [threadId, context])
 
-  // Refresh when thread context, agent turn status, or worktree mount changes.
-  useEffect(() => {
-    if (!threadId) return
-    void useGitReviewStore.getState().refreshStatus(threadId, { force: true })
-  }, [threadId, threadStatus, workspaceMode, worktreeCount])
+  // The header also shows the change count while the drawer is closed.
+  useEffect(softRefresh, [softRefresh])
 
   // Refresh whenever the drawer re-appears, right sidebar re-opens, or user switches to a Diff tab.
   useEffect(() => {

@@ -92,7 +92,7 @@ export class BrowserViewManager {
   }
 
   getActiveOrFirstTabId(preferredTabId?: string): string | null {
-    if (preferredTabId && this.tabs.has(preferredTabId)) return preferredTabId
+    if (preferredTabId) return this.tabs.has(preferredTabId) ? preferredTabId : null
     if (this.mountedTabId && this.tabs.has(this.mountedTabId)) return this.mountedTabId
     if (this.lastLayout.activeTabId && this.tabs.has(this.lastLayout.activeTabId)) {
       return this.lastLayout.activeTabId
@@ -295,7 +295,7 @@ export class BrowserViewManager {
     webContents.setWindowOpenHandler(({ url }) => {
       const normalized = normalizeBrowserUrl(url)
       if (normalized) {
-        this.sendToRenderer('cowoo:browser-open-tab', { url: normalized })
+        this.sendToRenderer('cowoo:browser-open-tab', { url: normalized, openerTabId: entry.tabId })
       }
       return { action: 'deny' }
     })

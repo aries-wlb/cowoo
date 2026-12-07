@@ -221,7 +221,7 @@ export function registerMcpRoutes(
     const result = await executeBrowserMcpTool(
       {
         browserStore,
-        dispatchCommand: (command) => browserBridge.dispatch(command),
+        dispatchCommand: (command) => browserBridge.dispatch(command, parsed.data.caller),
         requestBrowseApproval: (caller, url) =>
           deps.requestBrowseApproval
             ? deps.requestBrowseApproval(caller, url)

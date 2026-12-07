@@ -84,7 +84,7 @@ export interface CowooDesktopBridge {
       occluded: boolean
     }): Promise<void>
     onTabState(listener: (state: BrowserTabState) => void): () => void
-    onOpenTab(listener: (payload: { url: string }) => void): () => void
+    onOpenTab(listener: (payload: { url: string; openerTabId: string }) => void): () => void
     onHistoryVisit(listener: (payload: RecordBrowserHistoryInput) => void): () => void
     onFindResult(listener: (result: BrowserFindResult) => void): () => void
     onDownloadUpdated(listener: (item: BrowserDownloadItem) => void): () => void
@@ -163,8 +163,10 @@ const bridge: CowooDesktopBridge = {
       return () => ipcRenderer.off('cowoo:browser-tab-state', wrapped)
     },
     onOpenTab: (listener) => {
-      const wrapped = (_event: Electron.IpcRendererEvent, payload: { url: string }) =>
-        listener(payload)
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        payload: { url: string; openerTabId: string }
+      ) => listener(payload)
       ipcRenderer.on('cowoo:browser-open-tab', wrapped)
       return () => ipcRenderer.off('cowoo:browser-open-tab', wrapped)
     },

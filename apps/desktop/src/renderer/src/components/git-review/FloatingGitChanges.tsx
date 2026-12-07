@@ -1,5 +1,5 @@
 import { FileDiff } from 'lucide-react'
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useGitReviewStore } from '@/state/git-review-store'
@@ -17,6 +17,8 @@ import {
 export { FLOATING_CHANGES_ID, CHANGES_DRAWER_PINNED_KEY } from './use-changes-drawer-layout'
 
 interface FloatingGitChangesProps {
+  readonly projectId: string | null
+  readonly threadId: string | null
   readonly activeDiff?: WorkspaceGitDiffTab
   readonly open: boolean | null
   onOpenChange(open: boolean): void
@@ -24,20 +26,21 @@ interface FloatingGitChangesProps {
 }
 
 export function FloatingGitChanges({
+  projectId,
+  threadId,
   activeDiff,
   open,
   onOpenChange,
   opener
 }: FloatingGitChangesProps) {
   const { t } = useTranslation()
-  const projectId = useWorkspaceStore((s) => s.activeProjectId)
-  const threadId = useWorkspaceStore((s) => s.activeThreadId)
   const thread = useWorkspaceStore((s) => {
     if (!projectId || !threadId) return null
     return (
       (s.threadsByProject[projectId] ?? EMPTY_THREADS).find((item) => item.id === threadId) ?? null
     )
   })
+  const repos = useWorkspaceStore((s) => s.projects.find((p) => p.id === projectId)?.repos)
   const status = useGitReviewStore((s) => (threadId ? s.statusByThread[threadId] : undefined))
   const loading = useGitReviewStore((s) =>
     threadId ? s.loadingByThread[threadId] === true : false
@@ -49,7 +52,11 @@ export function FloatingGitChanges({
   const [busy, setBusy] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const [visited, setVisited] = useState(false)
   const visible = Boolean(projectId && threadId && open === true)
+  useEffect(() => {
+    if (visible) setVisited(true)
+  }, [visible])
 
   const { canPin, effectivePinned, width, resize, togglePinned } = useChangesDrawerLayout({
     visible,
@@ -63,9 +70,12 @@ export function FloatingGitChanges({
     useChangesAutoRefresh({
       threadId,
       visible,
-      threadStatus: thread?.status,
-      workspaceMode: thread?.workspaceMode,
-      worktreeCount: thread?.worktrees.length,
+      context: JSON.stringify([
+        projectId,
+        thread?.status,
+        thread?.workspaceMode,
+        thread?.workspaceMode === 'worktree' ? thread.worktrees : repos
+      ]),
       activeDiffKey: activeDiff
         ? `${activeDiff.repoId}:${activeDiff.section}:${activeDiff.path}`
         : null
@@ -112,7 +122,7 @@ export function FloatingGitChanges({
         )}
       </Button>
 
-      {(open !== null || effectivePinned) && projectId && threadId && (
+      {(visible || visited) && projectId && threadId && (
         <nav
           id={FLOATING_CHANGES_ID}
           inert={!visible}

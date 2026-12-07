@@ -16,7 +16,11 @@ export class BrowserCommandBridge {
     private readonly log?: DaemonLogWriter
   ) {}
 
-  dispatch(command: BrowserCommandRequest, timeoutMs = 20_000): Promise<BrowserCommandResult> {
+  dispatch(
+    command: BrowserCommandRequest,
+    caller: { projectId: string; threadId: string },
+    timeoutMs = 20_000
+  ): Promise<BrowserCommandResult> {
     const requestId = randomUUID()
     return new Promise<BrowserCommandResult>((resolve) => {
       const timer = setTimeout(() => {
@@ -35,7 +39,13 @@ export class BrowserCommandBridge {
       }, timeoutMs)
 
       this.pending.set(requestId, { action: command.action, resolve, timer })
-      this.broadcast({ kind: 'browser_command', requestId, command })
+      this.broadcast({
+        kind: 'browser_command',
+        projectId: caller.projectId,
+        threadId: caller.threadId,
+        requestId,
+        command
+      })
     })
   }
 

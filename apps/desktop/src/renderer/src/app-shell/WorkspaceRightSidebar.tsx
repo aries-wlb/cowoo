@@ -1,14 +1,16 @@
 import { BrowserPanel } from '@/components/browser/BrowserPanel'
-import { FILE_TREE_PINNED_KEY, FloatingFileTree } from '@/components/files/FloatingFileTree'
+import { FloatingFileTree } from '@/components/files/FloatingFileTree'
 import { WorkspaceFilePanel } from '@/components/files/WorkspaceFilePanel'
 import { FloatingGitChanges } from '@/components/git-review/FloatingGitChanges'
 import { GitDiffTabPanel } from '@/components/git-review/GitDiffTabPanel'
 import { PanelRightClose, Plus } from 'lucide-react'
 import { Tabs } from 'radix-ui'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitDiffDrawer } from '@/components/thread/GitDiffDrawer'
 import { Button } from '@/components/ui/button'
+import { EMPTY_TABS, sidebarDrawer } from '@/state/right-sidebar-session'
+import { useSidebarKey } from '@/state/sidebar-context'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { toolTabId } from '@/state/workspace-tool-tabs'
 import { useSidebarResize } from './use-sidebar-resize'
@@ -17,8 +19,11 @@ import { WorkspaceToolTabItem } from './WorkspaceToolTabItem'
 
 export function WorkspaceRightSidebar() {
   const { t } = useTranslation()
-  const tabs = useUiShellStore((s) => s.toolTabs)
-  const active = useUiShellStore((s) => s.activeToolTab)
+  const scope = useSidebarKey()
+  const [projectId, threadId] = JSON.parse(scope) as [string | null, string | null]
+  const sessions = useUiShellStore((s) => s.sessions)
+  const session = sessions[scope] ?? EMPTY_TABS
+  const { toolTabs: tabs, activeToolTab: active } = session
   const open = useUiShellStore((s) => s.rightSidebarOpen)
   const overlayOccluded = useUiShellStore(
     (s) => s.settingsOpen || s.welcomeOpen || s.projectEditor !== null || s.agentEditor !== null
@@ -26,22 +31,15 @@ export function WorkspaceRightSidebar() {
   const { width, isResizing, startResize, resize } = useSidebarResize('right')
   const current = tabs.find((tab) => toolTabId(tab) === active)
   const panelWidth = width
-  const [fileTreeOpen, setFileTreeOpen] = useState<boolean | null>(() =>
-    localStorage.getItem(FILE_TREE_PINNED_KEY) === 'true' ? true : null
-  )
-  const changesOpen = useUiShellStore((s) => s.changesDrawerOpen)
-  const setChangesOpen = useUiShellStore((s) => s.setChangesDrawerOpen)
+  const drawer = sidebarDrawer(session)
+  const fileTreeOpen = open && Boolean(projectId) && drawer === 'files'
+  const changesOpen = open && Boolean(threadId) && drawer === 'changes'
+  const setDrawer = useUiShellStore((s) => s.setSidebarDrawer)
   const fileTreeOpener = useRef<HTMLButtonElement>(null)
   const changesOpener = useRef<HTMLButtonElement>(null)
   const select = useUiShellStore((s) => s.selectToolTab)
-  const handleFileTreeChange = (next: boolean) => {
-    setFileTreeOpen(next)
-    if (next) setChangesOpen(false)
-  }
-  const handleChangesChange = (next: boolean) => {
-    setChangesOpen(next)
-    if (next) setFileTreeOpen(false)
-  }
+  const handleFileTreeChange = (next: boolean) => setDrawer(next ? 'files' : null)
+  const handleChangesChange = (next: boolean) => setDrawer(next ? 'changes' : null)
   return (
     <aside
       id="workspace-right-sidebar"
@@ -76,16 +74,26 @@ export function WorkspaceRightSidebar() {
               </Tabs.Trigger>
             )}
             {tabs.map((tab) => (
-              <WorkspaceToolTabItem key={toolTabId(tab)} tab={tab} />
+              <WorkspaceToolTabItem
+                key={toolTabId(tab)}
+                tab={tab}
+                active={active === toolTabId(tab)}
+              />
             ))}
           </Tabs.List>
           <FloatingGitChanges
+            key={`git:${scope}`}
+            projectId={projectId}
+            threadId={threadId}
             activeDiff={current?.kind === 'git-diff' ? current : undefined}
             open={changesOpen}
             onOpenChange={handleChangesChange}
             opener={changesOpener}
           />
           <FloatingFileTree
+            key={`files:${scope}`}
+            projectId={projectId}
+            threadId={threadId}
             file={current?.kind === 'file' ? current : undefined}
             open={fileTreeOpen}
             onOpenChange={handleFileTreeChange}
@@ -106,6 +114,9 @@ export function WorkspaceRightSidebar() {
         </div>
         <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto">
           <WorkspaceToolsHome
+            key={scope}
+            projectId={projectId}
+            threadId={threadId}
             fileTreeOpen={fileTreeOpen === true}
             changesOpen={changesOpen === true}
             onOpenFiles={(button) => {
@@ -118,37 +129,43 @@ export function WorkspaceRightSidebar() {
             }}
           />
         </Tabs.Content>
-        {tabs.map((tab) => {
-          const id = toolTabId(tab)
-          return (
-            <Tabs.Content
-              key={id}
-              value={id}
-              forceMount
-              className="min-h-0 flex-1 overflow-auto bg-background data-[state=inactive]:hidden"
-            >
-              {tab.kind === 'file' ? (
-                <WorkspaceFilePanel tab={tab} />
-              ) : tab.kind === 'git-diff' ? (
-                <GitDiffTabPanel tab={tab} active={open && active === id} />
-              ) : tab.kind === 'browser' ? (
-                <BrowserPanel
-                  tab={tab}
-                  active={open && active === id}
-                  occluded={
-                    overlayOccluded || fileTreeOpen === true || changesOpen === true || isResizing
-                  }
-                />
-              ) : (
-                <GitDiffDrawer
-                  projectId={tab.projectId}
-                  threadId={tab.threadId}
-                  open={open && active === id}
-                />
-              )}
-            </Tabs.Content>
-          )
-        })}
+        {Object.entries(sessions).flatMap(([owner, group]) =>
+          group.toolTabs.flatMap((tab) => {
+            const visible = owner === scope
+            // Keep unsaved editors mounted across switches; other inactive workspaces do no rendering or fetching.
+            if (!visible && !(tab.kind === 'file' && tab.dirty)) return []
+            const id = toolTabId(tab)
+            const panelKey = JSON.stringify([group.mountKey ?? owner, id])
+            return (
+              <Tabs.Content
+                key={panelKey}
+                value={visible ? id : panelKey}
+                forceMount
+                className="min-h-0 flex-1 overflow-auto bg-background data-[state=inactive]:hidden"
+              >
+                {tab.kind === 'file' ? (
+                  <WorkspaceFilePanel tab={tab} scope={owner} />
+                ) : tab.kind === 'git-diff' ? (
+                  <GitDiffTabPanel tab={tab} active={open && active === id} />
+                ) : tab.kind === 'browser' ? (
+                  <BrowserPanel
+                    tab={tab}
+                    active={open && active === id}
+                    occluded={
+                      overlayOccluded || fileTreeOpen === true || changesOpen === true || isResizing
+                    }
+                  />
+                ) : (
+                  <GitDiffDrawer
+                    projectId={tab.projectId}
+                    threadId={tab.threadId}
+                    open={open && active === id}
+                  />
+                )}
+              </Tabs.Content>
+            )
+          })
+        )}
       </Tabs.Root>
       {open && (
         <div
