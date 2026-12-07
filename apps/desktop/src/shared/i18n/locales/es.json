@@ -48,6 +48,7 @@
     "selectChat": "Selecciona una conversación para ver los cambios.",
     "collapse": "Contraer la barra lateral",
     "expand": "Expandir la barra lateral",
+    "reorderProjectHint": "Arrastra o usa las flechas para mover",
     "projects": "Proyectos",
     "newProject": "+ Nuevo",
     "openFolders": "Crear un proyecto a partir de carpetas locales",

@@ -48,6 +48,7 @@
     "selectChat": "変更を表示する会話を選択してください。",
     "collapse": "サイドバーを折りたたむ",
     "expand": "サイドバーを展開",
+    "reorderProjectHint": "ドラッグまたは矢印キーで移動",
     "projects": "プロジェクト",
     "newProject": "＋ 新規",
     "openFolders": "ローカルフォルダーからプロジェクトを作成",

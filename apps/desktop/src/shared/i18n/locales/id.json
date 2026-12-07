@@ -48,6 +48,7 @@
     "selectChat": "Pilih percakapan untuk melihat perubahan.",
     "collapse": "Ciutkan bilah samping",
     "expand": "Bentangkan bilah samping",
+    "reorderProjectHint": "Seret atau gunakan tombol panah untuk memindahkan",
     "projects": "Proyek",
     "newProject": "+ Baru",
     "openFolders": "Buat proyek dari folder lokal",

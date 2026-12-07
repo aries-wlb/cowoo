@@ -48,6 +48,7 @@
     "selectChat": "选择会话以查看代码变更。",
     "collapse": "收起侧边栏",
     "expand": "展开侧边栏",
+    "reorderProjectHint": "拖动排序，或使用方向键移动",
     "projects": "项目",
     "newProject": "＋ 新建",
     "openFolders": "从本地文件夹创建项目",

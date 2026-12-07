@@ -27,6 +27,7 @@ export interface WorkspaceState {
 
   bootstrap(): Promise<void>
   loadProjectChildren(projectId: string): Promise<void>
+  reorderProject(fromId: string, toId: string, after: boolean): void
   toggleProject(projectId: string): Promise<void>
   selectThread(projectId: string, threadId: string): void
   createProject(input: CreateProjectInput): Promise<CreateProjectResult>

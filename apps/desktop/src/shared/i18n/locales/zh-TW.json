@@ -48,6 +48,7 @@
     "selectChat": "選取對話以查看程式碼變更。",
     "collapse": "收合側邊欄",
     "expand": "展開側邊欄",
+    "reorderProjectHint": "拖動排序，或使用方向鍵移動",
     "projects": "專案",
     "newProject": "＋ 新增",
     "openFolders": "從本機資料夾建立專案",

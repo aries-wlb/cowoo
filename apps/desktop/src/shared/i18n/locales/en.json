@@ -48,6 +48,7 @@
     "selectChat": "Select a conversation to view changes.",
     "collapse": "Collapse Sidebar",
     "expand": "Expand Sidebar",
+    "reorderProjectHint": "Drag to reorder; use arrow keys to move",
     "projects": "Projects",
     "newProject": "+ New",
     "openFolders": "Create a Project from local folders",
