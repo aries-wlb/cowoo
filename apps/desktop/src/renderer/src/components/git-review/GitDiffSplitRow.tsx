@@ -57,7 +57,7 @@ export function GitDiffSplitRow({
         data-diff-idx={leftIdx ?? undefined}
         className={cn(
           'flex min-h-[20px] min-w-0',
-          left?.kind === 'del' && 'bg-rose-500/10',
+          left?.kind === 'del' && 'bg-rose-500/10 text-rose-950 dark:text-rose-100',
           !left && 'bg-muted/35',
           leftSelected && 'diff-row-selected'
         )}
@@ -100,7 +100,7 @@ export function GitDiffSplitRow({
         data-diff-idx={rightIdx ?? undefined}
         className={cn(
           'flex min-h-[20px] min-w-0',
-          right?.kind === 'add' && 'bg-emerald-500/10',
+          right?.kind === 'add' && 'bg-emerald-500/10 text-emerald-950 dark:text-emerald-100',
           !right && 'bg-muted/35',
           rightSelected && 'diff-row-selected'
         )}
