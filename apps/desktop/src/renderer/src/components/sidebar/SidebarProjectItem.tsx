@@ -1,6 +1,6 @@
 import type { Project } from '@cowoo/shared'
 import { ChevronRight, MessageSquarePlus, Pencil } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type DragEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,10 +14,22 @@ import { ProjectAgentList } from './ProjectAgentList'
 
 interface SidebarProjectItemProps {
   readonly project: Project
+  readonly dropPosition?: 'before' | 'after'
+  readonly onDragStart: DragEventHandler<HTMLDivElement>
+  readonly onDragEnd: DragEventHandler<HTMLDivElement>
+  readonly onDragOver: DragEventHandler<HTMLDivElement>
+  readonly onDrop: DragEventHandler<HTMLDivElement>
+  readonly onMove: (direction: -1 | 1) => void
 }
 
 export const SidebarProjectItem = memo(function SidebarProjectItem({
-  project
+  project,
+  dropPosition,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
+  onMove
 }: SidebarProjectItemProps) {
   const { t } = useTranslation()
 
@@ -59,10 +71,32 @@ export const SidebarProjectItem = memo(function SidebarProjectItem({
   return (
     <li className="space-y-0.5">
       <ProjectContextMenu project={project}>
-        <div className="group flex h-7 items-center gap-1 rounded-lg px-1.5 transition hover:bg-sidebar-accent/50">
+        <div
+          draggable
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          className={cn(
+            'group relative flex h-7 items-center gap-1 rounded-lg px-1.5 transition hover:bg-sidebar-accent/50',
+            dropPosition === 'before' &&
+              'before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-brand-text',
+            dropPosition === 'after' &&
+              'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand-text'
+          )}
+        >
           <button
             type="button"
             aria-expanded={expanded}
+            aria-description={t(
+              'sidebar.reorderProjectHint',
+              'Drag to reorder; use arrow keys to move'
+            )}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+              event.preventDefault()
+              onMove(event.key === 'ArrowUp' ? -1 : 1)
+            }}
             onClick={() => void toggleProject(project.id)}
             className={cn(
               'flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left transition-colors',

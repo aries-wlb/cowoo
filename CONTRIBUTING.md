@@ -19,6 +19,8 @@ pnpm dev:desktop
 
 The command builds the shared packages and starts Cowoo Dev with a local daemon. To test an agent workflow, install and sign in to a supported coding tool such as Claude Code or Codex. Check that Cowoo detects it under **Settings → Agent Engines**.
 
+Cowoo Dev discovers its daemon through `daemon-dev.json` in `COWOO_HOME` (`~/.cowoo` by default). Set `COWOO_DAEMON_PORT` in the repository's `.env` to use a fixed port when starting the development daemon. An environment variable set in the shell takes precedence. Both daemons use the same database and automation schedules when they share `COWOO_HOME`.
+
 To try changes with a fresh set of projects and conversations, start Cowoo Dev with a temporary data directory.
 
 ```bash

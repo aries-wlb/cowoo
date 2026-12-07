@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useBrowserStore } from '@/state/browser-store'
+import { browserTabOwner } from '@/state/sidebar-tabs'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
@@ -32,8 +33,10 @@ export function BrowserSyncBridge() {
       })
     })
 
-    const offOpenTab = browserApi.onOpenTab(({ url }) => {
-      useUiShellStore.getState().openBrowserTab(url)
+    const offOpenTab = browserApi.onOpenTab(({ url, openerTabId }) => {
+      const shell = useUiShellStore.getState()
+      const owner = browserTabOwner(shell.sessions, openerTabId)
+      if (owner) shell.openBrowserTab(url, owner)
     })
 
     const offHistory = browserApi.onHistoryVisit((visit) => {

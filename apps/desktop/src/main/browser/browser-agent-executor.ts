@@ -71,7 +71,9 @@ export async function executeBrowserAgentCommand(
     if (!tabId) {
       return { ok: false, error: 'No browser tab ID provided for navigation.' }
     }
-    manager.ensureTab(tabId, command.url)
+    if (!manager.ensureTab(tabId, command.url)) {
+      return { ok: false, error: 'This browser tab expired. Select it to reload the page.' }
+    }
     manager.navigate(tabId, command.url)
     const wc = manager.getWebContents(tabId)
     if (wc) await waitForLoad(wc)

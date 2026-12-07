@@ -2,7 +2,7 @@ import type { Agent } from '@cowoo/shared'
 import { ChevronUp, Plus } from 'lucide-react'
 import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AgentContactPopover } from '@/components/thread/AgentContactPopover'
+import { useWorkspaceStore } from '@/state/workspace-store'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { AgentAvatar } from './AgentAvatar'
@@ -53,17 +53,17 @@ export const ProjectAgentList = memo(function ProjectAgentList({
   return (
     <div ref={containerRef} id={listId} className="flex flex-wrap items-center gap-1.5 px-1">
       {visibleAgents.map((agent) => (
-        <AgentContactPopover key={agent.id} agent={agent} projectId={projectId} side="right">
-          <button
-            type="button"
-            aria-label={agent.name}
-            title={agent.name}
-            aria-current={activeId === agent.id ? 'page' : undefined}
-            className="inline-flex size-7 items-center justify-center rounded-[28%] hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring aria-current:ring-2 aria-current:ring-brand-text"
-          >
-            <AgentAvatar agent={agent} size="sm" className="size-6.5" />
-          </button>
-        </AgentContactPopover>
+        <button
+          key={agent.id}
+          type="button"
+          aria-label={agent.name}
+          title={agent.name}
+          aria-current={activeId === agent.id ? 'page' : undefined}
+          onClick={() => useWorkspaceStore.getState().openDirectChat(projectId, agent.id)}
+          className="inline-flex size-7 items-center justify-center rounded-[28%] hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring aria-current:ring-2 aria-current:ring-brand-text"
+        >
+          <AgentAvatar agent={agent} size="sm" className="size-6.5" />
+        </button>
       ))}
       {overflows && (
         <button

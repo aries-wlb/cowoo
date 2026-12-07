@@ -1,5 +1,7 @@
 import type { DaemonRuntimeInfo, Message, QueuedTurnItem } from '@cowoo/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ensureThreadHistory, setHistoryConnection } from './thread-history-cache'
+import { messageOrder } from './thread-message-order'
 import { useThreadMessagesStore } from './thread-messages-store'
 import { useTraceFoldStore } from './trace-fold-state'
 
@@ -66,6 +68,81 @@ afterEach(() => {
 })
 
 describe('useThreadMessagesStore', () => {
+  it('shares history requests and only reuses complete snapshots while connected', async () => {
+    const first = deferred<Response>()
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockImplementation(async () => jsonResponse({ messages: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    setHistoryConnection(DAEMON, true)
+    const load = () => ensureThreadHistory(DAEMON, 'thread-a')
+    const pending = load()
+    expect(load()).toBe(pending)
+    first.resolve(jsonResponse({ messages: [] }))
+    await pending
+    await load()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    setHistoryConnection(DAEMON, false)
+    await load()
+    await load()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    setHistoryConnection(DAEMON, true)
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    expect(await load()).toBe(false)
+    expect(await load()).toBe(true)
+    await load()
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+    setHistoryConnection(DAEMON, false)
+  })
+
+  it('does not let a pre-disconnect request replace or cache over a reconnected snapshot', async () => {
+    const first = deferred<Response>()
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(
+        jsonResponse({ messages: [makeMessage({ content: 'After reconnect' })] })
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    setHistoryConnection(DAEMON, true)
+    const beforeDisconnect = ensureThreadHistory(DAEMON, 'thread-a')
+    setHistoryConnection(DAEMON, false)
+    setHistoryConnection(DAEMON, true)
+    expect(await ensureThreadHistory(DAEMON, 'thread-a')).toBe(true)
+    first.resolve(jsonResponse({ messages: [] }))
+    expect(await beforeDisconnect).toBe(false)
+    await ensureThreadHistory(DAEMON, 'thread-a')
+    expect(useThreadMessagesStore.getState().messagesByThread['thread-a']?.[0]?.content).toBe(
+      'After reconnect'
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    setHistoryConnection(DAEMON, false)
+  })
+
+  it('preserves row order and old snapshots across interleaved deltas and invalidates order on insert', () => {
+    const original = [makeMessage({ id: 'a' }), makeMessage({ id: 'b' })]
+    const order = messageOrder(original)
+    useThreadMessagesStore.setState({ messagesByThread: { 'thread-a': original } })
+    const apply = useThreadMessagesStore.getState().applyDaemonEventsBatch
+    const delta = (messageId: string, text: string) => ({
+      kind: 'agent_event' as const,
+      threadId: original[0]!.threadId,
+      agentId: 'agent',
+      messageId,
+      event: { type: 'message_delta' as const, text }
+    })
+    apply([delta('a', 'A'), delta('b', 'B'), delta('a', 'C')])
+    const updated = useThreadMessagesStore.getState().messagesByThread['thread-a']!
+    expect(updated.map((m) => m.content)).toEqual(['AC', 'B'])
+    expect(original.map((m) => m.content)).toEqual(['', ''])
+    expect(messageOrder(updated)).toBe(order)
+    apply([{ kind: 'message_created', message: makeMessage({ id: 'c' }) }, delta('c', 'D')])
+    const appended = useThreadMessagesStore.getState().messagesByThread['thread-a']!
+    expect(messageOrder(appended).map((row) => row.id)).toEqual(['a', 'b', 'c'])
+    expect(appended[2]?.content).toBe('D')
+  })
+
   it('preserves live streaming content and steps when reloading a thread with an empty DB streaming row', async () => {
     const userMsg = makeMessage({
       id: 'user-1',

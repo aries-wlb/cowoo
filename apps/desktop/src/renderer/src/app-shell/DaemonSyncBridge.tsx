@@ -12,7 +12,7 @@ import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { recordThreadCompletion } from '@/state/thread-read-state'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
-import { useUiShellStore } from '@/state/ui-shell-store'
+import { executeThreadBrowserCommand } from '@/state/thread-browser-command'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { externalSessionAtBottomRef } from '@/components/thread/ExternalSessionWorkspace'
 
@@ -82,17 +82,8 @@ export function DaemonSyncBridge() {
           useAutomationsStore.getState().upsertRun(event.run)
         } else if (event.kind === 'browser_command') {
           const currentDaemon = useWorkspaceStore.getState().daemon
-          const browserApi = window.cowooDesktop?.browser
-          if (!currentDaemon || !browserApi?.executeCommand) continue
-          const cmd =
-            event.command.action === 'open' && !event.command.tabId
-              ? {
-                  ...event.command,
-                  tabId: useUiShellStore.getState().openBrowserTab(event.command.url)
-                }
-              : event.command
-          void browserApi
-            .executeCommand(cmd)
+          if (!currentDaemon) continue
+          void executeThreadBrowserCommand(event.projectId, event.threadId, event.command)
             .catch((error) => ({
               ok: false as const,
               error: error instanceof Error ? error.message : String(error)

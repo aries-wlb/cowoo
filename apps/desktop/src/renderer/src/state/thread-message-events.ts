@@ -4,7 +4,8 @@ import {
   type Message,
   type QueuedTurnItem
 } from '@cowoo/shared'
-import { upsertMessageByFreshness, type ThreadLoadTracker } from './thread-message-merge'
+import type { ThreadLoadTracker } from './thread-message-merge'
+import { reuseMessageOrder } from './thread-message-order'
 import { useTraceFoldStore } from './trace-fold-state'
 
 export interface MessageEventsSlice {
@@ -18,50 +19,61 @@ export function applyDaemonMessageEvents<T extends MessageEventsSlice>(
   loadTracker: ThreadLoadTracker,
   queueSeqByThread: Map<string, number>
 ): Partial<MessageEventsSlice> | T {
-  let nextByThread = state.messagesByThread
-  let nextQueueByThread = state.queueByThread
-  let mutated = false
-  let queueMutated = false
+  const updates = new Map<
+    string,
+    { messages: Message[]; positions: Map<string, number>; orderChanged: boolean }
+  >()
+  let queues: Record<string, QueuedTurnItem[]> | undefined
 
   for (const event of events) {
     if (event.kind === 'thread_queue_updated') {
       queueSeqByThread.set(event.threadId, (queueSeqByThread.get(event.threadId) ?? 0) + 1)
-      if (!queueMutated) {
-        nextQueueByThread = { ...nextQueueByThread }
-        queueMutated = true
-      }
-      nextQueueByThread[event.threadId] = event.queue
-    } else if (event.kind === 'message_created' || event.kind === 'message_updated') {
-      const { message } = event
-      loadTracker.recordAuthoritative(message.threadId, message.id)
-      if (event.kind === 'message_updated' && message.steps.length === 0) {
-        useTraceFoldStore.getState().clearTrace(message.id)
-      }
-      if (!mutated) {
-        nextByThread = { ...nextByThread }
-        mutated = true
-      }
-      const list = nextByThread[message.threadId] ?? []
-      nextByThread[message.threadId] = upsertMessageByFreshness(list, message, true)
-    } else if (event.kind === 'agent_event') {
-      const list = nextByThread[event.threadId]
-      const hasTarget = Boolean(list?.some((msg) => msg.id === event.messageId))
-      loadTracker.recordAgentEvent(event, hasTarget)
-      if (!list || !hasTarget) continue
-      if (!mutated) {
-        nextByThread = { ...nextByThread }
-        mutated = true
-      }
-      nextByThread[event.threadId] = list.map((msg) =>
-        msg.id === event.messageId ? applyUnifiedAgentEventToMessage(msg, event.event) : msg
-      )
+      queues ??= { ...state.queueByThread }
+      queues[event.threadId] = event.queue
+      continue
     }
+    if (
+      event.kind !== 'message_created' &&
+      event.kind !== 'message_updated' &&
+      event.kind !== 'agent_event'
+    )
+      continue
+    const threadId = event.kind === 'agent_event' ? event.threadId : event.message.threadId
+    const id = event.kind === 'agent_event' ? event.messageId : event.message.id
+    let batch = updates.get(threadId)
+    const list = batch?.messages ?? state.messagesByThread[threadId]
+    const index =
+      batch?.positions.get(id) ?? list?.findLastIndex((message) => message.id === id) ?? -1
+    if (event.kind === 'agent_event') {
+      loadTracker.recordAgentEvent(event, index >= 0)
+      if (index < 0) continue
+    } else {
+      loadTracker.recordAuthoritative(threadId, id)
+      if (event.kind === 'message_updated' && !event.message.steps.length)
+        useTraceFoldStore.getState().clearTrace(id)
+    }
+    if (!batch) {
+      batch = { messages: list?.slice() ?? [], positions: new Map(), orderChanged: false }
+      updates.set(threadId, batch)
+    }
+    const position = index < 0 ? batch.messages.length : index
+    const previous = batch.messages[position]
+    const message =
+      event.kind === 'agent_event'
+        ? applyUnifiedAgentEventToMessage(previous!, event.event)
+        : event.message
+    batch.orderChanged ||= previous?.createdAt !== message.createdAt
+    batch.messages[position] = message
+    batch.positions.set(id, position)
   }
 
-  return mutated || queueMutated
-    ? {
-        ...(mutated ? { messagesByThread: nextByThread } : {}),
-        ...(queueMutated ? { queueByThread: nextQueueByThread } : {})
-      }
-    : state
+  if (!updates.size && !queues) return state
+  const changes: Partial<MessageEventsSlice> = queues ? { queueByThread: queues } : {}
+  if (!updates.size) return changes
+  const messagesByThread = { ...state.messagesByThread }
+  for (const [id, batch] of updates) {
+    if (!batch.orderChanged) reuseMessageOrder(messagesByThread[id]!, batch.messages)
+    messagesByThread[id] = batch.messages
+  }
+  return { ...changes, messagesByThread }
 }

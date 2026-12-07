@@ -4,7 +4,7 @@ import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { useThreadInteractionsStore } from '@/state/thread-interactions-store'
 import { useMarkVisibleThreadRead } from '@/state/thread-read-state'
-import { useThreadMessagesStore } from '@/state/thread-messages-store'
+import { ensureThreadHistory } from '@/state/thread-history-cache'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { ExternalSessionWorkspace } from './ExternalSessionWorkspace'
 import { InteractionBannerDock } from './InteractionBannerDock'
@@ -27,17 +27,16 @@ export function ThreadWorkspace() {
     return s.agentsByProject[activeProjectId]?.find((a) => a.id === id)
   })
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const loadMessages = useThreadMessagesStore((s) => s.loadMessages)
   const loadHandoffs = useThreadHandoffsStore((s) => s.loadHandoffs)
   const loadInteractions = useThreadInteractionsStore((s) => s.loadInteractions)
 
   useEffect(() => {
     if (daemon && activeThreadId) {
-      void loadMessages(daemon, activeThreadId)
+      void ensureThreadHistory(daemon, activeThreadId)
       void loadHandoffs(daemon, activeThreadId)
       void loadInteractions(daemon, activeThreadId)
     }
-  }, [daemon, activeThreadId, loadMessages, loadHandoffs, loadInteractions])
+  }, [daemon, activeThreadId, loadHandoffs, loadInteractions])
 
   if (activeExternalSession) {
     return <ExternalSessionWorkspace />
@@ -52,6 +51,7 @@ export function ThreadWorkspace() {
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <MessageTimeline
+          key={`timeline:${activeThreadId ?? ''}`}
           directAgent={directAgent}
           projectId={activeProjectId}
           threadId={activeThreadId}
@@ -69,7 +69,7 @@ export function ThreadWorkspace() {
           daemon &&
           (activeThreadId || directAgent) && (
             <ThreadComposer
-              key={directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}
+              key={`composer:${directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}`}
               directAgent={directAgent}
               projectId={activeProjectId}
               threadId={activeThreadId ?? ''}

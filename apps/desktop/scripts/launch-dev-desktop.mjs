@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
+import { parseEnv } from 'node:util'
 
 const DEV_DISPLAY_NAME = 'Cowoo Dev'
 const DEV_BUNDLE_ID = 'dev.cowoo.desktop.dev'
@@ -98,8 +99,14 @@ function prepareMacosDevBundle() {
 }
 
 const env = { ...process.env }
-// Dev Electron spawns packages/daemon/dist, so build it before launch and keep it compiling.
 const repoRoot = resolve(desktopRoot, '../..')
+const envFile = join(repoRoot, '.env')
+if (env['COWOO_DAEMON_PORT'] === undefined && existsSync(envFile)) {
+  const port = parseEnv(readFileSync(envFile, 'utf8'))['COWOO_DAEMON_PORT']
+  if (port !== undefined) env['COWOO_DAEMON_PORT'] = port
+}
+
+// Dev Electron spawns packages/daemon/dist, so build it before launch and keep it compiling.
 const tscPackages = ['--filter', '@cowoo/shared', '--filter', '@cowoo/daemon']
 execFileSync('pnpm', [...tscPackages, 'run', 'build'], { cwd: repoRoot, stdio: 'inherit' })
 const tscWatch = spawn(

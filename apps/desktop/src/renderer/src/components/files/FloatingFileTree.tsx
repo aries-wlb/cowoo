@@ -2,33 +2,41 @@ import { FolderTree, Pin, PinOff } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { useWorkspaceStore } from '@/state/workspace-store'
 import type { WorkspaceFileTab } from '@/state/workspace-tool-tabs'
-import { useCurrentFileWorkspace } from './use-workspace-file-request'
 import { WorkspaceFileTree } from './WorkspaceFileTree'
 
 export const FLOATING_FILE_TREE_ID = 'floating-file-tree'
 export const FILE_TREE_PINNED_KEY = 'cowoo.fileTree.pinned'
 
 interface FloatingFileTreeProps {
+  projectId: string | null
+  threadId: string | null
   file?: WorkspaceFileTab
   open: boolean | null
   onOpenChange(open: boolean): void
   opener: RefObject<HTMLButtonElement | null>
 }
 
-export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingFileTreeProps) {
+export function FloatingFileTree({
+  projectId,
+  threadId,
+  file,
+  open,
+  onOpenChange,
+  opener
+}: FloatingFileTreeProps) {
   const { t } = useTranslation()
-  const projectId = useWorkspaceStore((s) => s.activeProjectId)
-  const threadId = useWorkspaceStore((s) => s.activeThreadId)
-  const same = useCurrentFileWorkspace(file)
   const [pinned, setPinned] = useState(() => localStorage.getItem(FILE_TREE_PINNED_KEY) === 'true')
   const [width, setWidth] = useState(() =>
     Math.max(144, Number(localStorage.getItem('cowoo.fileTree.width')) || 256)
   )
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const [visited, setVisited] = useState(false)
   const visible = !!projectId && open === true
+  useEffect(() => {
+    if (visible) setVisited(true)
+  }, [visible])
   useEffect(() => {
     container.current
       ?.closest<HTMLElement>('aside')
@@ -83,7 +91,7 @@ export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingF
       >
         <FolderTree />
       </Button>
-      {(open !== null || pinned) && projectId && (
+      {(visible || visited) && projectId && (
         <nav
           id={FLOATING_FILE_TREE_ID}
           inert={!visible}
@@ -115,7 +123,11 @@ export function FloatingFileTree({ file, open, onOpenChange, opener }: FloatingF
               key={`${projectId}/${threadId}`}
               projectId={projectId}
               threadId={threadId}
-              selected={same ? (file?.workspacePath ?? undefined) : undefined}
+              selected={
+                file?.projectId === projectId && file.threadId === threadId
+                  ? (file.workspacePath ?? undefined)
+                  : undefined
+              }
             />
           </div>
           <div

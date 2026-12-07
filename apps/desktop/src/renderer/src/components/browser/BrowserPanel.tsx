@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next'
 import { useIsBrowserOccluded } from '@/state/browser-occlusion'
 import { useBrowserStore } from '@/state/browser-store'
+import { currentSidebarKey } from '@/state/sidebar-context'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import type { WorkspaceBrowserTab } from '@/state/workspace-tool-tabs'
 import {
@@ -72,7 +73,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
     if (!browserApi || !active) return
     const rect = viewportRef.current?.getBoundingClientRect()
     if (!rect || rect.width < 1 || rect.height < 1) {
-      void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
+      void browserApi.syncLayout({ activeTabId: tab.tabId, bounds: null, occluded: true })
       return
     }
     void browserApi.syncLayout({
@@ -83,7 +84,7 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
   }, [active, browserApi, effectiveOccluded, tab.tabId])
 
   // Detach the native view only when this tab is deactivated or unmounted.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!browserApi || !active) return
     return () => {
       void browserApi.syncLayout({ activeTabId: null, bounds: null, occluded: true })
@@ -124,10 +125,11 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
       await browserApi.stopElementPicker(tab.tabId)
       return
     }
+    const owner = currentSidebarKey()
     setPickingElement(true)
     try {
       const picked = await browserApi.startElementPicker(tab.tabId)
-      if (picked) {
+      if (picked && owner === currentSidebarKey()) {
         insertPickedElementIntoComposer(picked)
       }
     } finally {
@@ -137,8 +139,9 @@ export function BrowserPanel({ tab, active, occluded }: BrowserPanelProps) {
 
   async function handleCaptureScreenshot() {
     if (!browserApi) return
+    const owner = currentSidebarKey()
     const dataUrl = await browserApi.captureSnapshot(tab.tabId)
-    if (dataUrl) {
+    if (dataUrl && owner === currentSidebarKey()) {
       insertScreenshotIntoComposer(dataUrl, currentUrl)
     }
   }

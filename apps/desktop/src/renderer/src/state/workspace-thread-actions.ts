@@ -47,6 +47,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
       `/api/projects/${projectId}/agents/${agentId}/direct-thread`,
       { method: 'POST' }
     )
+    useUiShellStore.getState().promoteDirectSidebar(projectId, agentId, thread.id)
     get().upsertThread(thread)
     if (get().activeProjectId === projectId && get().pendingDirectAgentId === agentId)
       get().selectThread(projectId, thread.id)
@@ -119,7 +120,7 @@ export const createThreadActions: StateCreator<WorkspaceState, [], [], ThreadAct
   removeThread(projectId, threadId) {
     removeThreadActivity(threadId)
     writeComposerDraft(composerDraftKey(projectId, threadId), '')
-    useUiShellStore.getState().closeTool(`changes/${threadId}`)
+    useUiShellStore.getState().removeSidebarSessions(projectId, threadId)
     set((state) => {
       const threads = (state.threadsByProject[projectId] ?? []).filter(
         (thread) => thread.id !== threadId

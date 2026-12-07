@@ -1,6 +1,19 @@
 import { toolTabId, type WorkspaceToolTab, type WorkspaceTabs } from './workspace-tool-tabs'
 
-type RightSidebar = WorkspaceTabs & { rightSidebarOpen: boolean }
+export type SidebarDrawer = 'files' | 'changes' | null
+export interface SidebarSession extends WorkspaceTabs {
+  mountKey?: string
+  drawer?: SidebarDrawer
+}
+export function sidebarDrawer(session: SidebarSession): SidebarDrawer {
+  if (session.drawer !== undefined) return session.drawer
+  if (localStorage.getItem('cowoo.changesDrawer.pinned') === 'true') return 'changes'
+  return localStorage.getItem('cowoo.fileTree.pinned') === 'true' ? 'files' : null
+}
+export const EMPTY_TABS: SidebarSession = { activeToolTab: 'home', toolTabs: [] }
+export const sidebarKey = (projectId: string | null, threadId: string | null) =>
+  JSON.stringify([projectId, threadId])
+type RightSidebar = { sessions: Record<string, SidebarSession>; rightSidebarOpen: boolean }
 const storageKey = 'cowoo.rightSidebar'
 
 function isToolTab(value: unknown): value is WorkspaceToolTab {
@@ -50,31 +63,67 @@ function isToolTab(value: unknown): value is WorkspaceToolTab {
 }
 
 export function restoreRightSidebar(storage: Storage): RightSidebar {
-  const defaults = { rightSidebarOpen: true, activeToolTab: 'home', toolTabs: [] }
+  const defaults: RightSidebar = { rightSidebarOpen: true, sessions: {} }
   try {
     const saved = JSON.parse(storage.getItem(storageKey) ?? 'null')
-    if (!saved || !Array.isArray(saved.toolTabs)) return defaults
-    const toolTabs: WorkspaceToolTab[] = saved.toolTabs.filter(isToolTab)
-    return {
-      rightSidebarOpen: saved.rightSidebarOpen !== false,
-      activeToolTab: toolTabs.some((tab) => toolTabId(tab) === saved.activeToolTab)
-        ? saved.activeToolTab
-        : 'home',
-      toolTabs
+    if (!saved) return defaults
+    const sessions: RightSidebar['sessions'] = {}
+    if (saved.sessions && typeof saved.sessions === 'object') {
+      for (const [key, value] of Object.entries(saved.sessions)) {
+        let context: unknown
+        try {
+          context = JSON.parse(key)
+        } catch {
+          continue
+        }
+        if (
+          !Array.isArray(context) ||
+          ![2, 4].includes(context.length) ||
+          !context.every((x) => x === null || typeof x === 'string')
+        )
+          continue
+        if (
+          !value ||
+          typeof value !== 'object' ||
+          !('toolTabs' in value) ||
+          !Array.isArray(value.toolTabs)
+        )
+          continue
+        const toolTabs = value.toolTabs.filter(isToolTab)
+        const selected = 'activeToolTab' in value && value.activeToolTab
+        sessions[key] = {
+          toolTabs,
+          activeToolTab:
+            typeof selected === 'string' && toolTabs.some((t) => toolTabId(t) === selected)
+              ? selected
+              : 'home'
+        }
+      }
+    } else if (Array.isArray(saved.toolTabs)) {
+      const tabs: WorkspaceToolTab[] = saved.toolTabs.filter(isToolTab)
+      const selected = tabs.find((t) => toolTabId(t) === saved.activeToolTab)
+      for (const tab of tabs) {
+        // Legacy browser tabs have no recorded project or thread.
+        const owner = tab.kind === 'browser' ? undefined : tab
+        const key = sidebarKey(owner?.projectId ?? null, owner?.threadId ?? null)
+        const session = (sessions[key] ??= { activeToolTab: 'home', toolTabs: [] })
+        session.toolTabs.push(tab)
+        if (selected === tab) session.activeToolTab = toolTabId(tab)
+      }
     }
+    return { rightSidebarOpen: saved.rightSidebarOpen !== false, sessions }
   } catch {
     return defaults
   }
 }
 
-export function saveRightSidebar(
-  storage: Storage,
-  { rightSidebarOpen, activeToolTab, toolTabs }: RightSidebar
-) {
+export function saveRightSidebar(storage: Storage, { rightSidebarOpen, sessions }: RightSidebar) {
   storage.setItem(
     storageKey,
-    JSON.stringify({ rightSidebarOpen, activeToolTab, toolTabs }, (key, value) =>
-      key === 'dirty' || key === 'lineRequest' ? undefined : value
+    JSON.stringify({ rightSidebarOpen, sessions }, (key, value) =>
+      key === 'dirty' || key === 'lineRequest' || key === 'drawer' || key === 'mountKey'
+        ? undefined
+        : value
     )
   )
 }

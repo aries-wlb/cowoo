@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { daemonFetch } from '@/lib/daemon-client'
+import { useExternalSessionsStore } from '@/state/external-sessions-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 
@@ -80,10 +81,18 @@ export function SkillDetailDialog({
   function handleOpenInSidebar() {
     if (!skill || !targetProjectId) return
     const shell = useUiShellStore.getState()
+    const workspace = useWorkspaceStore.getState()
+    useExternalSessionsStore.getState().closeExternalSession(workspace.daemon)
+    if (workspace.activeProjectId !== targetProjectId)
+      useWorkspaceStore.setState({
+        activeProjectId: targetProjectId,
+        activeThreadId: null,
+        pendingDirectAgentId: null
+      })
     shell.openTool({
       kind: 'file',
       projectId: targetProjectId,
-      threadId: null,
+      threadId: useWorkspaceStore.getState().activeThreadId,
       workspacePath: null,
       path: skill.path,
       pinned: true

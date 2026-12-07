@@ -8,7 +8,8 @@ import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { FLOATING_CHANGES_ID } from '@/components/git-review/FloatingGitChanges'
 import { useGitReviewStore } from '@/state/git-review-store'
-import { useUiShellStore } from '@/state/ui-shell-store'
+import { sidebarDrawer } from '@/state/right-sidebar-session'
+import { useCurrentSidebarTabs, useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { WorktreeControlPopover } from './WorktreeControlPopover'
 
@@ -25,9 +26,8 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
   const rightOpen = useUiShellStore((s) => s.rightSidebarOpen)
   const toggleRight = useUiShellStore((s) => s.toggleRightSidebar)
   const rightLabel = t(rightOpen ? 'sidebar.collapseRight' : 'sidebar.expandRight')
-  const changesOpen = useUiShellStore((s) => s.changesDrawerOpen === true)
-  const openChangesDrawer = useUiShellStore((s) => s.openChangesDrawer)
-  const setChangesDrawerOpen = useUiShellStore((s) => s.setChangesDrawerOpen)
+  const changesOpen = sidebarDrawer(useCurrentSidebarTabs()) === 'changes'
+  const setDrawer = useUiShellStore((s) => s.setSidebarDrawer)
   const totalChanges = useGitReviewStore((s) =>
     threadId ? (s.statusByThread[threadId]?.totalFiles ?? 0) : 0
   )
@@ -99,7 +99,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
         {directAgent && directAgent.archivedAt == null && projectId && (
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="xs"
             aria-label={t('agent.configureNamed', { name: directAgent.name })}
             title={t('agent.configureNamed', { name: directAgent.name })}
             onClick={() =>
@@ -107,6 +107,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
             }
           >
             <Settings2 className="size-4" />
+            <span>{t('agent.configure', 'Configure')}</span>
           </Button>
         )}
         {thread && (
@@ -122,8 +123,7 @@ export function WorkspaceHeader({ projectId, threadId, directAgent }: WorkspaceH
                   aria-expanded={rightOpen && changesOpen}
                   data-active={rightOpen && changesOpen}
                   onClick={() => {
-                    if (rightOpen && changesOpen) setChangesDrawerOpen(false)
-                    else openChangesDrawer()
+                    setDrawer(rightOpen && changesOpen ? null : 'changes')
                   }}
                   className="data-[active=true]:bg-brand-soft data-[active=true]:text-brand-text"
                 >

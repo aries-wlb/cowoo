@@ -2,6 +2,32 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [v0.11.0] - 2026-12-07
+
+Changes since `v0.10.1`:
+
+### Features
+
+- **desktop:** open agent chats from project sidebar (ba585d1)
+- **desktop:** restore and reorder project navigation (2ed00d3)
+- **desktop:** scope workspace sidebar tabs to threads (b221442)
+- add multi-repo git review and inline editor blame (2e1fcef)
+- add markdown support to chat composer (886de9e)
+- **desktop:** add quota status bar, usage popover, and agent accounts settings (42e01e5)
+- **daemon:** implement engine quota fetchers, service, and routes (387684a)
+- **shared:** add engine quota schema and daemon ws event (e89543d)
+
+### Bug Fixes
+
+- **desktop:** share CodeMirror runtime in development (155afee)
+- **desktop:** improve chat rendering and history scrolling (2aa06af)
+- separate development daemon discovery (3646042)
+
+### Performance
+
+- **desktop:** load file panels on demand and expire browser views (7a4979c)
+- **desktop:** isolate streaming message updates and reuse thread history (0264dc9)
+
 ## [v0.10.1] - 2026-12-04
 
 Changes since `v0.10.0`:

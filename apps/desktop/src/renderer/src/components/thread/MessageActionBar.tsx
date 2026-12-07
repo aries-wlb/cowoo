@@ -1,6 +1,6 @@
 import type { Message } from '@cowoo/shared'
 import { Check, Copy, GitBranch, MessageSquarePlus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,7 +14,11 @@ interface MessageActionBarProps {
   readonly isDirectChat: boolean
 }
 
-export function MessageActionBar({ projectId, message, isDirectChat }: MessageActionBarProps) {
+export const MessageActionBar = memo(function MessageActionBar({
+  projectId,
+  message,
+  isDirectChat
+}: MessageActionBarProps) {
   const { t, i18n } = useTranslation()
   const [copied, setCopied] = useState(false)
   const [branching, setBranching] = useState(false)
@@ -27,10 +31,6 @@ export function MessageActionBar({ projectId, message, isDirectChat }: MessageAc
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
     }
   }, [])
-
-  if (message.senderType === 'agent' && message.status === 'streaming') {
-    return null
-  }
 
   const isUser = message.senderType === 'user'
   const locale = i18n.resolvedLanguage || i18n.language || 'en'
@@ -164,4 +164,4 @@ export function MessageActionBar({ projectId, message, isDirectChat }: MessageAc
       {!isUser && timestampNode}
     </div>
   )
-}
+})

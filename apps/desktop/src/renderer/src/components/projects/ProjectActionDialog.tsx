@@ -32,9 +32,11 @@ export function ProjectActionDialog({
   const title = t(`project.${action}`)
   async function submit() {
     if (action !== 'rename') {
-      const dirty = useUiShellStore
-        .getState()
-        .toolTabs.some((tab) => tab.kind === 'file' && tab.projectId === project.id && tab.dirty)
+      const dirty = Object.values(useUiShellStore.getState().sessions).some((session) =>
+        session.toolTabs.some(
+          (tab) => tab.kind === 'file' && tab.projectId === project.id && tab.dirty
+        )
+      )
       if (dirty && !window.confirm(t('project.discardDrafts'))) return
     }
     setBusy(true)

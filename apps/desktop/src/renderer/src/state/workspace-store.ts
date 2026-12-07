@@ -15,7 +15,7 @@ import { useEngineQuotaStore } from './engine-quota-store'
 import { useExternalSessionsStore } from './external-sessions-store'
 import { useUiShellStore } from './ui-shell-store'
 import { seedThreadActivity } from './thread-activity-store'
-import { useThreadMessagesStore } from './thread-messages-store'
+import { moveProject, restoreWorkspaceState, saveWorkspaceNavigation } from './workspace-navigation'
 import { patchThreadStatusInRecord, upsertById } from './workspace-store-helpers'
 
 export const EMPTY_AGENTS: readonly Agent[] = []
@@ -48,20 +48,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
         useEngineQuotaStore.getState().loadFromDaemon(daemon),
         daemonFetch<{ projects: Project[] }>(daemon, '/api/projects')
       ])
-      const firstProjectId = projectsRes.projects[0]?.id ?? null
-      set({
-        projects: projectsRes.projects,
-        activeProjectId: firstProjectId,
-        expandedProjectIds: firstProjectId ? new Set([firstProjectId]) : new Set()
-      })
-      if (firstProjectId) {
-        await get().loadProjectChildren(firstProjectId)
-        const firstThread = get().threadsByProject[firstProjectId]?.[0]?.id ?? null
-        set({ activeThreadId: firstThread })
-        if (firstThread) {
-          await useThreadMessagesStore.getState().loadMessages(daemon, firstThread)
-        }
-      }
+      await restoreWorkspaceState(projectsRes.projects, set, get)
       set({ bootstrapped: true })
     } catch (error) {
       writeDiagnosticLog(console.warn, 'renderer', 'workspace_bootstrap_failed', {
@@ -86,6 +73,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
       agentsByProject: { ...state.agentsByProject, [projectId]: agentsRes.agents },
       threadsByProject: { ...state.threadsByProject, [projectId]: threadsRes.threads }
     }))
+  },
+
+  reorderProject(fromId, toId, after) {
+    set((state) => ({ projects: moveProject(state.projects, fromId, toId, after) }))
   },
 
   async toggleProject(projectId) {
@@ -220,3 +211,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
     })
   }
 }))
+
+useWorkspaceStore.subscribe((state, previous) => {
+  if (!state.bootstrapped || state.connectionError) return
+  if (
+    state.bootstrapped === previous.bootstrapped &&
+    state.projects === previous.projects &&
+    state.expandedProjectIds === previous.expandedProjectIds &&
+    state.activeProjectId === previous.activeProjectId &&
+    state.activeThreadId === previous.activeThreadId &&
+    state.pendingDirectAgentId === previous.pendingDirectAgentId
+  )
+    return
+  saveWorkspaceNavigation(localStorage, {
+    projectOrder: state.projects.map((project) => project.id),
+    expandedProjectIds: [...state.expandedProjectIds],
+    activeProjectId: state.activeProjectId,
+    activeThreadId: state.activeThreadId,
+    pendingDirectAgentId: state.pendingDirectAgentId
+  })
+})

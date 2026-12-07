@@ -1,0 +1,142 @@
+import type { StateCreator } from 'zustand'
+import type { UiShellState } from './ui-shell-store'
+import { currentSidebarKey } from './sidebar-context'
+import {
+  EMPTY_TABS,
+  restoreRightSidebar,
+  sidebarKey,
+  type SidebarDrawer,
+  type SidebarSession
+} from './right-sidebar-session'
+import {
+  closeToolTab,
+  openToolTab,
+  toolTabId,
+  type WorkspaceBrowserTab,
+  type WorkspaceFileTab,
+  type WorkspaceToolTab
+} from './workspace-tool-tabs'
+
+export interface SidebarTabsState {
+  sessions: Record<string, SidebarSession>
+  rightSidebarOpen: boolean
+  setSidebarDrawer(drawer: SidebarDrawer): void
+  toggleRightSidebar(): void
+  openBrowserTab(url: string, scope?: string): string
+  updateBrowserTab(
+    id: string,
+    patch: Partial<Pick<WorkspaceBrowserTab, 'url' | 'title' | 'faviconUrl'>>
+  ): void
+  updateFileTab(
+    id: string,
+    patch: Pick<WorkspaceFileTab, 'workspacePath' | 'dirty' | 'pinned'>,
+    scope?: string
+  ): void
+  pinGitDiffTab(id: string): void
+  openTool(tab: WorkspaceToolTab, scope?: string): void
+  selectToolTab(id: string): void
+  closeTool(id: string): void
+  removeSidebarSessions(projectId: string, threadId?: string): void
+  promoteDirectSidebar(projectId: string, agentId: string, threadId: string): void
+}
+
+export function browserTabOwner(sessions: SidebarTabsState['sessions'], tabId: string) {
+  return Object.keys(sessions).find((key) =>
+    sessions[key]!.toolTabs.some((t) => t.kind === 'browser' && t.tabId === tabId)
+  )
+}
+
+export const createSidebarTabs: StateCreator<UiShellState, [], [], SidebarTabsState> = (
+  set,
+  get
+) => {
+  function change(scope: string, update: (tabs: SidebarSession) => SidebarSession, reveal = false) {
+    set((s) => {
+      const previous = s.sessions[scope] ?? EMPTY_TABS
+      const next = update(previous)
+      if (previous === next) return s
+      return {
+        sessions: { ...s.sessions, [scope]: { ...previous, ...next } },
+        ...(reveal && scope === currentSidebarKey() && { rightSidebarOpen: true })
+      }
+    })
+  }
+  function patch(scope: string, id: string, values: Partial<WorkspaceToolTab>) {
+    change(scope, (s) => {
+      const tab = s.toolTabs.find((t) => toolTabId(t) === id)
+      if (!tab || Object.entries(values).every(([k, v]) => Reflect.get(tab, k) === v)) return s
+      return {
+        ...s,
+        toolTabs: s.toolTabs.map((t) => (t === tab ? Object.assign({}, t, values) : t))
+      }
+    })
+  }
+  return {
+    ...restoreRightSidebar(localStorage),
+    setSidebarDrawer: (drawer) =>
+      change(currentSidebarKey(), (s) => ({ ...s, drawer }), Boolean(drawer)),
+    toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
+    openBrowserTab(url, scope = currentSidebarKey()) {
+      const tabId = crypto.randomUUID()
+      get().openTool({ kind: 'browser', tabId, url }, scope)
+      return tabId
+    },
+    updateBrowserTab(id, values) {
+      const scope = browserTabOwner(get().sessions, id)
+      if (scope) patch(scope, `browser/${id}`, values)
+    },
+    updateFileTab: (id, values, scope = currentSidebarKey()) =>
+      patch(scope, id, { ...values, ...(values.dirty && { pinned: true }) }),
+    pinGitDiffTab: (id) => patch(currentSidebarKey(), id, { pinned: true }),
+    openTool: (
+      tab,
+      scope = tab.kind !== 'browser' && tab.threadId
+        ? sidebarKey(tab.projectId, tab.threadId)
+        : currentSidebarKey()
+    ) => change(scope, (s) => openToolTab(s, tab), true),
+    selectToolTab: (id) =>
+      change(currentSidebarKey(), (s) =>
+        id === 'home' || s.toolTabs.some((t) => toolTabId(t) === id)
+          ? { ...s, activeToolTab: id }
+          : s
+      ),
+    closeTool: (id) =>
+      change(currentSidebarKey(), (s) => {
+        const tab = s.toolTabs.find((t) => toolTabId(t) === id)
+        if (!tab) return s
+        if (tab.kind === 'browser') void window.cowooDesktop?.browser.closeTab(tab.tabId)
+        return closeToolTab(s, id)
+      }),
+    removeSidebarSessions(projectId, threadId) {
+      const sessions = { ...get().sessions }
+      for (const [key, session] of Object.entries(sessions)) {
+        const [project, thread] = JSON.parse(key)
+        if (project !== projectId || (threadId !== undefined && thread !== threadId)) continue
+        for (const tab of session.toolTabs)
+          if (tab.kind === 'browser') void window.cowooDesktop?.browser.closeTab(tab.tabId)
+        delete sessions[key]
+      }
+      set({ sessions })
+    },
+    promoteDirectSidebar(projectId, agentId, threadId) {
+      const key = JSON.stringify([projectId, null, 'direct', agentId])
+      const sessions = { ...get().sessions }
+      const pending = sessions[key]
+      if (!pending) return
+      const target = sidebarKey(projectId, threadId)
+      const existing = sessions[target] ?? EMPTY_TABS
+      sessions[target] = {
+        ...pending,
+        mountKey: key,
+        toolTabs: [
+          ...existing.toolTabs,
+          ...pending.toolTabs.filter(
+            (t) => !existing.toolTabs.some((e) => toolTabId(t) === toolTabId(e))
+          )
+        ]
+      }
+      delete sessions[key]
+      set({ sessions })
+    }
+  }
+}

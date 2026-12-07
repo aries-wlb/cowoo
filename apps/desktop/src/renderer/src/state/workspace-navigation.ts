@@ -1,0 +1,110 @@
+import type { Project } from '@cowoo/shared'
+import type { WorkspaceState } from './workspace-state'
+
+const STORAGE_KEY = 'cowoo.workspace.navigation'
+const strings = (items: unknown[]) => [
+  ...new Set(items.filter((item): item is string => typeof item === 'string'))
+]
+const parseId = (item: unknown) => (typeof item === 'string' ? item : null)
+
+export interface WorkspaceNavigation {
+  projectOrder: string[]
+  expandedProjectIds: string[]
+  activeProjectId: string | null
+  activeThreadId: string | null
+  pendingDirectAgentId: string | null
+}
+
+export function restoreWorkspaceNavigation(storage: Storage): WorkspaceNavigation | null {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null')
+    if (!value || typeof value !== 'object') return null
+    const data = value as Record<string, unknown>
+    if (!Array.isArray(data.projectOrder) || !Array.isArray(data.expandedProjectIds)) return null
+    return {
+      projectOrder: strings(data.projectOrder),
+      expandedProjectIds: strings(data.expandedProjectIds),
+      activeProjectId: parseId(data.activeProjectId),
+      activeThreadId: parseId(data.activeThreadId),
+      pendingDirectAgentId: parseId(data.pendingDirectAgentId)
+    }
+  } catch {
+    return null
+  }
+}
+
+export function orderProjects(projects: readonly Project[], order: readonly string[]): Project[] {
+  const byId = new Map(projects.map((project) => [project.id, project]))
+  const sorted = order.flatMap((id) => {
+    const project = byId.get(id)
+    if (!project) return []
+    byId.delete(id)
+    return [project]
+  })
+  return [...sorted, ...byId.values()]
+}
+
+export function moveProject(
+  projects: Project[],
+  fromId: string,
+  toId: string,
+  after: boolean
+): Project[] {
+  const source = projects.findIndex((project) => project.id === fromId)
+  const target = projects.findIndex((project) => project.id === toId)
+  if (source < 0 || target < 0 || source === target) return projects
+  const next = [...projects]
+  const [project] = next.splice(source, 1)
+  const index = next.findIndex((item) => item.id === toId)
+  next.splice(index + Number(after), 0, project!)
+  return next.every((item, i) => item === projects[i]) ? projects : next
+}
+
+export function saveWorkspaceNavigation(storage: Storage, navigation: WorkspaceNavigation) {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(navigation))
+  } catch {
+    /* Keep navigation usable if storage is unavailable. */
+  }
+}
+
+export async function restoreWorkspaceState(
+  projectList: Project[],
+  set: (state: Partial<WorkspaceState>) => void,
+  get: () => WorkspaceState
+) {
+  const saved = restoreWorkspaceNavigation(localStorage)
+  const projects = orderProjects(projectList, saved?.projectOrder ?? [])
+  const activeProjectId = projects.some((p) => p.id === saved?.activeProjectId)
+    ? saved!.activeProjectId
+    : (projects[0]?.id ?? null)
+  const expandedProjectIds = new Set(
+    saved
+      ? saved.expandedProjectIds.filter((id) => projects.some((p) => p.id === id))
+      : activeProjectId
+        ? [activeProjectId]
+        : []
+  )
+  set({ projects, activeProjectId, expandedProjectIds })
+  const toLoad = new Set(expandedProjectIds)
+  if (activeProjectId) toLoad.add(activeProjectId)
+  await Promise.all([...toLoad].map((id) => get().loadProjectChildren(id)))
+  if (activeProjectId) {
+    const threads = get().threadsByProject[activeProjectId] ?? []
+    const sameProject = activeProjectId === saved?.activeProjectId
+    const activeThreadId =
+      sameProject && saved?.activeThreadId && threads.some((t) => t.id === saved.activeThreadId)
+        ? saved.activeThreadId
+        : sameProject && !saved?.activeThreadId
+          ? null
+          : (threads[0]?.id ?? null)
+    const pendingDirectAgentId =
+      sameProject &&
+      !activeThreadId &&
+      saved?.pendingDirectAgentId &&
+      get().agentsByProject[activeProjectId]?.some((a) => a.id === saved.pendingDirectAgentId)
+        ? saved.pendingDirectAgentId
+        : null
+    set({ activeThreadId, pendingDirectAgentId })
+  }
+}

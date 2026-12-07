@@ -22,6 +22,8 @@ import { useUiShellStore } from '@/state/ui-shell-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 
 interface WorkspaceToolsHomeProps {
+  readonly projectId: string | null
+  readonly threadId: string | null
   readonly fileTreeOpen: boolean
   readonly changesOpen: boolean
   onOpenFiles(button: HTMLButtonElement): void
@@ -29,14 +31,14 @@ interface WorkspaceToolsHomeProps {
 }
 
 export function WorkspaceToolsHome({
+  projectId,
+  threadId,
   fileTreeOpen,
   changesOpen,
   onOpenFiles,
   onOpenChanges
 }: WorkspaceToolsHomeProps) {
   const { t } = useTranslation()
-  const projectId = useWorkspaceStore((s) => s.activeProjectId)
-  const threadId = useWorkspaceStore((s) => s.activeThreadId)
   const agents = useWorkspaceStore((s) =>
     projectId ? (s.agentsByProject[projectId] ?? EMPTY_AGENTS) : EMPTY_AGENTS
   )

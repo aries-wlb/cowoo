@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CreateProjectResultSchema, MessageSchema } from '@cowoo/shared'
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { ClaudeSdkAdapter } from '../engines/claude-sdk-adapter.js'
 import { startDaemonServer } from './daemon-http-server.js'
+import { readDaemonRuntimeFile } from './daemon-runtime-file.js'
 
 const tempDirs: string[] = []
 
@@ -15,6 +16,32 @@ afterEach(() => {
     if (dir) {
       rmSync(dir, { recursive: true, force: true })
     }
+  }
+})
+
+it('keeps the development and default daemon connection files separate in one data directory', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'cowoo-daemon-runtime-'))
+  tempDirs.push(home)
+  const defaultFile = join(home, 'daemon.json')
+  const developmentFile = join(home, 'daemon-dev.json')
+  const daemon = await startDaemonServer({ cowooHome: home })
+
+  vi.stubEnv('COWOO_DAEMON_RUNTIME_FILE', developmentFile)
+  try {
+    const developmentDaemon = await startDaemonServer({ cowooHome: home })
+    try {
+      expect(developmentDaemon.paths.dbFile).toBe(daemon.paths.dbFile)
+      expect(readDaemonRuntimeFile(defaultFile)?.port).toBe(daemon.port)
+      expect(readDaemonRuntimeFile(developmentFile)?.port).toBe(developmentDaemon.port)
+    } finally {
+      await developmentDaemon.close()
+    }
+
+    expect(existsSync(developmentFile)).toBe(false)
+    expect(readDaemonRuntimeFile(defaultFile)?.port).toBe(daemon.port)
+  } finally {
+    vi.unstubAllEnvs()
+    await daemon.close()
   }
 })
 

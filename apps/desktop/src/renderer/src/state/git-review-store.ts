@@ -10,7 +10,11 @@ interface GitReviewState {
   revisionByThread: Record<string, number>
   refreshStatus(
     threadId: string,
-    options?: { readonly force?: boolean; readonly minIntervalMs?: number }
+    options?: {
+      readonly force?: boolean
+      readonly minIntervalMs?: number
+      readonly context?: string
+    }
   ): Promise<ThreadGitStatusResponse | null>
   stageFiles(threadId: string, input: GitStageFilesInput): Promise<ThreadGitStatusResponse | null>
   unstageFiles(threadId: string, input: GitStageFilesInput): Promise<ThreadGitStatusResponse | null>
@@ -22,6 +26,7 @@ interface GitReviewState {
   commitRepo(threadId: string, repoId: string, message: string): Promise<GitCommitResponse | null>
 }
 
+const contextByThread = new Map<string, string>()
 const requestSeqByThread = new Map<string, number>()
 const lastFetchedAtByThread = new Map<string, number>()
 const inFlightByThread = new Set<string>()
@@ -48,7 +53,10 @@ export const useGitReviewStore = create<GitReviewState>((set, get) => ({
   async refreshStatus(threadId, options) {
     const daemon = useWorkspaceStore.getState().daemon
     if (!daemon || !threadId) return null
-    if (!options?.force) {
+    const contextChanged =
+      options?.context !== undefined && options.context !== contextByThread.get(threadId)
+    if (options?.context !== undefined) contextByThread.set(threadId, options.context)
+    if (!options?.force && !contextChanged) {
       if (inFlightByThread.has(threadId)) {
         return get().statusByThread[threadId] ?? null
       }

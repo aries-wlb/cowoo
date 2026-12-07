@@ -79,6 +79,8 @@ export const DaemonWsEventSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('browser_command'),
+    projectId: z.string().min(1),
+    threadId: z.string().min(1),
     requestId: z.string().min(1),
     command: BrowserCommandRequestSchema
   }),

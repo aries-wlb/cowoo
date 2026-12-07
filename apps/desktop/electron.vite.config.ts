@@ -72,6 +72,19 @@ export default defineConfig({
   renderer: {
     define: buildDefine,
     root: resolve(__dirname, 'src/renderer'),
+    cacheDir: resolve(__dirname, 'node_modules/.vite/electron-renderer'),
+    // Prebundle the composer and lazy file editor together so their extensions share one state runtime.
+    optimizeDeps: {
+      include: [
+        '@codemirror/commands',
+        '@codemirror/language',
+        '@codemirror/language-data',
+        '@codemirror/state',
+        '@codemirror/theme-one-dark',
+        '@codemirror/view',
+        '@uiw/codemirror-theme-github'
+      ]
+    },
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src/renderer/src')

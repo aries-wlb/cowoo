@@ -2,7 +2,6 @@ import type { Project } from '@cowoo/shared'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useWorkspaceStore } from './workspace-store'
 import { useUiShellStore } from './ui-shell-store'
-import { toolTabId } from './workspace-tool-tabs'
 
 export async function changeProjectLifecycle(id: string, action: 'archive' | 'restore' | 'delete') {
   const { daemon } = useWorkspaceStore.getState()
@@ -19,9 +18,7 @@ export async function changeProjectLifecycle(id: string, action: 'archive' | 're
     }))
     return
   }
-  const shell = useUiShellStore.getState()
-  for (const tab of shell.toolTabs)
-    if ('projectId' in tab && tab.projectId === id) shell.closeTool(toolTabId(tab))
+  useUiShellStore.getState().removeSidebarSessions(id)
   useWorkspaceStore.setState((s) => {
     const projects = s.projects.filter((p) => p.id !== id)
     const expandedProjectIds = new Set(s.expandedProjectIds)

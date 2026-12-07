@@ -12,6 +12,8 @@ import { type BrowserWindow, session, WebContentsView } from 'electron'
 import { applyDevicePreset, clearBrowserSessionData } from './browser-session-actions.js'
 import { runElementPickerOnView, stopElementPickerOnView } from './element-picker-controller.js'
 
+import { BrowserViewExpiry } from './browser-view-expiry.js'
+
 export const BROWSER_PARTITION = 'persist:cowoo-browser'
 
 interface ManagedBrowserTab {
@@ -28,6 +30,7 @@ export interface BrowserLayoutSyncPayload {
 
 export class BrowserViewManager {
   private readonly tabs = new Map<string, ManagedBrowserTab>()
+  private readonly expiry = new BrowserViewExpiry((id) => this.closeTab(id))
   private readonly consoleLogs = new Map<string, string[]>()
   private mountedTabId: string | null = null
   private lastLayout: BrowserLayoutSyncPayload = {
@@ -42,7 +45,8 @@ export class BrowserViewManager {
     return session.fromPartition(BROWSER_PARTITION)
   }
 
-  ensureTab(tabId: string, rawUrl: string): BrowserTabState {
+  ensureTab(tabId: string, rawUrl: string): BrowserTabState | null {
+    if (this.expiry.isExpired(tabId)) return null
     const existing = this.tabs.get(tabId)
     if (existing) {
       return existing.state
@@ -77,6 +81,7 @@ export class BrowserViewManager {
     }
 
     this.tabs.set(tabId, entry)
+    if (this.lastLayout.activeTabId !== tabId) this.expiry.markInactive(tabId)
     this.attachWebContentsListeners(entry)
     void view.webContents.loadURL(normalized)
     this.emitTabState(entry.state)
@@ -92,7 +97,7 @@ export class BrowserViewManager {
   }
 
   getActiveOrFirstTabId(preferredTabId?: string): string | null {
-    if (preferredTabId && this.tabs.has(preferredTabId)) return preferredTabId
+    if (preferredTabId) return this.tabs.has(preferredTabId) ? preferredTabId : null
     if (this.mountedTabId && this.tabs.has(this.mountedTabId)) return this.mountedTabId
     if (this.lastLayout.activeTabId && this.tabs.has(this.lastLayout.activeTabId)) {
       return this.lastLayout.activeTabId
@@ -222,6 +227,11 @@ export class BrowserViewManager {
   }
 
   syncLayout(payload: BrowserLayoutSyncPayload): void {
+    const previous = this.lastLayout.activeTabId
+    if (previous !== payload.activeTabId) {
+      if (previous && this.tabs.has(previous)) this.expiry.markInactive(previous)
+      if (payload.activeTabId) this.expiry.reset(payload.activeTabId)
+    }
     this.lastLayout = payload
     const win = this.getMainWindow()
     if (!win || win.isDestroyed()) return
@@ -259,6 +269,7 @@ export class BrowserViewManager {
   }
 
   closeTab(tabId: string): void {
+    this.expiry.reset(tabId)
     const entry = this.tabs.get(tabId)
     if (!entry) return
 
@@ -276,17 +287,10 @@ export class BrowserViewManager {
   }
 
   dispose(): void {
-    const win = this.getMainWindow()
-    for (const entry of this.tabs.values()) {
-      if (this.mountedTabId === entry.tabId && win && !win.isDestroyed()) {
-        win.contentView.removeChildView(entry.view)
-      }
-      if (!entry.view.webContents.isDestroyed()) {
-        entry.view.webContents.close()
-      }
-    }
-    this.tabs.clear()
+    for (const id of this.tabs.keys()) this.closeTab(id)
+    this.expiry.dispose()
     this.mountedTabId = null
+    this.lastLayout = { activeTabId: null, bounds: null, occluded: false }
   }
 
   private attachWebContentsListeners(entry: ManagedBrowserTab): void {
@@ -295,13 +299,13 @@ export class BrowserViewManager {
     webContents.setWindowOpenHandler(({ url }) => {
       const normalized = normalizeBrowserUrl(url)
       if (normalized) {
-        this.sendToRenderer('cowoo:browser-open-tab', { url: normalized })
+        this.sendToRenderer('cowoo:browser-open-tab', { url: normalized, openerTabId: entry.tabId })
       }
       return { action: 'deny' }
     })
 
     const syncNavigationState = (patch: Partial<BrowserTabState> = {}): void => {
-      if (webContents.isDestroyed()) return
+      if (webContents.isDestroyed() || this.tabs.get(entry.tabId) !== entry) return
       const currentUrl = webContents.getURL() || entry.state.url
       const { host, isSecure } = formatBrowserDisplayHost(currentUrl)
       const currentTitle = webContents.getTitle() || entry.state.title || host

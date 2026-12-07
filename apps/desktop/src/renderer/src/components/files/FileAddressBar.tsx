@@ -6,7 +6,7 @@ import type { FileLocation } from '@cowoo/shared'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { WorkspaceFileTree } from './WorkspaceFileTree'
-import { useCurrentFileWorkspace, type BrowserWorkspace } from './use-workspace-file-request'
+import type { BrowserWorkspace } from './use-workspace-file-request'
 
 export function FileAddressBar({
   file,
@@ -18,8 +18,7 @@ export function FileAddressBar({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
-  const same = useCurrentFileWorkspace(workspace)
-  const relative = same && file.workspacePath
+  const relative = file.workspacePath
   const address = relative ? displayWorkspacePath(relative) : file.path
   const parts = relative ? address.split('/') : []
   const [directory, setDirectory] = useState<string | null>(null)
