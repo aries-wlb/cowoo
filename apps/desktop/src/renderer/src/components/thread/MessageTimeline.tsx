@@ -1,7 +1,7 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, Loader2 } from 'lucide-react'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useComposerDiffRefsStore } from '@/state/composer-diff-refs'
@@ -93,10 +93,13 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     if (idx >= 0) virtualizer.scrollToIndex(idx, { align: 'center' })
   }, [highlightedMessage, threadId, rows, virtualizer])
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (isLoading || !hasRows || didScrollToHistory.current) return
-    didScrollToHistory.current = true
-    virtualizer.scrollToEnd({ behavior: 'instant' })
+    const frame = requestAnimationFrame(() => {
+      didScrollToHistory.current = true
+      virtualizer.scrollToEnd({ behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
   }, [hasRows, isLoading, virtualizer])
 
   const virtualItems = virtualizer.getVirtualItems()
