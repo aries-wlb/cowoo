@@ -104,7 +104,7 @@ export function WorkspaceRightSidebar() {
             <PanelRightClose />
           </Button>
         </div>
-        <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto">
+        <Tabs.Content value="home" className="min-h-0 flex-1 overflow-auto outline-none">
           <WorkspaceToolsHome
             fileTreeOpen={fileTreeOpen === true}
             changesOpen={changesOpen === true}
@@ -125,7 +125,7 @@ export function WorkspaceRightSidebar() {
               key={id}
               value={id}
               forceMount
-              className="min-h-0 flex-1 overflow-auto bg-background data-[state=inactive]:hidden"
+              className="min-h-0 flex-1 overflow-auto bg-background outline-none data-[state=inactive]:hidden"
             >
               {tab.kind === 'file' ? (
                 <WorkspaceFilePanel tab={tab} />

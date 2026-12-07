@@ -37,7 +37,7 @@ export function GitDiffInlineRow({
   const { t } = useTranslation()
   const targetLine = line.newLine ?? line.oldLine
   const numClass = cn(
-    'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground hover:text-foreground',
+    'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground outline-none hover:text-foreground',
     selected && 'font-semibold text-brand-text'
   )
 

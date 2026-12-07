@@ -154,6 +154,10 @@
   input:disabled {
     cursor: not-allowed;
   }
+
+  :focus-visible {
+    outline-color: var(--ring);
+  }
 }
 
 html,

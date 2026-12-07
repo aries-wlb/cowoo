@@ -93,7 +93,7 @@ const FolderRow = memo(function FolderRow({
             setExpanded((prev) => !prev)
           }
         }}
-        className="group flex h-[22px] w-full items-center justify-between gap-1 rounded-sm pr-1 text-left text-[12px] text-foreground hover:bg-accent"
+        className="group flex h-[22px] w-full items-center justify-between gap-1 rounded-sm pr-1 text-left text-[12px] text-foreground outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span className="flex min-w-0 items-center gap-1">
           <ChevronRight

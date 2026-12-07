@@ -81,7 +81,7 @@ export function GitDiffSplitRow({
           onPointerEnter={() => leftIdx != null && onLinePointerEnter(hunkIndex, 'old', leftIdx)}
           onDoubleClick={() => left?.oldLine != null && onJumpToLine(left.oldLine)}
           className={cn(
-            'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground hover:text-foreground',
+            'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground outline-none hover:text-foreground',
             leftSelected && 'font-semibold text-brand-text'
           )}
         >
@@ -124,7 +124,7 @@ export function GitDiffSplitRow({
           onPointerEnter={() => rightIdx != null && onLinePointerEnter(hunkIndex, 'new', rightIdx)}
           onDoubleClick={() => right?.newLine != null && onJumpToLine(right.newLine)}
           className={cn(
-            'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground hover:text-foreground',
+            'w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground outline-none hover:text-foreground',
             rightSelected && 'font-semibold text-brand-text'
           )}
         >

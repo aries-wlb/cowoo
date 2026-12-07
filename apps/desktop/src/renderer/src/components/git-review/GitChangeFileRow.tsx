@@ -60,7 +60,7 @@ export const GitChangeFileRow = memo(function GitChangeFileRow({
           }
         }}
         className={cn(
-          'group flex h-[22px] w-full items-center justify-between gap-1 rounded-sm pr-1 text-[12px] transition-colors',
+          'group flex h-[22px] w-full items-center justify-between gap-1 rounded-sm pr-1 text-[12px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring',
           isActive ? 'bg-brand-soft font-medium text-foreground' : 'text-foreground hover:bg-accent'
         )}
       >

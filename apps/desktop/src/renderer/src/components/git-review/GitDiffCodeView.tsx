@@ -78,7 +78,7 @@ export const GitDiffCodeView = memo(function GitDiffCodeView({
 
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-auto font-mono text-[11.5px] leading-[1.55]',
+          'min-h-0 flex-1 overflow-auto font-mono text-[11.5px] leading-[1.55] outline-none',
           hasSelectionDock && (sel.inlineAskOpen ? 'pb-40' : 'pb-20')
         )}
       >
