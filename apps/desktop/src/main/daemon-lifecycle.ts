@@ -18,7 +18,7 @@ export function resolveCowooHome(): string {
 }
 
 function resolveRuntimeFilePath(): string {
-  return join(resolveCowooHome(), 'daemon.json')
+  return join(resolveCowooHome(), app.isPackaged ? 'daemon.json' : 'daemon-dev.json')
 }
 
 function readRuntimeInfo(filePath: string): DaemonRuntimeInfo | null {
@@ -86,6 +86,7 @@ export class DaemonSupervisor {
         ...(app.isPackaged && process.platform === 'darwin'
           ? await resolveMacDaemonEnvironment()
           : {}),
+        COWOO_DAEMON_RUNTIME_FILE: runtimeFile,
         ELECTRON_RUN_AS_NODE: '1'
       },
       stdio: ['ignore', 'pipe', 'pipe']

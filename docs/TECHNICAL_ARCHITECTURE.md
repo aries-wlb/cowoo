@@ -410,8 +410,8 @@ Modeled after Orca's dual-process `i18next` pattern so both Electron Main (nativ
 
 ## 8. Security & Daemon Lifecycle
 
-1. **Loopback Auth**: `cowoo-daemon` binds strictly to `127.0.0.1` on an ephemeral port and writes a 256-bit random Bearer token to `~/.cowoo/daemon.json` (`0600`). Every HTTP, WebSocket, and MCP call is validated with constant-time token comparison.
-2. **Process Supervision**: Electron Main checks `~/.cowoo/daemon.json` for a healthy running daemon before spawning one via `ELECTRON_RUN_AS_NODE=1` using Electron's embedded Node 24+ runtime.
+1. **Loopback Auth**: `cowoo-daemon` binds strictly to `127.0.0.1` on an ephemeral port by default and writes a 256-bit random Bearer token to its connection file (`0600`). Every HTTP, WebSocket, and MCP call is validated with constant-time token comparison.
+2. **Process Supervision**: Electron Main checks `daemon.json` in `COWOO_HOME` (`~/.cowoo` by default) for a healthy running daemon before spawning one via `ELECTRON_RUN_AS_NODE=1` using Electron's embedded Node 24+ runtime. Cowoo Dev uses `daemon-dev.json` for the same discovery and startup flow.
 3. **Transparent Permission Flow**: Destructive tool operations surface via `permission_request` events in the UI and await explicit user approval before resuming.
 4. **Zero Credential Custody**: Cowoo never stores or proxies third-party model API keys or OAuth tokens, relying solely on each installed CLI's native authentication state.
 

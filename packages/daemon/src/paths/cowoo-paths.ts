@@ -16,7 +16,9 @@ export function resolveCowooPaths(customRootDir?: string): CowooPaths {
   return {
     rootDir,
     dbFile: join(rootDir, 'cowoo.db'),
-    daemonRuntimeFile: join(rootDir, 'daemon.json'),
+    daemonRuntimeFile: resolve(
+      process.env['COWOO_DAEMON_RUNTIME_FILE'] ?? join(rootDir, 'daemon.json')
+    ),
     globalAgentsDir: join(rootDir, 'agents'),
     projectsDir: join(rootDir, 'projects'),
     threadsDir: join(rootDir, 'threads')
