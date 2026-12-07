@@ -29,7 +29,7 @@ interface ThreadMessagesState {
   abortingByThread: Record<string, boolean>
   errorByThread: Record<string, string | null>
 
-  loadMessages(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
+  loadMessages(daemon: DaemonRuntimeInfo, threadId: string): Promise<boolean>
   loadQueue(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
   sendMessage(
     daemon: DaemonRuntimeInfo,
@@ -67,7 +67,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         daemon,
         `/api/threads/${threadId}/messages`
       )
-      if (!loadTracker.finish(threadId, tracker)) return
+      if (!loadTracker.finish(threadId, tracker)) return false
       set((state) => ({
         messagesByThread: {
           ...state.messagesByThread,
@@ -75,8 +75,9 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
         },
         loadingByThread: { ...state.loadingByThread, [threadId]: false }
       }))
+      return true
     } catch (error) {
-      if (!loadTracker.finish(threadId, tracker)) return
+      if (!loadTracker.finish(threadId, tracker)) return false
       set((state) => ({
         loadingByThread: { ...state.loadingByThread, [threadId]: false },
         errorByThread: {
@@ -84,6 +85,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           [threadId]: error instanceof Error ? error.message : String(error)
         }
       }))
+      return false
     }
   },
 

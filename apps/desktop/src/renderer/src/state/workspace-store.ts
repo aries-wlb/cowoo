@@ -15,7 +15,6 @@ import { useEngineQuotaStore } from './engine-quota-store'
 import { useExternalSessionsStore } from './external-sessions-store'
 import { useUiShellStore } from './ui-shell-store'
 import { seedThreadActivity } from './thread-activity-store'
-import { useThreadMessagesStore } from './thread-messages-store'
 import { patchThreadStatusInRecord, upsertById } from './workspace-store-helpers'
 
 export const EMPTY_AGENTS: readonly Agent[] = []
@@ -58,9 +57,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get, api) => ({
         await get().loadProjectChildren(firstProjectId)
         const firstThread = get().threadsByProject[firstProjectId]?.[0]?.id ?? null
         set({ activeThreadId: firstThread })
-        if (firstThread) {
-          await useThreadMessagesStore.getState().loadMessages(daemon, firstThread)
-        }
       }
       set({ bootstrapped: true })
     } catch (error) {

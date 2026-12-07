@@ -1,6 +1,8 @@
 import { writeDiagnosticLog } from '@cowoo/shared'
 import type { DaemonRuntimeInfo, DaemonWsEvent } from '@cowoo/shared'
 import { useEffect } from 'react'
+import { ensureThreadHistory, setHistoryConnection } from '@/state/thread-history-cache'
+import { useWorkspaceStore } from '@/state/workspace-store'
 
 export function useDaemonWebSocket(
   daemon: DaemonRuntimeInfo | null,
@@ -46,6 +48,10 @@ export function useDaemonWebSocket(
       let malformedFrameReported = false
 
       ws.addEventListener('open', () => {
+        if (disposed) return
+        setHistoryConnection(daemon, true)
+        const activeThread = useWorkspaceStore.getState().activeThreadId
+        if (activeThread) void ensureThreadHistory(daemon, activeThread)
         if (disconnected) writeDiagnosticLog(console.info, 'renderer', 'daemon_connection_restored')
         disconnected = false
       })
@@ -63,6 +69,11 @@ export function useDaemonWebSocket(
 
       ws.addEventListener('close', ({ code, wasClean }) => {
         if (!disposed) {
+          if (rafId !== null) {
+            window.cancelAnimationFrame(rafId)
+            flush()
+          }
+          setHistoryConnection(daemon, false)
           if (!disconnected)
             writeDiagnosticLog(console.warn, 'renderer', 'daemon_connection_closed', {
               code,
@@ -77,6 +88,7 @@ export function useDaemonWebSocket(
     connect()
     return () => {
       disposed = true
+      setHistoryConnection(daemon, false)
       if (reconnectTimer) {
         clearTimeout(reconnectTimer)
       }

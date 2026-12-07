@@ -15,6 +15,7 @@ import { MessageTurnStatus } from './MessageTurnStatus'
 import { MessageAttachmentGallery } from './MessageAttachmentGallery'
 import { prepareUserMessageMarkdown } from './user-message-markdown'
 
+const MessageMarkdown = memo(Markdown)
 const REMARK_PLUGINS = [remarkGfm]
 
 interface MessageItemProps {
@@ -83,19 +84,22 @@ export const MessageItem = memo(function MessageItem({
     }
   }, [workspace, renderText, userMarkdown])
 
+  const transformUrl = useCallback(
+    (url: string, key: string) =>
+      key === 'href' && userMarkdown?.references.has(url) ? url : markdownLinkUrl(url, key),
+    [userMarkdown]
+  )
   const renderReply = useCallback(
     (text: string) => (
-      <Markdown
+      <MessageMarkdown
         remarkPlugins={REMARK_PLUGINS}
-        urlTransform={(url, key) =>
-          key === 'href' && userMarkdown?.references.has(url) ? url : markdownLinkUrl(url, key)
-        }
+        urlTransform={transformUrl}
         components={markdownComponents}
       >
         {text}
-      </Markdown>
+      </MessageMarkdown>
     ),
-    [markdownComponents, userMarkdown]
+    [markdownComponents, transformUrl]
   )
 
   if (userMarkdown) {

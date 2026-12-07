@@ -1,16 +1,16 @@
 import { agentMentionPattern, type Agent } from '@cowoo/shared'
-import { MessageActionBar } from './MessageActionBar'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, Loader2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { messageOrder } from '@/state/thread-message-order'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { EMPTY_HANDOFFS, useThreadHandoffsStore } from '@/state/thread-handoffs-store'
 import { DirectChatEmptyPlaceholder, EmptyThreadPlaceholder } from './EmptyThreadPlaceholder'
 import { HandoffTimelineItem } from './HandoffTimelineItem'
-import { MessageItem } from './MessageItem'
+import { TimelineMessage } from './TimelineMessage'
 
 interface MessageTimelineProps {
   readonly directAgent?: Agent
@@ -28,8 +28,8 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   const didScrollToHistory = useRef(false)
   const [showJumpButton, setShowJumpButton] = useState(false)
 
-  const messages = useThreadMessagesStore((s) =>
-    threadId ? (s.messagesByThread[threadId] ?? EMPTY_MESSAGES) : EMPTY_MESSAGES
+  const order = useThreadMessagesStore((s) =>
+    messageOrder((threadId && s.messagesByThread[threadId]) || EMPTY_MESSAGES)
   )
   const handoffs = useThreadHandoffsStore((s) =>
     threadId && !directAgent ? (s.handoffsByThread[threadId] ?? EMPTY_HANDOFFS) : EMPTY_HANDOFFS
@@ -37,10 +37,11 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
   const rows = useMemo(
     () =>
       handoffs.length
-        ? [...handoffs, ...messages].toSorted((a, b) => a.createdAt - b.createdAt)
-        : messages,
-    [handoffs, messages]
+        ? [...handoffs, ...order].toSorted((a, b) => a.createdAt - b.createdAt)
+        : order,
+    [handoffs, order]
   )
+  const getItemKey = useCallback((index: number) => rows[index]?.id ?? index, [rows])
   const isLoading = useThreadMessagesStore((s) =>
     threadId ? Boolean(s.loadingByThread[threadId]) : false
   )
@@ -82,7 +83,7 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     anchorTo: 'end',
     followOnAppend: didScrollToHistory.current,
     scrollEndThreshold: 80,
-    getItemKey: (index) => rows[index]?.id ?? index
+    getItemKey
   })
 
   useEffect(() => {
@@ -126,8 +127,8 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
           ) : (
             <div style={{ height: `${virtualizer.getTotalSize()}px` }} className="relative w-full">
               {virtualItems.map((virtualRow) => {
-                const message = rows[virtualRow.index]
-                if (!message || !projectId) return null
+                const row = rows[virtualRow.index]
+                if (!row || !projectId || !threadId) return null
                 return (
                   <div
                     key={virtualRow.key}
@@ -142,28 +143,23 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
                       transform: `translateY(${virtualRow.start}px)`
                     }}
                   >
-                    {'fromAgentId' in message ? (
+                    {'fromAgentId' in row ? (
                       <HandoffTimelineItem
                         projectId={projectId}
-                        handoff={message}
+                        handoff={row}
                         agents={agentsById}
                       />
                     ) : (
-                      <>
-                        <MessageItem
-                          projectId={projectId}
-                          message={message}
-                          agentsById={agentsById}
-                          agentsByLowerName={agentsByLowerName}
-                          mentionPattern={mentionPattern}
-                          isDirectChat={Boolean(directAgent)}
-                        />
-                        <MessageActionBar
-                          projectId={projectId}
-                          message={message}
-                          isDirectChat={Boolean(directAgent)}
-                        />
-                      </>
+                      <TimelineMessage
+                        threadId={threadId}
+                        messageId={row.id}
+                        messageIndex={row.messageIndex}
+                        projectId={projectId}
+                        agentsById={agentsById}
+                        agentsByLowerName={agentsByLowerName}
+                        mentionPattern={mentionPattern}
+                        isDirectChat={Boolean(directAgent)}
+                      />
                     )}
                   </div>
                 )
