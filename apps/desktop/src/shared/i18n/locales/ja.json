@@ -295,6 +295,10 @@
     "askAgentGroup": "グループの変更について質問"
   },
   "interaction": {
+    "piSessionTitle": "新しい Pi セッションを開始",
+    "piSessionDetail": "保存された ACP セッションは Pi RPC で再開できません。メッセージと以前のセッション参照は保持されます。",
+    "startPiSession": "新しいセッションを開始",
+    "cancelPiSession": "キャンセル",
     "pendingQueue": "{{count}} 件の保留中の項目",
     "approvalTitle": "権限のリクエスト",
     "allowOnce": "今回のみ許可",
@@ -433,6 +437,7 @@
     "engineModelsEmpty": "No models found.",
     "engineThinkingLevels": "Thinking levels",
     "engineThinkingUnavailable": "Not provided by engine",
+    "engineUpdateAvailable": "{{version}} にアップデートできます",
     "configureEngine": "{{name}} を設定",
     "enabledEngines": "有効なエンジン",
     "inactiveEngines": "無効または未インストール",
@@ -778,6 +783,7 @@
     "minute": "分"
   },
   "permissions": {
+    "chooseMode": "権限を選択",
     "title": "権限",
     "ask": "確認",
     "accept-edits": "編集を許可",

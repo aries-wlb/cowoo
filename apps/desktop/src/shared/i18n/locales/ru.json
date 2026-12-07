@@ -303,6 +303,10 @@
     "askAgentGroup": "Спросить об изменениях группы"
   },
   "interaction": {
+    "piSessionTitle": "Начать новый сеанс Pi",
+    "piSessionDetail": "Сохранённый сеанс ACP нельзя возобновить в Pi RPC. Сообщения и ссылка на прежний сеанс сохранятся.",
+    "startPiSession": "Начать новый сеанс",
+    "cancelPiSession": "Отмена",
     "pendingQueue": "Ожидают: {{count}}",
     "approvalTitle": "Запрос разрешения",
     "allowOnce": "Разрешить один раз",
@@ -441,6 +445,7 @@
     "engineModelsEmpty": "No models found.",
     "engineThinkingLevels": "Thinking levels",
     "engineThinkingUnavailable": "Not provided by engine",
+    "engineUpdateAvailable": "Доступно обновление до {{version}}",
     "configureEngine": "Настроить {{name}}",
     "enabledEngines": "Включённые движки",
     "inactiveEngines": "Отключены или не установлены",
@@ -786,6 +791,7 @@
     "minute": "Минута"
   },
   "permissions": {
+    "chooseMode": "Выбрать разрешения",
     "title": "Разрешения",
     "ask": "Спрашивать",
     "accept-edits": "Разрешать правки",
