@@ -13,6 +13,7 @@ import { ExecutionTraceFold } from './ExecutionTraceFold'
 import { SessionResumeRetry } from './SessionResumeRetry'
 import { MessageTurnStatus } from './MessageTurnStatus'
 import { MessageAttachmentGallery } from './MessageAttachmentGallery'
+import { MessageDiffRefCards } from './MessageDiffRefCards'
 
 const REMARK_PLUGINS = [remarkGfm]
 
@@ -102,8 +103,13 @@ export const MessageItem = memo(function MessageItem({
     }
     content.push(linkMessageText(message.content.slice(end), workspace, renderText))
     return (
-      <div className="flex justify-end py-2">
+      <div data-message-id={message.id} className="flex justify-end py-2">
         <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 p-3 text-sm leading-relaxed text-foreground">
+          <MessageDiffRefCards
+            projectId={projectId}
+            threadId={message.threadId}
+            refs={message.diffReferences ?? []}
+          />
           <MessageAttachmentGallery
             threadId={message.threadId}
             attachments={message.attachments ?? []}
@@ -129,7 +135,7 @@ export const MessageItem = memo(function MessageItem({
   const isStreaming = message.status === 'streaming'
 
   return (
-    <div className="relative py-2.5">
+    <div data-message-id={message.id} className="relative py-2.5">
       {sender && (
         <AgentContactPopover agent={sender} threadId={message.threadId}>
           <button

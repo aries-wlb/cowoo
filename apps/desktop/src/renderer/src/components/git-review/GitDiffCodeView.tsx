@@ -1,52 +1,116 @@
-import { memo, useMemo, type RefObject } from 'react'
+import type { GitChangeSection, GitDiffLineAttribution } from '@cowoo/shared'
+import { Check } from 'lucide-react'
+import { memo, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '@/lib/class-names'
-import {
-  buildSplitRows,
-  computeWordDiffPair,
-  type DiffHunk,
-  type DiffLine,
-  type WordSegment
-} from './diff-patch-parser'
-import { GitDiffSplitRow, renderWordSegments } from './GitDiffSplitRow'
+import type { DiffHunk } from './diff-patch-parser'
+import { GitDiffFloatingBar } from './GitDiffFloatingBar'
+import { GitDiffHunkBlock } from './GitDiffHunkBlock'
+import { GitDiffInlineAskCard } from './GitDiffInlineAskCard'
+import { useDiffLineSelection } from './use-diff-line-selection'
 
 interface GitDiffCodeViewProps {
+  readonly projectId: string
+  readonly threadId: string
+  readonly repoId: string
+  readonly repoName: string
+  readonly path: string
+  readonly section: GitChangeSection
   readonly hunks: readonly DiffHunk[]
+  readonly lineAttributions: readonly GitDiffLineAttribution[] | undefined
   readonly mode: 'inline' | 'split'
   readonly hunkRefs: RefObject<(HTMLDivElement | null)[]>
   onJumpToLine(line: number): void
 }
 
-function pairInlineWordDiffs(lines: readonly DiffLine[]): Map<number, WordSegment[]> {
-  const map = new Map<number, WordSegment[]>()
-  for (let i = 0; i < lines.length - 1; i++) {
-    const cur = lines[i]!
-    const next = lines[i + 1]!
-    if (cur.kind === 'del' && next.kind === 'add') {
-      const { oldSegments, newSegments } = computeWordDiffPair(cur.content, next.content)
-      map.set(i, oldSegments)
-      map.set(i + 1, newSegments)
-      i += 1
-    }
-  }
-  return map
-}
-
 export const GitDiffCodeView = memo(function GitDiffCodeView({
+  projectId,
+  threadId,
+  repoId,
+  repoName,
+  path,
+  section,
   hunks,
+  lineAttributions,
   mode,
   hunkRefs,
   onJumpToLine
 }: GitDiffCodeViewProps) {
   const { t } = useTranslation()
+  const sel = useDiffLineSelection({
+    projectId,
+    threadId,
+    repoId,
+    repoName,
+    path,
+    section,
+    hunks,
+    lineAttributions
+  })
+
+  const fileName = path.split('/').pop() ?? path
+  const rangeLabel = sel.activeQuote
+    ? sel.activeQuote.startLine === sel.activeQuote.endLine
+      ? `L${sel.activeQuote.startLine}`
+      : `L${sel.activeQuote.startLine}-${sel.activeQuote.endLine}`
+    : ''
+  const authorCount = sel.routingOptions.filter((o) => o.isAuthorMatch).length
+
+  const renderSelectionAction = () => {
+    if (!sel.selection || !sel.activeQuote) return null
+    if (!sel.inlineAskOpen) {
+      return (
+        <GitDiffFloatingBar
+          rangeLabel={rangeLabel}
+          primaryRoute={sel.activeOption}
+          authorCount={authorCount}
+          onOpenInlineAsk={() => sel.setInlineAskOpen(true)}
+          onAddToComposer={sel.handleAddToComposer}
+        />
+      )
+    }
+    return (
+      <GitDiffInlineAskCard
+        fileName={fileName}
+        rangeLabel={rangeLabel}
+        additions={sel.activeQuote.additions}
+        deletions={sel.activeQuote.deletions}
+        options={sel.routingOptions}
+        selectedOptionKey={sel.activeOption?.key ?? ''}
+        submitting={sel.submitting}
+        onSelectOption={sel.setSelectedOptionKey}
+        onCancel={sel.clearSelection}
+        onSubmit={sel.handleSubmitInlineAsk}
+      />
+    )
+  }
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-background font-mono text-[11.5px] leading-[1.55]">
+    <div className="relative min-h-0 flex-1 overflow-auto bg-background font-mono text-[11.5px] leading-[1.55]">
+      {sel.addedToast && (
+        <div className="pointer-events-none sticky top-2 z-20 mx-3 mb-1 flex justify-end">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-popover px-2.5 py-1 font-sans text-[11px] font-medium text-emerald-600 shadow-sm dark:text-emerald-400">
+            <Check className="size-3" />
+            <span>
+              {t('diff.addedToComposerToast', {
+                target: sel.addedToast,
+                defaultValue: 'Added to {{target}}'
+              })}
+            </span>
+          </span>
+        </div>
+      )}
+
       {hunks.map((hunk, hunkIdx) => (
-        <HunkBlock
+        <GitDiffHunkBlock
           key={`${hunk.index}-${hunk.header}`}
+          projectId={projectId}
+          hunkIdx={hunkIdx}
           hunk={hunk}
+          lineAttributions={lineAttributions}
           mode={mode}
+          selection={sel.selection?.hunkIndex === hunkIdx ? sel.selection : null}
+          askedMarkers={sel.askedMarkers}
+          renderSelectionAction={renderSelectionAction}
           setRef={(el) => {
             hunkRefs.current[hunkIdx] = el
           }}
@@ -56,116 +120,11 @@ export const GitDiffCodeView = memo(function GitDiffCodeView({
             defaultValue: 'Hunk {{current}} / {{total}}'
           })}
           onJumpToLine={onJumpToLine}
+          onLinePointerDown={sel.handleLinePointerDown}
+          onLinePointerEnter={sel.handleLinePointerEnter}
+          onTextSelectionMouseUp={sel.handleTextSelectionMouseUp}
         />
       ))}
-    </div>
-  )
-})
-
-const HunkBlock = memo(function HunkBlock({
-  hunk,
-  mode,
-  setRef,
-  hunkLabel,
-  onJumpToLine
-}: {
-  readonly hunk: DiffHunk
-  readonly mode: 'inline' | 'split'
-  setRef(el: HTMLDivElement | null): void
-  readonly hunkLabel: string
-  onJumpToLine(line: number): void
-}) {
-  const inlineWords = useMemo(
-    () => (mode === 'inline' ? pairInlineWordDiffs(hunk.lines) : null),
-    [hunk.lines, mode]
-  )
-  const splitRows = useMemo(
-    () => (mode === 'split' ? buildSplitRows(hunk.lines) : []),
-    [hunk.lines, mode]
-  )
-
-  return (
-    <div>
-      <div
-        ref={setRef}
-        className="flex items-center justify-between gap-2 border-y border-border/70 bg-brand-soft/60 px-2.5 py-1 text-[11px] text-brand-text"
-      >
-        <span className="truncate">{hunk.header}</span>
-        <span className="shrink-0 font-sans text-[10.5px] opacity-80">{hunkLabel}</span>
-      </div>
-
-      {mode === 'inline' ? (
-        <div className="min-w-max">
-          {hunk.lines.map((line, idx) => {
-            const targetLine = line.newLine ?? line.oldLine
-            const segs = inlineWords?.get(idx)
-            return (
-              <div
-                key={idx}
-                className={cn(
-                  'flex min-h-[20px]',
-                  line.kind === 'add' && 'bg-emerald-500/10 text-emerald-950 dark:text-emerald-100',
-                  line.kind === 'del' && 'bg-rose-500/10 text-rose-950 dark:text-rose-100'
-                )}
-              >
-                <button
-                  type="button"
-                  disabled={targetLine == null}
-                  onClick={() => targetLine != null && onJumpToLine(targetLine)}
-                  className="w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground hover:text-foreground"
-                >
-                  {line.oldLine ?? ''}
-                </button>
-                <button
-                  type="button"
-                  disabled={targetLine == null}
-                  onClick={() => targetLine != null && onJumpToLine(targetLine)}
-                  className="w-9 shrink-0 select-none border-r border-border/50 pr-1.5 text-right text-[10.5px] text-muted-foreground hover:text-foreground"
-                >
-                  {line.newLine ?? ''}
-                </button>
-                <span
-                  className={cn(
-                    'w-4 shrink-0 select-none text-center font-semibold',
-                    line.kind === 'add' && 'text-emerald-600 dark:text-emerald-400',
-                    line.kind === 'del' && 'text-rose-600 dark:text-rose-400'
-                  )}
-                >
-                  {line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' '}
-                </span>
-                <span className="select-text whitespace-pre pr-3">
-                  {segs
-                    ? renderWordSegments(
-                        segs,
-                        line.kind === 'add'
-                          ? 'rounded-xs bg-emerald-500/25'
-                          : 'rounded-xs bg-rose-500/25'
-                      )
-                    : line.content || ' '}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 divide-x divide-border">
-          {splitRows.map((row, idx) => {
-            const pair =
-              row.left?.kind === 'del' && row.right?.kind === 'add'
-                ? computeWordDiffPair(row.left.content, row.right.content)
-                : null
-            return (
-              <GitDiffSplitRow
-                key={idx}
-                left={row.left}
-                right={row.right}
-                pair={pair}
-                onJumpToLine={onJumpToLine}
-              />
-            )
-          })}
-        </div>
-      )}
     </div>
   )
 })

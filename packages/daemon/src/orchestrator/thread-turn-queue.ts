@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { MessageImageAttachment, QueuedTurnItem, TurnReasoning } from '@cowoo/shared'
+import type {
+  DiffQuoteReference,
+  MessageImageAttachment,
+  QueuedTurnItem,
+  TurnReasoning
+} from '@cowoo/shared'
 
 export interface EnqueueTurnInput {
   readonly threadId: string
@@ -7,10 +12,12 @@ export interface EnqueueTurnInput {
   readonly content: string
   readonly reasoning?: TurnReasoning
   readonly attachments?: MessageImageAttachment[]
+  readonly diffReferences?: DiffQuoteReference[]
   readonly alreadyRecordedUserMessage?: boolean
 }
 
 export interface InternalQueuedTurn extends QueuedTurnItem {
+  readonly diffReferences?: DiffQuoteReference[]
   readonly alreadyRecordedUserMessage?: boolean
 }
 
@@ -25,6 +32,7 @@ export class ThreadTurnQueue {
       content: input.content,
       ...(input.reasoning ? { reasoning: input.reasoning } : {}),
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+      ...(input.diffReferences?.length ? { diffReferences: input.diffReferences } : {}),
       createdAt: Date.now(),
       alreadyRecordedUserMessage: input.alreadyRecordedUserMessage
     }

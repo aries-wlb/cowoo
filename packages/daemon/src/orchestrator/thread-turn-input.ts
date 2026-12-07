@@ -2,6 +2,7 @@ import {
   defaultAgentPermission,
   engineDisplayName,
   type Agent,
+  type DiffQuoteReference,
   type Project,
   type SendMessageInput,
   type Thread,
@@ -31,6 +32,7 @@ export interface ThreadTurnRequest {
   readonly appendThreadTitlePrompt?: boolean
   readonly otherMentionedAgents?: readonly string[]
   readonly images?: readonly AgentTurnImageAttachment[]
+  readonly diffReferences?: readonly DiffQuoteReference[]
   readonly reasoning?: TurnReasoning
   readonly agentMessage: Message
 }
@@ -95,6 +97,25 @@ export async function enrichTurnInputWithSessionContext(
   const ctx = await deps.sessionContextService.buildPromptContextForMessage(threadId, rawPrompt)
   return ctx ? { ...input, prompt: `${input.prompt}\n\n${ctx}` } : input
 }
+export function formatDiffReferencesPromptContext(
+  refs: readonly DiffQuoteReference[] | undefined
+): string {
+  if (!refs || refs.length === 0) return ''
+  const blocks = refs.map((ref) => {
+    const lineRange =
+      ref.startLine === ref.endLine ? `L${ref.startLine}` : `L${ref.startLine}-L${ref.endLine}`
+    const sideNote = ref.side === 'old' ? ' (old/HEAD side)' : ''
+    const authorNote = ref.authorAgentName ? ` | last edited by @${ref.authorAgentName}` : ''
+    return [
+      `[${ref.repoName}/${ref.path} ${lineRange}${sideNote} | ${ref.section}${authorNote}]`,
+      '```diff',
+      ref.snippet.trimEnd(),
+      '```'
+    ].join('\n')
+  })
+  return `Referenced Git Diff Selection:\n\n${blocks.join('\n\n')}`
+}
+
 export function buildThreadTurnInput(
   deps: ThreadTurnRunnerDeps,
   params: ThreadTurnRequest,
@@ -106,7 +127,13 @@ export function buildThreadTurnInput(
   else ensureProjectWorkspace(deps.paths, project.id, project.repos)
 
   const openingRequest = openingRequestForTitle(deps.db, thread.id, agent.id)
-  const prompt = appendTurnSystemNotes(params.prompt, {
+  const diffContext = formatDiffReferencesPromptContext(params.diffReferences)
+  const rawPrompt = diffContext
+    ? params.prompt
+      ? `${diffContext}\n\n${params.prompt}`
+      : diffContext
+    : params.prompt
+  const prompt = appendTurnSystemNotes(rawPrompt, {
     agentName: agent.name,
     includeThreadTitle: Boolean(params.appendThreadTitlePrompt && openingRequest),
     otherMentionedAgents: params.otherMentionedAgents

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DiffQuoteReferenceSchema } from './git-diff-schema.js'
 import { TurnReasoningSchema } from './turn-reasoning-schema.js'
 
 export const MessageSenderTypeSchema = z.enum(['user', 'agent', 'system'])
@@ -71,6 +72,7 @@ export const MessageSchema = z.object({
   targetAgentId: z.string().nullable(),
   content: z.string(),
   attachments: z.array(MessageImageAttachmentSchema).optional(),
+  diffReferences: z.array(DiffQuoteReferenceSchema).optional(),
   steps: z.array(MessageStepSchema),
   status: MessageStatusSchema,
   canFork: z.boolean().optional(),
@@ -91,11 +93,18 @@ export const SendMessageInputSchema = z
       .refine((entries) => Object.keys(entries).length <= 12)
       .optional(),
     content: z.string().trim(),
-    attachments: z.array(MessageImageAttachmentSchema).max(8).optional()
+    attachments: z.array(MessageImageAttachmentSchema).max(8).optional(),
+    diffReferences: z.array(DiffQuoteReferenceSchema).max(12).optional()
   })
-  .refine((data) => data.content.length > 0 || (data.attachments?.length ?? 0) > 0, {
-    message: 'Message must contain text or at least one image'
-  })
+  .refine(
+    (data) =>
+      data.content.length > 0 ||
+      (data.attachments?.length ?? 0) > 0 ||
+      (data.diffReferences?.length ?? 0) > 0,
+    {
+      message: 'Message must contain text, an image, or a diff reference'
+    }
+  )
 export type SendMessageInput = z.infer<typeof SendMessageInputSchema>
 
 export const QueuedTurnItemSchema = z.object({

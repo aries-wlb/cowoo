@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { Agent, Message, MessageImageAttachment, TransportKind } from '@cowoo/shared'
+import type {
+  Agent,
+  DiffQuoteReference,
+  Message,
+  MessageImageAttachment,
+  TransportKind
+} from '@cowoo/shared'
 import type { DatabaseSync } from 'node:sqlite'
 import { rowToMessage, type MessageRow } from '../db/row-mappers.js'
 import type { SessionHandle } from '../engines/engine-adapter-contract.js'
@@ -9,7 +15,8 @@ export function createUserMessage(
   targetAgentId: string,
   content: string,
   now: number = Date.now(),
-  attachments: readonly MessageImageAttachment[] = []
+  attachments: readonly MessageImageAttachment[] = [],
+  diffReferences: readonly DiffQuoteReference[] = []
 ): Message {
   return {
     id: randomUUID(),
@@ -19,6 +26,7 @@ export function createUserMessage(
     targetAgentId,
     content,
     attachments: [...attachments],
+    ...(diffReferences.length > 0 ? { diffReferences: [...diffReferences] } : {}),
     steps: [],
     status: 'done',
     usage: null,
@@ -71,8 +79,8 @@ export function reconcileOrphanedStreamingMessages(db: DatabaseSync): void {
 export function insertMessageRow(db: DatabaseSync, message: Message): void {
   db.prepare(
     `INSERT INTO messages
-      (id, thread_id, sender_type, sender_agent_id, target_agent_id, content, attachments_json, steps_json, status, usage_json, created_at, completed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, thread_id, sender_type, sender_agent_id, target_agent_id, content, attachments_json, diff_refs_json, steps_json, status, usage_json, created_at, completed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     message.id,
     message.threadId,
@@ -81,6 +89,7 @@ export function insertMessageRow(db: DatabaseSync, message: Message): void {
     message.targetAgentId,
     message.content,
     JSON.stringify(message.attachments ?? []),
+    message.diffReferences?.length ? JSON.stringify(message.diffReferences) : null,
     JSON.stringify(message.steps),
     message.status,
     message.usage ? JSON.stringify(message.usage) : null,

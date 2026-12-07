@@ -66,6 +66,7 @@ export interface MessageRow {
   content: string
   resume_retry_json?: string | null
   attachments_json?: string
+  diff_refs_json?: string | null
   steps_json: string
   status: Message['status']
   usage_json: string | null
@@ -143,6 +144,9 @@ export function rowToMessage(row: MessageRow): Message {
     attachments: row.attachments_json
       ? (JSON.parse(row.attachments_json) as Message['attachments'])
       : [],
+    ...(row.diff_refs_json
+      ? { diffReferences: JSON.parse(row.diff_refs_json) as Message['diffReferences'] }
+      : {}),
     steps: JSON.parse(row.steps_json) as MessageStep[],
     status: row.status,
     ...(retry && { resumeFailure: retry.reason, canFork: retry.canFork ?? true }),

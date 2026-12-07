@@ -7,6 +7,7 @@ import { EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import type { WorkspaceGitDiffTab } from '@/state/workspace-tool-tabs'
 import { FloatingGitChangesHeader } from './FloatingGitChangesHeader'
 import { FloatingGitChangesList } from './FloatingGitChangesList'
+import type { ChangesGroupMode } from './git-agent-groups'
 import { useChangesAutoRefresh } from './use-changes-auto-refresh'
 import {
   CHANGES_DRAWER_WIDTH_KEY,
@@ -44,6 +45,7 @@ export function FloatingGitChanges({
   )
   const error = useGitReviewStore((s) => (threadId ? (s.errorByThread[threadId] ?? null) : null))
 
+  const [groupMode, setGroupMode] = useState<ChangesGroupMode>('repo')
   const [treeMode, setTreeMode] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -129,10 +131,12 @@ export function FloatingGitChanges({
             hasStatus={Boolean(status)}
             totalFiles={totalFiles}
             repoCount={status?.repos.length ?? 0}
+            groupMode={groupMode}
             treeMode={treeMode}
             loading={loading}
             pinned={effectivePinned}
             canPin={canPin}
+            onChangeGroupMode={setGroupMode}
             onToggleTreeMode={() => setTreeMode((prev) => !prev)}
             onRefresh={() =>
               void useGitReviewStore.getState().refreshStatus(threadId, { force: true })
@@ -152,6 +156,7 @@ export function FloatingGitChanges({
               threadId={threadId}
               status={status}
               loading={loading}
+              groupMode={groupMode}
               treeMode={treeMode}
               activeDiff={activeDiff}
               pinned={effectivePinned}

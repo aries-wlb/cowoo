@@ -33,13 +33,71 @@ export type ThreadGitDiffResponse = z.infer<typeof ThreadGitDiffResponseSchema>
 export const GitChangeSectionSchema = z.enum(['staged', 'unstaged'])
 export type GitChangeSection = z.infer<typeof GitChangeSectionSchema>
 
+export const GitAttributionAuthorKindSchema = z.enum(['agent', 'human'])
+export type GitAttributionAuthorKind = z.infer<typeof GitAttributionAuthorKindSchema>
+
+export const GitAttributionLineRangeSchema = z.object({
+  side: z.enum(['new', 'old']),
+  start: z.number().int().positive(),
+  end: z.number().int().positive()
+})
+export type GitAttributionLineRange = z.infer<typeof GitAttributionLineRangeSchema>
+
+export const GitFileAttributionSummarySchema = z.object({
+  authorKind: GitAttributionAuthorKindSchema,
+  agentId: z.string().nullable(),
+  agentName: z.string().nullable(),
+  threadId: z.string().nullable(),
+  threadTitle: z.string().nullable(),
+  isDirectThread: z.boolean().default(false),
+  messageId: z.string().nullable(),
+  linesChanged: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative()
+})
+export type GitFileAttributionSummary = z.infer<typeof GitFileAttributionSummarySchema>
+
+export const GitDiffLineAttributionSchema = z.object({
+  authorKind: GitAttributionAuthorKindSchema,
+  agentId: z.string().nullable(),
+  agentName: z.string().nullable(),
+  threadId: z.string().nullable(),
+  threadTitle: z.string().nullable(),
+  isDirectThread: z.boolean().default(false),
+  messageId: z.string().nullable(),
+  side: z.enum(['new', 'old']),
+  startLine: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  updatedAt: z.number().int().nonnegative()
+})
+export type GitDiffLineAttribution = z.infer<typeof GitDiffLineAttributionSchema>
+
+export const DiffQuoteReferenceSchema = z.object({
+  id: z.string().min(1),
+  repoId: z.string().min(1),
+  repoName: z.string().min(1),
+  path: z.string().min(1),
+  section: GitChangeSectionSchema,
+  side: z.enum(['new', 'old', 'mixed']),
+  startLine: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  additions: z.number().int().nonnegative().default(0),
+  deletions: z.number().int().nonnegative().default(0),
+  snippet: z.string().max(12_000),
+  authorAgentId: z.string().nullable().optional(),
+  authorAgentName: z.string().nullable().optional(),
+  originThreadId: z.string().nullable().optional(),
+  originThreadTitle: z.string().nullable().optional()
+})
+export type DiffQuoteReference = z.infer<typeof DiffQuoteReferenceSchema>
+
 export const GitStatusFileSchema = z.object({
   path: z.string().min(1),
   originalPath: z.string().min(1).optional(),
   status: GitFileStatusSchema,
   section: GitChangeSectionSchema,
   additions: z.number().int().nonnegative(),
-  deletions: z.number().int().nonnegative()
+  deletions: z.number().int().nonnegative(),
+  attributions: z.array(GitFileAttributionSummarySchema).optional()
 })
 export type GitStatusFile = z.infer<typeof GitStatusFileSchema>
 
@@ -77,7 +135,8 @@ export const ThreadGitFileDiffResponseSchema = z.object({
   patch: z.string(),
   truncated: z.boolean().default(false),
   isBinary: z.boolean().default(false),
-  workspaceFilePath: z.string().min(1)
+  workspaceFilePath: z.string().min(1),
+  lineAttributions: z.array(GitDiffLineAttributionSchema).optional()
 })
 export type ThreadGitFileDiffResponse = z.infer<typeof ThreadGitFileDiffResponseSchema>
 

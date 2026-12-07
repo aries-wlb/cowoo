@@ -203,7 +203,14 @@ export const GitDiffTabPanel = memo(function GitDiffTabPanel({
         </div>
       ) : (
         <GitDiffCodeView
+          projectId={tab.projectId}
+          threadId={tab.threadId}
+          repoId={tab.repoId}
+          repoName={tab.repoName}
+          path={tab.path}
+          section={tab.section}
           hunks={hunks}
+          lineAttributions={diff?.lineAttributions}
           mode={viewMode}
           hunkRefs={hunkRefs}
           onJumpToLine={openSource}

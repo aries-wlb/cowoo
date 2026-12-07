@@ -65,15 +65,12 @@ export class ThreadTurnRunner {
   listThreadMessages(threadId: string, limit?: number): Message[] {
     return listThreadMessagesFromDb(this.deps.db, threadId, limit)
   }
-
   listThreadHandoffs(threadId: string): HandoffEvent[] {
     return listThreadHandoffs(this.deps.db, threadId)
   }
-
   listThreadInteractions(threadId: string): PendingInteraction[] {
     return this.interactionRegistry.listForThread(threadId)
   }
-
   listThreadQueue(threadId: string): QueuedTurnItem[] {
     return this.turnQueue.list(threadId)
   }
@@ -172,12 +169,20 @@ export class ThreadTurnRunner {
     targetAgentId: string,
     content: string,
     attachments: Message['attachments'] = [],
-    now = Date.now()
+    now = Date.now(),
+    diffReferences: Message['diffReferences'] = []
   ): Message {
-    const userMessage = createUserMessage(threadId, targetAgentId, content, now, attachments)
-    insertMessageRow(this.deps.db, userMessage)
-    this.deps.broadcast({ kind: 'message_created', message: userMessage })
-    return userMessage
+    const msg = createUserMessage(
+      threadId,
+      targetAgentId,
+      content,
+      now,
+      attachments,
+      diffReferences
+    )
+    insertMessageRow(this.deps.db, msg)
+    this.deps.broadcast({ kind: 'message_created', message: msg })
+    return msg
   }
 
   sendUserMessage(input: SendMessageInput & { threadId: string }): {
@@ -197,16 +202,21 @@ export class ThreadTurnRunner {
 
     const reasoningByAgent = resolveMessageReasoning(this.deps, recipients, input)
     const attachments = input.attachments ?? []
-    const idleTargets = recipients.filter((agent) => !this.findActiveAgentTurn(thread.id, agent.id))
-    const busyTargets = recipients.filter((agent) =>
-      Boolean(this.findActiveAgentTurn(thread.id, agent.id))
-    )
+    const diffReferences = input.diffReferences ?? []
+    const idleTargets = recipients.filter((a) => !this.findActiveAgentTurn(thread.id, a.id))
+    const busyTargets = recipients.filter((a) => Boolean(this.findActiveAgentTurn(thread.id, a.id)))
     const isFirstUserMessage = !hasUserMessagesInThread(this.deps.db, thread.id)
     const now = Date.now()
-    const userMessage =
-      idleTargets.length > 0
-        ? this.recordUserMessage(thread.id, idleTargets[0]!.id, input.content, attachments, now)
-        : null
+    const userMessage = idleTargets.length
+      ? this.recordUserMessage(
+          thread.id,
+          idleTargets[0]!.id,
+          input.content,
+          attachments,
+          now,
+          diffReferences
+        )
+      : null
 
     const images = resolveTurnImageAttachments(this.deps.paths, thread.id, attachments)
     const learnFocus = extractLearnCommand(
@@ -227,25 +237,23 @@ export class ThreadTurnRunner {
             : undefined,
         createdAt: now + 1 + idx,
         reasoning: reasoningByAgent.get(agent.id),
-        images
+        images,
+        diffReferences
       })
     )
 
-    const queuedItems: QueuedTurnItem[] = []
-    for (const agent of busyTargets) {
-      queuedItems.push(
-        this.turnQueue.enqueue({
-          threadId: thread.id,
-          targetAgentId: agent.id,
-          content: input.content,
-          reasoning: reasoningByAgent.get(agent.id),
-          attachments,
-          alreadyRecordedUserMessage: Boolean(userMessage)
-        })
-      )
-    }
+    const queuedItems = busyTargets.map((agent) =>
+      this.turnQueue.enqueue({
+        threadId: thread.id,
+        targetAgentId: agent.id,
+        content: input.content,
+        reasoning: reasoningByAgent.get(agent.id),
+        attachments,
+        diffReferences,
+        alreadyRecordedUserMessage: Boolean(userMessage)
+      })
+    )
     if (queuedItems.length > 0) this.broadcastQueue(thread.id)
-
     return { userMessage, agentMessage: agentMessages[0] ?? null, agentMessages, queuedItems }
   }
 
@@ -255,10 +263,17 @@ export class ThreadTurnRunner {
     const agent = teammates.find((a) => a.id === item.targetAgentId)
     if (!agent) return
     const now = Date.now()
+    const attachments = item.attachments ?? []
     if (!item.alreadyRecordedUserMessage) {
-      this.recordUserMessage(thread.id, agent.id, item.content, item.attachments ?? [], now)
+      this.recordUserMessage(
+        thread.id,
+        agent.id,
+        item.content,
+        attachments,
+        now,
+        item.diffReferences ?? []
+      )
     }
-    const images = resolveTurnImageAttachments(this.deps.paths, thread.id, item.attachments ?? [])
     const learnFocus = extractLearnCommand(
       item.content,
       teammates.map((a) => a.name)
@@ -271,7 +286,8 @@ export class ThreadTurnRunner {
       prompt: learnFocus ? buildLearnPrompt(agent.name, learnFocus) : item.content,
       createdAt: now + 1,
       reasoning: item.reasoning,
-      images
+      images: resolveTurnImageAttachments(this.deps.paths, thread.id, attachments),
+      diffReferences: item.diffReferences
     })
   }
 

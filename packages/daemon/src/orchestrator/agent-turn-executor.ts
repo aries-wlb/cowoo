@@ -8,6 +8,11 @@ import {
 } from '@cowoo/shared'
 import type { AgentEngineAdapter } from '../engines/engine-adapter-contract.js'
 import {
+  captureWorkspaceGitSnapshot,
+  recordAgentTurnAttribution,
+  type WorkspaceGitSnapshot
+} from '../workspace/git-change-attribution-tracker.js'
+import {
   eventToPendingInteraction,
   type PendingInteractionRegistry
 } from './pending-interaction-registry.js'
@@ -53,6 +58,7 @@ export async function runStreamingAgentTurn(context: {
   let message: Message = { ...params.agentMessage, steps: [...params.agentMessage.steps] }
   const abortController = new AbortController()
   let record: ActiveTurnRecord | undefined
+  let workspaceSnapshot: WorkspaceGitSnapshot | null = null
   const startedAt = performance.now()
   const turnKey = `${thread.id}:${agent.id}:${message.id}`
   let firstReplyTime: ReturnType<typeof usageDuration> | undefined
@@ -83,6 +89,11 @@ export async function runStreamingAgentTurn(context: {
     }
 
     let sessionId = turnInput.resumeHandle?.nativeSessionId
+    try {
+      workspaceSnapshot = captureWorkspaceGitSnapshot(params.project, thread)
+    } catch {
+      workspaceSnapshot = null
+    }
     const adapter = adapters[agent.transport]
     failureKind = 'engine_error'
     for await (const event of adapter.runTurn(turnInput)) {
@@ -151,6 +162,18 @@ export async function runStreamingAgentTurn(context: {
     message.completedAt = Date.now()
   } finally {
     activeTurns.delete(message.id)
+    if (workspaceSnapshot) {
+      try {
+        recordAgentTurnAttribution(deps.db, workspaceSnapshot, {
+          project: params.project,
+          thread,
+          agentId: agent.id,
+          messageId: message.id
+        })
+      } catch {
+        // Attribution tracking is best-effort and must never fail turn completion.
+      }
+    }
     for (const stale of interactionRegistry.clearForMessage(message.id)) {
       deps.broadcast({
         kind: 'interaction_resolved',

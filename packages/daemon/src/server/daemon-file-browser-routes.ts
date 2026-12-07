@@ -2,6 +2,7 @@ import { listSkillCatalog, readSkillDocument } from '../workspace/skill-catalog.
 import { searchWorkspaceMentions } from '../workspace/workspace-mention-search.js'
 import { SaveFileInputSchema, UpdateSkillEnabledInputSchema } from '@cowoo/shared'
 import type { Hono } from 'hono'
+import type { DatabaseSync } from 'node:sqlite'
 import type { ProjectRepository } from '../db/project-repository.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 import type { SkillSettingsStore } from '../settings/skill-settings-store.js'
@@ -15,12 +16,14 @@ import {
   previewFile
 } from '../workspace/workspace-file-browser.js'
 import { getWorkspaceFileBlame } from '../workspace/workspace-file-blame.js'
+import { recordHumanFileSaveAttribution } from '../workspace/git-change-attribution-tracker.js'
 
 export function registerFileBrowserRoutes(
   app: Hono,
   paths: CowooPaths,
   repository: ProjectRepository,
-  skillSettings: SkillSettingsStore
+  skillSettings: SkillSettingsStore,
+  db?: DatabaseSync
 ): void {
   const isSkillEnabled = (canonicalPath: string) => skillSettings.isEnabled(canonicalPath)
 
@@ -83,7 +86,26 @@ export function registerFileBrowserRoutes(
         if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
         const parsed = SaveFileInputSchema.safeParse(body)
         if (!parsed.success) return c.json({ error: 'Invalid file edit' }, 400)
-        return c.json(await saveFile(workspace, path, parsed.data))
+        const saved = await saveFile(
+          workspace,
+          path,
+          parsed.data,
+          ({ canonicalPath, previousContent }) => {
+            if (!db) return
+            try {
+              recordHumanFileSaveAttribution(db, {
+                projectId: project.id,
+                threadId: thread?.id ?? null,
+                canonicalFilePath: canonicalPath,
+                beforeContent: previousContent,
+                afterContent: parsed.data.content
+              })
+            } catch {
+              // Attribution tracking is best-effort.
+            }
+          }
+        )
+        return c.json(saved)
       }
       if (c.req.param('operation') === 'image' && path) {
         const { bytes, mime } = await readPreviewImage(workspace, path)

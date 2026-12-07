@@ -3,10 +3,12 @@ import type { Agent } from '@cowoo/shared'
 import { memo, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLatestCallback } from '@/lib/use-latest-callback'
+import { useComposerDiffRefsStore } from '@/state/composer-diff-refs'
 import { composerDraftKey, useComposerDraft, writeComposerDraft } from '@/state/composer-drafts'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, useWorkspaceStore } from '@/state/workspace-store'
 import { ComposerActionBar } from './ComposerActionBar'
+import { ComposerDiffRefStrip } from './ComposerDiffRefStrip'
 import { ComposerEditor } from './ComposerEditor'
 import { ComposerImageStrip, ComposerStatusBanners } from './ComposerImageStrip'
 import { ComposerQueueDock } from './ComposerQueueDock'
@@ -39,6 +41,7 @@ export const ThreadComposer = memo(function ThreadComposer({
   const errorMessage = useThreadMessagesStore((s) => s.errorByThread[threadId] ?? null)
 
   const draftKey = composerDraftKey(projectId, threadId, directAgent?.id)
+  const hasDiffRefs = useComposerDiffRefsStore((s) => (s.refsByDraft[draftKey]?.length ?? 0) > 0)
   const preferred = useDefaultComposerAgent(projectId, threadId, agents, directAgent)
   const draft = useComposerDraft(draftKey, preferred.mention)
   const [sendError, setSendError] = useState('')
@@ -56,19 +59,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     containerHandlers: imageHandlers
   } = useComposerImages(draftKey, setSendError)
   const mentionAgents = directAgent ? EMPTY_AGENTS : agents
-  const {
-    activeMentionRange,
-    pickerOpen,
-    options,
-    totalSessionsInProject,
-    hasMoreSessionsHint,
-    clampedIndex,
-    syncMentionQuery,
-    handleSelectMention,
-    setActiveMentionIndex,
-    setDismissedAtStart,
-    resetMentionPicker
-  } = useComposerMentionPicker({
+  const picker = useComposerMentionPicker({
     editor,
     agents,
     mentionAgents,
@@ -97,15 +88,16 @@ export const ThreadComposer = memo(function ThreadComposer({
   const { isRunning, isAborting, escapeAbortArmed, handleAbort } = useThreadAbort({
     projectId,
     threadId,
-    pickerOpen
+    pickerOpen: picker.pickerOpen
   })
 
   const canSend =
     !isSending &&
     !savingOptions &&
     Boolean(activeTarget) &&
-    ((Boolean(draft.trim()) && draft.trim() !== preferred.mention.trim()) || images.length > 0)
-  // Keep submit identity stable across keystrokes so ComposerActionBar skips re-renders.
+    ((Boolean(draft.trim()) && draft.trim() !== preferred.mention.trim()) ||
+      images.length > 0 ||
+      hasDiffRefs)
   const handleSubmit = useComposerSubmit({
     projectId,
     threadId,
@@ -117,7 +109,7 @@ export const ThreadComposer = memo(function ThreadComposer({
     canSend,
     uploadAll,
     clearImages,
-    onResetPicker: resetMentionPicker,
+    onResetPicker: picker.resetMentionPicker,
     onSelectFallbackAgent: setFallbackAgentId,
     onError: setSendError
   })
@@ -126,24 +118,21 @@ export const ThreadComposer = memo(function ThreadComposer({
     handleComposerKeyDown({
       event,
       editor: editor.current,
-      pickerOpen,
-      options,
-      clampedIndex,
-      activeMentionStart: activeMentionRange?.start ?? null,
-      setActiveMentionIndex,
-      setDismissedAtStart,
-      onSelectMention: handleSelectMention,
+      pickerOpen: picker.pickerOpen,
+      options: picker.options,
+      clampedIndex: picker.clampedIndex,
+      activeMentionStart: picker.activeMentionRange?.start ?? null,
+      setActiveMentionIndex: picker.setActiveMentionIndex,
+      setDismissedAtStart: picker.setDismissedAtStart,
+      onSelectMention: picker.handleSelectMention,
       onSubmit: handleSubmit
     })
     if (event.defaultPrevented) event.stopPropagation()
   })
-  const handleHoverMention = useLatestCallback((index: number) => setActiveMentionIndex(index))
   const handleDraftChange = useLatestCallback((text: string, pos: number) => {
     writeComposerDraft(draftKey, text)
-    syncMentionQuery(text, pos, true)
+    picker.syncMentionQuery(text, pos, true)
   })
-  const handleCaret = useLatestCallback((pos: number, text: string) => syncMentionQuery(text, pos))
-
   const workspace = useMemo(
     () => ({ projectId, threadId: threadId || null }),
     [projectId, threadId]
@@ -152,15 +141,15 @@ export const ThreadComposer = memo(function ThreadComposer({
   return (
     <div className="shrink-0 pb-5 pt-2">
       <div className="thread-content-column relative">
-        {pickerOpen && (
+        {picker.pickerOpen && (
           <MentionPickerPopover
             workspace={workspace}
-            options={options}
-            activeIndex={clampedIndex}
-            totalSessionsInProject={totalSessionsInProject}
-            hasMoreSessionsHint={hasMoreSessionsHint}
-            onSelect={handleSelectMention}
-            onHover={handleHoverMention}
+            options={picker.options}
+            activeIndex={picker.clampedIndex}
+            totalSessionsInProject={picker.totalSessionsInProject}
+            hasMoreSessionsHint={picker.hasMoreSessionsHint}
+            onSelect={picker.handleSelectMention}
+            onHover={picker.setActiveMentionIndex}
           />
         )}
         <ComposerStatusBanners
@@ -185,6 +174,12 @@ export const ThreadComposer = memo(function ThreadComposer({
               {t('externalSessions.dropToMention', 'Drop to @-mention this session')}
             </div>
           )}
+          <ComposerDiffRefStrip
+            projectId={projectId}
+            threadId={threadId}
+            draftKey={draftKey}
+            editor={editor}
+          />
           <ComposerImageStrip images={images} onRemove={removeImage} />
           <div onKeyDownCapture={handleKeyDownCapture}>
             <ComposerEditor
@@ -196,7 +191,7 @@ export const ThreadComposer = memo(function ThreadComposer({
               text={draft}
               disabled={isSending || !activeTarget}
               onChange={handleDraftChange}
-              onCaret={handleCaret}
+              onCaret={(pos, text) => picker.syncMentionQuery(text, pos)}
               hint={
                 directAgent
                   ? t('agent.messageNamed', { name: directAgent.name })

@@ -1,6 +1,7 @@
 import type {
   DaemonRuntimeInfo,
   DaemonWsEvent,
+  DiffQuoteReference,
   Message,
   MessageImageAttachment,
   QueuedTurnItem,
@@ -38,8 +39,9 @@ interface ThreadMessagesState {
     content: string,
     reasoningByAgentId?: Record<string, TurnReasoning>,
     attachments?: readonly MessageImageAttachment[],
-    targetAgentIds?: readonly string[]
-  ): Promise<void>
+    targetAgentIds?: readonly string[],
+    diffReferences?: readonly DiffQuoteReference[]
+  ): Promise<Message | null>
   steerQueuedTurn(daemon: DaemonRuntimeInfo, threadId: string, queueId: string): Promise<void>
   removeQueuedTurn(daemon: DaemonRuntimeInfo, threadId: string, queueId: string): Promise<void>
   abortThread(daemon: DaemonRuntimeInfo, threadId: string): Promise<void>
@@ -111,7 +113,8 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
     content,
     reasoningByAgentId,
     attachments,
-    targetAgentIds
+    targetAgentIds,
+    diffReferences
   ) {
     set((state) => ({
       sendingByThread: { ...state.sendingByThread, [threadId]: true },
@@ -130,7 +133,8 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           ...(targetAgentIds && targetAgentIds.length > 0 ? { targetAgentIds } : {}),
           content,
           ...(reasoningByAgentId ? { reasoningByAgentId } : {}),
-          ...(attachments && attachments.length > 0 ? { attachments } : {})
+          ...(attachments && attachments.length > 0 ? { attachments } : {}),
+          ...(diffReferences && diffReferences.length > 0 ? { diffReferences } : {})
         })
       })
       set((state) => {
@@ -149,6 +153,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           sendingByThread: { ...state.sendingByThread, [threadId]: false }
         }
       })
+      return res.userMessage
     } catch (error) {
       set((state) => ({
         sendingByThread: { ...state.sendingByThread, [threadId]: false },
@@ -157,6 +162,7 @@ export const useThreadMessagesStore = create<ThreadMessagesState>((set, get) => 
           [threadId]: error instanceof Error ? error.message : String(error)
         }
       }))
+      return null
     }
   },
 

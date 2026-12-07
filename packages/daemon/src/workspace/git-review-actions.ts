@@ -9,6 +9,9 @@ import type {
 } from '@cowoo/shared'
 import { rmSync } from 'node:fs'
 import { resolve } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { clearFileAttributions, clearRepoAttributions } from './git-change-attribution-store.js'
+import { resolveRepoRealpath } from './git-change-attribution-tracker.js'
 import {
   findTargetRepo,
   mapSingleStatusCode,
@@ -53,7 +56,8 @@ function resolveRenameOriginalPaths(repoPath: string, targetPaths: readonly stri
 export function stageThreadGitFiles(
   project: Project,
   thread: Thread,
-  input: GitStageFilesInput
+  input: GitStageFilesInput,
+  db?: DatabaseSync
 ): ThreadGitStatusResponse {
   const target = findTargetRepo(project, thread, input.repoId)
   if (input.all) {
@@ -64,13 +68,14 @@ export function stageThreadGitFiles(
     )
     runGitChecked(target.repoPath, ['add', '--', ...safePaths])
   }
-  return collectThreadGitStatus(project, thread)
+  return collectThreadGitStatus(project, thread, db)
 }
 
 export function unstageThreadGitFiles(
   project: Project,
   thread: Thread,
-  input: GitStageFilesInput
+  input: GitStageFilesInput,
+  db?: DatabaseSync
 ): ThreadGitStatusResponse {
   const target = findTargetRepo(project, thread, input.repoId)
   const hasHead = runGitSafe(target.repoPath, ['rev-parse', '--verify', 'HEAD']) !== null
@@ -92,13 +97,14 @@ export function unstageThreadGitFiles(
         : ['rm', '--cached', '--ignore-unmatch', '--', ...expandedPaths]
     )
   }
-  return collectThreadGitStatus(project, thread)
+  return collectThreadGitStatus(project, thread, db)
 }
 
 export function discardThreadGitFiles(
   project: Project,
   thread: Thread,
-  input: GitDiscardFilesInput
+  input: GitDiscardFilesInput,
+  db?: DatabaseSync
 ): ThreadGitStatusResponse {
   const target = findTargetRepo(project, thread, input.repoId)
   // Pre-validate every path before mutating any file on disk.
@@ -120,21 +126,24 @@ export function discardThreadGitFiles(
   if (trackedPaths.length > 0) {
     runGitChecked(target.repoPath, ['checkout', '--', ...trackedPaths])
   }
-  return collectThreadGitStatus(project, thread)
+  if (db) clearFileAttributions(db, resolveRepoRealpath(target.repoPath), safePaths)
+  return collectThreadGitStatus(project, thread, db)
 }
 
 export function commitThreadGitRepo(
   project: Project,
   thread: Thread,
-  input: GitCommitInput
+  input: GitCommitInput,
+  db?: DatabaseSync
 ): GitCommitResponse {
   const target = findTargetRepo(project, thread, input.repoId)
   runGitChecked(target.repoPath, ['commit', '-m', input.message])
   const commitHash = runGitSafe(target.repoPath, ['rev-parse', '--short', 'HEAD'])?.trim() || 'HEAD'
+  if (db) clearRepoAttributions(db, resolveRepoRealpath(target.repoPath))
   return {
     repoId: target.repoId,
     commitHash,
-    status: collectThreadGitStatus(project, thread)
+    status: collectThreadGitStatus(project, thread, db)
   }
 }
 

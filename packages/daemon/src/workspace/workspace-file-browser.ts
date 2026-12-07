@@ -177,7 +177,12 @@ export async function previewFile(
 export class FileEditConflict extends Error {}
 const savingFiles = new Set<string>()
 
-export async function saveFile(workspace: FileWorkspace, path: string, input: SaveFileInput) {
+export async function saveFile(
+  workspace: FileWorkspace,
+  path: string,
+  input: SaveFileInput,
+  onSaved?: (info: { readonly canonicalPath: string; readonly previousContent: string }) => void
+) {
   const target = await realpath(resolveFilePath(workspace, path).target)
   if ((await workspacePath(workspace, target)) === null) throw new Error('File outside workspace')
   if (savingFiles.has(target)) throw new FileEditConflict('Another save is in progress')
@@ -199,6 +204,7 @@ export async function saveFile(workspace: FileWorkspace, path: string, input: Sa
       throw new FileEditConflict('File changed on disk')
     }
     await rename(temporary, target)
+    onSaved?.({ canonicalPath: target, previousContent: original.content })
     return { revision: createHash('sha256').update(bytes).digest('hex') }
   } finally {
     savingFiles.delete(target)

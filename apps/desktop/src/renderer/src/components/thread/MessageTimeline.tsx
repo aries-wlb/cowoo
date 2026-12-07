@@ -5,6 +5,7 @@ import { ArrowDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { useComposerDiffRefsStore } from '@/state/composer-diff-refs'
 import { EMPTY_MESSAGES, useThreadMessagesStore } from '@/state/thread-messages-store'
 import { EMPTY_AGENTS, EMPTY_THREADS, useWorkspaceStore } from '@/state/workspace-store'
 import { EMPTY_HANDOFFS, useThreadHandoffsStore } from '@/state/thread-handoffs-store'
@@ -76,6 +77,12 @@ export function MessageTimeline({ projectId, threadId, directAgent }: MessageTim
     overscan: 6,
     getItemKey: (index) => rows[index]?.id ?? index
   })
+  const highlightedMessage = useComposerDiffRefsStore((s) => s.highlightedMessage)
+  useEffect(() => {
+    if (!highlightedMessage || highlightedMessage.threadId !== threadId) return
+    const idx = rows.findIndex((row) => row.id === highlightedMessage.messageId)
+    if (idx >= 0) virtualizer.scrollToIndex(idx, { align: 'center' })
+  }, [highlightedMessage, threadId, rows, virtualizer])
 
   hasRowsRef.current = rows.length > 0
 

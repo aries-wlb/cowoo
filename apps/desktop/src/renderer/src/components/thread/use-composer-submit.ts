@@ -1,6 +1,7 @@
 import type { Agent, DaemonRuntimeInfo, MessageImageAttachment } from '@cowoo/shared'
 import { useRef } from 'react'
 import { useLatestCallback } from '@/lib/use-latest-callback'
+import { useComposerDiffRefsStore } from '@/state/composer-diff-refs'
 import { clearSentDraft } from '@/state/composer-drafts'
 import { selectedReasoningByAgent } from '@/state/composer-reasoning'
 import { useThreadMessagesStore } from '@/state/thread-messages-store'
@@ -49,6 +50,7 @@ export function useComposerSubmit(params: {
       const recipients =
         params.pickerAgents.length > 0 ? params.pickerAgents : [params.activeTarget]
       const targetAgentIds = recipients.map((agent) => agent.id)
+      const diffRefs = useComposerDiffRefsStore.getState().refsByDraft[params.draftKey] ?? []
       await useThreadMessagesStore
         .getState()
         .sendMessage(
@@ -58,12 +60,14 @@ export function useComposerSubmit(params: {
           trimmed,
           selectedReasoningByAgent(recipients, params.draftKey),
           uploaded,
-          targetAgentIds
+          targetAgentIds,
+          diffRefs
         )
       if (!useThreadMessagesStore.getState().errorByThread[id]) {
         params.onSelectFallbackAgent(null)
         clearSentDraft(params.draftKey, params.draft)
         params.clearImages()
+        useComposerDiffRefsStore.getState().clearDiffRefs(params.draftKey)
       }
     } catch (error) {
       params.onError(error instanceof Error ? error.message : String(error))

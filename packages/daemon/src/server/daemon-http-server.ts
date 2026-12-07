@@ -200,7 +200,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     scheduler: automationScheduler,
     broadcast
   })
-  registerFileBrowserRoutes(app, paths, repository, skillSettingsStore)
+  registerFileBrowserRoutes(app, paths, repository, skillSettingsStore, database.db)
   registerWorkspaceRoutes(app, {
     repository,
     memoryStore,
@@ -223,7 +223,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     log: options.log,
     broadcast
   })
-  registerGitRoutes(app, { repository })
+  registerGitRoutes(app, { repository, db: database.db })
   registerSessionRoutes(app, {
     repository,
     indexService: sessionIndexService,

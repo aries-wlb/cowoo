@@ -5,6 +5,7 @@ import {
   GitStageFilesInputSchema
 } from '@cowoo/shared'
 import type { Hono } from 'hono'
+import type { DatabaseSync } from 'node:sqlite'
 import type { ProjectRepository } from '../db/project-repository.js'
 import {
   collectThreadGitFileDiff,
@@ -18,9 +19,9 @@ import { readJsonBody } from './daemon-route-helpers.js'
 
 export function registerGitRoutes(
   app: Hono,
-  deps: { readonly repository: ProjectRepository }
+  deps: { readonly repository: ProjectRepository; readonly db?: DatabaseSync }
 ): void {
-  const { repository } = deps
+  const { repository, db } = deps
 
   function resolveContext(threadId: string) {
     const thread = repository.getThreadById(threadId)
@@ -33,7 +34,7 @@ export function registerGitRoutes(
   app.get('/api/threads/:threadId/git/status', (c) => {
     const ctx = resolveContext(c.req.param('threadId'))
     if ('error' in ctx) return c.json({ error: ctx.error }, 404)
-    return c.json(collectThreadGitStatus(ctx.project, ctx.thread))
+    return c.json(collectThreadGitStatus(ctx.project, ctx.thread, db))
   })
 
   app.get('/api/threads/:threadId/git/diff', (c) => {
@@ -50,11 +51,16 @@ export function registerGitRoutes(
     }
     try {
       return c.json(
-        collectThreadGitFileDiff(ctx.project, ctx.thread, {
-          repoId,
-          path,
-          section: sectionParsed.data
-        })
+        collectThreadGitFileDiff(
+          ctx.project,
+          ctx.thread,
+          {
+            repoId,
+            path,
+            section: sectionParsed.data
+          },
+          db
+        )
       )
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
@@ -69,7 +75,7 @@ export function registerGitRoutes(
     const parsed = GitStageFilesInputSchema.safeParse(body.data)
     if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
     try {
-      return c.json(stageThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+      return c.json(stageThreadGitFiles(ctx.project, ctx.thread, parsed.data, db))
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
@@ -83,7 +89,7 @@ export function registerGitRoutes(
     const parsed = GitStageFilesInputSchema.safeParse(body.data)
     if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
     try {
-      return c.json(unstageThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+      return c.json(unstageThreadGitFiles(ctx.project, ctx.thread, parsed.data, db))
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
@@ -97,7 +103,7 @@ export function registerGitRoutes(
     const parsed = GitDiscardFilesInputSchema.safeParse(body.data)
     if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
     try {
-      return c.json(discardThreadGitFiles(ctx.project, ctx.thread, parsed.data))
+      return c.json(discardThreadGitFiles(ctx.project, ctx.thread, parsed.data, db))
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }
@@ -111,7 +117,7 @@ export function registerGitRoutes(
     const parsed = GitCommitInputSchema.safeParse(body.data)
     if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400)
     try {
-      return c.json(commitThreadGitRepo(ctx.project, ctx.thread, parsed.data))
+      return c.json(commitThreadGitRepo(ctx.project, ctx.thread, parsed.data, db))
     } catch (error) {
       return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
     }

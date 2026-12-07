@@ -8,16 +8,14 @@ import type {
   ThreadGitFileDiffResponse,
   ThreadGitStatusResponse
 } from '@cowoo/shared'
+import { existsSync } from 'node:fs'
+import type { DatabaseSync } from 'node:sqlite'
 import {
-  closeSync,
-  existsSync,
-  lstatSync,
-  openSync,
-  readlinkSync,
-  readSync,
-  realpathSync
-} from 'node:fs'
-import { isAbsolute, relative, resolve } from 'node:path'
+  listFileLineAttributions,
+  listRepoAttributionSummaries,
+  pruneRepoAttributions
+} from './git-change-attribution-store.js'
+import { resolveRepoHeadSha, resolveRepoRealpath } from './git-change-attribution-tracker.js'
 import {
   findTargetRepo,
   mapSingleStatusCode,
@@ -25,6 +23,7 @@ import {
   runGitSafe
 } from './git-command-runner.js'
 import { resolveThreadGitTargets, type DiscoveredGitRepo } from './git-repo-discovery.js'
+import { buildUntrackedPreview } from './git-untracked-preview.js'
 
 export {
   commitThreadGitRepo,
@@ -152,7 +151,7 @@ function parsePorcelainStatus(
   return { staged, unstaged }
 }
 
-function collectRepoStatus(target: DiscoveredGitRepo): RepoGitStatus {
+function collectRepoStatus(target: DiscoveredGitRepo, db?: DatabaseSync): RepoGitStatus {
   if (!existsSync(target.repoPath)) {
     return {
       repoId: target.repoId,
@@ -169,7 +168,10 @@ function collectRepoStatus(target: DiscoveredGitRepo): RepoGitStatus {
 
   const { branch, ahead, behind } = resolveBranchAndSync(target.repoPath, target.fallbackBranch)
   const porcelain = runGitSafe(target.repoPath, ['status', '--porcelain=v1', '-z', '-uall'])
+  const repoRealpath = db ? resolveRepoRealpath(target.repoPath) : ''
+  const headSha = db ? resolveRepoHeadSha(target.repoPath) : ''
   if (!porcelain) {
+    if (db) pruneRepoAttributions(db, repoRealpath, headSha, new Set())
     return {
       repoId: target.repoId,
       repoName: target.repoName,
@@ -189,6 +191,16 @@ function collectRepoStatus(target: DiscoveredGitRepo): RepoGitStatus {
   const unstagedStats = parseNumstatZ(runGitSafe(target.repoPath, ['diff', '--numstat', '-z']))
   const { staged, unstaged } = parsePorcelainStatus(porcelain, stagedStats, unstagedStats)
 
+  if (db) {
+    const dirtyPaths = new Set([...staged, ...unstaged].map((f) => f.path))
+    pruneRepoAttributions(db, repoRealpath, headSha, dirtyPaths)
+    const attrsByFile = listRepoAttributionSummaries(db, repoRealpath, headSha)
+    for (const file of [...staged, ...unstaged]) {
+      const list = attrsByFile.get(file.path)
+      if (list && list.length > 0) file.attributions = list
+    }
+  }
+
   return {
     repoId: target.repoId,
     repoName: target.repoName,
@@ -202,8 +214,14 @@ function collectRepoStatus(target: DiscoveredGitRepo): RepoGitStatus {
   }
 }
 
-export function collectThreadGitStatus(project: Project, thread: Thread): ThreadGitStatusResponse {
-  const repos = resolveThreadGitTargets(project, thread).map(collectRepoStatus)
+export function collectThreadGitStatus(
+  project: Project,
+  thread: Thread,
+  db?: DatabaseSync
+): ThreadGitStatusResponse {
+  const repos = resolveThreadGitTargets(project, thread).map((target) =>
+    collectRepoStatus(target, db)
+  )
   const totalStaged = repos.reduce((sum, repo) => sum + repo.staged.length, 0)
   const totalUnstaged = repos.reduce((sum, repo) => sum + repo.unstaged.length, 0)
   return {
@@ -226,63 +244,6 @@ function countDiffLines(patch: string): { additions: number; deletions: number }
   return { additions, deletions }
 }
 
-function buildUntrackedPreview(
-  repoPath: string,
-  filePath: string
-): { patch: string; additions: number; truncated: boolean; isBinary: boolean } {
-  const fullPath = resolve(repoPath, filePath)
-  try {
-    const lstats = lstatSync(fullPath)
-    // Never follow untracked symlinks into targets outside the repository; render symlink target like Git.
-    if (lstats.isSymbolicLink()) {
-      const target = readlinkSync(fullPath)
-      const header = `--- /dev/null\n+++ b/${filePath}\n@@ -0,0 +1,1 @@`
-      return {
-        patch: `${header}\n+${target}`,
-        additions: 1,
-        truncated: false,
-        isBinary: false
-      }
-    }
-    if (!lstats.isFile()) {
-      return { patch: '', additions: 0, truncated: false, isBinary: true }
-    }
-    const repoReal = realpathSync(resolve(repoPath))
-    const fileReal = realpathSync(fullPath)
-    const rel = relative(repoReal, fileReal)
-    if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
-      throw new Error(`File path escapes repository boundary: ${filePath}`)
-    }
-    const bytesToRead = Math.min(lstats.size, MAX_PATCH_BYTES)
-    const buf = Buffer.alloc(bytesToRead)
-    const fd = openSync(fullPath, 'r')
-    try {
-      readSync(fd, buf, 0, bytesToRead, 0)
-    } finally {
-      closeSync(fd)
-    }
-    if (buf.includes(0)) {
-      return { patch: '', additions: 0, truncated: false, isBinary: true }
-    }
-    const text = buf.toString('utf8')
-    const lines = text.length === 0 ? [] : text.replace(/\n$/, '').split('\n')
-    const header = `--- /dev/null\n+++ b/${filePath}\n@@ -0,0 +1,${lines.length} @@`
-    const body = lines.map((line) => `+${line}`).join('\n')
-    const truncated = lstats.size > MAX_PATCH_BYTES
-    return {
-      patch: body ? `${header}\n${body}` : header,
-      additions: lines.length,
-      truncated,
-      isBinary: false
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('escapes repository boundary')) {
-      throw error
-    }
-    return { patch: '', additions: 0, truncated: false, isBinary: false }
-  }
-}
-
 function detectFileStatus(
   repoPath: string,
   filePath: string,
@@ -301,15 +262,24 @@ function detectFileStatus(
 export function collectThreadGitFileDiff(
   project: Project,
   thread: Thread,
-  query: { readonly repoId: string; readonly path: string; readonly section: GitChangeSection }
+  query: { readonly repoId: string; readonly path: string; readonly section: GitChangeSection },
+  db?: DatabaseSync
 ): ThreadGitFileDiffResponse {
   const target = findTargetRepo(project, thread, query.repoId)
   const filePath = normalizeAndValidateRepoPath(target.repoPath, query.path)
   const status = detectFileStatus(target.repoPath, filePath, query.section)
   const workspaceFilePath = `${target.workspacePrefix}/${filePath}`
+  const lineAttributions = db
+    ? listFileLineAttributions(
+        db,
+        resolveRepoRealpath(target.repoPath),
+        filePath,
+        resolveRepoHeadSha(target.repoPath)
+      )
+    : undefined
 
   if (query.section === 'unstaged' && status === 'untracked') {
-    const preview = buildUntrackedPreview(target.repoPath, filePath)
+    const preview = buildUntrackedPreview(target.repoPath, filePath, MAX_PATCH_BYTES)
     return {
       repoId: target.repoId,
       repoName: target.repoName,
@@ -321,7 +291,8 @@ export function collectThreadGitFileDiff(
       patch: preview.patch,
       truncated: preview.truncated,
       isBinary: preview.isBinary,
-      workspaceFilePath
+      workspaceFilePath,
+      ...(lineAttributions?.length ? { lineAttributions } : {})
     }
   }
 
@@ -347,6 +318,7 @@ export function collectThreadGitFileDiff(
     patch,
     truncated,
     isBinary,
-    workspaceFilePath
+    workspaceFilePath,
+    ...(lineAttributions?.length ? { lineAttributions } : {})
   }
 }

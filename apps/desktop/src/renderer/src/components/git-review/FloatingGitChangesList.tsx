@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useGitReviewStore } from '@/state/git-review-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import type { WorkspaceGitDiffTab } from '@/state/workspace-tool-tabs'
+import type { ChangesGroupMode } from './git-agent-groups'
+import { GitAgentChangesList } from './GitAgentChangesList'
 import { GitRepoTreeSection } from './GitRepoTreeSection'
 
 export function FloatingGitChangesList({
@@ -11,6 +13,7 @@ export function FloatingGitChangesList({
   threadId,
   status,
   loading,
+  groupMode,
   treeMode,
   activeDiff,
   pinned,
@@ -22,6 +25,7 @@ export function FloatingGitChangesList({
   readonly threadId: string
   readonly status: ThreadGitStatusResponse | undefined
   readonly loading: boolean
+  readonly groupMode: ChangesGroupMode
   readonly treeMode: boolean
   readonly activeDiff?: WorkspaceGitDiffTab
   readonly pinned: boolean
@@ -62,6 +66,73 @@ export function FloatingGitChangesList({
     )
   }
 
+  const selectFile = (targetRepo: RepoGitStatus, file: GitStatusFile, pinTab: boolean) => {
+    useUiShellStore.getState().openTool({
+      kind: 'git-diff',
+      projectId,
+      threadId,
+      repoId: targetRepo.repoId,
+      repoName: targetRepo.repoName,
+      path: file.path,
+      section: file.section,
+      ...(pinTab && { pinned: true as const })
+    })
+    // Keep the unpinned drawer open on single-click preview (matching FloatingFileTree)
+    // so a second click lands cleanly to pin the tab, then dismiss on pin.
+    if (!pinned && pinTab) onDismiss()
+  }
+
+  const openSourceFile = (targetRepo: RepoGitStatus, file: GitStatusFile) => {
+    const workspacePath = `${targetRepo.workspacePrefix}/${file.path}`
+    useUiShellStore.getState().openTool({
+      kind: 'file',
+      projectId,
+      threadId,
+      path: workspacePath,
+      workspacePath
+    })
+    if (!pinned) onDismiss()
+  }
+
+  const discardSingleFile = async (repoId: string, file: GitStatusFile) => {
+    if (
+      !window.confirm(
+        t('diff.confirmDiscard', {
+          path: file.path,
+          defaultValue: 'Discard all unstaged changes in {{path}}?'
+        })
+      )
+    ) {
+      return
+    }
+    await runAction(() => useGitReviewStore.getState().discardFiles(threadId, repoId, [file.path]))
+  }
+
+  if (groupMode === 'agent') {
+    return (
+      <GitAgentChangesList
+        repos={status.repos}
+        activeFileKey={
+          activeDiff ? `${activeDiff.repoId}:${activeDiff.section}:${activeDiff.path}` : null
+        }
+        busy={busy}
+        onSelectFile={selectFile}
+        onOpenSourceFile={openSourceFile}
+        onStageFile={(repoId, file) =>
+          void runAction(() =>
+            useGitReviewStore.getState().stageFiles(threadId, { repoId, paths: [file.path] })
+          )
+        }
+        onUnstageFile={(repoId, file) =>
+          void runAction(() =>
+            useGitReviewStore.getState().unstageFiles(threadId, { repoId, paths: [file.path] })
+          )
+        }
+        onDiscardFile={(repoId, file) => void discardSingleFile(repoId, file)}
+      />
+    )
+  }
+
   return (
     <>
       {status.repos.map((repo: RepoGitStatus) => (
@@ -75,32 +146,8 @@ export function FloatingGitChangesList({
               : null
           }
           busy={busy}
-          onSelectFile={(targetRepo, file: GitStatusFile, pinTab: boolean) => {
-            useUiShellStore.getState().openTool({
-              kind: 'git-diff',
-              projectId,
-              threadId,
-              repoId: targetRepo.repoId,
-              repoName: targetRepo.repoName,
-              path: file.path,
-              section: file.section,
-              ...(pinTab && { pinned: true as const })
-            })
-            // Keep the unpinned drawer open on single-click preview (matching FloatingFileTree)
-            // so a second click lands cleanly to pin the tab, then dismiss on pin.
-            if (!pinned && pinTab) onDismiss()
-          }}
-          onOpenSourceFile={(targetRepo, file) => {
-            const workspacePath = `${targetRepo.workspacePrefix}/${file.path}`
-            useUiShellStore.getState().openTool({
-              kind: 'file',
-              projectId,
-              threadId,
-              path: workspacePath,
-              workspacePath
-            })
-            if (!pinned) onDismiss()
-          }}
+          onSelectFile={selectFile}
+          onOpenSourceFile={openSourceFile}
           onStageFiles={async (repoId, input) => {
             await runAction(() =>
               useGitReviewStore.getState().stageFiles(threadId, { repoId, ...input })
@@ -111,21 +158,7 @@ export function FloatingGitChangesList({
               useGitReviewStore.getState().unstageFiles(threadId, { repoId, ...input })
             )
           }}
-          onDiscardFile={async (repoId, file) => {
-            if (
-              !window.confirm(
-                t('diff.confirmDiscard', {
-                  path: file.path,
-                  defaultValue: 'Discard all unstaged changes in {{path}}?'
-                })
-              )
-            ) {
-              return
-            }
-            await runAction(() =>
-              useGitReviewStore.getState().discardFiles(threadId, repoId, [file.path])
-            )
-          }}
+          onDiscardFile={discardSingleFile}
           onDiscardPaths={async (repoId, label, paths) => {
             if (
               paths.length === 0 ||
