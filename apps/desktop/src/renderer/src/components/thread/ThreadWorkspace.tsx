@@ -52,6 +52,7 @@ export function ThreadWorkspace() {
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <MessageTimeline
+          key={`timeline:${activeThreadId ?? ''}`}
           directAgent={directAgent}
           projectId={activeProjectId}
           threadId={activeThreadId}
@@ -69,7 +70,7 @@ export function ThreadWorkspace() {
           daemon &&
           (activeThreadId || directAgent) && (
             <ThreadComposer
-              key={directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}
+              key={`composer:${directAgent ? `${activeProjectId}/${directAgent.id}` : activeThreadId}`}
               directAgent={directAgent}
               projectId={activeProjectId}
               threadId={activeThreadId ?? ''}

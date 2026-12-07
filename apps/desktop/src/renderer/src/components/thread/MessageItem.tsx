@@ -1,4 +1,4 @@
-import { workspaceMentions, containsAgentMention, type Agent, type Message } from '@cowoo/shared'
+import { containsAgentMention, type Agent, type Message } from '@cowoo/shared'
 import { Children, isValidElement, memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Markdown, { type Components } from 'react-markdown'
@@ -13,6 +13,7 @@ import { ExecutionTraceFold } from './ExecutionTraceFold'
 import { SessionResumeRetry } from './SessionResumeRetry'
 import { MessageTurnStatus } from './MessageTurnStatus'
 import { MessageAttachmentGallery } from './MessageAttachmentGallery'
+import { prepareUserMessageMarkdown } from './user-message-markdown'
 
 const REMARK_PLUGINS = [remarkGfm]
 
@@ -34,6 +35,10 @@ export const MessageItem = memo(function MessageItem({
   isDirectChat
 }: MessageItemProps) {
   const { t } = useTranslation()
+  const userMarkdown = useMemo(
+    () => (message.senderType === 'user' ? prepareUserMessageMarkdown(message.content) : null),
+    [message.senderType, message.content]
+  )
 
   const workspace = useMemo(
     () => ({ projectId, threadId: message.threadId }),
@@ -64,60 +69,52 @@ export const MessageItem = memo(function MessageItem({
       strong: ({ children }) => <strong>{decorate(children)}</strong>,
       em: ({ children }) => <em>{decorate(children)}</em>,
       li: ({ children }) => <li>{decorate(children)}</li>,
-      a: ({ href, children }) => (
-        <WorkspaceLink workspace={workspace} href={href}>
-          {children}
-        </WorkspaceLink>
-      )
+      ...(userMarkdown?.pre && { pre: userMarkdown.pre }),
+      a: ({ href, children }) => {
+        const reference = href ? userMarkdown?.references.get(href) : undefined
+        return reference ? (
+          <ReferenceLabel mention={reference.mention} workspace={workspace} />
+        ) : (
+          <WorkspaceLink workspace={workspace} href={href}>
+            {children}
+          </WorkspaceLink>
+        )
+      }
     }
-  }, [workspace, renderText])
+  }, [workspace, renderText, userMarkdown])
 
   const renderReply = useCallback(
     (text: string) => (
       <Markdown
         remarkPlugins={REMARK_PLUGINS}
-        urlTransform={markdownLinkUrl}
+        urlTransform={(url, key) =>
+          key === 'href' && userMarkdown?.references.has(url) ? url : markdownLinkUrl(url, key)
+        }
         components={markdownComponents}
       >
         {text}
       </Markdown>
     ),
-    [markdownComponents]
+    [markdownComponents, userMarkdown]
   )
 
-  if (message.senderType === 'user') {
+  if (userMarkdown) {
     const target =
       !isDirectChat && message.targetAgentId ? agentsById.get(message.targetAgentId) : undefined
     const hasInlineTarget =
       target !== undefined && containsAgentMention(message.content, target.name)
 
-    const content: ReactNode[] = []
-    let end = 0
-    for (const { from, to, mention } of workspaceMentions(message.content)) {
-      content.push(
-        linkMessageText(message.content.slice(end, from), workspace, renderText),
-        <ReferenceLabel key={from} mention={mention} workspace={workspace} />
-      )
-      end = to
-    }
-    content.push(linkMessageText(message.content.slice(end), workspace, renderText))
     return (
       <div className="flex justify-end py-2">
-        <div className="chat-content max-w-[82%] rounded-2xl bg-muted/85 p-3 text-sm leading-relaxed text-foreground">
+        <div className="chat-content min-w-0 max-w-[82%] rounded-2xl bg-muted/85 p-3 text-sm leading-relaxed text-foreground">
           <MessageAttachmentGallery
             threadId={message.threadId}
             attachments={message.attachments ?? []}
           />
-          {(message.content.length > 0 || (target && !hasInlineTarget)) && (
-            <div>
-              {target && !hasInlineTarget && (
-                <span className="mr-1.5">
-                  <AgentMentionLink agent={target} />
-                </span>
-              )}
-              {message.content.length > 0 && (
-                <span className="select-text whitespace-pre-wrap">{content}</span>
-              )}
+          {(userMarkdown.text || (target && !hasInlineTarget)) && (
+            <div className="prose-cowoo select-text overflow-x-auto break-words">
+              {target && !hasInlineTarget && <AgentMentionLink agent={target} />}
+              {userMarkdown.text && renderReply(userMarkdown.text)}
             </div>
           )}
         </div>

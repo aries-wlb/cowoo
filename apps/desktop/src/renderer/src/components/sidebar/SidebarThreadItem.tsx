@@ -97,7 +97,8 @@ export const SidebarThreadItem = memo(function SidebarThreadItem({
               className={cn(
                 'mt-0.5 size-3.5 shrink-0',
                 running && 'motion-safe:animate-spin',
-                highlight ? 'text-brand-text' : 'opacity-75'
+                highlight ? 'text-brand-text' : 'opacity-50',
+                !active && !running && !highlight && !thread.pinned && 'text-muted-foreground'
               )}
             />
             {iconLabel && <span className="sr-only">{iconLabel}</span>}
