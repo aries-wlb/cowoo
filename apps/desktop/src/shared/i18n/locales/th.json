@@ -277,7 +277,8 @@
     "inlineAskHint": "แนบบรรทัด diff ที่เลือกให้อัตโนมัติ",
     "askNow": "ถามทันที",
     "addedToComposerToast": "เพิ่มลง {{target}} แล้ว",
-    "askedMarker": "ถามแล้ว"
+    "askedMarker": "ถามแล้ว",
+    "selectedLinesCount": "{{count}} บรรทัด"
   },
   "interaction": {
     "pendingQueue": "รอดำเนินการ {{count}} รายการ",

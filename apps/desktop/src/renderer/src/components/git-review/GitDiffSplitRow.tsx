@@ -59,13 +59,13 @@ export function GitDiffSplitRow({
           'flex min-h-[20px] min-w-0',
           left?.kind === 'del' && 'bg-rose-500/10',
           !left && 'bg-muted/35',
-          leftSelected && 'bg-brand-soft ring-inset ring-1 ring-brand/40'
+          leftSelected && 'diff-row-selected'
         )}
       >
         <span
           className={cn(
             'w-1 shrink-0',
-            leftAttr?.authorKind === 'agent'
+            !leftSelected && leftAttr?.authorKind === 'agent'
               ? authorAccentClass(leftAttr.agentId)
               : 'bg-transparent'
           )}
@@ -102,13 +102,13 @@ export function GitDiffSplitRow({
           'flex min-h-[20px] min-w-0',
           right?.kind === 'add' && 'bg-emerald-500/10',
           !right && 'bg-muted/35',
-          rightSelected && 'bg-brand-soft ring-inset ring-1 ring-brand/40'
+          rightSelected && 'diff-row-selected'
         )}
       >
         <span
           className={cn(
             'w-1 shrink-0',
-            rightAttr?.authorKind === 'agent'
+            !rightSelected && rightAttr?.authorKind === 'agent'
               ? authorAccentClass(rightAttr.agentId)
               : 'bg-transparent'
           )}

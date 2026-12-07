@@ -277,7 +277,8 @@
     "inlineAskHint": "Selected diff lines are attached automatically",
     "askNow": "Ask now",
     "addedToComposerToast": "Added to {{target}}",
-    "askedMarker": "Asked"
+    "askedMarker": "Asked",
+    "selectedLinesCount": "{{count}} lines"
   },
   "interaction": {
     "pendingQueue": "{{count}} pending",

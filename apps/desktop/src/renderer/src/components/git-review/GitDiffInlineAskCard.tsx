@@ -2,7 +2,8 @@ import { Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import type { DiffRoutingOption } from './diff-selection-routing'
+import { cn } from '@/lib/class-names'
+import { authorAccentClass, type DiffRoutingOption } from './diff-selection-routing'
 
 export function GitDiffInlineAskCard({
   fileName,
@@ -46,61 +47,71 @@ export function GitDiffInlineAskCard({
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className="my-2 ml-8 mr-4 overflow-hidden rounded-lg border border-brand/50 bg-popover font-sans shadow-lg ring-2 ring-brand-soft"
+      className="pointer-events-auto w-full max-w-[680px] overflow-hidden rounded-xl border border-brand/35 bg-popover/97 p-2.5 font-sans shadow-2xl ring-1 ring-brand/15 backdrop-blur-md"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-muted/45 px-2.5 py-1.5 text-[11px]">
-        <div className="flex min-w-0 items-center gap-1.5 font-mono">
-          <span className="truncate font-medium text-foreground">{fileName}</span>
-          <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10.5px] text-brand-text">
-            {rangeLabel}
-          </span>
-          {additions > 0 && (
-            <span className="text-emerald-600 dark:text-emerald-400">+{additions}</span>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {options.length > 0 && (
+            <div className="inline-flex max-w-[280px] items-center gap-1.5 rounded-lg border border-border/80 bg-secondary/70 px-2 py-0.5">
+              <span
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full',
+                  authorAccentClass(activeOption?.agentId ?? null)
+                )}
+              />
+              <select
+                aria-label={t('diff.routeTargetLabel', 'Target conversation and agent')}
+                value={activeOption?.key ?? ''}
+                onChange={(e) => onSelectOption(e.target.value)}
+                disabled={submitting}
+                className="min-w-0 truncate bg-transparent pr-1 text-[11.5px] font-medium text-foreground outline-none"
+              >
+                {options.map((opt) => {
+                  const origin = opt.isDirectThread
+                    ? t('diff.originDirect', 'Direct chat')
+                    : opt.threadTitle
+                  const matchSuffix =
+                    opt.isAuthorMatch && opt.linesMatched > 0
+                      ? ` · ${t('diff.authorLinesCount', { count: opt.linesMatched, defaultValue: '{{count}}L' })}`
+                      : ''
+                  return (
+                    <option key={opt.key} value={opt.key}>
+                      {`@${opt.agentName} · ${origin}${matchSuffix}`}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
           )}
-          {deletions > 0 && <span className="text-rose-600 dark:text-rose-400">-{deletions}</span>}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {options.length > 0 && (
-            <select
-              aria-label={t('diff.routeTargetLabel', 'Target conversation and agent')}
-              value={activeOption?.key ?? ''}
-              onChange={(e) => onSelectOption(e.target.value)}
-              disabled={submitting}
-              className="max-w-[230px] truncate rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground outline-none focus:border-ring"
-            >
-              {options.map((opt) => {
-                const origin = opt.isDirectThread
-                  ? t('diff.originDirect', 'Direct chat')
-                  : opt.threadTitle
-                const matchSuffix =
-                  opt.isAuthorMatch && opt.linesMatched > 0
-                    ? ` · ${t('diff.authorLinesCount', { count: opt.linesMatched, defaultValue: '{{count}}L' })}`
-                    : ''
-                return (
-                  <option key={opt.key} value={opt.key}>
-                    {`${origin} · @${opt.agentName}${matchSuffix}`}
-                  </option>
-                )
-              })}
-            </select>
-          )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2 py-0.5 font-mono text-[10.5px] text-brand-text">
+            <span className="max-w-[140px] truncate">{fileName}</span>
+            <span>{rangeLabel}</span>
+            {additions > 0 && (
+              <span className="text-emerald-600 dark:text-emerald-400">+{additions}</span>
+            )}
+            {deletions > 0 && (
+              <span className="text-rose-600 dark:text-rose-400">-{deletions}</span>
+            )}
+          </span>
           <button
             type="button"
             title={t('common.cancel', 'Cancel')}
             aria-label={t('common.cancel', 'Cancel')}
             onClick={onCancel}
-            className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="inline-flex size-6 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="p-2.5">
+      <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
-          rows={2}
+          rows={1}
           value={question}
           disabled={submitting}
           placeholder={t(
@@ -120,37 +131,31 @@ export function GitDiffInlineAskCard({
               void submit()
             }
           }}
-          className="block field-sizing-content max-h-36 min-h-[52px] w-full resize-none overflow-y-auto rounded-md border border-border bg-background px-2.5 py-1.5 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground outline-none focus:border-ring"
+          className="block field-sizing-content max-h-32 min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto rounded-lg border border-border/80 bg-background/80 px-2.5 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground outline-none focus:border-ring"
         />
 
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="truncate text-[10.5px] text-muted-foreground">
-            {activeOption && !activeOption.isCurrentThread
-              ? t('diff.willSwitchThread', {
-                  title: activeOption.isDirectThread
-                    ? `@${activeOption.agentName}`
-                    : activeOption.threadTitle,
-                  defaultValue: 'Will route to {{title}}'
-                })
-              : t('diff.inlineAskHint', 'Selected diff lines are attached automatically')}
-          </span>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button size="xs" variant="ghost" disabled={submitting} onClick={onCancel}>
-              {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button
-              size="xs"
-              disabled={!question.trim() || submitting || !activeOption}
-              onClick={() => void submit()}
-              className="gap-1"
-            >
-              <Send className="size-3" />
-              <span>{t('diff.askNow', 'Ask now')}</span>
-              <kbd className="font-mono text-[9.5px] opacity-80">⌘↵</kbd>
-            </Button>
-          </div>
-        </div>
+        <Button
+          size="sm"
+          disabled={!question.trim() || submitting || !activeOption}
+          onClick={() => void submit()}
+          className="h-9 shrink-0 gap-1.5 rounded-lg px-3"
+        >
+          <Send className="size-3" />
+          <span>{t('diff.askNow', 'Ask now')}</span>
+          <kbd className="font-mono text-[9.5px] opacity-80">⌘↵</kbd>
+        </Button>
       </div>
+
+      {activeOption && !activeOption.isCurrentThread && (
+        <div className="mt-1.5 truncate text-[10.5px] text-muted-foreground">
+          {t('diff.willSwitchThread', {
+            title: activeOption.isDirectThread
+              ? `@${activeOption.agentName}`
+              : activeOption.threadTitle,
+            defaultValue: 'Will route to {{title}}'
+          })}
+        </div>
+      )}
     </div>
   )
 }

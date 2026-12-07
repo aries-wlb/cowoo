@@ -277,7 +277,8 @@
     "inlineAskHint": "Baris diff terpilih dilampirkan otomatis",
     "askNow": "Tanya sekarang",
     "addedToComposerToast": "Ditambahkan ke {{target}}",
-    "askedMarker": "Ditanyakan"
+    "askedMarker": "Ditanyakan",
+    "selectedLinesCount": "{{count}} baris"
   },
   "interaction": {
     "pendingQueue": "{{count}} menunggu",

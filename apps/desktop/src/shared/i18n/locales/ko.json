@@ -277,7 +277,8 @@
     "inlineAskHint": "선택한 Diff 줄이 자동으로 첨부됩니다",
     "askNow": "바로 질문",
     "addedToComposerToast": "{{target}}에 추가됨",
-    "askedMarker": "질문함"
+    "askedMarker": "질문함",
+    "selectedLinesCount": "{{count}}줄"
   },
   "interaction": {
     "pendingQueue": "{{count}}개 대기 중",

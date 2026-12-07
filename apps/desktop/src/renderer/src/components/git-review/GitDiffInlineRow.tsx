@@ -50,13 +50,15 @@ export function GitDiffInlineRow({
         'flex min-h-[20px] items-stretch',
         line.kind === 'add' && 'bg-emerald-500/10 text-emerald-950 dark:text-emerald-100',
         line.kind === 'del' && 'bg-rose-500/10 text-rose-950 dark:text-rose-100',
-        selected && 'bg-brand-soft ring-inset ring-1 ring-brand/35'
+        selected && 'diff-row-selected'
       )}
     >
       <span
         className={cn(
           'w-1 shrink-0',
-          attr?.authorKind === 'agent' ? authorAccentClass(attr.agentId) : 'bg-transparent'
+          !selected && attr?.authorKind === 'agent'
+            ? authorAccentClass(attr.agentId)
+            : 'bg-transparent'
         )}
       />
       {[line.oldLine, line.newLine].map((num, col) => (

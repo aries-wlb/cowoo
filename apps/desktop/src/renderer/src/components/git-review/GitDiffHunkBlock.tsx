@@ -1,5 +1,5 @@
 import type { GitDiffLineAttribution } from '@cowoo/shared'
-import { Fragment, memo, useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import {
   buildSplitRows,
   computeWordDiffPair,
@@ -36,7 +36,6 @@ export const GitDiffHunkBlock = memo(function GitDiffHunkBlock({
   mode,
   selection,
   askedMarkers,
-  renderSelectionAction,
   setRef,
   hunkLabel,
   onJumpToLine,
@@ -51,7 +50,6 @@ export const GitDiffHunkBlock = memo(function GitDiffHunkBlock({
   readonly mode: 'inline' | 'split'
   readonly selection: { side: 'inline' | 'old' | 'new'; startIdx: number; endIdx: number } | null
   readonly askedMarkers: Record<string, AskedLineMarker>
-  renderSelectionAction(): React.ReactNode
   setRef(el: HTMLDivElement | null): void
   readonly hunkLabel: string
   onJumpToLine(line: number): void
@@ -96,22 +94,20 @@ export const GitDiffHunkBlock = memo(function GitDiffHunkBlock({
           {hunk.lines.map((line, idx) => {
             const selected = selection?.side === 'inline' && idx >= selFrom && idx <= selTo
             return (
-              <Fragment key={idx}>
-                <GitDiffInlineRow
-                  projectId={projectId}
-                  hunkIdx={hunkIdx}
-                  idx={idx}
-                  line={line}
-                  segs={inlineWords?.get(idx)}
-                  selected={selected}
-                  attr={findLineAttribution(line, lineAttributions)}
-                  marker={askedMarkers[`${hunkIdx}:${idx}`]}
-                  onJumpToLine={onJumpToLine}
-                  onLinePointerDown={onLinePointerDown}
-                  onLinePointerEnter={onLinePointerEnter}
-                />
-                {selected && idx === selTo && renderSelectionAction()}
-              </Fragment>
+              <GitDiffInlineRow
+                key={idx}
+                projectId={projectId}
+                hunkIdx={hunkIdx}
+                idx={idx}
+                line={line}
+                segs={inlineWords?.get(idx)}
+                selected={selected}
+                attr={findLineAttribution(line, lineAttributions)}
+                marker={askedMarkers[`${hunkIdx}:${idx}`]}
+                onJumpToLine={onJumpToLine}
+                onLinePointerDown={onLinePointerDown}
+                onLinePointerEnter={onLinePointerEnter}
+              />
             )
           })}
         </div>
@@ -140,28 +136,22 @@ export const GitDiffHunkBlock = memo(function GitDiffHunkBlock({
                 ? computeWordDiffPair(row.left.content, row.right.content)
                 : null
             return (
-              <Fragment key={idx}>
-                <GitDiffSplitRow
-                  hunkIndex={hunkIdx}
-                  left={row.left}
-                  leftIdx={leftIdx}
-                  leftSelected={leftSel}
-                  leftAttr={row.left ? findLineAttribution(row.left, lineAttributions) : null}
-                  right={row.right}
-                  rightIdx={rightIdx}
-                  rightSelected={rightSel}
-                  rightAttr={row.right ? findLineAttribution(row.right, lineAttributions) : null}
-                  pair={pair}
-                  onJumpToLine={onJumpToLine}
-                  onLinePointerDown={onLinePointerDown}
-                  onLinePointerEnter={onLinePointerEnter}
-                />
-                {((leftSel && leftIdx === selTo) || (rightSel && rightIdx === selTo)) && (
-                  <div className="col-span-2 border-y border-border/50 bg-background">
-                    {renderSelectionAction()}
-                  </div>
-                )}
-              </Fragment>
+              <GitDiffSplitRow
+                key={idx}
+                hunkIndex={hunkIdx}
+                left={row.left}
+                leftIdx={leftIdx}
+                leftSelected={leftSel}
+                leftAttr={row.left ? findLineAttribution(row.left, lineAttributions) : null}
+                right={row.right}
+                rightIdx={rightIdx}
+                rightSelected={rightSel}
+                rightAttr={row.right ? findLineAttribution(row.right, lineAttributions) : null}
+                pair={pair}
+                onJumpToLine={onJumpToLine}
+                onLinePointerDown={onLinePointerDown}
+                onLinePointerEnter={onLinePointerEnter}
+              />
             )
           })}
         </div>

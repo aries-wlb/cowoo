@@ -285,7 +285,8 @@
     "inlineAskHint": "Выбранные строки diff прикрепятся автоматически",
     "askNow": "Спросить",
     "addedToComposerToast": "Добавлено в {{target}}",
-    "askedMarker": "Задан вопрос"
+    "askedMarker": "Задан вопрос",
+    "selectedLinesCount": "{{count}} строк"
   },
   "interaction": {
     "pendingQueue": "Ожидают: {{count}}",

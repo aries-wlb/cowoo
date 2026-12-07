@@ -1,19 +1,23 @@
-import { CornerDownLeft, MessageSquare } from 'lucide-react'
+import { CornerDownLeft, MessageSquare, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { DiffRoutingOption } from './diff-selection-routing'
 
 export function GitDiffFloatingBar({
   rangeLabel,
+  lineCount,
   primaryRoute,
   authorCount,
   onOpenInlineAsk,
-  onAddToComposer
+  onAddToComposer,
+  onClear
 }: {
   readonly rangeLabel: string
+  readonly lineCount: number
   readonly primaryRoute: DiffRoutingOption | undefined
   readonly authorCount: number
   onOpenInlineAsk(): void
   onAddToComposer(): void
+  onClear(): void
 }) {
   const { t } = useTranslation()
 
@@ -31,12 +35,17 @@ export function GitDiffFloatingBar({
       role="toolbar"
       aria-label={t('diff.selectionActions', 'Diff selection actions')}
       onPointerDown={(e) => e.stopPropagation()}
-      className="my-1.5 ml-10 mr-3 inline-flex max-w-[calc(100%-3rem)] flex-wrap items-center gap-1 rounded-lg border border-brand/45 bg-popover p-1 font-sans text-[11px] shadow-md"
+      className="pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-border/90 bg-popover/95 px-2.5 py-1.5 font-sans text-[11.5px] shadow-xl ring-1 ring-brand/15 backdrop-blur-md"
     >
-      <span className="flex items-center gap-1.5 border-r border-border/80 px-1.5 font-mono text-[10.5px] text-brand-text">
-        <span>{rangeLabel}</span>
+      <span className="flex items-center gap-1.5 border-r border-border/80 pr-2">
+        <span className="font-mono text-[11px] font-semibold text-brand-text">{rangeLabel}</span>
+        {lineCount > 1 && (
+          <span className="text-[11px] text-muted-foreground">
+            {t('diff.selectedLinesCount', { count: lineCount, defaultValue: '{{count}} lines' })}
+          </span>
+        )}
         {authorBadge && (
-          <span className="rounded bg-brand-soft px-1.5 py-0.5 font-sans text-[10px] font-medium">
+          <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand-text">
             {authorBadge}
           </span>
         )}
@@ -45,7 +54,7 @@ export function GitDiffFloatingBar({
       <button
         type="button"
         onClick={onOpenInlineAsk}
-        className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
       >
         <MessageSquare className="size-3" />
         <span>{t('diff.askAction', 'Ask')}</span>
@@ -55,11 +64,21 @@ export function GitDiffFloatingBar({
       <button
         type="button"
         onClick={onAddToComposer}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 font-medium text-secondary-foreground transition-colors hover:bg-accent"
+        className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-secondary/90 px-2.5 py-1 font-medium text-secondary-foreground transition-colors hover:bg-accent"
       >
         <CornerDownLeft className="size-3" />
         <span>{t('diff.addToComposer', 'Add to composer')}</span>
         <kbd className="ml-0.5 font-mono text-[9.5px] opacity-70">⌘L</kbd>
+      </button>
+
+      <button
+        type="button"
+        title={t('common.cancel', 'Cancel')}
+        aria-label={t('common.cancel', 'Cancel')}
+        onClick={onClear}
+        className="inline-flex size-6 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <X className="size-3.5" />
       </button>
     </div>
   )

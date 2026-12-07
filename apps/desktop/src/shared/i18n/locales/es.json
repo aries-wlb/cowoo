@@ -281,7 +281,8 @@
     "inlineAskHint": "Las líneas seleccionadas se adjuntan automáticamente",
     "askNow": "Preguntar ahora",
     "addedToComposerToast": "Añadido a {{target}}",
-    "askedMarker": "Preguntado"
+    "askedMarker": "Preguntado",
+    "selectedLinesCount": "{{count}} líneas"
   },
   "interaction": {
     "pendingQueue": "Pendientes: {{count}}",

@@ -277,7 +277,8 @@
     "inlineAskHint": "傳送時自動附帶選取的 Diff 上下文",
     "askNow": "立即提問",
     "addedToComposerToast": "已加入 {{target}}",
-    "askedMarker": "已提問"
+    "askedMarker": "已提問",
+    "selectedLinesCount": "{{count}} 行"
   },
   "interaction": {
     "pendingQueue": "{{count}} 項待處理",

@@ -277,7 +277,8 @@
     "inlineAskHint": "選択した Diff 行は自動的に添付されます",
     "askNow": "今すぐ質問",
     "addedToComposerToast": "{{target}} に追加しました",
-    "askedMarker": "質問済み"
+    "askedMarker": "質問済み",
+    "selectedLinesCount": "{{count}} 行"
   },
   "interaction": {
     "pendingQueue": "{{count}} 件の保留中の項目",
