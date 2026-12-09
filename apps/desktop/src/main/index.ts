@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import {
   writeDiagnosticLog,
@@ -14,9 +14,9 @@ import {
   configureBrowserWebAuthn
 } from './browser/browser-webauthn.js'
 import { registerBrowserIpc } from './browser/register-browser-ipc.js'
-import { DaemonSupervisor } from './daemon-lifecycle.js'
+import { DaemonSupervisor, windowsInstallDataDir } from './daemon-lifecycle.js'
 import { registerDaemonLogExport } from './daemon-log-export.js'
-import { setMainUiLanguage } from './i18n/main-i18n.js'
+import { setMainUiLanguage, translateMain } from './i18n/main-i18n.js'
 import { registerAppMenu } from './menu/register-app-menu.js'
 import { AppUpdaterController } from './updater/app-updater.js'
 import { UsageStatistics } from './usage-statistics.js'
@@ -28,6 +28,13 @@ const TRAFFIC_LIGHT_X = 14
 const TRAFFIC_LIGHT_RADIUS = 6
 
 app.setName(app.isPackaged ? 'Cowoo' : 'Cowoo Dev')
+const installDataDir = windowsInstallDataDir()
+if (installDataDir) {
+  const desktopDataDir = join(installDataDir, 'desktop')
+  mkdirSync(desktopDataDir, { recursive: true })
+  app.setPath('userData', desktopDataDir)
+  app.setPath('sessionData', desktopDataDir)
+}
 configureBrowserWebAuthn()
 
 const supervisor = new DaemonSupervisor()
@@ -226,9 +233,19 @@ ipcMain.handle('cowoo:open-external-url', async (_event, rawUrl: unknown) => {
   }
 })
 
-ipcMain.handle('cowoo:reveal-in-file-manager', (_event, rawPath: unknown) => {
-  if (typeof rawPath !== 'string' || !isAbsolute(rawPath) || !existsSync(rawPath)) return
-  shell.showItemInFolder(rawPath)
+ipcMain.handle('cowoo:reveal-in-file-manager', (event, path: unknown, showMissing: unknown) => {
+  if (typeof path === 'string' && isAbsolute(path) && existsSync(path)) {
+    shell.showItemInFolder(path)
+    return
+  }
+  if (showMissing !== true) return
+  const window = BrowserWindow.fromWebContents(event.sender)
+  if (!window) return
+  return dialog.showMessageBox(window, {
+    type: 'info',
+    message: translateMain('files.missing', 'File not found at this path.'),
+    detail: typeof path === 'string' ? path : undefined
+  })
 })
 
 registerBrowserIpc(browserViewManager, browserPolicyController)

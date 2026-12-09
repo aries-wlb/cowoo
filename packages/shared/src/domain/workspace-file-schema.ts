@@ -6,6 +6,8 @@ export const WorkspaceFileEntrySchema = z.object({
   directory: z.boolean()
 })
 export const WorkspaceDirectorySchema = z.object({ entries: z.array(WorkspaceFileEntrySchema) })
+export const ResolvedWorkspacePathSchema = z.object({ path: z.string() })
+export type ResolvedWorkspacePath = z.infer<typeof ResolvedWorkspacePathSchema>
 export const FileLocationSchema = z.object({
   path: z.string(),
   workspacePath: z.string().nullable()

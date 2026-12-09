@@ -11,7 +11,11 @@ import {
 } from '@cowoo/shared'
 import { normalizeAcpSessionUpdate, parseAcpUsageUpdate } from './acp-event-normalizer.js'
 import { AsyncEventChannel } from '../async-event-channel.js'
-import type { AgentEngineAdapter, AgentTurnInput } from '../engine-adapter-contract.js'
+import type {
+  AgentEngineAdapter,
+  AgentTurnInput,
+  EngineNodeExecutableResolver
+} from '../engine-adapter-contract.js'
 import { createEngineTurnDiagnostics, type EngineLogWriter } from '../engine-turn-diagnostics.js'
 import {
   InteractionWaiterMap,
@@ -19,12 +23,17 @@ import {
   selectAcpPermissionResponse
 } from '../engine-interaction-normalizer.js'
 import { JsonRpcStdioClient } from '../jsonrpc-stdio-client.js'
+import { acpModelOption, type AcpSessionOptions } from './acp-session-options.js'
+import { resolveCliExecutable } from '../resolve-cli-executable.js'
 
 export class AcpEngineAdapter implements AgentEngineAdapter {
   readonly transport = 'acp' as const
   private readonly pendingInteractions = new InteractionWaiterMap()
 
-  constructor(private readonly log?: EngineLogWriter) {}
+  constructor(
+    private readonly log?: EngineLogWriter,
+    private readonly resolveNodeExecutable?: EngineNodeExecutableResolver
+  ) {}
 
   async *runTurn(input: AgentTurnInput): AsyncIterable<UnifiedAgentEvent> {
     const diagnostics = createEngineTurnDiagnostics(input, this.transport, this.log)
@@ -46,17 +55,24 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
       throw error
     }
 
+    const nodeExecutable = await this.resolveNodeExecutable?.(input.engine, input.signal)
+    if (input.signal.aborted) return
+    const executable = nodeExecutable
+      ? ((await resolveCliExecutable(command, undefined, input.env)) ?? command)
+      : command
     const client = new JsonRpcStdioClient(
-      command,
+      executable,
       [
         ...preset.args,
         ...(input.extraArgs ?? []),
+        ...(input.engine === 'cursor' && input.model ? [`--model=${input.model}`] : []),
         ...(input.engine === 'antigravity' && input.permissionMode === 'full-access'
           ? ['--dangerously-skip-permissions']
           : [])
       ],
       {
         cwd: input.cwd,
+        nodeExecutable,
         env:
           input.engine === 'antigravity'
             ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ...input.env }
@@ -167,10 +183,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           : []
 
         let sessionId = input.resumeHandle?.nativeSessionId ?? ''
-        type SessionOptions = {
-          configOptions?: { id: string; category?: string; currentValue?: string }[]
-        }
-        let opened: SessionOptions | undefined
+        let opened: AcpSessionOptions | undefined
         const caps = initRes?.agentCapabilities
         const resumeMethod = caps?.sessionCapabilities?.resume
           ? 'session/resume'
@@ -185,7 +198,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
               throw new Error(
                 `This ACP engine cannot ${input.forkSession ? 'fork' : 'resume'} the saved session.`
               )
-            const response = await client.request<SessionOptions & { sessionId?: string }>(
+            const response = await client.request<AcpSessionOptions & { sessionId?: string }>(
               method,
               { sessionId, cwd: input.cwd, mcpServers },
               input.signal
@@ -207,7 +220,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
             'session/new',
             { cwd: input.cwd, mcpServers },
             input.signal
-          )) as SessionOptions & { sessionId?: string }
+          )) as AcpSessionOptions & { sessionId?: string }
           if (!created?.sessionId) {
             throw new Error(
               `ACP agent "${engineDisplayName(input.engine)}" did not return sessionId from session/new.`
@@ -243,7 +256,7 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
           if (!value) throw new Error(`Unsupported permission mode: ${input.permissionMode}`)
           if (option?.currentValue !== value) {
             const configId = option?.id ?? 'mode'
-            const result = await client.request<SessionOptions>(
+            const result = await client.request<AcpSessionOptions>(
               'session/set_config_option',
               { sessionId, configId, value },
               input.signal
@@ -255,10 +268,23 @@ export class AcpEngineAdapter implements AgentEngineAdapter {
         diagnostics.mark('session_ready')
         push({ type: 'session_init', nativeSessionId: sessionId })
 
-        if (input.model) {
-          await client
-            .request('session/set_model', { sessionId, modelId: input.model }, input.signal)
-            .catch(() => undefined)
+        if (input.model && input.engine !== 'cursor') {
+          const option = input.engine === 'deepseek_harness' ? acpModelOption(opened) : undefined
+          if (option && option.currentValue !== input.model) {
+            const result = await client.request<AcpSessionOptions>(
+              'session/set_config_option',
+              { sessionId, configId: option.id, value: input.model },
+              input.signal
+            )
+            if (acpModelOption(result)?.currentValue !== input.model)
+              throw new Error('DeepSeek Harness did not confirm the selected model.')
+          } else if (!option) {
+            await client
+              .request('session/set_model', { sessionId, modelId: input.model }, input.signal)
+              .catch((error: unknown) => {
+                if (input.engine === 'deepseek_harness') throw error
+              })
+          }
         }
 
         diagnostics.mark('prompt')

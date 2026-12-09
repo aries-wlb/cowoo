@@ -13,7 +13,8 @@ import {
   saveFile,
   fileWorkspace,
   listWorkspaceDirectory,
-  previewFile
+  previewFile,
+  resolveWorkspaceFileCanonicalPath
 } from '../workspace/workspace-file-browser.js'
 import { getWorkspaceFileBlame } from '../workspace/workspace-file-blame.js'
 import { recordHumanFileSaveAttribution } from '../workspace/git-change-attribution-tracker.js'
@@ -123,6 +124,8 @@ export function registerFileBrowserRoutes(
         return c.json({ entries: await listWorkspaceDirectory(workspace, path) })
       if (c.req.param('operation') === 'preview' && path)
         return c.json(await previewFile(workspace, path))
+      if (c.req.param('operation') === 'resolve' && path)
+        return c.json({ path: await resolveWorkspaceFileCanonicalPath(workspace, path) })
       if (c.req.param('operation') === 'blame' && path)
         return c.json(await getWorkspaceFileBlame(workspace, path))
       return c.json({ error: 'Invalid file request' }, 400)

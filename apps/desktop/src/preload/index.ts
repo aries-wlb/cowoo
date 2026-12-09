@@ -40,7 +40,7 @@ export interface CowooDesktopBridge {
   installUpdate(): Promise<void>
   downloadImage(url: string): Promise<void>
   openExternalUrl(url: string): Promise<void>
-  revealInFileManager(path: string): Promise<void>
+  revealInFileManager(path: string | null, showMissing?: boolean): Promise<void>
   onOpenSettings(listener: (section?: string) => void): () => void
   onToggleSidebar(listener: () => void): () => void
   onUpdateState(listener: (state: AppUpdateState) => void): () => void
@@ -108,7 +108,8 @@ const bridge: CowooDesktopBridge = {
   installUpdate: () => ipcRenderer.invoke('cowoo:install-update'),
   downloadImage: (url) => ipcRenderer.invoke('cowoo:download-image', url),
   openExternalUrl: (url) => ipcRenderer.invoke('cowoo:open-external-url', url),
-  revealInFileManager: (path) => ipcRenderer.invoke('cowoo:reveal-in-file-manager', path),
+  revealInFileManager: (path, showMissing) =>
+    ipcRenderer.invoke('cowoo:reveal-in-file-manager', path, showMissing),
   onOpenSettings: (listener) => {
     const wrapped = (_event: Electron.IpcRendererEvent, section?: unknown) =>
       listener(typeof section === 'string' ? section : undefined)

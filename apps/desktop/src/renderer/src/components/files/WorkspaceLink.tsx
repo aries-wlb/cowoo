@@ -5,6 +5,7 @@ import { useBrowserStore } from '@/state/browser-store'
 import { useUiShellStore } from '@/state/ui-shell-store'
 import { messageLinkTarget, PLAIN_TEXT_LINK_RE } from './message-link-target'
 import type { BrowserWorkspace } from './use-workspace-file-request'
+import { WorkspaceFileLinkMenu } from './WorkspaceFileLinkMenu'
 
 export function markdownLinkUrl(url: string, key: string) {
   return key === 'href' && messageLinkTarget(url) ? url : defaultUrlTransform(url)
@@ -49,9 +50,16 @@ export function WorkspaceLink({
     target.kind === 'web'
       ? target.url
       : `${target.path}${target.line != null ? `:${target.line}` : ''}`
+  const trigger = <TooltipTrigger asChild>{link}</TooltipTrigger>
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      {target.kind === 'file' ? (
+        <WorkspaceFileLinkMenu path={target.path} workspace={workspace}>
+          {trigger}
+        </WorkspaceFileLinkMenu>
+      ) : (
+        trigger
+      )}
       <TooltipContent className="max-w-[min(20rem,calc(100vw-1rem))] break-all">
         {address}
       </TooltipContent>
